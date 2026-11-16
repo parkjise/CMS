@@ -1,0 +1,54 @@
+// ════════════════════════════════════════════════════════════════
+// F-COACH LANDING DESIGN TOKENS
+// Reference: https://fcoach.co.kr/
+// ════════════════════════════════════════════════════════════════
+
+// SCSS Variables
+$primary: #2242C7;
+$primary-hover: #1A33A0;
+$primary-light: #3855CD;
+$secondary: #3741CE;
+$accent-red: #C10E3F;
+$dark: #050B21;
+$black: #0A0F1D;
+$bg-alt: #F2F5FC;
+$bg-gray: #EAE9EE;
+$line: #E2E6F0;
+
+:root {
+  --fc-primary: #2242C7;
+  --fc-primary-hover: #1A33A0;
+  --fc-primary-light: #3855CD;
+  --fc-secondary: #3741CE;
+  --fc-accent: #C10E3F;
+  --fc-accent-light: #FFF0F3;
+  --fc-dark: #050B21;
+  --fc-black: #0A0F1D;
+  --fc-bg: #FFFFFF;
+  --fc-bg-alt: #F2F5FC;
+  --fc-bg-gray: #EAE9EE;
+  --fc-border: #E2E6F0;
+  --fc-text: #111827;
+  --fc-text-sub: #4B5563;
+  --fc-text-muted: #8E95A5;
+
+  --fc-font-main: 'Pretendard', system-ui, -apple-system, sans-serif;
+  --fc-font-heading: 'Pretendard', system-ui, -apple-system, sans-serif;
+
+  --fc-radius-sm: 6px;
+  --fc-radius-md: 10px;
+  --fc-radius-lg: 16px;
+  --fc-radius-xl: 24px;
+  --fc-radius-full: 9999px;
+
+  --fc-container: 1240px;
+  --fc-gutter: 20px;
+  --fc-section-gap: 100px;
+}
+
+@media (max-width: 768px) {
+  :root {
+    --fc-section-gap: 64px;
+    --fc-gutter: 16px;
+  }
+}

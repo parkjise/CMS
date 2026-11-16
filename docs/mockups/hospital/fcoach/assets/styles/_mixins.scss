@@ -1,0 +1,37 @@
+// ════════════════════════════════════════════════════════════════
+// F-COACH MIXINS
+// ════════════════════════════════════════════════════════════════
+
+@mixin flex($align: center, $justify: flex-start, $gap: 0, $dir: row) {
+  display: flex;
+  flex-direction: $dir;
+  align-items: $align;
+  justify-content: $justify;
+  @if $gap != 0 {
+    gap: $gap;
+  }
+}
+
+@mixin sm {
+  @media (min-width: 480px) {
+    @content;
+  }
+}
+
+@mixin md {
+  @media (min-width: 768px) {
+    @content;
+  }
+}
+
+@mixin lg {
+  @media (min-width: 1024px) {
+    @content;
+  }
+}
+
+@mixin xl {
+  @media (min-width: 1280px) {
+    @content;
+  }
+}
