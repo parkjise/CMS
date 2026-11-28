@@ -120,6 +120,23 @@ describe('hospital-a BoardConnect', () => {
     expect(screen.getByText('2026')).toHaveClass('content-list__when')
   })
 
+  it('공지 게시판(notice_board)을 고르면 템플릿 공지 페이지로 연결한다', async () => {
+    fetchSectionPosts.mockResolvedValue([post({ title: '진료 시간 안내' })])
+    const notice = { id: 'b-notice', slug: 'notice', name: '공지사항', read_access: 'PUBLIC' } as PublicBoard
+    const ui = await BoardConnect({
+      section: section({ latest_board: 'b-notice' }),
+      tenantSlug: 'demo',
+      editable: false,
+      boards: BOARDS,
+      noticeBoard: notice,
+      hrefFor,
+    })
+    render(ui!)
+    expect(fetchSectionPosts.mock.lastCall?.[1]).toBe('notice')
+    expect(screen.getByRole('link', { name: /진료 시간 안내/ })).toHaveAttribute('href', '/demo/notice/p1')
+    expect(screen.getByRole('link', { name: /전체 보기/ })).toHaveAttribute('href', '/demo/notice')
+  })
+
   it('글이 없으면 문구가 있을 때만, 요청 실패는 그리지 않는다', async () => {
     fetchSectionPosts.mockResolvedValue([])
     expect(await renderSection({ latest_board: 'b-news' })).toBeNull()
