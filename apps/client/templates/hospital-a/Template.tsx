@@ -326,6 +326,7 @@ export default function HospitalATemplate({
           <BoardConnect
             {...props}
             boards={boards}
+            noticeBoard={site.notice_board}
             hrefFor={(key, id) => pageHref(tenantSlug, key, previewQuery, { id, noSlug })}
           />
         )

@@ -9,11 +9,18 @@ import { dotDate } from '../board/format'
 import { titleId } from './ids'
 
 const DEFAULT_COUNT = 5
+/** 템플릿의 공지 페이지 키 — 매니페스트 pages 의 'notice' */
+const NOTICE_PAGE = 'notice'
 /** 연혁의 연도 칸 — 콘텐츠형 '연혁' 프리셋이 만든다. 없으면 공개일의 해 */
 const YEAR_FIELD = 'year'
 
 interface Props extends CodeSectionProps {
   boards?: PublicBoard[]
+  /**
+   * 코드형 템플릿의 공지 게시판 (site.notice_board) — 공개 게시판 목록(boards)에 없고
+   * 템플릿의 공지 페이지('notice')로 그린다. 관리자가 공지를 고를 수 있어 함께 찾는다 (T-264 수정)
+   */
+  noticeBoard?: PublicBoard | null
   /** 게시판 페이지 · 글 주소 — 템플릿이 미리보기 · 고객 도메인을 맞춰 만든다 */
   hrefFor: (pageKey: string, id?: string) => string
 }
@@ -35,8 +42,15 @@ const yearOf = (post: PublicSectionPost): string => {
  * 목록 = 공지 목록(board-list), 카드 = 갤러리형(board-gallery), FAQ = FAQ형(board-faq),
  * 연혁 = 콘텐츠 연결과 같은 content-list 연혁. 비밀글 · 회원 전용 게시판 글은 서버가 보내지 않는다.
  */
-export async function BoardConnect({ section, tenantSlug, editable, boards, hrefFor }: Props) {
-  const board = latestBoard(section, boards)
+export async function BoardConnect({
+  section,
+  tenantSlug,
+  editable,
+  boards,
+  noticeBoard,
+  hrefFor,
+}: Props) {
+  const board = latestBoard(section, noticeBoard ? [...(boards ?? []), noticeBoard] : boards)
   if (!board) return null
   const { mode, sort, category, emptyText } = connectOptions(section)
   const posts = await fetchSectionPosts(tenantSlug, board.slug, {
@@ -47,7 +61,7 @@ export async function BoardConnect({ section, tenantSlug, editable, boards, href
   })
   if (!posts || (!posts.length && !emptyText)) return null
 
-  const key = boardPageKey(board.slug)
+  const key = board.id === noticeBoard?.id ? NOTICE_PAGE : boardPageKey(board.slug)
   const id = titleId('board-connect', section.id)
   const title = getString(section.settings, 'section_title')
 
