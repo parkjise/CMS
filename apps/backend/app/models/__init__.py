@@ -17,9 +17,11 @@ from app.models.content import (
     ContentCategory,
     ContentItem,
     ContentItemTag,
+    ContentReference,
     ContentTag,
     ContentType,
     ContentTypeField,
+    ContentVersion,
 )
 from app.models.domain import TenantDomain
 from app.models.feature import Feature, FeatureDeployment, TenantFeature
@@ -45,6 +47,8 @@ from app.models.tenant import Tenant
 from app.models.user import User
 
 __all__ = [
+    "ContentReference",
+    "ContentVersion",
     "PagePublication",
     "PageVersion",
     "ContentBlock",

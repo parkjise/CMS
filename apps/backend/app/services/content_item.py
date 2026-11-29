@@ -26,7 +26,7 @@ from app.models.content import (
 )
 from app.models.user import User
 from app.schemas.content import ContentItemCreate, ContentItemUpdate
-from app.services import board_field, content_section
+from app.services import board_field, content_section, content_version
 from app.services import content_taxonomy as taxonomy
 
 COPY_SUFFIX = " (복사본)"
@@ -364,6 +364,7 @@ async def create_item(
     await db.flush()
     tags = await taxonomy.resolve_tags(db, tenant_id, body.tags)
     await taxonomy.set_item_tags(db, tenant_id, item.id, tags)
+    await content_version.record(db, item, author_id=user.id)
     await db.commit()
     await content_section.purge(db, tenant_id)
     return await get_item_view(db, tenant_id, item.id)
@@ -401,6 +402,7 @@ async def update_item(
     if body.tags is not None:
         tags = await taxonomy.resolve_tags(db, tenant_id, body.tags)
         await taxonomy.set_item_tags(db, tenant_id, item.id, tags)
+    await content_version.record(db, item, author_id=user.id)
     await db.commit()
     await content_section.purge(db, tenant_id)
     return await get_item_view(db, tenant_id, item.id)
@@ -455,6 +457,7 @@ async def duplicate_item(
     tag_ids = (await taxonomy.item_tags(db, [source.id]))[source.id]
     for tag in tag_ids:
         db.add(ContentItemTag(tenant_id=tenant_id, item_id=copy.id, tag_id=tag["id"]))
+    await content_version.record(db, copy, author_id=user.id)
     await db.commit()
     await content_section.purge(db, tenant_id)
     return await get_item_view(db, tenant_id, copy.id)
@@ -502,8 +505,10 @@ async def bulk_update(
                 skipped.append(item.id)
                 continue
             _set_status(item, STATUS_PUBLISHED)
+            await content_version.record(db, item, author_id=user.id)
         elif action == "draft":
             _set_status(item, STATUS_DRAFT)
+            await content_version.record(db, item, author_id=user.id)
         elif action == "trash":
             item.deleted_at = now
         else:

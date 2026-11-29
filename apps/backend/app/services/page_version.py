@@ -31,7 +31,7 @@ AUTO_MEMO = "저장할 때 자동 발행"
 
 
 def _section_json(section: Section) -> dict[str, Any]:
-    """스냅샷 한 줄 — 마이그레이션 0066 의 jsonb 모양과 같아야 한다 (비교에 쓰인다)."""
+    """스냅샷 한 줄 — 마이그레이션 0066 · 0067 jsonb 모양과 같아야 한다 (비교용)."""
     return {
         "id": str(section.id),
         "section_type": section.section_type,
@@ -40,6 +40,13 @@ def _section_json(section: Section) -> dict[str, Any]:
         "is_active": section.is_active,
         "page_key": section.page_key,
         "block_id": str(section.block_id) if section.block_id else None,
+        # 위젯 저장 분리 (T-266) — 마이그레이션 0067 LAYOUT_ADD_KEYS 와 같은 키
+        "style": section.style or {},
+        "data_source": section.data_source,
+        "schema_version": section.schema_version,
+        "parent_section_id": (
+            str(section.parent_section_id) if section.parent_section_id else None
+        ),
         "settings": [
             {
                 "field_key": s.field_key,

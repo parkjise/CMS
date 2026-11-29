@@ -11,13 +11,11 @@ from app.models.page import PagePublication, PageVersion
 from app.services import page_version, site_cache
 from tests.conftest import _TestSession  # type: ignore
 
-_MIGRATION = (
-    Path(__file__).resolve().parents[1] / "alembic/versions/0066_page_versions.py"
-)
+_VERSIONS = Path(__file__).resolve().parents[1] / "alembic/versions"
 
 
-def _migration():
-    spec = importlib.util.spec_from_file_location("m0066", _MIGRATION)
+def _migration(name: str = "0066_page_versions.py"):
+    spec = importlib.util.spec_from_file_location(f"m{name[:4]}", _VERSIONS / name)
     assert spec and spec.loader
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -103,16 +101,29 @@ class TestMigrationBackfill:
             await session.execute(
                 text("SELECT set_config('app.is_super_admin', 'true', true)")
             )
+            # 0066 이 옮긴 버전 1 → 0067 이 위젯 키를 더한 모양 = 서비스 스냅샷
+            await session.execute(
+                text(
+                    "INSERT INTO page_versions (tenant_id, page_key, version, layout,"
+                    " source) SELECT tenant_id, page_key, 1, layout, 'migration'"
+                    f" FROM ({_migration().LAYOUT_SELECT}) l WHERE tenant_id = :t"
+                ),
+                {"t": tid},
+            )
+            await session.execute(
+                text(_migration("0067_widgets_content_versions.py").LAYOUT_ADD_KEYS)
+            )
             rows = (
                 await session.execute(
                     text(
-                        f"SELECT page_key, layout FROM ({_migration().LAYOUT_SELECT}) l"
+                        "SELECT page_key, layout FROM page_versions"
                         " WHERE tenant_id = :t"
                     ),
                     {"t": tid},
                 )
             ).all()
             live = await page_version.live_layouts(session, uuid.UUID(tid))
+            await session.rollback()
         assert {r.page_key: r.layout for r in rows} == live
         assert [s["label"] for s in live["home"]] == ["소개 0", "소개 1"]
         assert [s["field_key"] for s in live["home"][1]["settings"]] == [

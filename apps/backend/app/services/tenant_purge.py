@@ -63,9 +63,13 @@ PURGE_TABLES = (
     "page_redirects",
     "pages",
     # 콘텐츠 관리 (T-253) — 항목이 사용자를 가리키므로 users 앞
+    # 콘텐츠 참조 (T-266)
+    "content_references",
     "content_item_tags",
     "content_tags",
     "content_items",
+    # 항목 버전 (T-266) — 항목을 지우면 함께 지워지지만 목록에도 둔다
+    "content_versions",
     "content_categories",
     "content_type_fields",
     "content_types",
