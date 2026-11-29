@@ -112,6 +112,17 @@ class ContentItem(Base, TimestampMixin, SoftDeleteMixin):
         DateTime(timezone=True), nullable=True
     )
     display_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # 지금 내용 · 공개된 내용 버전 (T-266, 원본 CM-07 '공개 버전과 새 초안 분리')
+    current_version_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("content_versions.id", ondelete="SET NULL", use_alter=True),
+        nullable=True,
+    )
+    published_version_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("content_versions.id", ondelete="SET NULL", use_alter=True),
+        nullable=True,
+    )
     created_by: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id"), nullable=True
     )
@@ -161,3 +172,46 @@ class ContentBlock(Base, TimestampMixin, SoftDeleteMixin):
     settings: Mapped[list[dict[str, Any]]] = mapped_column(
         JSONB, nullable=False, default=list
     )
+
+
+class ContentVersion(Base, TimestampMixin):
+    """콘텐츠 항목 한 건의 내용 스냅샷 (T-266, 원본 PART C `content_versions`).
+
+    data: {title, summary, body, data, thumbnail_url, category_id, tag_ids}.
+    번호는 항목마다 1부터.
+    """
+
+    __tablename__ = "content_versions"
+
+    id: Mapped[uuid.UUID] = _id()
+    tenant_id: Mapped[uuid.UUID] = _tenant()
+    item_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("content_items.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    data: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    # migration · save · autosave · publish · rollback
+    source: Mapped[str] = mapped_column(String(20), nullable=False)
+    memo: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    author_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+
+
+class ContentReference(Base, TimestampMixin, SoftDeleteMixin):
+    """섹션 · 블록 → 콘텐츠 유형 · 항목 · 게시판 (T-266, 원본 `content_references`).
+
+    사용 위치 · 원본 변경 영향 · 참조 순환 검사에 쓴다. mapping 은 위젯 자리 ← 유형 칸.
+    """
+
+    __tablename__ = "content_references"
+
+    id: Mapped[uuid.UUID] = _id()
+    tenant_id: Mapped[uuid.UUID] = _tenant()
+    source_kind: Mapped[str] = mapped_column(String(20), nullable=False)
+    source_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    target_kind: Mapped[str] = mapped_column(String(20), nullable=False)
+    target_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    mapping: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)

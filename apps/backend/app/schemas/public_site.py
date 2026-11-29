@@ -1,5 +1,5 @@
 import uuid
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel
 
@@ -53,6 +53,11 @@ class PublicSectionResponse(BaseModel):
     is_active: bool
     page_key: str = "home"
     settings: list[PublicSettingItem] = []
+    # 위젯 저장 분리 (T-266, 원본 PM-04) — 디자인 · 연결 그리기 (V3-08 · V3-18)
+    style: dict[str, Any] = {}
+    data_source: dict[str, Any] | None = None
+    schema_version: int = 1
+    parent_section_id: uuid.UUID | None = None
 
     model_config = {"from_attributes": True}
 
