@@ -10,7 +10,7 @@ import { AiFillAssist } from '@/components/ai/AiFillAssist'
 import { HOME_PAGE, type Page, type PageInput, useUpdatePage } from '@/hooks/usePages'
 import { AI_SITE_ASSIST } from '@/lib/aiAssist'
 import { pickErrorMessage } from '@/lib/errorMessages'
-import { pageKeyError, parentOptions } from '@/lib/pageKey'
+import { pageKeyError, parentOptions, slugOf } from '@/lib/pageKey'
 import { usePageKeyProblem } from '@/hooks/usePageKeyProblem'
 import { PageKeyField } from './PageKeyField'
 
@@ -28,7 +28,8 @@ interface FormValues {
 
 const valuesOf = (page: Page): FormValues => ({
   title: page.title,
-  page_key: page.page_key,
+  // 주소 칸은 마지막 단계(slug) — 전체 경로는 상위 + slug (T-267)
+  page_key: slugOf(page.page_key),
   parent_key: page.parent_key ?? '',
   show_in_menu: page.show_in_menu,
   is_public: page.is_public,
@@ -73,11 +74,18 @@ export function PageSettingsForm({ page, pages }: PageSettingsFormProps) {
   const isHome = page.page_key === HOME_PAGE
   const input = useMemo(() => changedInput(base, values), [base, values])
   const dirty = Object.keys(input).length > 0
-  const keyProblem = usePageKeyProblem(values.page_key, page.page_key)
-  const hasChildren = pages.some((p) => p.parent_key === page.page_key)
+  const keyChanged =
+    values.page_key !== slugOf(page.page_key) || values.parent_key !== (page.parent_key ?? '')
+  const keyProblem = usePageKeyProblem(
+    values.page_key,
+    keyChanged ? undefined : values.page_key,
+    values.parent_key,
+    page.id
+  )
+  const childCount = pages.filter((p) => p.page_key.startsWith(`${page.page_key}/`)).length
   const blocked = !values.title.trim()
     ? '페이지 이름을 입력해 주세요.'
-    : values.page_key !== page.page_key
+    : keyChanged
       ? (pageKeyError(values.page_key) ?? keyProblem ?? keyError)
       : undefined
 
@@ -125,7 +133,9 @@ export function PageSettingsForm({ page, pages }: PageSettingsFormProps) {
           <PageKeyField
             id="page-key"
             value={values.page_key}
-            current={page.page_key}
+            current={keyChanged ? undefined : values.page_key}
+            parentKey={values.parent_key}
+            exclude={page.id}
             onChange={(value) => {
               set('page_key', value)
               setKeyError(undefined)
@@ -142,25 +152,24 @@ export function PageSettingsForm({ page, pages }: PageSettingsFormProps) {
         {isCustom && (
           <div className="space-y-1.5">
             <label htmlFor="page-parent-edit" className="text-sm font-medium text-slate-700">
-              상위 페이지 (메뉴 묶음)
+              상위 페이지
             </label>
             <select
               id="page-parent-edit"
               value={values.parent_key}
-              disabled={hasChildren}
               onChange={(e) => set('parent_key', e.target.value)}
               className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm disabled:bg-slate-50"
             >
               <option value="">없음 (맨 위)</option>
               {parentOptions(pages, page).map((p) => (
                 <option key={p.id} value={p.page_key}>
-                  {p.title}
+                  {`${'\u00a0\u00a0'.repeat(p.depth)}${p.depth ? '└ ' : ''}${p.title}`}
                 </option>
               ))}
             </select>
-            {hasChildren && (
-              <p className="text-xs text-slate-500">
-                하위 페이지가 있어서 다른 페이지 아래로 옮길 수 없어요.
+            {childCount > 0 && keyChanged && (
+              <p className="text-xs text-slate-500" role="note">
+                하위 페이지 {childCount}개의 주소도 함께 바뀌고, 이전 주소로 들어오면 새 주소로 보내요.
               </p>
             )}
           </div>

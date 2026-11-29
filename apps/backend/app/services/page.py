@@ -6,6 +6,10 @@
 - 주소(page_key)는 휴지통 · 숨긴 템플릿 페이지를 포함해 사업체 안에서 하나.
 - 섹션은 sections.page_key 로 잇는다 — 이 표는 섹션을 바꾸지 않고 주소 변경 · 삭제 때만
   함께 옮긴다.
+- 트리 · 여러 단계 주소 (T-267, 원본 PM-01 · 결정 G-6): 직접 만든 페이지 주소 =
+  상위 주소 + '/' + slug. slug 중복은 같은 상위 안에서만(전체 경로가 하나).
+  상위 · slug 를 바꾸면 하위 페이지까지 옮기고 이전 주소마다 이동 기록.
+  템플릿 기본 페이지 주소는 고정.
 """
 
 import re
@@ -18,13 +22,14 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.data.template_samples import template_pages
-from app.models.page import Page, PageRedirect
+from app.models.page import Page, PagePublication, PageRedirect, PageVersion
 from app.models.section import Section, SectionSetting
 from app.models.template import Template
 from app.models.tenant import Tenant
+from app.models.user import User
 from app.schemas.page import PageCreate, PageDuplicate, PageUpdate
 from app.services import feature as feature_service
-from app.services import section_manage, site_cache
+from app.services import page_version, section_manage, site_cache
 from app.services import site_settings as site_settings_service
 from app.services import template as template_service
 
@@ -46,6 +51,9 @@ PAGE_LIMITS: dict[str, int | None] = {
 KEY_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 KEY_MIN_LENGTH = 2
 KEY_MAX_LENGTH = 40
+# 상위 주소를 포함한 전체 경로 (pages.page_key 200자)
+PATH_MAX = 200
+PATH_SEP = "/"
 
 _ROUTE_CLASH = "홈페이지가 다른 화면에 쓰는 주소예요."
 # 홈페이지 라우트가 먼저 쓰는 주소 (apps/client/middleware.ts)
@@ -75,9 +83,12 @@ MSG_TEMPLATE_LOCKED = "템플릿 기본 페이지는 지울 수 없어요. 숨�
 MSG_TEMPLATE_FIELD = "템플릿 기본 페이지의 주소 · 상위 페이지는 바꿀 수 없어요."
 MSG_HOME_HIDDEN = "홈 페이지는 숨길 수 없어요."
 MSG_PARENT_MISSING = "상위 페이지를 찾을 수 없어요."
-MSG_PARENT_DEPTH = "상위 페이지는 한 단계까지만 묶을 수 있어요."
 MSG_PARENT_SELF = "자기 자신을 상위 페이지로 고를 수 없어요."
-MSG_HAS_CHILDREN = "하위 페이지가 있는 페이지는 다른 페이지 아래로 옮길 수 없어요."
+MSG_PARENT_CYCLE = "하위 페이지 아래로는 옮길 수 없어요."
+MSG_PATH_TOO_LONG = (
+    f"주소가 너무 길어요 — 상위 주소까지 {PATH_MAX}자 이하로 줄여 주세요."
+)
+MSG_PARENT_TRASHED = "상위 페이지가 휴지통에 있어요. 상위 페이지를 먼저 복구해 주세요."
 MSG_ORDER_MISMATCH = "페이지 목록이 바뀌었습니다. 화면을 새로 고쳐 주세요."
 
 
@@ -204,13 +215,23 @@ async def get_limits(db: AsyncSession, tenant_id: UUID) -> dict:
     }
 
 
-async def _ensure_can_create(db: AsyncSession, tenant_id: UUID) -> None:
-    """만들 · 복구할 때만 — 요금제를 내려도 있던 페이지는 그대로 쓴다."""
+async def _ensure_can_create(db: AsyncSession, tenant_id: UUID, count: int = 1) -> None:
+    """만들 · 복구할 때만 — 요금제를 내려도 있던 페이지는 그대로 쓴다.
+
+    count: 한 번에 늘어나는 페이지 수 (하위와 함께 복구, T-267).
+    """
     limits = await get_limits(db, tenant_id)
-    if not limits["can_create"]:
+    limit = limits["limit"]
+    if not limits["can_create"] or (
+        limit is not None and limits["used"] + count > limit
+    ):
+        reason = limits["reason"] or (
+            f"현재 요금제는 페이지를 {limit}개까지 추가할 수 있습니다."
+            f" 하위 페이지 {count - 1}개와 함께 복구하면 넘쳐요."
+        )
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail={"code": "PLAN_LIMIT_EXCEEDED", "message": limits["reason"]},
+            detail={"code": "PLAN_LIMIT_EXCEEDED", "message": reason},
         )
 
 
@@ -221,13 +242,30 @@ def key_format_ok(key: str) -> bool:
     )
 
 
+def compose_key(parent_key: str | None, slug: str) -> str:
+    """상위 주소 + slug — 상위가 없거나 홈이면 맨 위."""
+    if not parent_key or parent_key == HOME_PAGE:
+        return slug
+    return f"{parent_key}{PATH_SEP}{slug}"
+
+
+def slug_of(key: str) -> str:
+    return key.rsplit(PATH_SEP, 1)[-1]
+
+
 async def key_problem(
     db: AsyncSession, tenant_id: UUID, key: str, *, exclude: UUID | None = None
 ) -> tuple[str, bool] | None:
-    """쓸 수 없는 주소면 (이유, 형식 오류인지), 쓸 수 있으면 None."""
-    if not key_format_ok(key):
+    """쓸 수 없는 주소(전체 경로)면 (이유, 형식 오류인지), 쓸 수 있으면 None.
+
+    형식은 마지막 단계(slug)만 본다 — 상위 단계는 이미 있는 페이지 주소다.
+    예약 주소는 맨 위 단계에서만 막는다 (홈페이지 라우트가 먼저 쓰는 첫 단계).
+    """
+    if not key_format_ok(slug_of(key)):
         return MSG_KEY_FORMAT, True
-    reserved = RESERVED_KEY_REASONS.get(key)
+    if len(key) > PATH_MAX:
+        return MSG_PATH_TOO_LONG, True
+    reserved = RESERVED_KEY_REASONS.get(key) if PATH_SEP not in key else None
     if reserved:
         return reserved, False
     if key in {p["key"] for p in await current_template_pages(db, tenant_id)}:
@@ -243,10 +281,16 @@ async def key_problem(
 
 
 async def check_key(
-    db: AsyncSession, tenant_id: UUID, key: str
+    db: AsyncSession,
+    tenant_id: UUID,
+    key: str,
+    parent_key: str | None = None,
+    exclude: UUID | None = None,
 ) -> tuple[bool, str | None]:
-    """주소 미리 확인 — [만들기] 와 같은 검사, 결과와 이유."""
-    problem = await key_problem(db, tenant_id, key.strip())
+    """주소 미리 확인 — [만들기] 와 같은 검사, 결과와 이유. key 는 slug."""
+    problem = await key_problem(
+        db, tenant_id, compose_key(parent_key, key.strip()), exclude=exclude
+    )
     return (problem is None, problem[0] if problem else None)
 
 
@@ -258,6 +302,42 @@ async def _ensure_key(
         return
     message, is_format = problem
     raise _invalid(message, "page_key") if is_format else _conflict(message)
+
+
+async def _publish_states(db: AsyncSession, tenant_id: UUID) -> dict[str, str]:
+    """페이지마다 발행 상태 — 지금 섹션(초안)과 공개 버전을 비교한다 (T-267)."""
+    live = await page_version.live_layouts(db, tenant_id)
+    current = await page_version.current_publications(db, tenant_id)
+    ids = [p.version_id for p in current.values() if p.version_id]
+    layouts = (
+        {
+            v.id: v.layout
+            for v in (
+                await db.execute(select(PageVersion).where(PageVersion.id.in_(ids)))
+            ).scalars()
+        }
+        if ids
+        else {}
+    )
+    states: dict[str, str] = {}
+    for key, pub in current.items():
+        if pub.status != page_version.STATUS_PUBLISHED or pub.version_id is None:
+            states[key] = "unpublished"
+        else:
+            states[key] = (
+                "published"
+                if layouts.get(pub.version_id) == live.get(key, [])
+                else "changed"
+            )
+    return states
+
+
+async def _editor_emails(db: AsyncSession, rows: list[Page]) -> dict[UUID, str]:
+    ids = {r.updated_by for r in rows if r.updated_by}
+    if not ids:
+        return {}
+    result = await db.execute(select(User.id, User.email).where(User.id.in_(ids)))
+    return {uid: email for uid, email in result.all()}
 
 
 async def _commit(db: AsyncSession) -> None:
@@ -281,7 +361,12 @@ async def _section_counts(db: AsyncSession, tenant_id: UUID) -> dict[str, int]:
     return {key: count for key, count in result.all()}
 
 
-def _view(page: Page, counts: dict[str, int]) -> dict:
+def _view(
+    page: Page,
+    counts: dict[str, int],
+    states: dict[str, str] | None = None,
+    emails: dict[UUID, str] | None = None,
+) -> dict:
     data = {
         column: getattr(page, column)
         for column in (
@@ -302,7 +387,20 @@ def _view(page: Page, counts: dict[str, int]) -> dict:
         )
     }
     data["section_count"] = counts.get(page.page_key, 0)
+    data["slug"] = slug_of(page.page_key)
+    data["depth"] = _depth(page)
+    data["updated_by_email"] = (
+        (emails or {}).get(page.updated_by) if page.updated_by else None
+    )
+    data["publish_status"] = (states or {}).get(page.page_key, "none")
     return data
+
+
+def _depth(page: Page) -> int:
+    """트리 깊이 — 맨 위 0. 템플릿 하위 페이지(about-history)는 상위가 있어 1."""
+    if page.origin == ORIGIN_CUSTOM:
+        return page.page_key.count(PATH_SEP)
+    return 1 if page.parent_key else 0
 
 
 async def list_pages(db: AsyncSession, tenant_id: UUID) -> dict:
@@ -313,17 +411,24 @@ async def list_pages(db: AsyncSession, tenant_id: UUID) -> dict:
     live = [r for r in rows if r.deleted_at is None]
     live.sort(key=lambda r: r.page_key != HOME_PAGE)  # 홈 먼저, 나머지는 순서대로
     trash = [r for r in rows if r.deleted_at is not None and r.origin == ORIGIN_CUSTOM]
+    states = await _publish_states(db, tenant_id)
+    emails = await _editor_emails(db, rows)
     return {
         "enabled": await feature_service.is_enabled(db, tenant_id, FEATURE_KEY),
-        "pages": [_view(r, counts) for r in live],
-        "trash": [_view(r, counts) for r in trash],
+        "pages": [_view(r, counts, states, emails) for r in live],
+        "trash": [_view(r, counts, states, emails) for r in trash],
         "limits": await get_limits(db, tenant_id),
     }
 
 
 async def get_page_view(db: AsyncSession, tenant_id: UUID, page_id: UUID) -> dict:
     page = await _get(db, tenant_id, page_id, include_deleted=True)
-    return _view(page, await _section_counts(db, tenant_id))
+    return _view(
+        page,
+        await _section_counts(db, tenant_id),
+        await _publish_states(db, tenant_id),
+        await _editor_emails(db, [page]),
+    )
 
 
 async def _get(
@@ -343,10 +448,12 @@ async def _get(
 
 async def _check_parent(
     db: AsyncSession, tenant_id: UUID, parent_key: str, page: Page | None
-) -> None:
-    """한 단계 묶음 — 상위는 홈이 아닌 맨 위 페이지, 하위가 있는 페이지는 못 옮긴다."""
+) -> Page:
+    """여러 단계 트리 — 홈 · 휴지통 · 자기 자신 · 자기 하위는 상위가 될 수 없다."""
     if page is not None and parent_key == page.page_key:
         raise _invalid(MSG_PARENT_SELF, "parent_key")
+    if page is not None and parent_key.startswith(page.page_key + PATH_SEP):
+        raise _invalid(MSG_PARENT_CYCLE, "parent_key")
     parent = (
         await db.execute(
             select(Page).where(
@@ -358,22 +465,7 @@ async def _check_parent(
     ).scalar_one_or_none()
     if parent is None or parent.page_key == HOME_PAGE:
         raise _invalid(MSG_PARENT_MISSING, "parent_key")
-    if parent.parent_key:
-        raise _invalid(MSG_PARENT_DEPTH, "parent_key")
-    if page is not None:
-        child = (
-            await db.execute(
-                select(Page.id)
-                .where(
-                    Page.tenant_id == tenant_id,
-                    Page.parent_key == page.page_key,
-                    Page.deleted_at.is_(None),
-                )
-                .limit(1)
-            )
-        ).scalar()
-        if child is not None:
-            raise _invalid(MSG_HAS_CHILDREN, "parent_key")
+    return parent
 
 
 def _apply_common(page: Page, data: PageCreate | PageUpdate) -> None:
@@ -412,13 +504,19 @@ async def recipe_options(db: AsyncSession, tenant_id: UUID) -> list[dict]:
     ]
 
 
-async def create_page(db: AsyncSession, tenant_id: UUID, data: PageCreate) -> dict:
+async def create_page(
+    db: AsyncSession,
+    tenant_id: UUID,
+    data: PageCreate,
+    user_id: UUID | None = None,
+) -> dict:
     """빈 페이지, 또는 추천 구성(recipe) 섹션과 함께 — 그 밖은 T-241 섹션 라이브러리."""
     await sync_template_pages(db, tenant_id)
     await _ensure_can_create(db, tenant_id)
-    await _ensure_key(db, tenant_id, data.page_key)
-    if data.parent_key:
+    if data.parent_key and data.parent_key != HOME_PAGE:
         await _check_parent(db, tenant_id, data.parent_key, None)
+    key = compose_key(data.parent_key, data.page_key)
+    await _ensure_key(db, tenant_id, key)
     recipe = None
     if data.recipe:
         recipe = next(
@@ -428,19 +526,22 @@ async def create_page(db: AsyncSession, tenant_id: UUID, data: PageCreate) -> di
             raise _invalid("지금 템플릿에 없는 추천 구성이에요.", "recipe")
     page = Page(
         tenant_id=tenant_id,
-        page_key=data.page_key,
+        page_key=key,
         title=data.title,
         origin=ORIGIN_CUSTOM,
-        parent_key=data.parent_key or None,
+        parent_key=(
+            data.parent_key
+            if data.parent_key and data.parent_key != HOME_PAGE
+            else None
+        ),
         display_order=await _next_order(db, tenant_id),
+        updated_by=user_id,
     )
     _apply_common(page, data)
     db.add(page)
     if recipe is not None:
-        await section_manage.add_recipe_sections(
-            db, tenant_id, data.page_key, recipe["sections"]
-        )
-    await _drop_redirect_from(db, tenant_id, data.page_key)
+        await section_manage.add_recipe_sections(db, tenant_id, key, recipe["sections"])
+    await _drop_redirect_from(db, tenant_id, key)
     await _commit(db)
     await site_cache.purge_site(db, tenant_id)
     return await get_page_view(db, tenant_id, page.id)
@@ -488,41 +589,101 @@ async def _move_key(db: AsyncSession, page: Page, new_key: str) -> None:
     await db.flush()
     db.add(PageRedirect(tenant_id=tenant_id, from_key=old_key, to_key=new_key))
     await site_settings_service.rename_page_target(db, tenant_id, old_key, new_key)
+    # 버전 · 발행 기록도 새 주소로 — 이력이 끊기지 않게 (T-267)
+    for model in (PageVersion, PagePublication):
+        await db.execute(
+            update(model)
+            .where(model.tenant_id == tenant_id, model.page_key == old_key)
+            .values(page_key=new_key)
+        )
     page.page_key = new_key
 
 
+async def _descendants(db: AsyncSession, page: Page) -> list[Page]:
+    """하위 페이지 전부 (휴지통 제외) — 얕은 것부터."""
+    rows = list(
+        (
+            await db.execute(
+                select(Page).where(
+                    Page.tenant_id == page.tenant_id,
+                    Page.page_key.startswith(page.page_key + PATH_SEP),
+                    Page.deleted_at.is_(None),
+                )
+            )
+        ).scalars()
+    )
+    return sorted(rows, key=lambda r: r.page_key.count(PATH_SEP))
+
+
+async def _move_tree(db: AsyncSession, page: Page, new_key: str) -> None:
+    """이 페이지와 하위 페이지 주소를 모두 옮긴다 — 하위의 상위 주소도 함께."""
+    old_key = page.page_key
+    children = await _descendants(db, page)
+    await _move_key(db, page, new_key)
+    for child in children:
+        child_new = new_key + child.page_key[len(old_key) :]
+        if len(child_new) > PATH_MAX:
+            raise _invalid(MSG_PATH_TOO_LONG, "page_key")
+        await _move_key(db, child, child_new)
+        if child.parent_key and (
+            child.parent_key == old_key
+            or child.parent_key.startswith(old_key + PATH_SEP)
+        ):
+            child.parent_key = new_key + child.parent_key[len(old_key) :]
+
+
 async def update_page(
-    db: AsyncSession, tenant_id: UUID, page_id: UUID, data: PageUpdate
+    db: AsyncSession,
+    tenant_id: UUID,
+    page_id: UUID,
+    data: PageUpdate,
+    user_id: UUID | None = None,
 ) -> dict:
+    """page_key 는 slug — 상위 · slug 가 바뀌면 전체 경로와 하위 페이지까지 옮긴다."""
     page = await _get(db, tenant_id, page_id)
     is_template = page.origin == ORIGIN_TEMPLATE
-    new_key = data.page_key if data.page_key not in (None, page.page_key) else None
-    parent_changed = data.parent_key is not None and (data.parent_key or None) != (
-        page.parent_key
+    new_slug = (
+        data.page_key if data.page_key not in (None, slug_of(page.page_key)) else None
     )
-    if is_template and (new_key or parent_changed):
-        raise _invalid(MSG_TEMPLATE_FIELD, "page_key" if new_key else "parent_key")
+    new_parent = (
+        (data.parent_key or None) if data.parent_key is not None else page.parent_key
+    )
+    if new_parent == HOME_PAGE:
+        new_parent = None
+    parent_changed = data.parent_key is not None and new_parent != page.parent_key
+    if is_template and (new_slug or parent_changed):
+        raise _invalid(MSG_TEMPLATE_FIELD, "page_key" if new_slug else "parent_key")
     if page.page_key == HOME_PAGE and data.is_public is False:
         raise _invalid(MSG_HOME_HIDDEN, "is_public")
-    if new_key:
-        await _ensure_key(db, tenant_id, new_key, exclude=page.id)
-    if parent_changed and data.parent_key:
-        await _check_parent(db, tenant_id, data.parent_key, page)
+    if parent_changed and new_parent:
+        await _check_parent(db, tenant_id, new_parent, page)
+    new_key = None
+    if new_slug or parent_changed:
+        new_key = compose_key(new_parent, new_slug or slug_of(page.page_key))
+        if new_key != page.page_key:
+            await _ensure_key(db, tenant_id, new_key, exclude=page.id)
+        else:
+            new_key = None
     if data.title is not None:
         page.title = data.title
     if parent_changed:
-        page.parent_key = data.parent_key or None
+        page.parent_key = new_parent
     _apply_common(page, data)
     if new_key:
-        await _move_key(db, page, new_key)
+        await _move_tree(db, page, new_key)
     page.updated_at = _now()
+    page.updated_by = user_id
     await _commit(db)
     await site_cache.purge_site(db, tenant_id)
     return await get_page_view(db, tenant_id, page.id)
 
 
 async def duplicate_page(
-    db: AsyncSession, tenant_id: UUID, page_id: UUID, data: PageDuplicate
+    db: AsyncSession,
+    tenant_id: UUID,
+    page_id: UUID,
+    data: PageDuplicate,
+    user_id: UUID | None = None,
 ) -> dict:
     """설정 · 섹션 · 섹션 값을 복사한 숨김 페이지 — 기본 페이지도 복제할 수 있다.
 
@@ -530,10 +691,15 @@ async def duplicate_page(
     """
     source = await _get(db, tenant_id, page_id)
     await _ensure_can_create(db, tenant_id)
-    await _ensure_key(db, tenant_id, data.page_key)
+    # 같은 상위 아래 형제로 — 템플릿 하위 페이지를 복제하면 그 상위 아래 직접 페이지
+    parent = source.parent_key
+    key = compose_key(parent, data.page_key)
+    await _ensure_key(db, tenant_id, key)
     page = Page(
         tenant_id=tenant_id,
-        page_key=data.page_key,
+        page_key=key,
+        parent_key=parent,
+        updated_by=user_id,
         title=data.title,
         origin=ORIGIN_CUSTOM,
         show_in_menu=False,
@@ -545,7 +711,7 @@ async def duplicate_page(
         noindex=source.noindex,
     )
     db.add(page)
-    await _drop_redirect_from(db, tenant_id, data.page_key)
+    await _drop_redirect_from(db, tenant_id, key)
     sections = (
         await db.execute(
             select(Section)
@@ -563,8 +729,11 @@ async def duplicate_page(
             section_type=section.section_type,
             label=section.label,
             display_order=section.display_order,
-            page_key=data.page_key,
+            page_key=key,
             is_active=section.is_active,
+            style=dict(section.style or {}),
+            data_source=section.data_source,
+            schema_version=section.schema_version,
         )
         db.add(copy)
         await db.flush()
@@ -603,8 +772,10 @@ async def reorder_pages(db: AsyncSession, tenant_id: UUID, ids: list[UUID]) -> N
 # ── 휴지통 ───────────────────────────────────────────────────────────────
 
 
-async def delete_page(db: AsyncSession, tenant_id: UUID, page_id: UUID) -> None:
-    """직접 만든 페이지만 — 섹션도 같은 시각으로 숨겨 복구 때 함께 살린다."""
+async def delete_page(
+    db: AsyncSession, tenant_id: UUID, page_id: UUID, user_id: UUID | None = None
+) -> None:
+    """직접 만든 페이지만 — 하위 페이지 · 섹션도 함께 휴지통으로 (복구 때 함께)."""
     page = await _get(db, tenant_id, page_id)
     if page.origin == ORIGIN_TEMPLATE:
         raise HTTPException(
@@ -612,43 +783,33 @@ async def delete_page(db: AsyncSession, tenant_id: UUID, page_id: UUID) -> None:
             detail={"code": "FORBIDDEN", "message": MSG_TEMPLATE_LOCKED},
         )
     now = _now()
-    page.deleted_at = now
+    targets = [page, *await _descendants(db, page)]
+    for target in targets:
+        target.deleted_at = now
+        target.updated_by = user_id
+    # 템플릿 하위가 아닌 직접 페이지만 (템플릿 페이지는 위에서 막혀 하위로만 들어온다)
     await db.execute(
         update(Section)
         .where(
             Section.tenant_id == tenant_id,
-            Section.page_key == page.page_key,
+            Section.page_key.in_([t.page_key for t in targets]),
             Section.deleted_at.is_(None),
         )
         .values(deleted_at=now)
-    )
-    # 하위 페이지는 맨 위로
-    await db.execute(
-        update(Page)
-        .where(Page.tenant_id == tenant_id, Page.parent_key == page.page_key)
-        .values(parent_key=None)
     )
     await db.commit()
     await site_cache.purge_site(db, tenant_id)
 
 
-async def restore_page(db: AsyncSession, tenant_id: UUID, page_id: UUID) -> dict:
+async def restore_page(
+    db: AsyncSession, tenant_id: UUID, page_id: UUID, user_id: UUID | None = None
+) -> dict:
+    """같이 휴지통에 간 하위 페이지 · 섹션도 함께 — 상위가 휴지통이면 상위부터."""
     page = await _get(db, tenant_id, page_id, include_deleted=True)
     if page.deleted_at is None or page.origin != ORIGIN_CUSTOM:
         raise _not_found()
-    await _ensure_can_create(db, tenant_id)
     if page.page_key in {p["key"] for p in await current_template_pages(db, tenant_id)}:
         raise _conflict(MSG_KEY_TEMPLATE)
-    await db.execute(
-        update(Section)
-        .where(
-            Section.tenant_id == tenant_id,
-            Section.page_key == page.page_key,
-            Section.deleted_at == page.deleted_at,
-        )
-        .values(deleted_at=None)
-    )
-    page.deleted_at = None
     if page.parent_key:
         parent_alive = (
             await db.execute(
@@ -660,7 +821,33 @@ async def restore_page(db: AsyncSession, tenant_id: UUID, page_id: UUID) -> dict
             )
         ).scalar()
         if parent_alive is None:
-            page.parent_key = None
+            raise _conflict(MSG_PARENT_TRASHED)
+    deleted_at = page.deleted_at
+    together = list(
+        (
+            await db.execute(
+                select(Page).where(
+                    Page.tenant_id == tenant_id,
+                    Page.page_key.startswith(page.page_key + PATH_SEP),
+                    Page.deleted_at == deleted_at,
+                )
+            )
+        ).scalars()
+    )
+    targets = [page, *together]
+    await _ensure_can_create(db, tenant_id, len(targets))
+    await db.execute(
+        update(Section)
+        .where(
+            Section.tenant_id == tenant_id,
+            Section.page_key.in_([t.page_key for t in targets]),
+            Section.deleted_at == deleted_at,
+        )
+        .values(deleted_at=None)
+    )
+    for target in targets:
+        target.deleted_at = None
+        target.updated_by = user_id
     await db.commit()
     await site_cache.purge_site(db, tenant_id)
     return await get_page_view(db, tenant_id, page.id)

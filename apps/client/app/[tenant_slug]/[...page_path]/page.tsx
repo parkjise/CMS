@@ -16,19 +16,24 @@ import { usesCodeTemplate } from '@/templates/manifests'
 import { TemplateSwitching } from '@/templates/shared/TemplateSwitching'
 
 interface Props {
-  params: Promise<{ tenant_slug: string; page_key: string }>
+  params: Promise<{ tenant_slug: string; page_path: string[] }>
 }
 
 /**
  * 테마형 서브 페이지 (T-240, 페이지 관리 기획서) — 직접 만든 공개 페이지만.
+ * 여러 단계 주소 (T-267) — /{slug}/about/team 의 전체 경로가 페이지 주소.
  * 게시판 · 공지 · 약관 · 회원 · 미리보기 주소는 앞선 정적 라우트가 먼저 받는다.
  * 코드형은 미들웨어가 템플릿 라우트로 보낸다.
  */
+/** 경로 조각 → 페이지 주소 (여러 단계는 '/' 로 잇는다) */
+const keyOf = (path: string[]): string => path.map((s) => decodeURIComponent(s)).join('/')
+
 const customPageOf = (site: PublicSite, key: string) =>
   customPages(site).find((p) => p.page_key === key)
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { tenant_slug, page_key } = await params
+  const { tenant_slug, page_path } = await params
+  const page_key = keyOf(page_path)
   const site = await fetchPublicSite(tenant_slug)
   if (!site) return {}
   // 전환 안내 화면은 검색엔진 색인 제외 (T-037-F)
@@ -42,7 +47,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ThemeCustomPage({ params }: Props) {
-  const { tenant_slug, page_key } = await params
+  const { tenant_slug, page_path } = await params
+  const page_key = keyOf(page_path)
   const site = await fetchPublicSite(tenant_slug)
   if (!site) notFound()
   const page = customPageOf(site, page_key)

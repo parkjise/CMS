@@ -35,7 +35,7 @@ vi.mock('@/components/sections/SectionRenderer', () => ({
   ),
 }))
 
-import ThemeCustomPage, { generateMetadata as themeMeta } from '@/app/[tenant_slug]/[page_key]/page'
+import ThemeCustomPage, { generateMetadata as themeMeta } from '@/app/[tenant_slug]/[...page_path]/page'
 import { GET } from '@/app/[tenant_slug]/sitemap.xml/route'
 import { Navbar } from '@/components/layout/Navbar'
 import { CodeRoutePage, codeRouteMetadata } from '@/templates/codeRoute'
@@ -114,6 +114,18 @@ describe('코드형 템플릿 — 직접 만든 페이지 라우트', () => {
     fetchPublicSite.mockResolvedValue(site([page('event')]))
     await expect(route(['nope'])).rejects.toThrow('NEXT_NOT_FOUND')
     await expect(route(['event', '1'])).rejects.toThrow('NEXT_NOT_FOUND')
+  })
+
+  it('여러 단계 직접 페이지 — 전체 경로가 페이지 주소 (T-267)', async () => {
+    fetchPublicSite.mockResolvedValue(
+      site([page('about/team', { title: '의료진', parent_key: 'about' }), page('event')])
+    )
+    render(await route(['about', 'team']))
+    expect(screen.getByTestId('code-template')).toHaveTextContent('about/team')
+    expect((await meta(['about', 'team'])).title).toBe('의료진 | 데모')
+    // 없는 여러 단계 주소는 404 — 상세 주소로 오해하지 않는다
+    await expect(route(['about', 'nope'])).rejects.toThrow('NEXT_NOT_FOUND')
+    await expect(route(['event', 'team'])).rejects.toThrow('NEXT_NOT_FOUND')
   })
 
   it('숨긴 템플릿 기본 페이지는 404, 홈은 숨김이어도 그린다', async () => {
@@ -219,8 +231,9 @@ describe('테마형 — 직접 만든 페이지 라우트', () => {
       ...site(pages, sections),
       template: { renderer: 'theme', code: 'HOSPITAL_CLEAN' },
     }) as PublicSite
+  // 여러 단계 주소 (T-267) — 경로 조각 배열
   const props = (page_key: string) => ({
-    params: Promise.resolve({ tenant_slug: 'demo', page_key }),
+    params: Promise.resolve({ tenant_slug: 'demo', page_path: page_key.split('/') }),
   })
 
   it('공개된 직접 페이지 — 제목 · 그 페이지의 켜진 테마 섹션만, 검색 설정', async () => {
@@ -242,6 +255,15 @@ describe('테마형 — 직접 만든 페이지 라우트', () => {
       title: '겨울 이벤트 | 데모',
       description: '한정',
     })
+  })
+
+  it('여러 단계 주소의 직접 페이지 (T-267)', async () => {
+    fetchPublicSite.mockResolvedValue(
+      themeSite([page('event/faq', { title: '이벤트 FAQ', parent_key: 'event' })])
+    )
+    render(await ThemeCustomPage(props('event/faq')))
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('이벤트 FAQ')
+    await expect(ThemeCustomPage(props('event/nope'))).rejects.toThrow('NEXT_NOT_FOUND')
   })
 
   it('없는 · 숨긴 페이지는 404, 코드형 사이트면 전환 안내', async () => {

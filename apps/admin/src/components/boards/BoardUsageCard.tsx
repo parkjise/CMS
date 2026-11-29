@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { useBoardUsage } from '@/hooks/useBoards'
+import { adminPagePath } from '@/lib/pageKey'
 
 interface BoardUsageCardProps {
   boardId: string
@@ -39,7 +40,7 @@ export function BoardUsageCard({ boardId }: BoardUsageCardProps) {
                   ›
                 </span>
                 <Link
-                  to={`/admin/pages/${u.page_key}/sections/${u.section_id}`}
+                  to={adminPagePath(u.page_key, `/sections/${u.section_id}`)}
                   className="font-medium text-blue-600 hover:underline"
                 >
                   {u.label}

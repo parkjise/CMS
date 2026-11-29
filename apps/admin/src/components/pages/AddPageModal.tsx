@@ -34,7 +34,10 @@ export function AddPageModal({ open, pages, copyFrom, onClose, onCreated }: AddP
   const recipes = usePageRecipes(open).data ?? []
   const recipe = recipes.find((r) => r.key === recipeKey) ?? recipes[0]
   const [errors, setErrors] = useState<{ title?: string; key?: string }>({})
-  const keyProblem = usePageKeyProblem(key)
+  // 복제는 원본과 같은 상위 아래 형제로 (서버와 같다, T-267)
+  const copySource = start === 'copy' ? pages.find((p) => p.id === sourceId) : undefined
+  const parentKey = copySource ? (copySource.parent_key ?? '') : parent
+  const keyProblem = usePageKeyProblem(key, undefined, parentKey)
 
   useEffect(() => {
     if (!open) return
@@ -106,6 +109,7 @@ export function AddPageModal({ open, pages, copyFrom, onClose, onCreated }: AddP
         <PageKeyField
           id="new-page-key"
           value={key}
+          parentKey={parentKey}
           onChange={(value) => {
             setKey(value)
             setErrors((e) => ({ ...e, key: undefined }))
@@ -189,7 +193,7 @@ export function AddPageModal({ open, pages, copyFrom, onClose, onCreated }: AddP
               </div>
             )}
             <label htmlFor="page-parent" className="text-sm font-medium text-slate-700">
-              상위 페이지 (메뉴 묶음)
+              상위 페이지
             </label>
             <select
               id="page-parent"
@@ -200,7 +204,7 @@ export function AddPageModal({ open, pages, copyFrom, onClose, onCreated }: AddP
               <option value="">없음 (맨 위)</option>
               {parentOptions(pages).map((p) => (
                 <option key={p.id} value={p.page_key}>
-                  {p.title}
+                  {`${'\u00a0\u00a0'.repeat(p.depth)}${p.depth ? '└ ' : ''}${p.title}`}
                 </option>
               ))}
             </select>

@@ -33,16 +33,27 @@ import {
   useRestorePage,
 } from '@/hooks/usePages'
 import { pickErrorMessage } from '@/lib/errorMessages'
-import { pagePath } from '@/lib/pageKey'
+import { adminPagePath, pagePath, treeOrder } from '@/lib/pageKey'
 
 type Tab = 'pages' | 'trash'
 type OriginFilter = 'all' | 'TEMPLATE' | 'CUSTOM'
-type StatusFilter = 'all' | 'public' | 'hidden'
+type StatusFilter = 'all' | 'public' | 'hidden' | 'changed'
 
 const SELECT =
   'h-10 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700 sm:flex-none'
 
-/** 페이지 관리 (T-238, 기획서 PM-01) — 기본 페이지 + 직접 만든 페이지, 휴지통 */
+/** 트리 깊이 들여쓰기 — 인라인 스타일 대신 단계별 클래스 (T-267) */
+const INDENT = ['', 'ml-6', 'ml-12', 'ml-16', 'ml-20', 'ml-24']
+const indentOf = (depth: number) => INDENT[Math.min(depth, INDENT.length - 1)]
+
+const PUBLISH_BADGE: Record<Page['publish_status'], [string, string] | null> = {
+  published: ['발행됨', 'bg-emerald-50 text-emerald-700'],
+  changed: ['발행 뒤 바뀜', 'bg-violet-50 text-violet-700'],
+  unpublished: ['발행 취소', 'bg-slate-100 text-slate-600'],
+  none: null,
+}
+
+/** 페이지 관리 (T-238 · T-267, 원본 PM-01) — 페이지 트리 · 검색 · 필터, 휴지통 */
 export function PagesPage() {
   const navigate = useNavigate()
   const canEdit = useCanEdit()
@@ -55,14 +66,18 @@ export function PagesPage() {
   const [copyFrom, setCopyFrom] = useState<Page | null>(null)
   const [deleting, setDeleting] = useState<Page | null>(null)
 
-  const pages = useMemo(() => data?.pages ?? [], [data])
+  // 트리 순서 — 상위 바로 아래에 하위 (T-267)
+  const pages = useMemo(() => treeOrder(data?.pages ?? []), [data])
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
     return pages.filter(
       (p) =>
         (!q || p.title.toLowerCase().includes(q) || p.page_key.includes(q)) &&
         (origin === 'all' || p.origin === origin) &&
-        (status === 'all' || (status === 'public') === p.is_public)
+        (status === 'all' ||
+          (status === 'changed'
+            ? p.publish_status === 'changed'
+            : (status === 'public') === p.is_public))
     )
   }, [pages, query, origin, status])
   const filtering = filtered.length !== pages.length
@@ -163,13 +178,14 @@ export function PagesPage() {
               <option value="all">전체 상태</option>
               <option value="public">공개</option>
               <option value="hidden">숨김</option>
+              <option value="changed">발행 뒤 바뀜</option>
             </select>
           </div>
 
           <PageList
             pages={filtered}
             sortable={editable && !filtering}
-            onOpen={(page) => navigate(`/admin/pages/${page.page_key}`)}
+            onOpen={(page) => navigate(adminPagePath(page.page_key))}
             onCopy={editable && data.limits.can_create ? (page) => openAdd(page) : undefined}
             onDelete={editable ? setDeleting : undefined}
           />
@@ -195,11 +211,17 @@ export function PagesPage() {
           onClose={() => setAdding(false)}
           onCreated={(page) => {
             setAdding(false)
-            navigate(`/admin/pages/${page.page_key}`)
+            navigate(adminPagePath(page.page_key))
           }}
         />
       )}
-      <DeletePageDialog page={deleting} onClose={() => setDeleting(null)} />
+      <DeletePageDialog
+        page={deleting}
+        childCount={
+          deleting ? pages.filter((p) => p.page_key.startsWith(`${deleting.page_key}/`)).length : 0
+        }
+        onClose={() => setDeleting(null)}
+      />
     </div>
   )
 }
@@ -259,13 +281,29 @@ function PageList({ pages, sortable, onOpen, onCopy, onDelete }: PageListProps) 
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   )
 
+  // 같은 상위 안에서만 — 다른 상위로 옮기기는 설정의 '상위 페이지' (T-267)
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
     if (!over || active.id === over.id) return
-    const from = pages.findIndex((p) => p.id === active.id)
-    const to = pages.findIndex((p) => p.id === over.id)
-    if (from === -1 || to === -1) return
+    const moving = pages.find((p) => p.id === active.id)
+    const target = pages.find((p) => p.id === over.id)
+    if (!moving || !target) return
+    if ((moving.parent_key ?? '') !== (target.parent_key ?? '')) {
+      toast.error('같은 상위 페이지 안에서만 순서를 바꿀 수 있어요. 다른 상위로는 설정에서 옮겨 주세요.')
+      return
+    }
+    const siblings = pages.filter((p) => (p.parent_key ?? '') === (moving.parent_key ?? ''))
+    const moved = arrayMove(
+      siblings,
+      siblings.findIndex((p) => p.id === moving.id),
+      siblings.findIndex((p) => p.id === target.id)
+    )
+    // 형제 자리에 새 순서를 넣고 트리 순서 전체를 보낸다
+    const order = new Map(moved.map((p, i) => [p.id, i]))
+    const next = treeOrder(
+      pages.map((p) => (order.has(p.id) ? { ...p, display_order: order.get(p.id) ?? 0 } : p))
+    )
     reorder.mutate(
-      arrayMove(pages, from, to).map((p) => p.id),
+      next.map((p) => p.id),
       { onError: () => toast.error('순서를 바꾸지 못했어요. 다시 시도해 주세요.') }
     )
   }
@@ -310,7 +348,7 @@ function PageRow({ page, sortable, onOpen, onCopy, onDelete }: PageRowProps) {
       style={style}
       className={`flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white p-3 ${
         isDragging ? 'shadow-lg' : ''
-      } ${page.parent_key ? 'ml-6' : ''}`}
+      } ${indentOf(page.depth)}`}
     >
       {sortable ? (
         <button
@@ -328,10 +366,10 @@ function PageRow({ page, sortable, onOpen, onCopy, onDelete }: PageRowProps) {
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
           <Link
-            to={`/admin/pages/${page.page_key}`}
+            to={adminPagePath(page.page_key)}
             className="truncate font-medium text-slate-900 hover:text-blue-700"
           >
-            {page.parent_key && <span className="mr-1 text-slate-400">└</span>}
+            {page.depth > 0 && <span className="mr-1 text-slate-400">└</span>}
             {page.title}
           </Link>
           <span
@@ -346,10 +384,18 @@ function PageRow({ page, sortable, onOpen, onCopy, onDelete }: PageRowProps) {
               숨김
             </span>
           )}
+          {PUBLISH_BADGE[page.publish_status] && (
+            <span
+              className={`rounded px-1.5 py-0.5 text-[11px] ${PUBLISH_BADGE[page.publish_status]?.[1]}`}
+            >
+              {PUBLISH_BADGE[page.publish_status]?.[0]}
+            </span>
+          )}
         </div>
         <p className="mt-0.5 text-xs text-slate-500">
           {pagePath(page.page_key)} · 섹션 {page.section_count}개 · 수정{' '}
           {dayjs(page.updated_at).format('YYYY.MM.DD')}
+          {page.updated_by_email && ` (${page.updated_by_email})`}
           {page.origin === 'CUSTOM' && (page.show_in_menu ? ' · 메뉴 표시' : ' · 메뉴에 없음')}
         </p>
       </div>
@@ -429,7 +475,15 @@ function TrashList({ pages, canRestore }: { pages: Page[]; canRestore: boolean }
   )
 }
 
-function DeletePageDialog({ page, onClose }: { page: Page | null; onClose: () => void }) {
+function DeletePageDialog({
+  page,
+  childCount,
+  onClose,
+}: {
+  page: Page | null
+  childCount: number
+  onClose: () => void
+}) {
   const remove = useDeletePage()
   const usage = usePageUsage(page?.id ?? null).data
   return (
@@ -441,6 +495,11 @@ function DeletePageDialog({ page, onClose }: { page: Page | null; onClose: () =>
             {page.section_count}개가 휴지통으로 옮겨지고, 홈페이지 메뉴와 주소(
             {pagePath(page.page_key)})에서 바로 사라져요. 30일 동안 휴지통에서 되살릴 수 있어요.
           </p>
+          {childCount > 0 && (
+            <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-800" role="alert">
+              하위 페이지 {childCount}개도 함께 휴지통으로 옮겨져요. 되살릴 때도 함께 돌아와요.
+            </p>
+          )}
           {usage && (usage.menu.length > 0 || usage.sections.length > 0) && (
             <div className="rounded-md bg-amber-50 p-3 text-sm text-amber-800" role="note">
               <p className="font-medium">이 페이지로 연결된 곳이 있어요</p>

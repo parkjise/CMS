@@ -14,6 +14,7 @@ import { pickErrorMessage } from '@/lib/errorMessages'
 import { useAuthStore } from '@/stores/authStore'
 import { sampleKeys } from '@/lib/sampleContent'
 import { SectionBlockBar } from '@/components/contents/SectionBlockBar'
+import { adminPagePath } from '@/lib/pageKey'
 
 type SubTab = 'desktop' | 'mobile'
 
@@ -100,7 +101,7 @@ export function SectionEditorPage() {
       <div className="p-8">
         <button
           type="button"
-          onClick={() => navigate(`/admin/pages/${pageKey}`)}
+          onClick={() => navigate(adminPagePath(pageKey))}
           className="mb-4 inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-700"
         >
           <ArrowLeft className="h-4 w-4" /> 목록으로
@@ -116,7 +117,7 @@ export function SectionEditorPage() {
   // 예전 주소 · 리포트 링크는 홈 아래로 온다 — 그 섹션의 페이지 주소로 맞춘다 (T-238)
   const sectionPage = section.page_key ?? 'home'
   if (sectionPage !== pageKey)
-    return <Navigate to={`/admin/pages/${sectionPage}/sections/${section.id}`} replace />
+    return <Navigate to={adminPagePath(sectionPage, `/sections/${section.id}`)} replace />
   const Form = getFormForType(section.section_type)
   const samples = sampleKeys(section)
 
@@ -124,7 +125,7 @@ export function SectionEditorPage() {
     <div className="space-y-6 p-6 md:p-8">
       <div>
         <Link
-          to={`/admin/pages/${pageKey}`}
+          to={adminPagePath(pageKey)}
           className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-slate-700"
         >
           <ArrowLeft className="h-4 w-4" /> 섹션 목록

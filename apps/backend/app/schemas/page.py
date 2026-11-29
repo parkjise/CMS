@@ -33,6 +33,13 @@ class PageResponse(BaseModel):
     section_count: int = 0
     updated_at: datetime
     deleted_at: datetime | None = None
+    # 트리 · 여러 단계 주소 (T-267) — page_key 는 전체 경로, slug 는 마지막 한 단계
+    slug: str = ""
+    depth: int = 0
+    # 수정자 (T-267) — 사용자 이메일
+    updated_by_email: str | None = None
+    # 발행 상태 (T-267) — published · changed(발행 뒤 바뀜) · unpublished · none
+    publish_status: str = "none"
 
 
 class PageLimits(BaseModel):
@@ -54,7 +61,7 @@ class PageListResponse(BaseModel):
 
 
 class _PageFields(BaseModel):
-    parent_key: str | None = Field(default=None, max_length=50)
+    parent_key: str | None = Field(default=None, max_length=200)
     show_in_menu: bool | None = None
     is_public: bool | None = None
     seo_title: str | None = Field(default=None, max_length=SEO_TITLE_MAX)

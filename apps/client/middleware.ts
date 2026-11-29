@@ -222,8 +222,8 @@ async function routeTenant(request: NextRequest, pathname: string, headers: Head
   }
   const isBoard = page === BOARD_PATH
   const isNotice = page === NOTICE_BOARD
-  if (!isBoard && !isNotice && (segments.length > 3 || (page && RESERVED_PAGES.has(page))))
-    return pass()
+  // 여러 단계 페이지 주소 (T-267) — 깊이는 막지 않는다. 없는 주소는 라우트가 404
+  if (!isBoard && !isNotice && page && RESERVED_PAGES.has(page)) return pass()
 
   // 글 상세 주소의 게시판 · 글 — /b/{게시판}/{글} · /notice/{글}
   const [postBoard, postId] = isBoard
@@ -238,8 +238,9 @@ async function routeTenant(request: NextRequest, pathname: string, headers: Head
   }
 
   const route = await siteRouteOf(slug)
-  // 바꾸기 전 페이지 주소 (T-242) — 지금 주소로 영구 이동. 페이지 주소는 한 단계뿐
-  const movedTo = segments.length === 2 && page ? route?.pageRedirects?.[page] : undefined
+  // 바꾸기 전 페이지 주소 (T-242) — 지금 주소로 영구 이동. 여러 단계 주소는 전체 경로로 (T-267)
+  const pagePath = !isBoard && !isNotice ? segments.slice(1).join('/') : ''
+  const movedTo = pagePath ? route?.pageRedirects?.[pagePath] : undefined
   if (movedTo) {
     const path = headers.has(CUSTOM_HOST_HEADER) ? `/${movedTo}` : `/${slug}/${movedTo}`
     return NextResponse.redirect(new URL(`${path}${request.nextUrl.search}`, publicOrigin(request)), 301)

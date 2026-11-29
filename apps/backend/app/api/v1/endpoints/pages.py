@@ -9,7 +9,13 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.deps import get_db_with_rls, get_tenant_id, require_feature
+from app.core.deps import (
+    get_current_user,
+    get_db_with_rls,
+    get_tenant_id,
+    require_feature,
+)
+from app.models.user import User
 from app.schemas.common import ApiResponse
 from app.schemas.page import (
     PageCreate,
@@ -49,11 +55,15 @@ async def list_pages(
 )
 async def check_key(
     key: str = Query(..., max_length=100),
+    parent_key: str | None = Query(default=None, max_length=200),
+    exclude: UUID | None = None,
     db: AsyncSession = Depends(get_db_with_rls),
     tenant_id: UUID = Depends(get_tenant_id),
 ):
-    """주소 미리 확인 — 형식 · 쓸 수 없는 주소 · 사용 중, 이유와 함께."""
-    available, reason = await page_service.check_key(db, tenant_id, key)
+    """주소 미리 확인 — key 는 slug, parent_key 아래 전체 경로 (T-267)."""
+    available, reason = await page_service.check_key(
+        db, tenant_id, key, parent_key, exclude
+    )
     return ApiResponse.ok(PageKeyCheckResponse(available=available, reason=reason))
 
 
@@ -81,9 +91,10 @@ async def create_page(
     body: PageCreate,
     db: AsyncSession = Depends(get_db_with_rls),
     tenant_id: UUID = Depends(get_tenant_id),
+    user: User = Depends(get_current_user),
 ):
     """페이지 추가(빈 · 추천 구성) — 한도 초과 422, 주소 충돌 409."""
-    page = await page_service.create_page(db, tenant_id, body)
+    page = await page_service.create_page(db, tenant_id, body, user.id)
     return ApiResponse.ok(PageResponse.model_validate(page))
 
 
@@ -105,9 +116,10 @@ async def update_page(
     body: PageUpdate,
     db: AsyncSession = Depends(get_db_with_rls),
     tenant_id: UUID = Depends(get_tenant_id),
+    user: User = Depends(get_current_user),
 ):
     """이름 · 주소 · 상위 · 메뉴 · 공개 · SEO — 주소를 바꾸면 이전 주소 이동 기록."""
-    page = await page_service.update_page(db, tenant_id, page_id, body)
+    page = await page_service.update_page(db, tenant_id, page_id, body, user.id)
     return ApiResponse.ok(PageResponse.model_validate(page))
 
 
@@ -122,9 +134,10 @@ async def duplicate_page(
     body: PageDuplicate,
     db: AsyncSession = Depends(get_db_with_rls),
     tenant_id: UUID = Depends(get_tenant_id),
+    user: User = Depends(get_current_user),
 ):
     """섹션까지 복사한 숨김 페이지."""
-    page = await page_service.duplicate_page(db, tenant_id, page_id, body)
+    page = await page_service.duplicate_page(db, tenant_id, page_id, body, user.id)
     return ApiResponse.ok(PageResponse.model_validate(page))
 
 
@@ -170,9 +183,10 @@ async def delete_page(
     page_id: UUID,
     db: AsyncSession = Depends(get_db_with_rls),
     tenant_id: UUID = Depends(get_tenant_id),
+    user: User = Depends(get_current_user),
 ):
     """휴지통으로 — 홈 · 템플릿 기본 페이지는 403."""
-    await page_service.delete_page(db, tenant_id, page_id)
+    await page_service.delete_page(db, tenant_id, page_id, user.id)
     return ApiResponse.ok(None)
 
 
@@ -185,6 +199,7 @@ async def restore_page(
     page_id: UUID,
     db: AsyncSession = Depends(get_db_with_rls),
     tenant_id: UUID = Depends(get_tenant_id),
+    user: User = Depends(get_current_user),
 ):
-    page = await page_service.restore_page(db, tenant_id, page_id)
+    page = await page_service.restore_page(db, tenant_id, page_id, user.id)
     return ApiResponse.ok(PageResponse.model_validate(page))

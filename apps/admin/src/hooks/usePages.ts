@@ -19,6 +19,14 @@ export interface Page {
   section_count: number
   updated_at: string
   deleted_at: string | null
+  /** 여러 단계 주소의 마지막 단계 (T-267) — page_key 는 전체 경로 */
+  slug: string
+  /** 트리 깊이 — 맨 위 0 */
+  depth: number
+  /** 수정자 (T-267, 원본 PM-01) */
+  updated_by_email: string | null
+  /** 발행 상태 — 발행됨 · 발행 뒤 바뀜 · 발행 취소 · 기록 없음 */
+  publish_status: 'published' | 'changed' | 'unpublished' | 'none'
 }
 
 export interface PageLimits {
@@ -91,12 +99,19 @@ export function usePageRecipes(enabled: boolean) {
 }
 
 /** 주소 미리 확인 — 형식이 맞을 때만 서버에 묻는다 (쓸 수 없는 주소 · 사용 중) */
-export function usePageKeyCheck(key: string) {
+/** 주소 미리 확인 — key 는 slug, parentKey 아래 전체 경로로 (T-267) */
+export function usePageKeyCheck(key: string, parentKey = '', exclude = '') {
   return useQuery({
-    queryKey: [...PAGES_KEY, 'check-key', key],
+    queryKey: [...PAGES_KEY, 'check-key', key, parentKey, exclude],
     enabled: key.length >= 2,
     queryFn: async (): Promise<{ available: boolean; reason: string | null }> => {
-      const { data } = await api.get('/v1/pages/check-key', { params: { key } })
+      const { data } = await api.get('/v1/pages/check-key', {
+        params: {
+          key,
+          ...(parentKey ? { parent_key: parentKey } : {}),
+          ...(exclude ? { exclude } : {}),
+        },
+      })
       return data.data
     },
     staleTime: 10 * 1000,

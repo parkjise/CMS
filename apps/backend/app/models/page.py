@@ -24,12 +24,13 @@ class Page(Base, TimestampMixin, SoftDeleteMixin):
         UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False, index=True
     )
     # 주소 — /{slug}/{page_key}. 휴지통 · 다른 템플릿 페이지를 포함해 사업체 안에서 하나
-    page_key: Mapped[str] = mapped_column(String(50), nullable=False)
+    # 직접 만든 페이지는 상위 주소를 포함한 경로 (T-267, 예: about/team)
+    page_key: Mapped[str] = mapped_column(String(200), nullable=False)
     title: Mapped[str] = mapped_column(String(30), nullable=False)
     # TEMPLATE | CUSTOM
     origin: Mapped[str] = mapped_column(String(10), nullable=False)
     # 메뉴 묶음 (1단계) — 주소에는 들어가지 않는다
-    parent_key: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    parent_key: Mapped[str | None] = mapped_column(String(200), nullable=True)
     show_in_menu: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     is_public: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     display_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
@@ -38,6 +39,10 @@ class Page(Base, TimestampMixin, SoftDeleteMixin):
     seo_description: Mapped[str | None] = mapped_column(String(160), nullable=True)
     og_image_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     noindex: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # 목록의 수정자 (T-267, 원본 PM-01)
+    updated_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
 
 
 class PageRedirect(Base, TimestampMixin):
@@ -51,8 +56,8 @@ class PageRedirect(Base, TimestampMixin):
     tenant_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False, index=True
     )
-    from_key: Mapped[str] = mapped_column(String(50), nullable=False)
-    to_key: Mapped[str] = mapped_column(String(50), nullable=False)
+    from_key: Mapped[str] = mapped_column(String(200), nullable=False)
+    to_key: Mapped[str] = mapped_column(String(200), nullable=False)
 
 
 class PageVersion(Base, TimestampMixin):

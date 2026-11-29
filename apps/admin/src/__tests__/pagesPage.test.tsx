@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryRouter, RouterProvider } from 'react-router'
@@ -42,6 +42,10 @@ const page = (key: string, over: Partial<Page> = {}): Page => ({
   section_count: 0,
   updated_at: '2026-11-24T00:00:00Z',
   deleted_at: null,
+  slug: key.slice(key.lastIndexOf('/') + 1),
+  depth: key.split('/').length - 1,
+  updated_by_email: null,
+  publish_status: 'none',
   ...over,
 })
 
@@ -511,6 +515,94 @@ describe('페이지 설정 (PM-02)', () => {
   it('없는 페이지는 안내', async () => {
     renderAt('/admin/pages/nope')
     expect(await screen.findByText(/페이지를 찾을 수 없어요/)).toBeInTheDocument()
+  })
+})
+
+describe('페이지 트리 · 여러 단계 주소 (T-267, PM-01)', () => {
+  const treeList = () =>
+    listOf({
+      pages: [
+        HOME,
+        page('event', { title: '이벤트', display_order: 1, publish_status: 'published' }),
+        page('event/faq', {
+          title: 'FAQ',
+          parent_key: 'event',
+          publish_status: 'changed',
+          updated_by_email: 'kim@hana.com',
+        }),
+        page('event/faq/deep', { title: '깊은 페이지', parent_key: 'event/faq' }),
+        page('notice-a', { title: '안내', display_order: 2 }),
+      ],
+    })
+
+  it('상위 바로 아래에 하위 — 깊이만큼 들여쓰고 발행 상태 · 수정자를 보여 준다', async () => {
+    list = treeList()
+    renderAt('/admin/pages')
+    const rows = within(await screen.findByRole('list', { name: '페이지 목록' })).getAllByRole(
+      'listitem'
+    )
+    const titles = rows.map((r) => within(r).getAllByRole('link')[0]?.textContent?.replace('└', ''))
+    expect(titles.slice(0, 5)).toEqual(['홈', '이벤트', 'FAQ', '깊은 페이지', '안내'])
+    expect(rows[2]).toHaveClass('ml-6')
+    expect(rows[3]).toHaveClass('ml-12')
+    expect(rows[1]).toHaveTextContent('발행됨')
+    expect(rows[2]).toHaveTextContent('발행 뒤 바뀜')
+    expect(rows[2]).toHaveTextContent('kim@hana.com')
+    expect(rows[2]).toHaveTextContent('/event/faq')
+    expect(within(rows[2]).getAllByRole('link')[0]).toHaveAttribute('href', '/admin/pages/event%2Ffaq')
+  })
+
+  it("'발행 뒤 바뀜' 필터", async () => {
+    list = treeList()
+    const user = userEvent.setup()
+    renderAt('/admin/pages')
+    await screen.findByText('깊은 페이지')
+    await user.selectOptions(screen.getByLabelText('공개 상태'), 'changed')
+    expect(screen.queryByText('깊은 페이지')).not.toBeInTheDocument()
+    expect(screen.getByText('FAQ')).toBeInTheDocument()
+  })
+
+  it('하위가 있는 페이지를 지우면 함께 옮겨진다고 알린다', async () => {
+    list = treeList()
+    const user = userEvent.setup()
+    renderAt('/admin/pages')
+    await user.click(await screen.findByRole('button', { name: '이벤트 휴지통으로' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('하위 페이지 2개도 함께 휴지통으로')
+  })
+
+  it('상위를 고르면 그 아래 주소로 보여 주고 그 아래에서 주소를 확인한다', async () => {
+    list = treeList()
+    const asked: string[] = []
+    server.use(
+      http.get(`${BASE}/v1/pages/check-key`, ({ request }) => {
+        asked.push(new URL(request.url).search)
+        return HttpResponse.json({ success: true, data: { available: true, reason: null } })
+      })
+    )
+    const user = userEvent.setup()
+    renderAt('/admin/pages')
+    await user.click(await screen.findByRole('button', { name: '페이지 추가' }))
+    const dialog = screen.getByRole('dialog')
+    await user.selectOptions(within(dialog).getByLabelText('상위 페이지'), 'event/faq')
+    expect(dialog).toHaveTextContent('/hana/event/faq/')
+    // 깊이만큼 들여 쓴 선택지
+    expect(within(dialog).getByRole('option', { name: /깊은 페이지/ }).textContent).toMatch(/└ 깊은 페이지/)
+    await user.type(within(dialog).getByLabelText(/^주소/), 'staff')
+    await waitFor(() => expect(asked.some((q) => q.includes('parent_key=event%2Ffaq'))).toBe(true))
+  })
+
+  it('여러 단계 주소 페이지 설정 — 주소 칸은 마지막 단계, 하위 주소도 바뀐다고 알린다', async () => {
+    list = treeList()
+    const user = userEvent.setup()
+    renderAt('/admin/pages/event?tab=settings')
+    const keyInput = await screen.findByLabelText(/^주소/)
+    expect(keyInput).toHaveValue('event')
+    await user.type(keyInput, 's')
+    expect(await screen.findByRole('note')).toHaveTextContent('하위 페이지 2개의 주소도 함께')
+    cleanup()
+    renderAt('/admin/pages/event%2Ffaq?tab=settings')
+    expect(await screen.findByLabelText(/^주소/)).toHaveValue('faq')
+    expect(screen.getByLabelText('상위 페이지')).toHaveValue('event')
   })
 })
 

@@ -24,6 +24,7 @@ import { Link } from 'react-router'
 import { Toggle } from '@cms/ui'
 import type { Section } from '@/hooks/useSections'
 import { sampleKeys } from '@/lib/sampleContent'
+import { adminPagePath } from '@/lib/pageKey'
 
 const SECTION_ICONS: Record<string, LucideIcon> = {
   HERO_BANNER: ImageIcon,
@@ -121,7 +122,7 @@ export function SectionListItem({
 
       {/* 라벨 + 타입 (클릭 시 상세 편집으로) */}
       <Link
-        to={`/admin/pages/${section.page_key ?? 'home'}/sections/${section.id}`}
+        to={adminPagePath(section.page_key ?? 'home', `/sections/${section.id}`)}
         className="group flex min-w-0 flex-1 items-center gap-2 hover:text-blue-600"
       >
         <div className="min-w-0 flex-1">

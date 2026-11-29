@@ -1,5 +1,6 @@
 """사업체 공통 정보 (T-036-A) — 홈페이지 전체에 한 번만 정하는 값."""
 
+import hashlib
 from datetime import UTC, datetime
 from uuid import UUID
 
@@ -283,6 +284,16 @@ def _legacy_order(
     ]
 
 
+def _page_node_id(key: str) -> str:
+    """페이지 메뉴 id — 여러 단계 주소(T-267)의 '/' 는 '_' 로, 38자가 넘으면 끝을 해시로
+    (긴 경로끼리 앞부분이 같아도 겹치지 않게). id 는 식별용, 주소는 target 에."""
+    flat = key.replace("/", "_")
+    if len(flat) <= 38:
+        return f"p-{flat}"
+    digest = hashlib.sha1(key.encode()).hexdigest()[:8]
+    return f"p-{flat[:29]}_{digest}"
+
+
 def _node_for(
     ctx: _MenuContext, key: str, label: str, visible: bool = True
 ) -> MenuNode:
@@ -296,7 +307,7 @@ def _node_for(
             visible=visible,
         )
     return MenuNode(
-        id=f"p-{key[:38]}"
+        id=_page_node_id(key)
         if ctx.mode == "code" or key in ctx.custom_keys
         else f"s-{key[:8]}",
         label=label[:MENU_LABEL_MAX],
