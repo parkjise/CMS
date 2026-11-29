@@ -289,13 +289,22 @@ class TestCreate:
         resp = await _create(client, auth_headers, "about")
         assert resp.status_code == 409
         assert _error(resp)["message"] == page_service.MSG_KEY_TEMPLATE
-        # 템플릿 하위 페이지 아래는 못 묶고, 맨 위 템플릿 페이지 아래는 된다
+        # 여러 단계 트리 (T-267) — 템플릿 (하위) 페이지 아래도, 주소는 상위 경로 + slug
         resp = await _create(client, auth_headers, "team", parent_key="about-history")
-        assert resp.status_code == 400
-        assert _error(resp)["field"] == "parent_key"
+        assert resp.status_code == 201, resp.text
+        assert resp.json()["data"]["page_key"] == "about-history/team"
         resp = await _create(client, auth_headers, "team", parent_key="about")
         assert resp.status_code == 201
-        assert resp.json()["data"]["parent_key"] == "about"
+        data = resp.json()["data"]
+        assert (data["page_key"], data["parent_key"], data["slug"], data["depth"]) == (
+            "about/team",
+            "about",
+            "team",
+            1,
+        )
+        # 같은 상위 안에서만 slug 가 겹치면 안 된다
+        resp = await _create(client, auth_headers, "team", parent_key="about")
+        assert resp.status_code == 409
 
     async def test_template_switch_hides_then_revives_template_pages(
         self,
@@ -408,7 +417,17 @@ class TestUpdate:
             " ORDER BY from_key",
             {"t": tid},
         )
-        assert [tuple(r) for r in redirects] == [("event", "promo"), ("sale", "promo")]
+        # 하위 페이지 주소도 상위를 따라 옮기고, 지난 주소마다 이동 기록 (T-267)
+        assert [tuple(r) for r in redirects] == [
+            ("event", "promo"),
+            ("event/event-faq", "promo/event-faq"),
+            ("sale", "promo"),
+            ("sale/event-faq", "promo/event-faq"),
+        ]
+        moved = await _sql(
+            "SELECT page_key, parent_key FROM pages WHERE id = :i", {"i": child["id"]}
+        )
+        assert tuple(moved[0]) == ("promo/event-faq", "promo")
         sections = await _sql(
             "SELECT page_key FROM sections WHERE tenant_id = :t", {"t": tid}
         )
@@ -432,7 +451,12 @@ class TestUpdate:
             " ORDER BY from_key",
             {"t": tid},
         )
-        assert [tuple(r) for r in redirects] == [("promo", "event"), ("sale", "event")]
+        assert [tuple(r) for r in redirects] == [
+            ("promo", "event"),
+            ("promo/event-faq", "event/event-faq"),
+            ("sale", "event"),
+            ("sale/event-faq", "event/event-faq"),
+        ]
 
     async def test_template_page_rules(
         self,
@@ -447,7 +471,7 @@ class TestUpdate:
         resp = await client.patch(about, headers=auth_headers, json={"page_key": "x1"})
         assert resp.status_code == 400
         resp = await client.patch(
-            about, headers=auth_headers, json={"parent_key": "home"}
+            about, headers=auth_headers, json={"parent_key": "about-history"}
         )
         assert resp.status_code == 400
         resp = await client.patch(
@@ -462,31 +486,48 @@ class TestUpdate:
     async def test_parent_rules(
         self, client: AsyncClient, auth_headers: dict, pages_on: dict
     ):
+        """여러 단계 트리 (T-267) — 없는 · 자기 · 하위 페이지는 상위가 될 수 없다."""
         parent = (await _create(client, auth_headers, "event")).json()["data"]
-        await _create(client, auth_headers, "event-faq", parent_key="event")
+        child = (await _create(client, auth_headers, "faq", parent_key="event")).json()[
+            "data"
+        ]
         resp = await _create(client, auth_headers, "x-missing", parent_key="nope")
         assert _error(resp)["message"] == page_service.MSG_PARENT_MISSING
-        resp = await _create(client, auth_headers, "deep", parent_key="event-faq")
-        assert _error(resp)["message"] == page_service.MSG_PARENT_DEPTH
-        resp = await _create(client, auth_headers, "under-home", parent_key="home")
-        assert _error(resp)["message"] == page_service.MSG_PARENT_MISSING
-        other = (await _create(client, auth_headers, "sale")).json()["data"]
+        deep = await _create(client, auth_headers, "deep", parent_key="event/faq")
+        assert deep.status_code == 201, deep.text
+        assert deep.json()["data"]["page_key"] == "event/faq/deep"
+        assert deep.json()["data"]["depth"] == 2
+        # 홈을 상위로 고르면 맨 위
+        top = await _create(client, auth_headers, "under-home", parent_key="home")
+        assert top.json()["data"]["page_key"] == "under-home"
+        assert top.json()["data"]["parent_key"] is None
         resp = await client.patch(
-            f"{_URL}/{parent['id']}", headers=auth_headers, json={"parent_key": "sale"}
-        )
-        assert _error(resp)["message"] == page_service.MSG_HAS_CHILDREN
-        resp = await client.patch(
-            f"{_URL}/{other['id']}", headers=auth_headers, json={"parent_key": "sale"}
+            f"{_URL}/{parent['id']}", headers=auth_headers, json={"parent_key": "event"}
         )
         assert _error(resp)["message"] == page_service.MSG_PARENT_SELF
         resp = await client.patch(
-            f"{_URL}/{other['id']}", headers=auth_headers, json={"parent_key": "event"}
+            f"{_URL}/{parent['id']}",
+            headers=auth_headers,
+            json={"parent_key": "event/faq/deep"},
         )
-        assert resp.json()["data"]["parent_key"] == "event"
+        assert _error(resp)["message"] == page_service.MSG_PARENT_CYCLE
+        # 하위가 있는 페이지도 옮길 수 있다 — 하위 주소가 함께 바뀐다
+        sale = (await _create(client, auth_headers, "sale")).json()["data"]
         resp = await client.patch(
-            f"{_URL}/{other['id']}", headers=auth_headers, json={"parent_key": ""}
+            f"{_URL}/{parent['id']}", headers=auth_headers, json={"parent_key": "sale"}
         )
-        assert resp.json()["data"]["parent_key"] is None
+        assert resp.status_code == 200, resp.text
+        assert resp.json()["data"]["page_key"] == "sale/event"
+        keys = {
+            p["id"]: p["page_key"] for p in (await _list(client, auth_headers))["pages"]
+        }
+        assert keys[child["id"]] == "sale/event/faq"
+        assert keys[deep.json()["data"]["id"]] == "sale/event/faq/deep"
+        resp = await client.patch(
+            f"{_URL}/{parent['id']}", headers=auth_headers, json={"parent_key": ""}
+        )
+        assert resp.json()["data"]["page_key"] == "event"
+        assert sale["parent_key"] is None
 
     async def test_reorder(
         self, client: AsyncClient, auth_headers: dict, pages_on: dict
@@ -528,18 +569,22 @@ class TestTrashAndCopy:
             await client.delete(f"{_URL}/{page['id']}", headers=auth_headers)
         ).status_code == 200
         data = await _list(client, auth_headers)
-        assert [p["page_key"] for p in data["trash"]] == ["event"]
-        assert (
-            next(p for p in data["pages"] if p["id"] == child["id"])["parent_key"]
-            is None
-        )
+        # 하위 페이지도 함께 휴지통으로 (T-267)
+        assert sorted(p["page_key"] for p in data["trash"]) == [
+            "event",
+            "event/event-faq",
+        ]
+        assert child["id"] not in {p["id"] for p in data["pages"]}
+        # 상위가 휴지통이면 하위만 복구할 수 없다
+        resp = await client.post(f"{_URL}/{child['id']}/restore", headers=auth_headers)
+        assert resp.status_code == 409
         live = await _sql(
             "SELECT count(*) FROM sections WHERE tenant_id = :t AND deleted_at IS NULL",
             {"t": tid},
         )
         assert live[0][0] == 0
 
-        # 한도가 차면 복구도 막는다
+        # 한도가 차면 복구도 막는다 — 함께 복구되는 하위 페이지까지 센다 (T-267)
         monkeypatch.setitem(page_service.PAGE_LIMITS, "STANDARD", 1)
         resp = await client.post(f"{_URL}/{page['id']}/restore", headers=auth_headers)
         assert resp.status_code == 422
@@ -547,6 +592,8 @@ class TestTrashAndCopy:
         resp = await client.post(f"{_URL}/{page['id']}/restore", headers=auth_headers)
         assert resp.status_code == 200
         assert resp.json()["data"]["section_count"] == 1  # 먼저 지운 섹션은 그대로
+        keys = [p["page_key"] for p in (await _list(client, auth_headers))["pages"]]
+        assert "event/event-faq" in keys  # 함께 지운 하위도 함께 복구
         resp = await client.post(f"{_URL}/{page['id']}/restore", headers=auth_headers)
         assert resp.status_code == 404
 
@@ -599,13 +646,25 @@ class TestMenu:
         resp = await client.get("/api/v1/site-settings/menu", headers=auth_headers)
         menu = resp.json()["data"]
         options = {p["key"]: p for p in menu["pages"] if p["custom"]}
-        assert set(options) == {"event", "event-faq", "quiet"}
-        assert options["event-faq"]["parent"] == "event"
+        # 하위 페이지는 상위 경로를 포함한 주소 (T-267), 메뉴 id 는 '/' 없이
+        assert set(options) == {"event", "event/event-faq", "quiet"}
+        assert options["event/event-faq"]["parent"] == "event"
         tops = [
             n for n in menu["nodes"] if n["type"] == "page" and n["target"] in options
         ]
         assert [(n["id"], n["target"]) for n in tops] == [("p-event", "event")]
-        assert [c["target"] for c in tops[0]["children"]] == ["event-faq"]
+        child = tops[0]["children"][0]
+        assert (child["id"], child["target"]) == (
+            "p-event_event-faq",
+            "event/event-faq",
+        )
+        # 메뉴를 그대로 저장할 수 있다 (id 형식 검사 통과)
+        resp = await client.put(
+            "/api/v1/site-settings/menu",
+            headers=auth_headers,
+            json={"nodes": menu["nodes"]},
+        )
+        assert resp.status_code == 200, resp.text
 
     async def test_switch_off_hides_custom_pages_from_menu(
         self, client: AsyncClient, auth_headers: dict, pages_on: dict
@@ -1119,3 +1178,83 @@ class TestSafety:
             assert "'문의 안내'(/contact)" in message
         finally:
             await _sql("DELETE FROM templates WHERE id = :t", {"t": template_id})
+
+
+class TestTreeListFields:
+    """페이지 목록 트리 칸 · 수정자 · 발행 상태 · 주소 확인 (T-267, 원본 PM-01)."""
+
+    async def test_slug_depth_editor_and_publish_status(
+        self, client: AsyncClient, auth_headers: dict, pages_on: dict, test_user: dict
+    ):
+        from app.services import page_version
+
+        tid = pages_on["id"]
+        event = (await _create(client, auth_headers, "event")).json()["data"]
+        faq = (await _create(client, auth_headers, "faq", parent_key="event")).json()[
+            "data"
+        ]
+        assert (faq["slug"], faq["depth"]) == ("faq", 1)
+        assert faq["updated_by_email"] == test_user["email"]
+        # 섹션이 생기면 자동 발행 기록이 남아 발행 상태가 된다 (발행 버튼 V3-11 전)
+        await _add_section(tid, "event")
+        await page_version.record_changes_isolated(uuid.UUID(tid))
+        pages = {p["id"]: p for p in (await _list(client, auth_headers))["pages"]}
+        assert pages[event["id"]]["publish_status"] == "published"
+        assert pages[faq["id"]]["publish_status"] == "none"
+        # 발행 뒤 섹션이 바뀌면 '변경 있음'
+        await _sql(
+            "UPDATE section_settings SET field_value = '바뀜' WHERE tenant_id = :t",
+            {"t": tid},
+        )
+        pages = {p["id"]: p for p in (await _list(client, auth_headers))["pages"]}
+        assert pages[event["id"]]["publish_status"] == "changed"
+
+    async def test_check_key_under_parent(
+        self, client: AsyncClient, auth_headers: dict, pages_on: dict
+    ):
+        await _create(client, auth_headers, "event")
+        await _create(client, auth_headers, "faq", parent_key="event")
+
+        async def check(**params) -> dict:
+            resp = await client.get(
+                f"{_URL}/check-key", headers=auth_headers, params=params
+            )
+            assert resp.status_code == 200, resp.text
+            return resp.json()["data"]
+
+        assert (await check(key="faq", parent_key="event"))["available"] is False
+        # 다른 상위 아래 · 맨 위에서는 같은 slug 를 쓸 수 있다
+        assert (await check(key="faq"))["available"] is True
+        # 예약 주소는 맨 위에서만 막는다
+        assert (await check(key="notice"))["available"] is False
+        assert (await check(key="notice", parent_key="event"))["available"] is True
+
+    async def test_duplicate_under_same_parent(
+        self, client: AsyncClient, auth_headers: dict, pages_on: dict
+    ):
+        await _create(client, auth_headers, "event")
+        faq = (await _create(client, auth_headers, "faq", parent_key="event")).json()[
+            "data"
+        ]
+        resp = await client.post(
+            f"{_URL}/{faq['id']}/duplicate",
+            headers=auth_headers,
+            json={"title": "FAQ 복사", "page_key": "faq-copy"},
+        )
+        assert resp.status_code == 201, resp.text
+        copy = resp.json()["data"]
+        assert (copy["page_key"], copy["parent_key"]) == ("event/faq-copy", "event")
+
+    async def test_path_too_long(
+        self, client: AsyncClient, auth_headers: dict, pages_on: dict
+    ):
+        parent = None
+        for i in range(4):
+            resp = await _create(
+                client, auth_headers, f"{'a' * 38}{i:02d}", parent_key=parent
+            )
+            assert resp.status_code == 201, resp.text
+            parent = resp.json()["data"]["page_key"]
+        resp = await _create(client, auth_headers, "b" * 40, parent_key=parent)
+        assert resp.status_code == 400
+        assert _error(resp)["message"] == page_service.MSG_PATH_TOO_LONG

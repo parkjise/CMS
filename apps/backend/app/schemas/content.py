@@ -408,7 +408,7 @@ class ContentBlockRename(BaseModel):
 class ContentBlockAddSection(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    page_key: str = Field(default="home", min_length=1, max_length=50)
+    page_key: str = Field(default="home", min_length=1, max_length=200)
     # reference: 블록을 고치면 함께 바뀜 · copy: 값만 복사
     mode: Literal["reference", "copy"] = "reference"
 

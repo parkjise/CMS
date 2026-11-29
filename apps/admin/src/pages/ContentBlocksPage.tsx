@@ -11,6 +11,7 @@ import {
   useRenameContentBlock,
 } from '@/hooks/useContentBlocks'
 import { pickErrorMessage } from '@/lib/errorMessages'
+import { adminPagePath } from '@/lib/pageKey'
 
 const NAME_MAX = 40
 
@@ -83,7 +84,7 @@ export function ContentBlocksPage() {
                   {block.usage.map((u) => (
                     <li key={u.section_id}>
                       <Link
-                        to={`/admin/pages/${u.page_key}/sections/${u.section_id}`}
+                        to={adminPagePath(u.page_key, `/sections/${u.section_id}`)}
                         className="rounded bg-slate-100 px-2 py-1 text-slate-600 hover:bg-slate-200"
                       >
                         {u.page_key === 'home' ? '홈' : u.page_key} · {u.label}

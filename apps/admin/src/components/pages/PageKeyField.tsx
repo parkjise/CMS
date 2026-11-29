@@ -13,6 +13,10 @@ interface PageKeyFieldProps {
   error?: string
   disabled?: boolean
   helperText?: string
+  /** 상위 페이지 주소 — 그 아래 전체 경로로 확인 · 표시 (T-267) */
+  parentKey?: string
+  /** 이 페이지 자신 — 저장할 때 자기 주소와 겹치는지 묻지 않게 */
+  exclude?: string
 }
 
 /** 페이지 주소 — /{사업체}/ 뒤에 붙는 부분 (PM-02) */
@@ -24,9 +28,12 @@ export function PageKeyField({
   error,
   disabled,
   helperText,
+  parentKey = '',
+  exclude = '',
 }: PageKeyFieldProps) {
   const tenantSlug = useAuthStore((s) => s.tenantSlug)
-  const problem = usePageKeyProblem(value, current)
+  const problem = usePageKeyProblem(value, current, parentKey, exclude)
+  const prefix = `/${tenantSlug ?? '사업체'}/${parentKey && parentKey !== 'home' ? `${parentKey}/` : ''}`
   const ok = value && value !== current && !problem && !error && !pageKeyError(value)
   return (
     <div className="space-y-1.5">
@@ -34,7 +41,7 @@ export function PageKeyField({
         주소 <span className="text-rose-500">*</span>
       </label>
       <div className="flex items-start gap-1.5">
-        <span className="shrink-0 pt-2.5 text-sm text-slate-500">/{tenantSlug ?? '사업체'}/</span>
+        <span className="max-w-[50%] shrink-0 break-all pt-2.5 text-sm text-slate-500">{prefix}</span>
         <div className="min-w-0 flex-1">
           <Input
             id={id}

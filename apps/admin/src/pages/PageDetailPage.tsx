@@ -5,7 +5,7 @@ import { PageSections } from '@/components/content/PageSections'
 import { PageSettingsForm } from '@/components/pages/PageSettingsForm'
 import { PageViewButtons } from '@/components/pages/PageViewButtons'
 import { HOME_PAGE, usePages } from '@/hooks/usePages'
-import { pagePath } from '@/lib/pageKey'
+import { pagePath, adminPagePath } from '@/lib/pageKey'
 
 type Tab = 'sections' | 'settings'
 
@@ -20,7 +20,7 @@ export function PageDetailPage() {
   const lastId = useRef<string | undefined>(undefined)
   if (page) lastId.current = page.id
   const moved = !page ? data?.pages.find((p) => p.id === lastId.current) : undefined
-  if (moved) return <Navigate to={`/admin/pages/${moved.page_key}${search}`} replace />
+  if (moved) return <Navigate to={adminPagePath(moved.page_key, search)} replace />
   // 설정은 페이지 직접 추가 기능이 켜진 사업체만 바꿀 수 있다 (서버도 막는다)
   const canSet = Boolean(data?.enabled && page)
   const tab: Tab = canSet && searchParams.get('tab') === 'settings' ? 'settings' : 'sections'

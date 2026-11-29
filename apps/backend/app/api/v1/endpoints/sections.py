@@ -58,7 +58,7 @@ async def list_sections(
 
 @router.get("/limits", response_model=ApiResponse[SectionLimitsResponse])
 async def get_section_limits(
-    page_key: str = Query("home", max_length=50),
+    page_key: str = Query("home", max_length=200),
     db: AsyncSession = Depends(get_db_with_rls),
     current_user: User = Depends(get_current_user),
     tenant_id: UUID = Depends(get_tenant_id),

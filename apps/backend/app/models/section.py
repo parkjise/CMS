@@ -33,7 +33,7 @@ class Section(Base, TimestampMixin, SoftDeleteMixin):
     display_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     # 섹션이 속한 페이지 ('home' | 'about' …) — 코드형 템플릿 서브 페이지 (기획서 11.9)
     page_key: Mapped[str] = mapped_column(
-        String(50), nullable=False, default="home", server_default="home"
+        String(200), nullable=False, default="home", server_default="home"
     )
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     # 공통 블록(참조형)으로 쓰는 섹션 (T-260) — 블록을 고치면 값이 함께 바뀐다

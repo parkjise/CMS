@@ -97,7 +97,10 @@ describe('middleware — 템플릿별 라우트 분기', () => {
     expect(rewriteOf(await run('/clinic/b/news/post-1/extra'))).toBe(
       'http://localhost:3000/tpl-hospital-a/clinic/b/news/post-1/extra',
     )
-    expect(rewriteOf(await run('/clinic/about/a/b'))).toBeNull()
+    // 여러 단계 페이지 주소 (T-267) — 깊어도 템플릿 라우트로, 없는 주소면 거기서 404
+    expect(rewriteOf(await run('/clinic/about/a/b'))).toBe(
+      'http://localhost:3000/tpl-hospital-a/clinic/about/a/b',
+    )
   })
 
   it('회원 화면을 그리는 코드형 템플릿(hospital-a)이면 템플릿 라우트로 rewrite (T-124)', async () => {
@@ -186,9 +189,9 @@ describe('middleware — 템플릿별 라우트 분기', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it('세 단계보다 깊은 주소는 분기하지 않는다', async () => {
+  it('깊은 주소도 템플릿 라우트로 분기한다 — 여러 단계 페이지 (T-267)', async () => {
     fetchMock.mockResolvedValue(templateResponse('TPL_HOSPITAL_A'))
-    expect(rewriteOf(await run('/clinic/a/b/c'))).toBeNull()
+    expect(rewriteOf(await run('/clinic/a/b/c'))).toBe('http://localhost:3000/tpl-hospital-a/clinic/a/b/c')
   })
 })
 
@@ -471,7 +474,7 @@ describe('middleware — 바꾸기 전 페이지 주소 (T-242)', () => {
           code,
           renderer: code ? 'code' : 'theme',
           member_enabled: false,
-          page_redirects: { event: 'sale' },
+          page_redirects: { event: 'sale', 'event/faq': 'sale/faq' },
         },
       }),
       { status: 200 },
@@ -484,9 +487,22 @@ describe('middleware — 바꾸기 전 페이지 주소 (T-242)', () => {
     expect(res.headers.get('location')).toBe('http://localhost:3000/clinic/sale?from=ad')
   })
 
-  it('다른 주소 · 더 깊은 주소는 그대로', async () => {
+  it('다른 주소 · 기록에 없는 더 깊은 주소는 그대로', async () => {
     fetchMock.mockResolvedValue(withRedirects('TPL_HOSPITAL_A'))
     expect((await run('/clinic/sale')).status).not.toBe(301)
     expect((await run('/clinic/event/1')).status).not.toBe(301)
+  })
+
+  it.each([null, 'TPL_HOSPITAL_A'])('여러 단계 이전 주소도 전체 경로로 301 (T-267) — 템플릿 %s', async (code) => {
+    fetchMock.mockResolvedValue(withRedirects(code))
+    const res = await run('/clinic/event/faq')
+    expect(res.status).toBe(301)
+    expect(res.headers.get('location')).toBe('http://localhost:3000/clinic/sale/faq')
+  })
+
+  it('여러 단계 주소는 깊이와 상관없이 코드형 템플릿 라우트로 (T-267)', async () => {
+    fetchMock.mockResolvedValue(withRedirects('TPL_HOSPITAL_A'))
+    const res = await run('/clinic/about/team/doctors/kim')
+    expect(res.headers.get('x-middleware-rewrite')).toContain('/tpl-hospital-a/clinic/about/team/doctors/kim')
   })
 })
