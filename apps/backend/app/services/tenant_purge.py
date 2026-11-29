@@ -56,6 +56,9 @@ PURGE_TABLES = (
     "sections",
     # 섹션이 가리키는 공통 블록 (T-260) — 섹션 다음
     "content_blocks",
+    # 페이지 발행 · 버전 (T-265) — 발행이 버전을 가리키므로 먼저
+    "page_publications",
+    "page_versions",
     # 페이지 (T-237)
     "page_redirects",
     "pages",

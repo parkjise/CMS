@@ -5,9 +5,10 @@
 """
 
 import uuid
+from datetime import datetime
 
-from sqlalchemy import Boolean, ForeignKey, Integer, String
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, SoftDeleteMixin, TimestampMixin
@@ -52,3 +53,53 @@ class PageRedirect(Base, TimestampMixin):
     )
     from_key: Mapped[str] = mapped_column(String(50), nullable=False)
     to_key: Mapped[str] = mapped_column(String(50), nullable=False)
+
+
+class PageVersion(Base, TimestampMixin):
+    """페이지 한 장의 섹션 · 칸 스냅샷 (T-265, 원본 PM-06 · PART C `page_versions`)."""
+
+    __tablename__ = "page_versions"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False
+    )
+    page_key: Mapped[str] = mapped_column(String(200), nullable=False)
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    layout: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    # migration · auto · publish · rollback
+    source: Mapped[str] = mapped_column(String(20), nullable=False)
+    memo: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    author_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+
+
+class PagePublication(Base, TimestampMixin):
+    """발행 · 발행 취소 기록 (T-265) — 페이지마다 가장 최근 행이 지금 공개 상태."""
+
+    __tablename__ = "page_publications"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False
+    )
+    page_key: Mapped[str] = mapped_column(String(200), nullable=False)
+    version_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("page_versions.id", ondelete="CASCADE"),
+        nullable=True,
+    )
+    # PUBLISHED · UNPUBLISHED · SCHEDULED
+    status: Mapped[str] = mapped_column(String(20), nullable=False)
+    publish_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    published_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    memo: Mapped[str | None] = mapped_column(String(200), nullable=True)
