@@ -1,5 +1,7 @@
 # CMS 페이지 관리 · 콘텐츠 관리 통합 상세 기획서
 
+> ⚠ **2026-11-29 대체됨:** 이 문서는 사용자 원본(`docs/source/CMS_Page_Content_Management_Plan_v3.0.md`)을 승인 없이 줄여 쓴 것이다. 기준은 `docs/CMS_Page_Content_Plan_v2.0.md`(원본 전체 구현, TASK.md Phase 24). 이 문서는 이미 만든 기능의 기록으로만 남긴다.
+
 **버전:** v1.0 (저장소 기준, 초안 v3.1 — 2026-11-24 결정 확정)  
 **태스크:** TASK.md Phase 22 (T-237 ~ T-243)  
 **와이어프레임:** `docs/mockups/page-content/wireframes.html`
