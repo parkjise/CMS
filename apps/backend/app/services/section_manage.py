@@ -51,9 +51,27 @@ THEME_SECTION_TYPES: dict[str, str] = {
     "BOARD_LATEST": "게시판 연결",
     # 독립 콘텐츠 (T-258) — CONTENT_MANAGE 가 켜진 사업체만 추가할 수 있다
     "CONTENT_LIST": "콘텐츠 연결",
+    # 새 위젯 (T-273, PM-04) — 직접 입력
+    "TEXT": "텍스트",
+    "CARD_GRID": "카드 그리드",
+    "CTA": "행동 유도 (CTA)",
+    "FAQ": "자주 묻는 질문",
 }
 
 # 새 섹션이 빈 화면이 되지 않도록 넣는 시작 문구 — '샘플' 표시가 붙어 바꾸도록 안내된다
+# 새 위젯 예시 항목 (T-273)
+_STARTER_CARDS = [
+    {
+        "title": "카드 제목",
+        "description": "카드 설명을 입력하세요.",
+        "image_url": "",
+        "link_url": "",
+    }
+]
+_STARTER_FAQ = [
+    {"question": "자주 묻는 질문을 입력하세요", "answer": "답변을 입력하세요."}
+]
+
 STARTER_SETTINGS: dict[str, dict[str, str]] = {
     "HERO_BANNER": {
         "main_title": "새 메인 배너 제목을 입력하세요",
@@ -68,6 +86,22 @@ STARTER_SETTINGS: dict[str, dict[str, str]] = {
     "BOARD_LATEST": {"section_title": "최신 글"},
     # 유형은 고객이 고른다 — 고르기 전에는 홈페이지에 보이지 않는다
     "CONTENT_LIST": {"section_title": "콘텐츠"},
+    # 새 위젯 (T-273) — 목록은 예시 항목 하나(관리자 목록 편집이 칸을 안다)
+    "TEXT": {"section_title": "제목을 입력하세요", "body": "본문을 입력하세요."},
+    "CARD_GRID": {
+        "section_title": "카드 그리드",
+        "cards": json.dumps(_STARTER_CARDS, ensure_ascii=False),
+    },
+    "CTA": {
+        "main_title": "지금 바로 문의하세요",
+        "sub_copy": "짧은 설명을 입력하세요",
+        "cta_text": "문의하기",
+        "cta_url": "/",
+    },
+    "FAQ": {
+        "section_title": "자주 묻는 질문",
+        "faq_items": json.dumps(_STARTER_FAQ, ensure_ascii=False),
+    },
 }
 
 PLAN_FIXED_MESSAGE = (

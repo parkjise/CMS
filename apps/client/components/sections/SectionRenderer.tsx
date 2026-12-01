@@ -8,6 +8,10 @@ import { HeroBanner } from './HeroBanner'
 import { Intro } from './Intro'
 import { MapLoader } from './MapLoader'
 import { Services } from './Services'
+import { CardGrid } from './CardGrid'
+import { CtaWidget } from './CtaWidget'
+import { FaqWidget } from './FaqWidget'
+import { TextWidget } from './TextWidget'
 import type { SectionProps } from './types'
 import { isThemeRenderable } from '@/lib/themeSections'
 import { isMobileHidden } from '@/lib/mobileSettings'
@@ -38,8 +42,17 @@ function SectionInner({ section, tenantSlug, boards, draftToken }: SectionRender
       return <BoardLatest section={section} tenantSlug={tenantSlug} boards={boards} />
     case 'CONTENT_LIST':
       return <ContentList section={section} tenantSlug={tenantSlug} draftToken={draftToken} />
+    // 새 위젯 (T-273)
+    case 'TEXT':
+      return <TextWidget section={section} tenantSlug={tenantSlug} />
+    case 'CARD_GRID':
+      return <CardGrid section={section} tenantSlug={tenantSlug} />
+    case 'CTA':
+      return <CtaWidget section={section} tenantSlug={tenantSlug} />
+    case 'FAQ':
+      return <FaqWidget section={section} tenantSlug={tenantSlug} />
     default:
-      // RESERVATION, PORTFOLIO, TEAM, FAQ는 추후 페이즈에서 구현
+      // RESERVATION, PORTFOLIO, TEAM 은 추후 페이즈에서 구현
       return null
   }
 }

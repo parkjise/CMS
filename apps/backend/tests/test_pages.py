@@ -1678,3 +1678,66 @@ class TestSectionStyle:
         assert (
             await client.put(missing, headers=auth_headers, json=body)
         ).status_code == 404
+
+
+class TestNewWidgets:
+    """새 위젯 텍스트 · 카드 그리드 · CTA · FAQ (T-273, PM-04)"""
+
+    async def test_addable_with_starter_content(
+        self, client: AsyncClient, auth_headers: dict, pages_on: dict
+    ):
+        limits = (
+            await client.get("/api/v1/sections/limits", headers=auth_headers)
+        ).json()["data"]
+        types = {t["section_type"]: t["label"] for t in limits["addable_types"]}
+        assert types["TEXT"] == "텍스트"
+        assert types["CARD_GRID"] == "카드 그리드"
+        assert types["CTA"] == "행동 유도 (CTA)"
+        assert types["FAQ"] == "자주 묻는 질문"
+
+        made = {}
+        for kind in ("TEXT", "CARD_GRID", "CTA", "FAQ"):
+            resp = await client.post(
+                "/api/v1/sections", headers=auth_headers, json={"section_type": kind}
+            )
+            assert resp.status_code == 201, resp.text
+            made[kind] = {
+                s["field_key"]: (s["field_value"], s["value_type"])
+                for s in resp.json()["data"]["settings"]
+            }
+        assert made["TEXT"]["body"][1] == "STRING"
+        cards, kind = made["CARD_GRID"]["cards"]
+        assert kind == "JSON"
+        assert json.loads(cards)[0].keys() == {
+            "title",
+            "description",
+            "image_url",
+            "link_url",
+        }
+        assert made["CTA"]["cta_url"] == ("/", "STRING")
+        faq = json.loads(made["FAQ"]["faq_items"][0])
+        assert faq[0].keys() == {"question", "answer"}
+
+    async def test_faq_accordion_style(
+        self, client: AsyncClient, auth_headers: dict, pages_on: dict
+    ):
+        sid = (
+            await client.post(
+                "/api/v1/sections", headers=auth_headers, json={"section_type": "FAQ"}
+            )
+        ).json()["data"]["id"]
+        resp = await client.put(
+            f"/api/v1/sections/{sid}/style",
+            headers=auth_headers,
+            json={"style": {"pc": {"faqSingle": True, "faqFirstOpen": False}}},
+        )
+        assert resp.status_code == 200, resp.text
+        public = (await client.get(f"/api/public/site/{pages_on['slug']}")).json()
+        found = next(s for s in public["data"]["sections"] if s["id"] == sid)
+        assert found["style"] == {"pc": {"faqSingle": True, "faqFirstOpen": False}}
+        bad = await client.put(
+            f"/api/v1/sections/{sid}/style",
+            headers=auth_headers,
+            json={"style": {"pc": {"faqSingle": "yes please"}}},
+        )
+        assert bad.status_code == 400

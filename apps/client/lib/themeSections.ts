@@ -16,6 +16,11 @@ export const THEME_SECTION_TYPES: readonly string[] = [
   'MAP',
   'BOARD_LATEST',
   'CONTENT_LIST',
+  // 새 위젯 (T-273)
+  'TEXT',
+  'CARD_GRID',
+  'CTA',
+  'FAQ',
 ]
 
 export const isThemeRenderable = (section: PublicSection): boolean =>
@@ -44,6 +49,11 @@ const THEME_FIELDS: Record<string, readonly string[]> = {
     'sort',
     'empty_text',
   ],
+  // 새 위젯 (T-273) — 백엔드 theme_content.py 와 같다
+  TEXT: ['section_title', 'body'],
+  CARD_GRID: ['section_title', 'cards'],
+  CTA: ['main_title', 'sub_copy', 'cta_text', 'cta_url'],
+  FAQ: ['section_title', 'faq_items'],
   // 콘텐츠 연결 (T-258)
   CONTENT_LIST: [
     'section_title',

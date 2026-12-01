@@ -144,6 +144,11 @@ class TestLimits:
             "CONTACT",
             "MAP",
             "BOARD_LATEST",
+            # 새 위젯 (T-273)
+            "TEXT",
+            "CARD_GRID",
+            "CTA",
+            "FAQ",
         }
 
     async def test_premium_unlimited(

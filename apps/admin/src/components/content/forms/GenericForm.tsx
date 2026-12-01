@@ -20,7 +20,13 @@ const HIDDEN_BOARD_KEYS = new Set(['items', 'sample_posts', 'board', ...LATEST_K
 // 목록이 비어 있어도 새 슬라이드가 같은 칸으로 만들어지게 전체 칸을 적는다
 const EXTRA_ITEM_KEYS: Record<string, string[]> = {
   slides: ['image_url', 'mobile_image_url', 'title', 'copy_primary', 'copy_secondary'],
+  // 새 위젯 (T-273) — 목록이 비어도 새 항목이 같은 칸으로
+  cards: ['title', 'description', 'image_url', 'link_url'],
+  faq_items: ['question', 'answer'],
 }
+
+// 여러 줄로 고치는 글 칸
+const MULTILINE_KEYS = new Set(['body', 'description', 'text', 'paragraphs'])
 
 /**
  * 매핑되지 않은 섹션 타입을 위한 fallback. 기존 settings를 그대로 편집.
@@ -124,13 +130,24 @@ export function GenericForm({ section, isSaving, onSubmit }: SectionFormProps) {
           />
         ) : (
           <FormField key={key} label={fieldLabel(key)} rich={isRichSetting(section.settings, key)}>
-            <Input
-              aria-label={fieldLabel(key)}
-              value={value}
-              onChange={(e) =>
-                setValues((prev) => ({ ...prev, [key]: e.target.value }))
-              }
-            />
+            {MULTILINE_KEYS.has(key) ? (
+              // 긴 글 칸 — 여러 줄로 (텍스트 위젯 본문 등, T-273)
+              <textarea
+                aria-label={fieldLabel(key)}
+                value={value}
+                rows={6}
+                onChange={(e) => setValues((prev) => ({ ...prev, [key]: e.target.value }))}
+                className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
+              />
+            ) : (
+              <Input
+                aria-label={fieldLabel(key)}
+                value={value}
+                onChange={(e) =>
+                  setValues((prev) => ({ ...prev, [key]: e.target.value }))
+                }
+              />
+            )}
           </FormField>
         )
       )}

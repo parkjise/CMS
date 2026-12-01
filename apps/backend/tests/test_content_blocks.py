@@ -216,7 +216,8 @@ class TestBlocks:
     async def test_rename_and_add_rules(
         self, client: AsyncClient, auth_headers: dict, contents_on: dict
     ):
-        source = await _section(contents_on["id"], section_type="FAQ")
+        # FAQ 는 T-273 부터 테마형 위젯 — 아직 그리지 않는 종류(TEAM)로
+        source = await _section(contents_on["id"], section_type="TEAM")
         block = (await _create(client, auth_headers, source, "자주 묻는")).json()[
             "data"
         ]
