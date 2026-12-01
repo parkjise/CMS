@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
-import { ArrowLeft, Eye, Monitor, Redo2, Send, Smartphone, Tablet, Undo2 } from 'lucide-react'
+import { ArrowLeft, Eye, Monitor, Redo2, Smartphone, Tablet, Undo2 } from 'lucide-react'
+import { PublishControls } from '@/components/pages/PublishControls'
 import { toast } from '@cms/ui'
 import { useCanEdit } from '@/hooks/useCanEdit'
 import { type Page, usePreviewPage } from '@/hooks/usePages'
@@ -29,8 +30,8 @@ const ICON_BUTTON =
 
 /**
  * 디자인 편집기 상단 툴바 (T-269, PM-03) — [뒤로] 페이지 이름 · [PC][태블릿][휴대폰] ·
- * [되돌리기][다시 실행](편집기 안 변경 기록, T-271) · [미리보기][발행].
- * 발행은 초안/발행 분리(V3-11) 때 켜진다 — 그 전에는 저장하면 바로 공개된다.
+ * [되돌리기][다시 실행](편집기 안 변경 기록, T-271) · [미리보기][발행 이력][발행](T-275).
+ * 편집은 초안만 바꾸고, 발행해야 홈페이지에 보인다.
  */
 export function DesignToolbar({ page }: DesignToolbarProps) {
   const device = useDesignStore((s) => s.device)
@@ -38,7 +39,7 @@ export function DesignToolbar({ page }: DesignToolbarProps) {
   const canEdit = useCanEdit()
   const tenantSlug = useAuthStore((s) => s.tenantSlug) ?? ''
   const preview = usePreviewPage()
-  const { undo, redo } = useDesignSession(page.id)
+  const { undo, redo, flush } = useDesignSession(page.id)
   const lastDone = useDesignSessionStore((s) => s.past.at(-1))
   const nextUndone = useDesignSessionStore((s) => s.future.at(-1))
 
@@ -133,15 +134,8 @@ export function DesignToolbar({ page }: DesignToolbarProps) {
             미리보기
           </button>
         )}
-        <button
-          type="button"
-          disabled
-          title="지금은 저장하면 바로 홈페이지에 반영돼요"
-          className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-blue-600 px-3 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          <Send className="h-4 w-4" aria-hidden />
-          발행
-        </button>
+        {/* 발행 (T-275) — 기다리던 변경을 먼저 저장하고 발행 */}
+        <PublishControls page={page} beforePublish={flush} size="sm" />
       </div>
     </header>
   )

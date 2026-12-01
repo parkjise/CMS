@@ -9,7 +9,10 @@ from sqlalchemy import select, text
 
 from app.models.content import ContentItem, ContentReference, ContentVersion
 from app.services import content_reference, content_version, site_cache
-from tests.conftest import _TestSession  # type: ignore
+from tests.conftest import (
+    _TestSession,  # type: ignore
+    publish_all,
+)
 from tests.test_content_section import (
     _save,
     _section,
@@ -253,6 +256,8 @@ class TestPageVersionWidgetKeys:
                 "ds": '{"mode": "direct"}',
             },
         )
+        # 저장은 초안 — 발행해야 공개 API 에 보인다 (T-275)
+        await publish_all(test_tenant["id"])
         resp = await client.get(f"/api/public/site/{test_tenant['slug']}")
         section = next(
             s for s in resp.json()["data"]["sections"] if s["id"] == section_id

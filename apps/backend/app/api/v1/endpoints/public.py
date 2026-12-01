@@ -1,4 +1,5 @@
 import json
+import uuid
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -38,7 +39,7 @@ from app.schemas.site import (
 )
 from app.services import board as board_service
 from app.services import domain as domain_service
-from app.services import member_features, section_draft
+from app.services import member_features, page_version, section_draft
 from app.services import page as page_service
 from app.services import seo as seo_service
 from app.services import site_policy as policy_service
@@ -114,20 +115,42 @@ def _public_tenant(tenant: Tenant, setting: SiteSetting | None) -> PublicTenantR
     return public
 
 
-async def _build_site_data(
-    db: AsyncSession, tenant: Tenant, *, preview_key: str | None = None
-) -> PublicSiteResponse:
-    tid = tenant.id
-
-    await set_rls_context(db, tid)
-
-    sections_result = await db.execute(
+async def _draft_sections(db: AsyncSession) -> list[PublicSectionResponse]:
+    """섹션 표 = 초안 (미리보기 · 편집기 캔버스용)."""
+    result = await db.execute(
         select(Section)
         .where(Section.deleted_at.is_(None))
         .order_by(Section.display_order)
         .options(selectinload(Section.settings))
     )
-    sections = list(sections_result.scalars().all())
+    return [PublicSectionResponse.model_validate(s) for s in result.scalars().all()]
+
+
+async def _published_sections(
+    db: AsyncSession, tenant_id: uuid.UUID
+) -> list[PublicSectionResponse]:
+    """공개 화면은 페이지마다 발행본만 (T-275, PM-06) — 발행 취소 페이지는 없다."""
+    layouts = await page_version.published_layouts(db, tenant_id)
+    sections = [
+        PublicSectionResponse.model_validate(item)
+        for layout in layouts.values()
+        for item in layout
+    ]
+    return sorted(sections, key=lambda s: (s.display_order, str(s.id)))
+
+
+async def _build_site_data(
+    db: AsyncSession,
+    tenant: Tenant,
+    *,
+    preview_key: str | None = None,
+    draft: bool = False,
+) -> PublicSiteResponse:
+    tid = tenant.id
+
+    await set_rls_context(db, tid)
+
+    sections = await (_draft_sections(db) if draft else _published_sections(db, tid))
 
     seo_result = await db.execute(select(SeoSetting))
     seo = seo_result.scalar_one_or_none()
@@ -155,7 +178,7 @@ async def _build_site_data(
     notice = await board_service.public_notice_board(db, tid) if code else None
     return PublicSiteResponse(
         tenant=_public_tenant(tenant, site_settings),
-        sections=[PublicSectionResponse.model_validate(s) for s in sections],
+        sections=sections,
         seo_settings=PublicSeoResponse.model_validate(seo) if seo else None,
         sns_settings=PublicSnsResponse.model_validate(sns) if sns else None,
         site_settings=await _public_site_settings(db, tid, site_settings),
@@ -241,7 +264,10 @@ async def get_site_draft(
     if not tenant or not tenant.is_active or str(tenant.id) != draft["tenant_id"]:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
     # 미리보는 페이지는 숨김이어도 함께 (T-244) — 홈페이지가 숨김 표시를 무시하고 그린다
-    data = await _build_site_data(db, tenant, preview_key=draft.get("page_key"))
+    # 미리보기 · 편집기 캔버스는 초안 (T-275)
+    data = await _build_site_data(
+        db, tenant, preview_key=draft.get("page_key"), draft=True
+    )
     return ApiResponse.ok(section_draft.apply_draft(data, draft))
 
 
@@ -259,14 +285,8 @@ async def get_site_sections(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
 
     await set_rls_context(db, tenant.id)
-    result = await db.execute(
-        select(Section)
-        .where(Section.deleted_at.is_(None))
-        .order_by(Section.display_order)
-        .options(selectinload(Section.settings))
-    )
-    sections = list(result.scalars().all())
-    return ApiResponse.ok([PublicSectionResponse.model_validate(s) for s in sections])
+    # 공개 화면과 같게 발행본 (T-275)
+    return ApiResponse.ok(await _published_sections(db, tenant.id))
 
 
 class PublicTemplateRef(BaseModel):

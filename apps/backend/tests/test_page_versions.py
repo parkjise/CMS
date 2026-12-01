@@ -211,7 +211,8 @@ class TestRecordChanges:
 
 
 class TestPurgeHook:
-    async def test_purge_site_records_versions(self, test_tenant: dict, monkeypatch):
+    async def test_purge_site_no_longer_publishes(self, test_tenant: dict, monkeypatch):
+        """T-275: 저장(캐시 비우기)은 초안만 — 버전은 [발행] · 시스템 쓰기에서."""
         tid = test_tenant["id"]
         await _section(tid, "home", 0, title="처음")
 
@@ -221,7 +222,11 @@ class TestPurgeHook:
         monkeypatch.setattr(site_cache, "revalidate_client", no_client)
         async with _TestSession() as session:
             await site_cache.purge_site(session, uuid.UUID(tid))
+        assert await _versions(tid) == []
+        # 시스템 쓰기용 자동 발행은 버전 = 발행본
+        assert await page_version.publish_isolated(uuid.UUID(tid)) == ["home"]
         assert [(v.page_key, v.version) for v in await _versions(tid)] == [("home", 1)]
+        assert await page_version.publish_isolated(uuid.UUID(tid)) == []
 
     async def test_record_failure_does_not_break_purge(
         self, test_tenant: dict, monkeypatch

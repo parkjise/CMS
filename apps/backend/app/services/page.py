@@ -534,6 +534,96 @@ async def save_structure(
     await site_cache.purge_site(db, tenant_id)
 
 
+MSG_NOTHING_TO_UNPUBLISH = "되돌릴 이전 발행본이 없거나 이미 발행 취소된 페이지입니다."
+
+
+async def publish(
+    db: AsyncSession,
+    tenant_id: UUID,
+    page_keys: list[str],
+    user_id: UUID | None,
+    memo: str | None = None,
+    section_ids: list[UUID] | None = None,
+) -> list[str]:
+    """페이지 발행 (T-275, PM-06) — 휴지통 아닌 페이지만, 모르는 주소는 400."""
+    if section_ids:
+        rows = await db.execute(
+            select(Section.page_key).where(
+                Section.tenant_id == tenant_id,
+                Section.id.in_(section_ids),
+                Section.deleted_at.is_(None),
+            )
+        )
+        page_keys = [*page_keys, *rows.scalars().all()]
+    if not page_keys:
+        raise _invalid("발행할 페이지가 없습니다.", "page_keys")
+    page_keys = list(dict.fromkeys(page_keys))
+    # 페이지 표에 행이 없어도 홈 · 섹션이 있는 페이지는 발행할 수 있다
+    # (테마형 사업체는 홈 행이 없을 수 있다 — T-275 E2E 에서 발견)
+    known = {r.page_key for r in await _all_rows(db, tenant_id) if r.deleted_at is None}
+    known |= {HOME_PAGE} | set(await page_version.live_layouts(db, tenant_id))
+    unknown = [k for k in page_keys if k not in known]
+    if unknown:
+        raise _invalid(f"모르는 페이지입니다: {unknown[0]}", "page_keys")
+    done = await page_version.publish_pages(
+        db, tenant_id, page_keys, author_id=user_id, memo=memo
+    )
+    await _commit(db)
+    if done:
+        await site_cache.purge_site(db, tenant_id)
+    return done
+
+
+async def unpublish(
+    db: AsyncSession,
+    tenant_id: UUID,
+    page_id: UUID,
+    *,
+    to_previous: bool,
+    user_id: UUID | None,
+    memo: str | None = None,
+) -> None:
+    """발행 취소 (T-275) — 이전 발행본으로 또는 비공개. 할 것이 없으면 409."""
+    page = await _get(db, tenant_id, page_id)
+    done = await page_version.unpublish_page(
+        db,
+        tenant_id,
+        page.page_key,
+        to_previous=to_previous,
+        author_id=user_id,
+        memo=memo,
+    )
+    if done is None:
+        raise _conflict(MSG_NOTHING_TO_UNPUBLISH)
+    await _commit(db)
+    await site_cache.purge_site(db, tenant_id)
+
+
+async def publications(db: AsyncSession, tenant_id: UUID, page_id: UUID) -> list[dict]:
+    """발행 이력 (T-275) — 누가 · 언제 · 어느 버전 · 메모."""
+    page = await _get(db, tenant_id, page_id)
+    rows = await page_version.publication_history(db, tenant_id, page.page_key)
+    user_ids = {p.published_by for p, _ in rows if p.published_by}
+    emails: dict[UUID, str] = {}
+    if user_ids:
+        result = await db.execute(
+            select(User.id, User.email).where(User.id.in_(user_ids))
+        )
+        emails = {uid: email for uid, email in result.all()}
+    return [
+        {
+            "status": p.status,
+            "version": v.version if v else None,
+            "memo": p.memo,
+            "published_by_email": (
+                emails.get(p.published_by) if p.published_by else None
+            ),
+            "created_at": p.created_at,
+        }
+        for p, v in rows
+    ]
+
+
 async def _get(
     db: AsyncSession, tenant_id: UUID, page_id: UUID, *, include_deleted: bool = False
 ) -> Page:
@@ -646,6 +736,10 @@ async def create_page(
         await section_manage.add_recipe_sections(db, tenant_id, key, recipe["sections"])
     await _drop_redirect_from(db, tenant_id, key)
     await _commit(db)
+    # 추천 구성 섹션은 바로 발행 (T-275)
+    await page_version.publish_isolated(
+        tenant_id, [key], author_id=user_id, memo="페이지 만들기 — 자동 발행"
+    )
     await site_cache.purge_site(db, tenant_id)
     return await get_page_view(db, tenant_id, page.id)
 
@@ -859,6 +953,10 @@ async def duplicate_page(
                 )
             )
     await _commit(db)
+    # 복제본은 원본처럼 바로 공개 (T-275)
+    await page_version.publish_isolated(
+        tenant_id, [key], author_id=user_id, memo="페이지 복제 — 자동 발행"
+    )
     return await get_page_view(db, tenant_id, page.id)
 
 
@@ -954,6 +1052,13 @@ async def restore_page(
         target.deleted_at = None
         target.updated_by = user_id
     await db.commit()
+    # 휴지통에서 꺼낸 페이지는 그 내용으로 다시 발행 (T-275)
+    await page_version.publish_isolated(
+        tenant_id,
+        [t.page_key for t in targets],
+        author_id=user_id,
+        memo="휴지통 복구 — 자동 발행",
+    )
     await site_cache.purge_site(db, tenant_id)
     return await get_page_view(db, tenant_id, page.id)
 

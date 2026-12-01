@@ -483,6 +483,18 @@ async def seed_test_sections(db: AsyncSession, slug: str = "test-tenant") -> Non
             )
         created.append(section_type)
     await db.commit()
+    # 공개 화면은 발행본만 (T-275) — 시드한 섹션을 바로 발행 (바뀐 것 없으면 그대로)
+    from app.services import page_version
+
+    published = await page_version.publish_pages(
+        db,
+        tenant.id,
+        memo="시드 — 자동 발행",
+        source=page_version.SOURCE_AUTO,
+    )
+    await db.commit()
+    if published:
+        print(f"✅ 테스트 테넌트 발행: {', '.join(published)}")
     if created:
         print(f"✅ 테스트 테넌트 섹션 생성: {', '.join(created)}")
     else:

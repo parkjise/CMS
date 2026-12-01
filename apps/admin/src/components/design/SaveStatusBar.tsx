@@ -1,11 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { AlertCircle, CheckCircle2, History, Loader2 } from 'lucide-react'
 import { useRetrySave } from '@/hooks/useDesignSession'
+import type { Page } from '@/hooks/usePages'
+import { PUBLISH_LABEL, needsPublish } from '@/lib/publishStatus'
 import { countWrites } from '@/lib/designOps'
 import { useDesignSessionStore } from '@/stores/designSessionStore'
 
 interface SaveStatusBarProps {
   pageId: string
+  /** 발행 상태 (T-275) */
+  publishStatus?: Page['publish_status']
   /** 마지막 페이지 버전 — 저장할 때마다 오른다 */
   version: number | null | undefined
 }
@@ -17,7 +21,7 @@ const timeOf = (at: number) =>
  * 디자인 편집기 하단 상태 줄 (T-271, PM-03) — ● 저장됨 / 저장 기다리는 중 / 저장 중 / 저장 실패(다시 시도),
  * 초안 버전, 변경 내역(이번 편집에서 한 변경 — 되돌리기 기록).
  */
-export function SaveStatusBar({ pageId, version }: SaveStatusBarProps) {
+export function SaveStatusBar({ pageId, version, publishStatus }: SaveStatusBarProps) {
   const status = useDesignSessionStore((s) => s.status)
   const error = useDesignSessionStore((s) => s.error)
   const waiting = useDesignSessionStore((s) => countWrites(s.writes))
@@ -72,7 +76,17 @@ export function SaveStatusBar({ pageId, version }: SaveStatusBarProps) {
           다시 시도
         </button>
       )}
-      {typeof version === 'number' && <span className="text-slate-500">초안 버전 {version}</span>}
+      {publishStatus && (
+        <span
+          className={`rounded px-1.5 py-0.5 ${
+            needsPublish(publishStatus) ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'
+          }`}
+        >
+          {PUBLISH_LABEL[publishStatus]}
+          {needsPublish(publishStatus) && ' — [발행]해야 홈페이지에 보여요'}
+        </span>
+      )}
+      {typeof version === 'number' && <span className="text-slate-500">마지막 버전 {version}</span>}
       <div ref={ref} className="relative ml-auto">
         <button
           type="button"

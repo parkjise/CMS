@@ -63,7 +63,7 @@ export function PageDesignPage() {
             </div>
           </div>
           <CanvasEditDialogs pageId={page.id} sections={draft.data.sections} />
-          <SaveStatusBar pageId={page.id} version={draft.data.version} />
+          <SaveStatusBar pageId={page.id} version={draft.data.version} publishStatus={page.publish_status} />
           <DesignShortcuts page={page} sections={draft.data.sections} />
           <LeaveGuard pageId={page.id} />
         </>

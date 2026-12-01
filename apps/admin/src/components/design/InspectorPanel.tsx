@@ -1,3 +1,4 @@
+import { SAVED_DRAFT } from '@/lib/publishStatus'
 import { type ReactNode, useEffect, useRef } from 'react'
 import { Link } from 'react-router'
 import { EyeOff } from 'lucide-react'
@@ -174,7 +175,7 @@ function SectionContent({ section, field, pageId }: SectionContentProps) {
     const payload = preserveRichText(original, settings)
     try {
       await update.mutateAsync({ settings: payload })
-      toast.success('변경사항을 저장했습니다.')
+      toast.success(SAVED_DRAFT)
       // 이미 저장된 변경 — 되돌리기 기록에만 (T-271)
       apply(
         {

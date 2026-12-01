@@ -2,6 +2,8 @@
 
 from httpx import AsyncClient
 
+from tests.conftest import publish_all
+
 
 def _settings(resp) -> dict:
     return {s["field_key"]: s for s in resp.json()["data"]["settings"]}
@@ -85,6 +87,8 @@ class TestMobileSettings:
                 {"field_key": "mobile_image_url", "field_value": "/m.webp"},
             ],
         )
+        # 저장은 초안 — 발행해야 공개 API 에 보인다 (T-275)
+        await publish_all(test_tenant["id"])
         pub = await client.get(f"/api/public/site/{test_tenant['slug']}")
         section = next(
             s for s in pub.json()["data"]["sections"] if s["id"] == test_section["id"]

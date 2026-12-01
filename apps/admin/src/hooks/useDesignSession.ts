@@ -2,6 +2,7 @@ import { useCallback, useEffect } from 'react'
 import { type QueryClient, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { type PageDraft, pageDraftKey } from '@/hooks/usePageDraft'
+import { PAGES_KEY } from '@/hooks/usePages'
 import { type DesignOp, type Direction, type PendingWrites, applyToDraft, isNoop } from '@/lib/designOps'
 import { pickErrorMessage } from '@/lib/errorMessages'
 import { useDesignSessionStore } from '@/stores/designSessionStore'
@@ -64,6 +65,8 @@ async function flushOnce(queryClient: QueryClient, pageId: string): Promise<void
     void queryClient.invalidateQueries({ queryKey: ['section', id] })
   }
   void queryClient.invalidateQueries({ queryKey: ['sections'] })
+  // 페이지 목록의 발행 상태(발행 뒤 바뀜) — 상태 줄 · [발행] 표시 (T-275)
+  void queryClient.invalidateQueries({ queryKey: PAGES_KEY, exact: true })
   // 그 사이 새 변경이 없을 때만 서버 초안으로 맞춘다 — 있으면 화면이 잠깐 예전 값으로 돌아간다
   if (useDesignSessionStore.getState().status === 'saved') {
     void queryClient.invalidateQueries({ queryKey: pageDraftKey(pageId) })

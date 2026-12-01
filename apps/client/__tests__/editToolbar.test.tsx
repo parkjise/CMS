@@ -115,7 +115,7 @@ describe('EditToolbar', () => {
 
     expect(screen.getByText('1')).toBeInTheDocument()
 
-    const saveBtn = screen.getByLabelText(/저장 \(1개 변경사항\)/)
+    const saveBtn = screen.getByLabelText(/^저장 후 발행 \(1개 변경사항\)/)
     expect(saveBtn).toBeEnabled()
     await user.click(saveBtn)
 
@@ -139,7 +139,7 @@ describe('EditToolbar', () => {
     )
 
     render(<EditToolbar />)
-    const saveBtn = screen.getByLabelText(/저장 \(1개 변경사항\)/)
+    const saveBtn = screen.getByLabelText(/^저장 후 발행 \(1개 변경사항\)/)
     await user.click(saveBtn)
 
     // 저장 중: 스피너 노출 + aria-busy + 비활성화
@@ -163,7 +163,7 @@ describe('EditToolbar', () => {
     })
 
     render(<EditToolbar />)
-    await user.click(screen.getByLabelText(/저장 \(1개 변경사항\)/))
+    await user.click(screen.getByLabelText(/^저장 후 발행 \(1개 변경사항\)/))
 
     await waitFor(() => expect(toast.success).toHaveBeenCalled())
     expect(toast.error).not.toHaveBeenCalled()
@@ -179,7 +179,7 @@ describe('EditToolbar', () => {
     })
 
     render(<EditToolbar />)
-    await user.click(screen.getByLabelText(/저장 \(1개 변경사항\)/))
+    await user.click(screen.getByLabelText(/^저장 후 발행 \(1개 변경사항\)/))
 
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith(
@@ -196,7 +196,7 @@ describe('EditToolbar', () => {
     )
 
     render(<EditToolbar />)
-    await user.click(screen.getByLabelText(/저장 \(1개 변경사항\)/))
+    await user.click(screen.getByLabelText(/^저장 후 발행 \(1개 변경사항\)/))
 
     await waitFor(() => expect(toast.error).toHaveBeenCalled())
   })

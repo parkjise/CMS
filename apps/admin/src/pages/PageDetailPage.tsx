@@ -4,6 +4,7 @@ import { ArrowLeft, Paintbrush } from 'lucide-react'
 import { PageSections } from '@/components/content/PageSections'
 import { PageSettingsForm } from '@/components/pages/PageSettingsForm'
 import { PageViewButtons } from '@/components/pages/PageViewButtons'
+import { PublishControls } from '@/components/pages/PublishControls'
 import { HOME_PAGE, usePages } from '@/hooks/usePages'
 import { pagePath, adminPagePath, designPagePath } from '@/lib/pageKey'
 
@@ -58,6 +59,7 @@ export function PageDetailPage() {
                 디자인 편집
               </Link>
               <PageViewButtons page={page} />
+              <PublishControls page={page} />
             </div>
           )}
         </div>

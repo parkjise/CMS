@@ -137,6 +137,24 @@ beforeEach(() => {
   server.use(
     // '/sections/:id' 보다 먼저 — limits 를 섹션 id 로 읽지 않게
     http.get(`${BASE}/v1/sections/limits`, () => HttpResponse.json({ success: true, data: limits })),
+    http.post(`${BASE}/v1/pages/publish`, async ({ request }) => {
+      const body = (await request.json()) as { page_keys: string[] }
+      requests.push({ method: 'POST', url: '/v1/pages/publish', body })
+      return HttpResponse.json({ success: true, data: { published: body.page_keys } })
+    }),
+    http.post(`${BASE}/v1/pages/:id/unpublish`, async ({ request, params }) => {
+      requests.push({ method: 'POST', url: `/v1/pages/${params.id}/unpublish`, body: await request.json() })
+      return HttpResponse.json({ success: true, data: null })
+    }),
+    http.get(`${BASE}/v1/pages/:id/publications`, () =>
+      HttpResponse.json({
+        success: true,
+        data: [
+          { status: 'PUBLISHED', version: 3, memo: null, published_by_email: 'a@b.c', created_at: '2026-12-01T01:00:00Z' },
+          { status: 'PUBLISHED', version: 2, memo: '자동 발행', published_by_email: null, created_at: '2026-11-30T01:00:00Z' },
+        ],
+      }),
+    ),
     http.get(`${BASE}/v1/pages`, () =>
       HttpResponse.json({
         success: true,
@@ -278,7 +296,8 @@ describe('디자인 편집기 화면 (T-269, PM-03)', () => {
     expect(screen.getByRole('link', { name: '뒤로' })).toHaveAttribute('href', '/admin/pages/about')
     expect(screen.getByRole('button', { name: '되돌리기' })).toBeDisabled()
     expect(screen.getByRole('button', { name: '다시 실행' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: '발행' })).toBeDisabled()
+    // 발행 (T-275) — 켜져 있다
+    expect(screen.getByRole('button', { name: /^발행(?! 이력)/ })).toBeEnabled()
     const tree = screen.getByRole('tree', { name: '페이지 구조' })
     expect(within(tree).getByRole('button', { name: /^메인 배너$/ })).toBeInTheDocument()
     expect(within(tree).getByRole('button', { name: /^소개\s*숨김$/ })).toBeInTheDocument()
@@ -375,7 +394,7 @@ describe('디자인 편집기 화면 (T-269, PM-03)', () => {
     await user.click(within(screen.getByRole('tree')).getByRole('button', { name: /^메인 배너$/ }))
     await screen.findByDisplayValue('안녕하세요')
     await user.click(screen.getByRole('button', { name: /저장/ }))
-    await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith('변경사항을 저장했습니다.'))
+    await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith('초안에 저장했습니다. [발행]하면 홈페이지에 보여요.'))
     expect(requests).toEqual([{ method: 'PATCH', url: '/v1/sections/hero' }])
     await waitFor(() =>
       expect(screen.getByTitle('회사 소개 편집 화면').getAttribute('src')).toContain('draft=tok2'),
@@ -715,7 +734,7 @@ describe('디자인 편집기 ③ 자동저장 · 상태 줄 · 되돌리기 · 
     const user = userEvent.setup()
     const { frame } = await ready()
     expect(screen.getByText('저장됨')).toBeInTheDocument()
-    expect(screen.getByText('초안 버전 7')).toBeInTheDocument()
+    expect(screen.getByText('마지막 버전 7')).toBeInTheDocument()
     fromCanvas(frame, designMessage('edit', 'hero', 'main_title', { value: '새 제목' }))
     expect(screen.getByText('저장 기다리는 중 (1)')).toBeInTheDocument()
     await saved()
@@ -1002,5 +1021,82 @@ describe('디자인 탭 (T-272, PM-04)', () => {
     await ready()
     await openDesign(user, /^메인 배너$/)
     expect(screen.getByLabelText('위 여백')).toBeDisabled()
+  })
+})
+
+describe('발행 · 발행 취소 · 발행 이력 (T-275, PM-06)', () => {
+  const ready = async () => {
+    renderAt('/admin/pages/about/design')
+    const frame = await canvas()
+    fromCanvas(frame, designMessage('ready'))
+    return frame
+  }
+
+  it('[발행]은 기다리던 변경을 먼저 저장하고 그 페이지를 발행한다', async () => {
+    const user = userEvent.setup()
+    const frame = await ready()
+    fromCanvas(frame, designMessage('edit', 'hero', 'main_title', { value: '새 제목' }))
+    await user.click(screen.getByRole('button', { name: /^발행(?! 이력)/ }))
+    await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith('발행했습니다. 홈페이지에 반영됐어요.'))
+    const order = requests.map((r) => r.url)
+    expect(order.indexOf('/v1/edit/batch-save')).toBeLessThan(order.indexOf('/v1/pages/publish'))
+    expect(requests.find((r) => r.url === '/v1/pages/publish')?.body).toEqual({ page_keys: ['about'] })
+  })
+
+  it('발행 이력 — 누가 · 버전 · 메모, 이전 발행본으로 · 비공개', async () => {
+    const user = userEvent.setup()
+    PAGE.publish_status = 'published'
+    await ready()
+    await user.click(screen.getByRole('button', { name: '발행 이력' }))
+    const dialog = await screen.findByRole('dialog', { name: '회사 소개 발행 이력' })
+    expect(await within(dialog).findByText('버전 3 발행')).toBeInTheDocument()
+    expect(within(dialog).getByText('a@b.c')).toBeInTheDocument()
+    expect(within(dialog).getByText('자동 · 자동 발행')).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: '이전 발행본으로 되돌리기' }))
+    await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith('이전 발행본으로 되돌렸어요.'))
+    await user.click(within(dialog).getByRole('button', { name: '비공개로 (발행 취소)' }))
+    await waitFor(() =>
+      expect(requests.filter((r) => r.url.endsWith('/unpublish')).map((r) => r.body)).toEqual([
+        { mode: 'previous' },
+        { mode: 'hide' },
+      ]),
+    )
+    PAGE.publish_status = 'none'
+  })
+
+  it('자동저장 뒤 페이지 목록을 다시 읽어 발행 상태가 바뀐다', async () => {
+    let listCalls = 0
+    server.use(
+      http.get(`${BASE}/v1/pages`, () => {
+        listCalls += 1
+        return HttpResponse.json({
+          success: true,
+          data: {
+            enabled: true,
+            pages: [{ ...PAGE, publish_status: listCalls > 1 ? 'changed' : 'published' }],
+            trash: [],
+            limits: { plan: 'STANDARD', limit: 10, used: 1, can_create: true, reason: null },
+          },
+        })
+      }),
+    )
+    const frame = await ready()
+    expect(screen.getByText('발행됨')).toBeInTheDocument()
+    fromCanvas(frame, designMessage('edit', 'hero', 'main_title', { value: '새 제목' }))
+    expect(await screen.findByText(/발행 뒤 바뀜/, {}, { timeout: 3000 })).toBeInTheDocument()
+  })
+
+  it('상태 줄에 발행 상태 — 발행 뒤 바뀌면 알림', async () => {
+    PAGE.publish_status = 'changed'
+    await ready()
+    expect(screen.getByText(/발행 뒤 바뀜 — \[발행\]해야 홈페이지에 보여요/)).toBeInTheDocument()
+    PAGE.publish_status = 'none'
+  })
+
+  it('보기 전용은 [발행]이 없고 이력만 본다', async () => {
+    useAuthStore.setState({ user: { role: 'TENANT_VIEWER' }, tenantSlug: 'hana' } as never)
+    await ready()
+    expect(screen.queryByRole('button', { name: /^발행$/ })).toBeNull()
+    expect(screen.getByRole('button', { name: '발행 이력' })).toBeInTheDocument()
   })
 })

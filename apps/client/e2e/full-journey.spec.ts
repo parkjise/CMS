@@ -13,6 +13,8 @@ import {
   settingValue,
   superLogin,
   visitWhileSwitching,
+  publishSections,
+  publishAllPages,
 } from './helpers'
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -108,6 +110,8 @@ test.describe('T-078 전체 통합 시나리오', () => {
         data: { settings: [{ field_key: 'main_title', field_value: newTitle }] },
       })
       expect(patch.ok(), await patch.text()).toBeTruthy()
+      // 저장은 초안 — 발행해야 방문자 화면에 (T-275)
+      await publishSections(request, token, [hero.id])
 
       await page.goto(`/${slug}`)
       await expect(page.locator(`[data-section-id="${hero.id}"][data-field="main_title"]`)).toHaveText(
@@ -239,6 +243,9 @@ test.describe('T-078 전체 통합 시나리오', () => {
     // 목록의 그 섹션 줄로 확인 — 성공 토스트에도 같은 이름이 들어 있어 getByText 는 두 개를 찾는다
     const row = page.getByRole('button', { name: `${label} 삭제` })
     await expect(row).toBeVisible()
+    // 추가는 초안 — 페이지 화면의 [발행] (T-275)
+    await page.getByRole('button', { name: /^발행(?! 이력)/ }).click()
+    await expect(page.getByText('발행했습니다. 홈페이지에 반영됐어요.')).toBeVisible()
 
     // 방문자 홈페이지 — 시작 문구가 든 새 섹션
     const visitor = await page.context().browser()!.newPage()
@@ -249,6 +256,9 @@ test.describe('T-078 전체 통합 시나리오', () => {
     await row.click()
     await page.getByRole('dialog').getByRole('button', { name: '삭제' }).click()
     await expect(row).toHaveCount(0)
+    // 삭제도 발행해야 방문자 화면에서 빠진다 (T-275)
+    await page.getByRole('button', { name: /^발행(?! 이력)/ }).click()
+    await expect(page.getByText('발행했습니다. 홈페이지에 반영됐어요.').last()).toBeVisible()
     await visitor.reload()
     await expect(visitor.locator(`[data-section-id="${sectionId}"]`)).toHaveCount(0)
     await visitor.close()
@@ -289,6 +299,9 @@ test.describe('T-078 전체 통합 시나리오', () => {
       )
       await page.getByRole('button', { name: '변경사항 저장' }).click()
       expect((await saved).ok()).toBeTruthy()
+      // 저장은 초안 — 섹션 화면의 [발행] (T-275)
+      await page.getByRole('button', { name: /^발행(?! 이력)/ }).click()
+      await expect(page.getByText('발행했습니다. 홈페이지에 반영됐어요.')).toBeVisible()
 
       // 방문자 홈페이지 — 배경에 새 이미지
       await page.goto(`${CLIENT_URL}/${slug}`)
@@ -444,6 +457,8 @@ test.describe('T-078 전체 통합 시나리오', () => {
       for (const id of added) {
         await request.delete(`${BACKEND_URL}/api/v1/sections/${id}`, { headers })
       }
+      // 지운 것도 발행해야 방문자 화면에서 빠진다 (T-275)
+      await publishAllPages(request, token)
     }
     expect([...(await sectionIds())].sort()).toEqual([...before].sort())
   })
@@ -540,8 +555,10 @@ test.describe('T-078 전체 통합 시나리오', () => {
       // 여러 줄 칸도 있어 Enter 대신 포커스를 빼서 반영
       await target.evaluate((el) => (el as HTMLElement).blur())
       const saved = page.waitForResponse((r) => r.url().includes('/edit/batch-save'))
-      await page.getByRole('button', { name: /^저장 \(/ }).click()
+      await page.getByRole('button', { name: /^저장 후 발행 \(/ }).click()
       expect((await (await saved).json()).data.saved_count).toBeGreaterThan(0)
+      // [저장 후 발행] — 발행까지 끝난 뒤 방문자 화면 (T-275)
+      await expect(page.getByText(/변경사항을 저장하고 발행했습니다/)).toBeVisible()
 
       const visitor = await page.context().browser()!.newPage()
       await visitor.goto(`${CLIENT_URL}/${slug}`)
@@ -587,6 +604,7 @@ test.describe('T-078 전체 통합 시나리오', () => {
       )
       await page.getByRole('button', { name: '변경사항 저장' }).click()
       expect((await saved).ok()).toBeTruthy()
+      await publishSections(request, token, [hero.id])
 
       await page.goto(`${CLIENT_URL}/${slug}`)
       const button = page.getByRole('link', { name: '예약하기' })
@@ -826,6 +844,9 @@ test.describe('T-078 전체 통합 시나리오', () => {
       ])
       expect(img.ok(), await img.text()).toBeTruthy()
 
+      // 저장은 초안 — 발행해야 방문자 화면에 (T-275)
+      await publishSections(request, token, [intro.id, hero.id])
+
       // 휴대폰 화면 — 소개가 안 보이고, 배너는 휴대폰용 배경
       await page.setViewportSize({ width: 390, height: 844 })
       await page.goto(`${CLIENT_URL}/${slug}`)
@@ -849,6 +870,7 @@ test.describe('T-078 전체 통합 시나리오', () => {
         { field_key: 'mobile_image_url', field_value: originalMobileImage, value_type: 'URL' },
       ])
       expect(r1.ok() && r2.ok()).toBeTruthy()
+      await publishSections(request, token, [intro.id, hero.id])
     }
   })
 
@@ -947,6 +969,7 @@ test.describe('T-078 전체 통합 시나리오', () => {
       )
       await page.getByRole('button', { name: /저장/ }).click()
       expect((await saved).ok()).toBeTruthy()
+      await publishSections(request, token, [slider.id])
 
       await visitWhileSwitching(page, `${CLIENT_URL}/${slug}`, page.locator('.hero-slider'))
       await expect(page.locator('.hero-slider')).toContainText('E2E 두 번째 슬라이드')
@@ -1008,8 +1031,11 @@ test.describe('T-078 전체 통합 시나리오', () => {
     }
     const save = async () => {
       const saved = page.waitForResponse((r) => r.url().includes('/edit/batch-save'))
-      await page.getByRole('button', { name: /^저장 \(/ }).click()
-      return (await (await saved).json()).data as { saved_count: number; failed_count: number }
+      await page.getByRole('button', { name: /^저장 후 발행 \(/ }).click()
+      const result = (await (await saved).json()).data as { saved_count: number; failed_count: number }
+      // [저장 후 발행] — 발행 요청까지 끝난 뒤 (T-275)
+      if (result.failed_count === 0) await page.waitForResponse((r) => r.url().includes('/pages/publish'))
+      return result
     }
     // 최적화 주소(/_next/image?url=…) 안의 원래 주소까지 읽는다
     const srcOf = (img: ReturnType<typeof page.locator>) =>

@@ -70,12 +70,13 @@ async def purge_slugs(slugs: list[str], tenant_ids: Sequence[UUID | str] = ()) -
 
 
 async def purge_site(db: AsyncSession, tenant_id: UUID) -> bool:
-    """테넌트 하나의 섹션 · 공개 사이트 캐시를 비운다 — Redis 성공 여부 반환."""
-    # 섹션이 바뀐 페이지는 새 버전 = 발행본으로 남긴다 (T-265, 발행 버튼 전 자동 발행)
-    # 연결 섹션 · 블록이 가리키는 콘텐츠 · 게시판 참조를 맞춘다 (T-266)
-    from app.services import content_reference, page_version
+    """테넌트 하나의 섹션 · 공개 사이트 캐시를 비운다 — Redis 성공 여부 반환.
 
-    await page_version.record_changes_isolated(tenant_id)
+    섹션 저장은 초안만 바꾼다 — 공개 화면은 [발행]해야 바뀐다 (T-275, 자동 발행 끔).
+    """
+    # 연결 섹션 · 블록이 가리키는 콘텐츠 · 게시판 참조를 맞춘다 (T-266)
+    from app.services import content_reference
+
     await content_reference.sync_isolated(tenant_id)
     try:
         tenant = await db.get(Tenant, tenant_id)

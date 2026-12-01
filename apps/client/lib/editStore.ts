@@ -21,6 +21,8 @@ export interface SaveResult {
   saved_count: number
   failed_count: number
   cache_purged: boolean
+  /** 발행까지 했으면 발행한 페이지 수 (T-275) — 발행하지 않았으면 없음 */
+  published?: number
 }
 
 interface EditStore {
@@ -46,7 +48,8 @@ interface EditStore {
     originalValue: string,
     format?: TextFormat,
   ) => void
-  saveAll: () => Promise<SaveResult>
+  /** publish=true 면 저장 뒤 고친 섹션이 있는 페이지를 발행 — [저장 후 발행] (T-275) */
+  saveAll: (options?: { publish?: boolean }) => Promise<SaveResult>
   discardAll: () => void
   hasPersistedDraft: () => boolean
 }
@@ -138,7 +141,7 @@ export const useEditStore = create<EditStore>()(
         }))
       },
 
-      saveAll: async () => {
+      saveAll: async (options) => {
         const { pendingChanges } = get()
         const changes = Object.values(pendingChanges).map((c) => ({
           section_id: c.section_id,
@@ -155,6 +158,12 @@ export const useEditStore = create<EditStore>()(
         const result = data.data as SaveResult
         if (result.failed_count === 0) {
           set({ pendingChanges: {}, isDirty: false })
+          // 저장은 초안 — [저장 후 발행]이면 고친 섹션의 페이지를 공개 화면으로 (T-275)
+          if (options?.publish) {
+            const sectionIds = [...new Set(changes.map((c) => c.section_id))]
+            const published = await authApi.post('/pages/publish', { section_ids: sectionIds })
+            result.published = (published.data.data.published as string[]).length
+          }
         }
         return result
       },

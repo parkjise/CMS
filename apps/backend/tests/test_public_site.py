@@ -1,9 +1,12 @@
-import pytest
 from httpx import AsyncClient
+
+from tests.conftest import publish_all
 
 
 class TestPublicSite:
-    async def test_get_site(self, client: AsyncClient, test_tenant: dict, test_section: dict):
+    async def test_get_site(
+        self, client: AsyncClient, test_tenant: dict, test_section: dict
+    ):
         resp = await client.get(f"/api/public/site/{test_tenant['slug']}")
         assert resp.status_code == 200
         body = resp.json()
@@ -18,6 +21,8 @@ class TestPublicSite:
     async def test_get_site_sections_included(
         self, client: AsyncClient, test_tenant: dict, test_section: dict
     ):
+        # 저장은 초안 — 발행해야 공개 API 에 보인다 (T-275)
+        await publish_all(test_tenant["id"])
         resp = await client.get(f"/api/public/site/{test_tenant['slug']}")
         assert resp.status_code == 200
         section_ids = [s["id"] for s in resp.json()["data"]["sections"]]
@@ -34,11 +39,15 @@ class TestPublicSite:
         # 두 번째 요청 → 캐시 히트 (동일 결과)
         r2 = await client.get(f"/api/public/site/{test_tenant['slug']}")
         assert r2.status_code == 200
-        assert r1.json()["data"]["tenant"]["slug"] == r2.json()["data"]["tenant"]["slug"]
+        assert (
+            r1.json()["data"]["tenant"]["slug"] == r2.json()["data"]["tenant"]["slug"]
+        )
 
     async def test_get_sections_only(
         self, client: AsyncClient, test_tenant: dict, test_section: dict
     ):
+        # 저장은 초안 — 발행해야 공개 API 에 보인다 (T-275)
+        await publish_all(test_tenant["id"])
         resp = await client.get(f"/api/public/site/{test_tenant['slug']}/sections")
         assert resp.status_code == 200
         data = resp.json()["data"]
