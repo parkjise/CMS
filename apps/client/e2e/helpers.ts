@@ -97,6 +97,37 @@ export async function saveFields(
   })
   expect(res.ok()).toBeTruthy()
   expect((await res.json()).data.failed_count).toBe(0)
+  // 저장은 초안 — 되돌린 값도 발행해야 방문자 화면이 돌아온다 (T-275)
+  await publishSections(request, token, [sectionId])
+}
+
+/**
+ * POST /api/v1/pages/publish — 섹션이 있는 페이지를 발행 (T-275).
+ * 관리자 폼 · API 로 섹션을 바꾼 뒤 방문자 화면을 볼 때 부른다(저장은 초안만 바꾼다).
+ */
+export async function publishSections(
+  request: APIRequestContext,
+  token: string,
+  sectionIds: string[]
+): Promise<void> {
+  const res = await request.post(`${BACKEND_URL}/api/v1/pages/publish`, {
+    headers: authHeader(token),
+    data: { section_ids: sectionIds },
+  })
+  expect(res.ok(), await res.text()).toBeTruthy()
+}
+
+/** POST /api/v1/pages/publish — 페이지 주소로 발행 (섹션을 지운 뒤 등) */
+export async function publishPages(
+  request: APIRequestContext,
+  token: string,
+  pageKeys: string[] = ['home']
+): Promise<void> {
+  const res = await request.post(`${BACKEND_URL}/api/v1/pages/publish`, {
+    headers: authHeader(token),
+    data: { page_keys: pageKeys },
+  })
+  expect(res.ok(), await res.text()).toBeTruthy()
 }
 
 // ── 통합 E2E (T-078-A) ──
@@ -135,4 +166,12 @@ export async function visitWhileSwitching(page: Page, url: string, ready: Locato
   const res = await page.goto(url, { waitUntil: 'domcontentloaded' })
   expect(res?.status(), '템플릿 전환 직후에도 404 가 아니어야 한다').toBe(200)
   await expect(ready.first()).toBeVisible({ timeout: 15_000 })
+}
+
+/** 모든 페이지를 발행 — 섹션을 지운 뒤 · 템플릿 되돌린 뒤 정리용 (T-275) */
+export async function publishAllPages(request: APIRequestContext, token: string): Promise<void> {
+  const res = await request.get(`${BACKEND_URL}/api/v1/pages`, { headers: authHeader(token) })
+  expect(res.ok(), await res.text()).toBeTruthy()
+  const keys = ((await res.json()).data.pages as Array<{ page_key: string }>).map((p) => p.page_key)
+  if (keys.length) await publishPages(request, token, keys)
 }

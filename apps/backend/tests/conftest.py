@@ -308,3 +308,17 @@ async def verify_alert_phone(client, headers: dict, phone: str) -> str:
     )
     assert verified.status_code == 200, verified.text
     return data["verification_id"]
+
+
+async def publish_all(tenant_id) -> list[str]:
+    """그 사업체의 모든 페이지 초안을 발행 (T-275) — 저장 뒤 공개 API 를 볼 때.
+
+    섹션 저장은 초안만 바꾸고 공개 화면은 발행본만 그린다.
+    """
+    import uuid as _uuid
+
+    from app.services import page_version
+
+    return await page_version.publish_isolated(
+        tenant_id if isinstance(tenant_id, _uuid.UUID) else _uuid.UUID(str(tenant_id))
+    )

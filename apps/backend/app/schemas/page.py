@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -224,3 +224,31 @@ class PageStructureUpdate(BaseModel):
     """PUT /pages/{id}/structure (T-270) — 트리를 위에서 읽은 순서 = 화면 순서."""
 
     items: list[PageStructureItem] = Field(..., max_length=500)
+
+
+class PagePublishRequest(BaseModel):
+    """POST /pages/publish (T-275) — 발행할 페이지 주소들 (인라인 [저장 후 발행]도)."""
+
+    page_keys: list[str] = Field(default_factory=list, max_length=200)
+    # 인라인 편집은 고친 섹션만 안다 — 그 섹션들이 있는 페이지를 발행 (T-275)
+    section_ids: list[uuid.UUID] = Field(default_factory=list, max_length=500)
+    memo: str | None = Field(None, max_length=200)
+
+
+class PagePublishResponse(BaseModel):
+    published: list[str]
+
+
+class PageUnpublishRequest(BaseModel):
+    """발행 취소 — previous: 이전 발행본으로 / hide: 비공개"""
+
+    mode: Literal["previous", "hide"]
+    memo: str | None = Field(None, max_length=200)
+
+
+class PagePublicationItem(BaseModel):
+    status: str
+    version: int | None
+    memo: str | None
+    published_by_email: str | None
+    created_at: datetime

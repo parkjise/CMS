@@ -2,10 +2,12 @@
 
 - 버전 = 페이지(page_key) 한 장의 섹션 · 칸 스냅샷(layout). 페이지마다 1부터
 - 발행 기록 = 페이지마다 가장 최근 행이 지금 공개 상태 (PUBLISHED 면 그 버전)
-- 발행 버튼(V3-11) 전까지는 섹션이 바뀔 때마다(사이트 캐시 비우기) 바뀐 페이지만
-  자동으로 새 버전 = 발행본을 남긴다(`source=auto`). 공개 화면은 아직 섹션 표를 그대로
-  읽고, V3-11 에서 발행본 읽기로 바꾼다 — 그 전에 `published_layouts` 가 지금 화면과
-  같은지 테스트로 지킨다
+- 섹션 표 = 초안. 공개 화면은 발행본(`published_layouts`)만 그린다 (T-275, V3-11)
+- [발행]하면 그 페이지 초안이 새 버전(`publish`) = 발행본.
+  내용이 같으면 새 버전 없이 마지막 버전을 다시 발행(발행 취소 뒤 등)
+- 시스템 쓰기(템플릿 바꾸기 · 페이지 만들기/복제/복구)는 그 페이지를 바로
+  발행(`auto`)
+- 발행 취소 = 이전 발행본으로 되돌리기 또는 비공개(UNPUBLISHED)
 """
 
 import logging
@@ -27,7 +29,8 @@ SOURCE_AUTO = "auto"
 SOURCE_PUBLISH = "publish"
 STATUS_PUBLISHED = "PUBLISHED"
 STATUS_UNPUBLISHED = "UNPUBLISHED"
-AUTO_MEMO = "저장할 때 자동 발행"
+AUTO_MEMO = "자동 발행"
+SOURCE_ROLLBACK = "rollback"
 
 
 def _section_json(section: Section) -> dict[str, Any]:
@@ -233,3 +236,151 @@ async def published_layouts(db: AsyncSession, tenant_id: UUID) -> dict[str, list
         await db.execute(select(PageVersion).where(PageVersion.id.in_(ids)))
     ).scalars()
     return {v.page_key: v.layout for v in versions}
+
+
+async def publish_pages(
+    db: AsyncSession,
+    tenant_id: UUID,
+    page_keys: list[str] | None = None,
+    *,
+    author_id: UUID | None = None,
+    memo: str | None = None,
+    source: str = SOURCE_PUBLISH,
+) -> list[str]:
+    """페이지 초안을 발행 (T-275) — page_keys 가 None 이면 모든 페이지.
+
+    발행한 page_key 목록. 초안이 마지막 버전과 같으면 새 버전 없이 그 버전을 발행,
+    이미 그 버전이 공개 중이면 아무것도 하지 않는다. commit 은 부른 쪽에서.
+    """
+    live = await live_layouts(db, tenant_id)
+    latest = await latest_versions(db, tenant_id)
+    current = await current_publications(db, tenant_id)
+    keys = sorted(set(live) | set(latest) if page_keys is None else set(page_keys))
+    done: list[str] = []
+    for page_key in keys:
+        layout = live.get(page_key, [])
+        previous = latest.get(page_key)
+        if previous is None and not layout:
+            continue
+        if previous is not None and previous.layout == layout:
+            version = previous
+        else:
+            version = await create_version(
+                db,
+                tenant_id,
+                page_key,
+                layout,
+                source=source,
+                author_id=author_id,
+                memo=memo,
+                previous=previous,
+            )
+        pub = current.get(page_key)
+        if pub and pub.status == STATUS_PUBLISHED and pub.version_id == version.id:
+            continue
+        await publish_version(db, version, published_by=author_id, memo=memo)
+        done.append(page_key)
+    return done
+
+
+async def publish_isolated(
+    tenant_id: UUID,
+    page_keys: list[str] | None = None,
+    *,
+    author_id: UUID | None = None,
+    memo: str = AUTO_MEMO,
+) -> list[str]:
+    """시스템 쓰기 뒤 자동 발행 (T-275) — 부른 쪽 트랜잭션과 따로.
+
+    실패해도 저장은 막지 않는다.
+
+    커밋된 섹션만 본다 — 부른 쪽이 커밋한 뒤 부른다.
+    """
+    try:
+        async with AsyncSessionLocal() as session:
+            await set_rls_context(session, tenant_id)
+            done = await publish_pages(
+                session,
+                tenant_id,
+                page_keys,
+                author_id=author_id,
+                memo=memo,
+                source=SOURCE_AUTO,
+            )
+            await session.commit()
+            return done
+    except Exception:  # noqa: BLE001 - 자동 발행 실패가 저장을 막지 않는다
+        logger.warning("자동 발행 실패 tenant=%s", tenant_id, exc_info=True)
+        return []
+
+
+async def unpublish_page(
+    db: AsyncSession,
+    tenant_id: UUID,
+    page_key: str,
+    *,
+    to_previous: bool,
+    author_id: UUID | None = None,
+    memo: str | None = None,
+) -> PagePublication | None:
+    """발행 취소 (T-275, PM-06) — 이전 발행본으로 또는 비공개. 할 것이 없으면 None.
+
+    이전 발행본 = 지금 공개 버전보다 앞서 발행한 다른 버전 중 가장 최근.
+    """
+    current = (await current_publications(db, tenant_id)).get(page_key)
+    if current is None or current.status != STATUS_PUBLISHED:
+        return None
+    if to_previous:
+        previous = (
+            await db.execute(
+                select(PagePublication)
+                .where(
+                    PagePublication.tenant_id == tenant_id,
+                    PagePublication.page_key == page_key,
+                    PagePublication.status == STATUS_PUBLISHED,
+                    PagePublication.version_id.is_not(None),
+                    PagePublication.version_id != current.version_id,
+                    PagePublication.created_at < current.created_at,
+                )
+                .order_by(PagePublication.created_at.desc())
+                .limit(1)
+            )
+        ).scalar_one_or_none()
+        if previous is None:
+            return None
+        version = await db.get(PageVersion, previous.version_id)
+        if version is None:
+            return None
+        return await publish_version(db, version, published_by=author_id, memo=memo)
+    publication = PagePublication(
+        tenant_id=tenant_id,
+        page_key=page_key,
+        version_id=None,
+        status=STATUS_UNPUBLISHED,
+        published_by=author_id,
+        memo=memo,
+        created_at=datetime.now(UTC),
+    )
+    db.add(publication)
+    await db.flush()
+    return publication
+
+
+async def publication_history(
+    db: AsyncSession, tenant_id: UUID, page_key: str, limit: int = 50
+) -> list[tuple[PagePublication, PageVersion | None]]:
+    """발행 이력 (T-275) — 최근 것부터, 그 버전과 함께."""
+    rows = (
+        await db.execute(
+            select(PagePublication, PageVersion)
+            .outerjoin(PageVersion, PageVersion.id == PagePublication.version_id)
+            .where(
+                PagePublication.tenant_id == tenant_id,
+                PagePublication.page_key == page_key,
+                PagePublication.status.in_([STATUS_PUBLISHED, STATUS_UNPUBLISHED]),
+            )
+            .order_by(PagePublication.created_at.desc(), PagePublication.id)
+            .limit(limit)
+        )
+    ).all()
+    return [(p, v) for p, v in rows]

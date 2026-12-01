@@ -24,9 +24,13 @@ from app.schemas.page import (
     PageKeyCheckResponse,
     PageListResponse,
     PageOrderUpdate,
+    PagePublicationItem,
+    PagePublishRequest,
+    PagePublishResponse,
     PageRecipe,
     PageResponse,
     PageStructureUpdate,
+    PageUnpublishRequest,
     PageUpdate,
     PageUsageResponse,
 )
@@ -156,6 +160,53 @@ async def page_usage(
     """이 페이지를 가리키는 메뉴 · 섹션 링크 (T-242) — 지우기 · 주소 변경 전 안내."""
     found = await page_service.usage(db, tenant_id, page_id)
     return ApiResponse.ok(PageUsageResponse.model_validate(found))
+
+
+@router.post("/publish", response_model=ApiResponse[PagePublishResponse])
+async def publish_pages(
+    body: PagePublishRequest,
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+    user: User = Depends(get_current_user),
+):
+    """발행 (T-275, PM-06) — 그 페이지 초안을 공개 화면으로. 바뀐 것 없으면 빈 목록."""
+    done = await page_service.publish(
+        db, tenant_id, body.page_keys, user.id, body.memo, body.section_ids
+    )
+    return ApiResponse.ok(PagePublishResponse(published=done))
+
+
+@router.post("/{page_id}/unpublish", response_model=ApiResponse[None])
+async def unpublish_page(
+    page_id: UUID,
+    body: PageUnpublishRequest,
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+    user: User = Depends(get_current_user),
+):
+    """발행 취소 (T-275) — previous: 이전 발행본으로, hide: 비공개. 없으면 409."""
+    await page_service.unpublish(
+        db,
+        tenant_id,
+        page_id,
+        to_previous=body.mode == "previous",
+        user_id=user.id,
+        memo=body.memo,
+    )
+    return ApiResponse.ok(None)
+
+
+@router.get(
+    "/{page_id}/publications", response_model=ApiResponse[list[PagePublicationItem]]
+)
+async def page_publications(
+    page_id: UUID,
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """발행 이력 (T-275) — 최근 50개."""
+    rows = await page_service.publications(db, tenant_id, page_id)
+    return ApiResponse.ok([PagePublicationItem.model_validate(r) for r in rows])
 
 
 @router.get("/{page_id}/draft", response_model=ApiResponse[PageDraftResponse])

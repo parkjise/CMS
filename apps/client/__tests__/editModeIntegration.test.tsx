@@ -84,9 +84,11 @@ describe('인라인 편집 모드 통합 플로우 (T-067)', () => {
     vi.clearAllMocks()
     resetStores()
     document.body.classList.remove('edit-mode')
-    postMock.mockResolvedValue({
-      data: { data: { saved_count: 1, failed_count: 0, cache_purged: true } },
-    })
+    postMock.mockImplementation(async (url: string) =>
+      url === '/pages/publish'
+        ? { data: { data: { published: ['home'] } } }
+        : { data: { data: { saved_count: 1, failed_count: 0, cache_purged: true } } },
+    )
   })
 
   afterEach(() => {
@@ -109,7 +111,7 @@ describe('인라인 편집 모드 통합 플로우 (T-067)', () => {
     render(<InlineEditHarness />)
 
     // 저장 버튼은 변경 전 비활성
-    const saveBtn = screen.getByLabelText(/저장 \(0개 변경사항\)/)
+    const saveBtn = screen.getByLabelText(/^저장 후 발행 \(0개 변경사항\)/)
     expect(saveBtn).toBeDisabled()
 
     // 텍스트 인라인 편집 → pendingChanges 반영
@@ -117,7 +119,7 @@ describe('인라인 편집 모드 통합 플로우 (T-067)', () => {
     expect(useEditStore.getState().isDirty).toBe(true)
 
     // 카운트 뱃지 + 저장 버튼 활성화
-    const enabledSave = screen.getByLabelText(/저장 \(1개 변경사항\)/)
+    const enabledSave = screen.getByLabelText(/^저장 후 발행 \(1개 변경사항\)/)
     expect(enabledSave).toBeEnabled()
     fireEvent.click(enabledSave)
 
@@ -133,7 +135,27 @@ describe('인라인 편집 모드 통합 플로우 (T-067)', () => {
       expect(useEditStore.getState().pendingChanges).toEqual({}),
     )
     expect(useEditStore.getState().isDirty).toBe(false)
-    expect(toast.success).toHaveBeenCalled()
+    // [저장 후 발행] — 고친 섹션의 페이지를 발행 (T-275)
+    await waitFor(() =>
+      expect(postMock).toHaveBeenCalledWith('/pages/publish', { section_ids: [SECTION_ID] }),
+    )
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith('1개 변경사항을 저장하고 발행했습니다.'),
+    )
+  })
+
+  it('[초안만 저장]은 발행하지 않는다 (T-275)', async () => {
+    enterEditMode()
+    render(<InlineEditHarness />)
+    editHeading('초안 제목')
+    fireEvent.click(screen.getByLabelText(/^초안만 저장 \(1개 변경사항\)/))
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith(
+        '1개 변경사항을 초안에 저장했습니다. 발행해야 방문자에게 보여요.',
+      ),
+    )
+    expect(postMock).toHaveBeenCalledWith('/edit/batch-save', expect.anything())
+    expect(postMock).not.toHaveBeenCalledWith('/pages/publish', expect.anything())
   })
 
   it('저장 실패 시 변경사항을 보존하고(롤백) 에러 토스트를 노출한다', async () => {

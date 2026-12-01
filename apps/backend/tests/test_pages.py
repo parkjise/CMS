@@ -11,8 +11,12 @@ from app.core.security import create_access_token
 from app.services import feature as feature_service
 from app.services import page as page_service
 from app.services import section_manage
-from tests.conftest import _TestSession  # type: ignore
+from tests.conftest import (
+    _TestSession,  # type: ignore
+    publish_all,
+)
 from tests.test_rls import tenant_b, tenant_b_headers  # noqa: F401 (픽스처)
+from tests.test_tenant_viewer import viewer_headers  # noqa: F401 (픽스처)
 
 _URL = "/api/v1/pages"
 _CODE = "TPL_TEST_PAGES"
@@ -1569,12 +1573,16 @@ class TestDesignEditing:
 class TestDraftVersion:
     """상태 줄 초안 버전 (T-271) — 저장하면 페이지 버전이 올라 초안 조회에 보인다"""
 
-    async def test_version_grows_after_save(
+    async def test_version_grows_after_publish(
         self, client: AsyncClient, auth_headers: dict, pages_on: dict
     ):
+        """T-275: 저장은 초안 — 버전은 발행할 때 오른다"""
         page = (await _create(client, auth_headers, "about")).json()["data"]
         sid = await _add_section(pages_on["id"], "about")
         url = f"{_URL}/{page['id']}/draft"
+        await client.post(
+            f"{_URL}/publish", headers=auth_headers, json={"page_keys": ["about"]}
+        )
         first = (await client.get(url, headers=auth_headers)).json()["data"]["version"]
         resp = await client.post(
             "/api/v1/edit/batch-save",
@@ -1584,9 +1592,13 @@ class TestDraftVersion:
             },
         )
         assert resp.status_code == 200, resp.text
-        second = (await client.get(url, headers=auth_headers)).json()["data"]["version"]
-        assert isinstance(second, int)
-        assert first is None or second > first
+        saved = (await client.get(url, headers=auth_headers)).json()["data"]["version"]
+        assert saved == first
+        await client.post(
+            f"{_URL}/publish", headers=auth_headers, json={"page_keys": ["about"]}
+        )
+        published = (await client.get(url, headers=auth_headers)).json()["data"]
+        assert published["version"] == first + 1
 
 
 class TestSectionStyle:
@@ -1629,6 +1641,8 @@ class TestSectionStyle:
             },
             "mobile": {"hidden": True, "columns": 1},
         }
+        # 저장은 초안 — 발행해야 공개 API 에 보인다 (T-275)
+        await publish_all(pages_on["id"])
         public = (await client.get(f"/api/public/site/{pages_on['slug']}")).json()
         found = next(s for s in public["data"]["sections"] if s["id"] == sid)
         assert found["style"]["mobile"] == {"hidden": True, "columns": 1}
@@ -1734,6 +1748,8 @@ class TestNewWidgets:
             json={"style": {"pc": {"faqSingle": True, "faqFirstOpen": False}}},
         )
         assert resp.status_code == 200, resp.text
+        # 저장은 초안 — 발행해야 공개 API 에 보인다 (T-275)
+        await publish_all(pages_on["id"])
         public = (await client.get(f"/api/public/site/{pages_on['slug']}")).json()
         found = next(s for s in public["data"]["sections"] if s["id"] == sid)
         assert found["style"] == {"pc": {"faqSingle": True, "faqFirstOpen": False}}
@@ -1743,3 +1759,195 @@ class TestNewWidgets:
             json={"style": {"pc": {"faqSingle": "yes please"}}},
         )
         assert bad.status_code == 400
+
+
+# ── 발행 · 발행 취소 · 발행 이력 (T-275, PM-06 · V3-11) ──────────────────────
+# 섹션 저장은 초안만 바꾸고 공개 화면은 발행본만. 시스템 쓰기는 그 페이지를 바로 발행.
+
+PUBLISH = f"{_URL}/publish"
+
+
+async def _public_title(client: AsyncClient, slug: str, sid: str) -> str | None:
+    data = (await client.get(f"/api/public/site/{slug}")).json()["data"]
+    for s in data["sections"]:
+        if s["id"] == sid:
+            return next(
+                (
+                    x["field_value"]
+                    for x in s["settings"]
+                    if x["field_key"] == "main_title"
+                ),
+                None,
+            )
+    return None
+
+
+async def _save_title(client: AsyncClient, headers: dict, sid: str, value: str) -> None:
+    resp = await client.post(
+        "/api/v1/edit/batch-save",
+        headers=headers,
+        json={"changes": [{"section_id": sid, "field": "main_title", "value": value}]},
+    )
+    assert resp.json()["data"]["saved_count"] == 1
+
+
+async def _page_with_section(client: AsyncClient, headers: dict, tenant_id: str):
+    page = (await _create(client, headers, "about")).json()["data"]
+    sid = await _add_section(tenant_id, "about")
+    first = await client.post(PUBLISH, headers=headers, json={"page_keys": ["about"]})
+    assert first.status_code == 200, first.text
+    return page, sid
+
+
+class TestPublish:
+    async def test_save_is_draft_until_publish(
+        self, client: AsyncClient, auth_headers: dict, pages_on: dict
+    ):
+        slug = pages_on["slug"]
+        _, sid = await _page_with_section(client, auth_headers, pages_on["id"])
+        assert await _public_title(client, slug, sid) == "안녕하세요"
+
+        await _save_title(client, auth_headers, sid, "초안 제목")
+        # 저장해도 공개 화면은 그대로
+        assert await _public_title(client, slug, sid) == "안녕하세요"
+        listed = (await client.get(_URL, headers=auth_headers)).json()["data"]["pages"]
+        about = next(p for p in listed if p["page_key"] == "about")
+        assert about["publish_status"] == "changed"
+
+        resp = await client.post(
+            PUBLISH, headers=auth_headers, json={"page_keys": ["about"]}
+        )
+        assert resp.json()["data"]["published"] == ["about"]
+        assert await _public_title(client, slug, sid) == "초안 제목"
+        # 바뀐 것 없이 다시 발행하면 아무것도 하지 않는다
+        again = await client.post(
+            PUBLISH, headers=auth_headers, json={"page_keys": ["about"]}
+        )
+        assert again.json()["data"]["published"] == []
+
+    async def test_publish_by_section_ids(
+        self, client: AsyncClient, auth_headers: dict, pages_on: dict
+    ):
+        """인라인 편집 [저장 후 발행] — 고친 섹션의 페이지"""
+        _, sid = await _page_with_section(client, auth_headers, pages_on["id"])
+        await _save_title(client, auth_headers, sid, "인라인")
+        resp = await client.post(
+            PUBLISH, headers=auth_headers, json={"section_ids": [sid]}
+        )
+        assert resp.json()["data"]["published"] == ["about"]
+        assert await _public_title(client, pages_on["slug"], sid) == "인라인"
+
+    async def test_draft_preview_shows_draft(
+        self, client: AsyncClient, auth_headers: dict, pages_on: dict
+    ):
+        page, sid = await _page_with_section(client, auth_headers, pages_on["id"])
+        await _save_title(client, auth_headers, sid, "미리보기 초안")
+        token = (
+            await client.post(f"{_URL}/{page['id']}/preview", headers=auth_headers)
+        ).json()["data"]["token"]
+        draft = (
+            await client.get(f"/api/public/site/{pages_on['slug']}/draft/{token}")
+        ).json()["data"]
+        found = next(s for s in draft["sections"] if s["id"] == sid)
+        assert found["settings"][0]["field_value"] == "미리보기 초안"
+
+    async def test_bad_requests(
+        self,
+        client: AsyncClient,
+        auth_headers: dict,
+        pages_on: dict,
+        viewer_headers: dict,  # noqa: F811
+    ):
+        assert (
+            await client.post(
+                PUBLISH, headers=auth_headers, json={"page_keys": ["nope"]}
+            )
+        ).status_code == 400
+        assert (
+            await client.post(PUBLISH, headers=auth_headers, json={})
+        ).status_code == 400
+        assert (
+            await client.post(PUBLISH, json={"page_keys": ["home"]})
+        ).status_code == 401
+        viewer = await client.post(
+            PUBLISH, headers=viewer_headers, json={"page_keys": ["home"]}
+        )
+        assert viewer.status_code == 403
+
+
+class TestUnpublishAndHistory:
+    async def test_previous_hide_and_history(
+        self,
+        client: AsyncClient,
+        auth_headers: dict,
+        pages_on: dict,
+        tenant_b_headers: dict,  # noqa: F811
+    ):
+        slug = pages_on["slug"]
+        page, sid = await _page_with_section(client, auth_headers, pages_on["id"])
+        await _save_title(client, auth_headers, sid, "두 번째")
+        await client.post(PUBLISH, headers=auth_headers, json={"page_keys": ["about"]})
+        assert await _public_title(client, slug, sid) == "두 번째"
+
+        url = f"{_URL}/{page['id']}/unpublish"
+        resp = await client.post(url, headers=auth_headers, json={"mode": "previous"})
+        assert resp.status_code == 200, resp.text
+        assert await _public_title(client, slug, sid) == "안녕하세요"
+
+        resp = await client.post(url, headers=auth_headers, json={"mode": "hide"})
+        assert resp.status_code == 200
+        assert await _public_title(client, slug, sid) is None
+        # 이미 비공개면 할 것이 없다
+        resp = await client.post(url, headers=auth_headers, json={"mode": "hide"})
+        assert resp.status_code == 409
+
+        history = (
+            await client.get(f"{_URL}/{page['id']}/publications", headers=auth_headers)
+        ).json()["data"]
+        assert [(h["status"], h["version"]) for h in history] == [
+            ("UNPUBLISHED", None),
+            ("PUBLISHED", 1),
+            ("PUBLISHED", 2),
+            ("PUBLISHED", 1),
+        ]
+        assert history[1]["published_by_email"]
+        listed = (await client.get(_URL, headers=auth_headers)).json()["data"]["pages"]
+        assert next(p for p in listed if p["page_key"] == "about")[
+            "publish_status"
+        ] == ("unpublished")
+        # 다시 발행하면 초안(두 번째)으로
+        await client.post(PUBLISH, headers=auth_headers, json={"page_keys": ["about"]})
+        assert await _public_title(client, slug, sid) == "두 번째"
+
+        assert (
+            await client.post(url, headers=tenant_b_headers, json={"mode": "hide"})
+        ).status_code == 404
+        assert (
+            await client.get(
+                f"{_URL}/{page['id']}/publications", headers=tenant_b_headers
+            )
+        ).status_code == 404
+        missing = f"{_URL}/{uuid.uuid4()}/unpublish"
+        assert (
+            await client.post(missing, headers=auth_headers, json={"mode": "hide"})
+        ).status_code == 404
+
+
+class TestSystemWritesPublish:
+    async def test_new_page_with_recipe_and_duplicate_are_live(
+        self, client: AsyncClient, auth_headers: dict, pages_on: dict
+    ):
+        """페이지 만들기 · 복제는 바로 발행 — 공개 화면에 섹션이 있다"""
+        page, sid = await _page_with_section(client, auth_headers, pages_on["id"])
+        dup = await client.post(
+            f"{_URL}/{page['id']}/duplicate",
+            headers=auth_headers,
+            json={"page_key": "about-copy", "title": "복사"},
+        )
+        assert dup.status_code in (200, 201), dup.text
+        public = (await client.get(f"/api/public/site/{pages_on['slug']}")).json()[
+            "data"
+        ]
+        keys = {s["page_key"] for s in public["sections"]}
+        assert {"about", "about-copy"} <= keys
+        assert sid

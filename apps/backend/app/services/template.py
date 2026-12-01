@@ -36,7 +36,7 @@ from app.schemas.public_site import (
     PublicTemplateResponse,
     PublicTenantResponse,
 )
-from app.services import site_cache
+from app.services import page_version, site_cache
 from app.services.template_assets import resolve_sample_value
 from app.services.theme_content import ensure_theme_sections
 
@@ -119,6 +119,9 @@ async def _get_template(db: AsyncSession, template_id: uuid.UUID) -> Template:
             detail="템플릿을 찾을 수 없습니다.",
         )
     return template
+
+
+AUTO_MEMO_TEMPLATE = "템플릿 바꾸기 — 자동 발행"
 
 
 async def _purge_site_cache(db: AsyncSession, tenant_id: uuid.UUID) -> None:
@@ -361,6 +364,10 @@ async def apply_template(
 
     await db.commit()
     await db.refresh(override)
+    # 템플릿을 바꾸면 모든 페이지를 바로 발행 — 옛 섹션에 머물지 않게 (T-275)
+    await page_version.publish_isolated(
+        tenant_id, author_id=user_id, memo=AUTO_MEMO_TEMPLATE
+    )
     await _purge_site_cache(db, tenant_id)
     return override, len(created_ids) + filled_count
 
@@ -406,6 +413,8 @@ async def rollback_template(
     await db.delete(history_row)
 
     await db.commit()
+    # 되돌린 템플릿도 바로 발행 (T-275)
+    await page_version.publish_isolated(tenant_id, memo=AUTO_MEMO_TEMPLATE)
     await db.refresh(override)
     await _purge_site_cache(db, tenant_id)
     return override

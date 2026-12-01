@@ -11,10 +11,13 @@ import { usePreviewSection, useSection, useUpdateSection } from '@/hooks/useSect
 import { SectionPreviewContext } from '@/components/content/forms/previewContext'
 import { buildSectionDraftUrl } from '@/lib/previewUrl'
 import { pickErrorMessage } from '@/lib/errorMessages'
+import { SAVED_DRAFT } from '@/lib/publishStatus'
 import { useAuthStore } from '@/stores/authStore'
 import { sampleKeys } from '@/lib/sampleContent'
 import { SectionBlockBar } from '@/components/contents/SectionBlockBar'
 import { adminPagePath } from '@/lib/pageKey'
+import { usePages } from '@/hooks/usePages'
+import { PublishControls } from '@/components/pages/PublishControls'
 
 type SubTab = 'desktop' | 'mobile'
 
@@ -24,6 +27,7 @@ export function SectionEditorPage() {
   const [subTab, setSubTab] = useState<SubTab>('desktop')
 
   const sectionQuery = useSection(sectionId)
+  const pagesQuery = usePages()
   const updateMutation = useUpdateSection(sectionId ?? '')
   const previewMutation = usePreviewSection(sectionId ?? '')
   const tenantSlug = useAuthStore((s) => s.tenantSlug)
@@ -75,7 +79,7 @@ export function SectionEditorPage() {
     }
     try {
       await updateMutation.mutateAsync({ settings: preserveRichText(original, settings) })
-      toast.success('변경사항을 저장했습니다.')
+      toast.success(SAVED_DRAFT)
     } catch {
       toast.error('저장에 실패했습니다. 잠시 후 다시 시도해주세요.')
     }
@@ -119,6 +123,7 @@ export function SectionEditorPage() {
   if (sectionPage !== pageKey)
     return <Navigate to={adminPagePath(sectionPage, `/sections/${section.id}`)} replace />
   const Form = getFormForType(section.section_type)
+  const sectionPageRow = pagesQuery.data?.pages.find((p) => p.page_key === sectionPage)
   const samples = sampleKeys(section)
 
   return (
@@ -130,11 +135,17 @@ export function SectionEditorPage() {
         >
           <ArrowLeft className="h-4 w-4" /> 섹션 목록
         </Link>
-        <div className="mt-2 flex items-baseline gap-3">
+        <div className="mt-2 flex flex-wrap items-baseline gap-3">
           <h1 className="text-2xl font-bold text-slate-900">{section.label}</h1>
           <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
             {section.section_type}
           </span>
+          {/* 저장은 초안 — 이 섹션이 있는 페이지를 바로 발행 (T-275) */}
+          {sectionPageRow && (
+            <div className="ml-auto flex gap-2">
+              <PublishControls page={sectionPageRow} />
+            </div>
+          )}
         </div>
         <p className="mt-1 text-sm text-slate-500">
           입력한 내용은 [변경사항 저장] 버튼을 눌러야 반영됩니다. 저장 전에 [미리보기]로

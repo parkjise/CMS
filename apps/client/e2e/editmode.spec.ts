@@ -7,6 +7,7 @@ import {
   settingValue,
   TEST_TENANT_ADMIN,
   type AdminSection,
+  publishSections,
 } from './helpers'
 
 // 인라인 편집 모드 E2E (T-066-A) — 실제 백엔드로 로그인 · 저장 · 업로드한다.
@@ -91,7 +92,8 @@ const editHeroTitle = async (page: Page, text: string) => {
   await page.keyboard.press('Enter')
 }
 
-const saveButton = (page: Page) => page.getByRole('button', { name: /^저장 \(/ })
+// [저장 후 발행] (T-275) — 방문자 화면은 발행본만 보여 준다
+const saveButton = (page: Page) => page.getByRole('button', { name: /^저장 후 발행 \(/ })
 
 test.describe('인라인 편집 모드 E2E', () => {
   test('로그인은 새로고침해도 유지된다 (refresh 쿠키로 토큰 재발급)', async () => {
@@ -114,7 +116,7 @@ test.describe('인라인 편집 모드 E2E', () => {
     const saved = page.waitForResponse((r) => r.url().includes('/edit/batch-save'))
     await saveButton(page).click()
     expect((await saved).status()).toBe(200)
-    await expect(page.getByText('1개 변경사항을 저장했습니다.')).toBeVisible()
+    await expect(page.getByText('1개 변경사항을 저장하고 발행했습니다.')).toBeVisible()
 
     // 로그인하지 않은 방문자 화면 (새 브라우저 컨텍스트)
     const visitor = await browser.newPage()
@@ -175,6 +177,7 @@ test.describe('인라인 편집 모드 E2E', () => {
       },
     })
     expect((await res.json()).data.saved_count).toBe(1)
+    await publishSections(request, token, [hero.id])
 
     const visitor = await browser.newPage()
     await visitor.goto(`/${slug}`)

@@ -245,6 +245,10 @@ async def create_tenant(
 
     await db.commit()
     await db.refresh(tenant)
+    # 새 사업체 기본 섹션을 바로 발행 — 처음부터 홈페이지가 비지 않게 (T-275)
+    from app.services import page_version
+
+    await page_version.publish_isolated(tenant.id, memo="새 사업체 — 자동 발행")
 
     # 무료 체험 구독 자동 생성 (T-099) — 카드 없이 14일 전 기능 사용
     from app.services import payment as payment_service

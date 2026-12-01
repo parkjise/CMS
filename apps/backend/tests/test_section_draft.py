@@ -9,7 +9,7 @@ from sqlalchemy import text
 from app.core.redis import get_redis
 from app.core.security import create_access_token
 from app.services import section_draft
-from tests.conftest import _TestSession
+from tests.conftest import _TestSession, publish_all
 
 PUBLIC = "/api/public/site/{slug}/draft/{token}"
 
@@ -75,6 +75,8 @@ class TestCreateDraft:
         }
 
         # DB · 실제 홈페이지는 그대로
+        # 저장은 초안 — 발행해야 공개 API 에 보인다 (T-275)
+        await publish_all(test_tenant["id"])
         real = (await client.get(f"/api/public/site/{test_tenant['slug']}")).json()
         assert _settings(real["data"], sid)["main_title"] == "원래 제목"
         section = (

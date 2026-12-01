@@ -1,0 +1,135 @@
+import { useState } from 'react'
+import { History, Send } from 'lucide-react'
+import { Button, Modal, toast } from '@cms/ui'
+import { useCanEdit } from '@/hooks/useCanEdit'
+import type { Page } from '@/hooks/usePages'
+import { usePublications, usePublishPages, useUnpublishPage } from '@/hooks/usePublish'
+import { pickErrorMessage } from '@/lib/errorMessages'
+import { PUBLISH_LABEL, needsPublish } from '@/lib/publishStatus'
+
+interface PublishControlsProps {
+  page: Page
+  /** 발행 전에 기다리던 변경을 저장 — 디자인 편집기 자동저장 (실패하면 false) */
+  beforePublish?: () => Promise<boolean>
+  /** 툴바(작게) · 페이지 화면(보통) */
+  size?: 'sm' | 'md'
+}
+
+const BTN = {
+  sm: 'h-8 px-3',
+  md: 'h-9 px-3',
+}
+
+/**
+ * [발행] · [발행 이력] (T-275, 페이지 기획서 PM-06) — 저장은 초안만 바꾸고, 발행해야 홈페이지에 보인다.
+ * 이력 창에서 누가 · 언제 · 어느 버전을 발행했는지 보고, 이전 발행본으로 되돌리거나 비공개로 돌린다.
+ */
+export function PublishControls({ page, beforePublish, size = 'md' }: PublishControlsProps) {
+  const canEdit = useCanEdit()
+  const publish = usePublishPages()
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const pending = needsPublish(page.publish_status)
+
+  const run = async () => {
+    if (beforePublish && !(await beforePublish())) {
+      toast.error('저장하지 못한 변경이 있어 발행하지 않았어요. 상태 줄에서 다시 시도해 주세요.')
+      return
+    }
+    try {
+      const done = await publish.mutateAsync([page.page_key])
+      toast.success(done.length ? '발행했습니다. 홈페이지에 반영됐어요.' : '바뀐 내용이 없어 이미 공개된 그대로예요.')
+    } catch (error) {
+      toast.error(pickErrorMessage(error, '발행하지 못했습니다.'))
+    }
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setHistoryOpen(true)}
+        className={`inline-flex ${BTN[size]} items-center gap-1.5 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50`}
+      >
+        <History className="h-4 w-4" aria-hidden />
+        발행 이력
+      </button>
+      {canEdit && (
+        <button
+          type="button"
+          onClick={run}
+          disabled={publish.isPending}
+          title={pending ? '저장한 초안을 홈페이지에 공개해요' : '이미 공개된 그대로예요'}
+          className={`inline-flex ${BTN[size]} items-center gap-1.5 rounded-lg bg-blue-600 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50`}
+        >
+          <Send className="h-4 w-4" aria-hidden />
+          발행
+          {pending && <span className="ml-0.5 h-1.5 w-1.5 rounded-full bg-amber-300" aria-label="발행 안 된 변경 있음" />}
+        </button>
+      )}
+      {historyOpen && <PublishHistory page={page} onClose={() => setHistoryOpen(false)} />}
+    </>
+  )
+}
+
+const when = (iso: string) =>
+  new Date(iso).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+
+function PublishHistory({ page, onClose }: { page: Page; onClose: () => void }) {
+  const canEdit = useCanEdit()
+  const history = usePublications(page.id)
+  const unpublish = useUnpublishPage()
+  const published = page.publish_status === 'published' || page.publish_status === 'changed'
+
+  const run = async (mode: 'previous' | 'hide') => {
+    try {
+      await unpublish.mutateAsync({ pageId: page.id, mode })
+      toast.success(mode === 'previous' ? '이전 발행본으로 되돌렸어요.' : '홈페이지에서 이 페이지 내용을 내렸어요.')
+      await history.refetch()
+    } catch (error) {
+      toast.error(pickErrorMessage(error, '발행을 취소하지 못했습니다.'))
+    }
+  }
+
+  return (
+    <Modal open onClose={onClose} title={`${page.title} 발행 이력`} size="md">
+      <div className="space-y-4">
+        <p className="text-sm text-slate-600">
+          지금 상태: <span className="font-semibold text-slate-900">{PUBLISH_LABEL[page.publish_status]}</span>
+        </p>
+        {history.isLoading ? (
+          <div className="h-24 animate-pulse rounded bg-slate-100" />
+        ) : !history.data?.length ? (
+          <p className="text-sm text-slate-500">아직 발행한 적이 없어요.</p>
+        ) : (
+          <ol className="max-h-72 divide-y divide-slate-100 overflow-y-auto rounded-lg border border-slate-200">
+            {history.data.map((row, i) => (
+              <li key={`${row.created_at}-${i}`} className="flex items-start justify-between gap-3 px-3 py-2 text-sm">
+                <div className="min-w-0">
+                  <p className="font-medium text-slate-800">
+                    {row.status === 'PUBLISHED' ? `버전 ${row.version} 발행` : '발행 취소 (비공개)'}
+                    {i === 0 && <span className="ml-1.5 rounded bg-blue-50 px-1.5 py-0.5 text-xs text-blue-700">지금</span>}
+                  </p>
+                  <p className="truncate text-xs text-slate-500">
+                    {row.published_by_email ?? '자동'}
+                    {row.memo ? ` · ${row.memo}` : ''}
+                  </p>
+                </div>
+                <time className="shrink-0 text-xs text-slate-400">{when(row.created_at)}</time>
+              </li>
+            ))}
+          </ol>
+        )}
+        {canEdit && published && (
+          <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-3">
+            <Button type="button" variant="secondary" disabled={unpublish.isPending} onClick={() => run('previous')}>
+              이전 발행본으로 되돌리기
+            </Button>
+            <Button type="button" variant="secondary" disabled={unpublish.isPending} onClick={() => run('hide')}>
+              비공개로 (발행 취소)
+            </Button>
+          </div>
+        )}
+      </div>
+    </Modal>
+  )
+}
