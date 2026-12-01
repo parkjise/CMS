@@ -1728,6 +1728,7 @@ class TestNewWidgets:
             "title",
             "description",
             "image_url",
+            "image_alt",
             "link_url",
         }
         assert made["CTA"]["cta_url"] == ("/", "STRING")

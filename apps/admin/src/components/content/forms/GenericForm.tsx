@@ -21,7 +21,7 @@ const HIDDEN_BOARD_KEYS = new Set(['items', 'sample_posts', 'board', ...LATEST_K
 const EXTRA_ITEM_KEYS: Record<string, string[]> = {
   slides: ['image_url', 'mobile_image_url', 'title', 'copy_primary', 'copy_secondary'],
   // 새 위젯 (T-273) — 목록이 비어도 새 항목이 같은 칸으로
-  cards: ['title', 'description', 'image_url', 'link_url'],
+  cards: ['title', 'description', 'image_url', 'image_alt', 'link_url'],
   faq_items: ['question', 'answer'],
 }
 

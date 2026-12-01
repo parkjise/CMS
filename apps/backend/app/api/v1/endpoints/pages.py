@@ -18,7 +18,10 @@ from app.core.deps import (
 from app.models.user import User
 from app.schemas.common import ApiResponse
 from app.schemas.page import (
+    PageCheckIssue,
+    PageCheckResponse,
     PageCreate,
+    PageDiffResponse,
     PageDraftResponse,
     PageDuplicate,
     PageKeyCheckResponse,
@@ -29,10 +32,13 @@ from app.schemas.page import (
     PagePublishResponse,
     PageRecipe,
     PageResponse,
+    PageRollbackRequest,
+    PageRollbackResponse,
     PageStructureUpdate,
     PageUnpublishRequest,
     PageUpdate,
     PageUsageResponse,
+    PageVersionsResponse,
 )
 from app.schemas.section import SectionPreviewResponse
 from app.services import page as page_service
@@ -207,6 +213,73 @@ async def page_publications(
     """발행 이력 (T-275) — 최근 50개."""
     rows = await page_service.publications(db, tenant_id, page_id)
     return ApiResponse.ok([PagePublicationItem.model_validate(r) for r in rows])
+
+
+@router.get("/{page_id}/versions", response_model=ApiResponse[PageVersionsResponse])
+async def page_versions(
+    page_id: UUID,
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """버전 목록 (T-276, PM-06) — 최근 것부터, 공개 중 · 초안과 같은 버전 표시."""
+    found = await page_service.versions(db, tenant_id, page_id)
+    return ApiResponse.ok(PageVersionsResponse.model_validate(found))
+
+
+@router.get(
+    "/{page_id}/versions/{base}/diff/{target}",
+    response_model=ApiResponse[PageDiffResponse],
+)
+async def page_diff(
+    page_id: UUID,
+    base: str,
+    target: str,
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """버전 비교 (T-276) — 섹션 · 칸 단위. 번호 대신 'draft' = 지금 초안."""
+    found = await page_service.diff(db, tenant_id, page_id, base, target)
+    return ApiResponse.ok(PageDiffResponse.model_validate(found))
+
+
+@router.post("/{page_id}/publish-check", response_model=ApiResponse[PageCheckResponse])
+async def publish_check(
+    page_id: UUID,
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """발행 전 검사 (T-276) — 오류는 발행을 막고, 경고는 알리기만 한다."""
+    issues = [
+        PageCheckIssue.model_validate(i)
+        for i in await page_service.publish_check(db, tenant_id, page_id)
+    ]
+    return ApiResponse.ok(
+        PageCheckResponse(
+            errors=[i for i in issues if i.level == "error"],
+            warnings=[i for i in issues if i.level == "warning"],
+        )
+    )
+
+
+@router.post("/{page_id}/rollback", response_model=ApiResponse[PageRollbackResponse])
+async def rollback_page(
+    page_id: UUID,
+    body: PageRollbackRequest,
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+    user: User = Depends(get_current_user),
+):
+    """롤백 (T-276) — 그 버전을 초안으로(지금 초안은 보관), 기본은 이어서 발행."""
+    result = await page_service.rollback(
+        db,
+        tenant_id,
+        page_id,
+        body.version,
+        publish_now=body.publish,
+        user_id=user.id,
+        memo=body.memo,
+    )
+    return ApiResponse.ok(PageRollbackResponse.model_validate(result))
 
 
 @router.get("/{page_id}/draft", response_model=ApiResponse[PageDraftResponse])

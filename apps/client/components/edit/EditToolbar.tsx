@@ -112,7 +112,9 @@ export function EditToolbar({ sampleCount = 0 }: EditToolbarProps = {}) {
     setSaving(true)
     try {
       const result = await saveAll({ publish })
-      if (result.failed_count === 0) {
+      if (result.failed_count === 0 && result.publish_error) {
+        toast.error(`초안에 저장했지만 발행하지 못했어요. ${result.publish_error}`)
+      } else if (result.failed_count === 0) {
         toast.success(
           publish
             ? `${result.saved_count}개 변경사항을 저장하고 발행했습니다.`

@@ -8,6 +8,8 @@ interface Card {
   title?: string
   description?: string
   image_url?: string
+  /** 사진 설명 = 대체 텍스트 (T-276) */
+  image_alt?: string
   link_url?: string
 }
 
@@ -49,7 +51,7 @@ export function CardGrid({ section }: SectionProps) {
                   {card.image_url && (
                     <img
                       src={card.image_url}
-                      alt=""
+                      alt={card.image_alt ?? ''}
                       loading="lazy"
                       {...mark(i, 'image_url')}
                       className="aspect-[4/3] w-full object-cover"

@@ -1,5 +1,6 @@
 'use client'
 
+import axios from 'axios'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { authApi } from './api'
@@ -23,6 +24,19 @@ export interface SaveResult {
   cache_purged: boolean
   /** 발행까지 했으면 발행한 페이지 수 (T-275) — 발행하지 않았으면 없음 */
   published?: number
+  /** 저장은 됐는데 발행이 막혔을 때 그 까닭 — 발행 전 검사 오류 등 (T-276) */
+  publish_error?: string
+}
+
+const PUBLISH_FAILED = '발행하지 못했습니다. 관리자 화면에서 다시 시도해 주세요.'
+
+/** 발행 API 오류 문구 — 발행 전 검사(T-276)는 고칠 곳을 문구로 알려 준다 */
+const publishErrorMessage = (error: unknown): string => {
+  if (axios.isAxiosError(error)) {
+    const message = (error.response?.data as { error?: { message?: string } } | undefined)?.error?.message
+    if (message) return message
+  }
+  return PUBLISH_FAILED
 }
 
 interface EditStore {
@@ -161,8 +175,13 @@ export const useEditStore = create<EditStore>()(
           // 저장은 초안 — [저장 후 발행]이면 고친 섹션의 페이지를 공개 화면으로 (T-275)
           if (options?.publish) {
             const sectionIds = [...new Set(changes.map((c) => c.section_id))]
-            const published = await authApi.post('/pages/publish', { section_ids: sectionIds })
-            result.published = (published.data.data.published as string[]).length
+            try {
+              const published = await authApi.post('/pages/publish', { section_ids: sectionIds })
+              result.published = (published.data.data.published as string[]).length
+            } catch (error) {
+              // 저장은 끝났다 — 발행만 막혔다고 알린다 (T-276)
+              result.publish_error = publishErrorMessage(error)
+            }
           }
         }
         return result

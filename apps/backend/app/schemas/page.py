@@ -252,3 +252,93 @@ class PagePublicationItem(BaseModel):
     memo: str | None
     published_by_email: str | None
     created_at: datetime
+
+
+# ── 버전 비교 · 롤백 · 발행 전 검사 (T-276, PM-06 ②) ──────────────────────
+
+
+class PageVersionItem(BaseModel):
+    version: int
+    # publish · auto · rollback · backup(되돌리기 전 초안 보관) · migration(처음 버전)
+    source: str
+    memo: str | None
+    author_email: str | None
+    section_count: int
+    created_at: datetime
+
+
+class PageVersionsResponse(BaseModel):
+    """버전 목록 — 지금 공개 버전 · 지금 초안과 같은 버전(없으면 초안에 바뀐 것 있음)"""
+
+    published_version: int | None
+    draft_version: int | None
+    versions: list[PageVersionItem]
+
+
+class PageDiffField(BaseModel):
+    field_key: str
+    before: str | None
+    after: str | None
+
+
+class PageDiffRename(BaseModel):
+    before: str | None
+    after: str | None
+
+
+class PageDiffSection(BaseModel):
+    id: str
+    label: str | None
+    section_type: str | None
+    change: Literal["added", "removed", "changed"]
+    fields: list[PageDiffField]
+    style_changed: bool
+    visibility: Literal["shown", "hidden"] | None
+    moved: bool
+    parent_changed: bool
+    renamed: PageDiffRename | None
+
+
+class PageDiffSummary(BaseModel):
+    added: int
+    removed: int
+    changed: int
+    unchanged: int
+
+
+class PageDiffResponse(BaseModel):
+    """base 에서 target 으로 바뀐 것 — 버전 번호 또는 'draft'"""
+
+    base: str
+    target: str
+    sections: list[PageDiffSection]
+    summary: PageDiffSummary
+
+
+class PageCheckIssue(BaseModel):
+    level: Literal["error", "warning"]
+    code: str
+    message: str
+    page_key: str
+    section_id: str | None
+    section_label: str | None
+    field_key: str | None
+
+
+class PageCheckResponse(BaseModel):
+    errors: list[PageCheckIssue]
+    warnings: list[PageCheckIssue]
+
+
+class PageRollbackRequest(BaseModel):
+    version: int = Field(ge=1)
+    # 되돌린 뒤 바로 발행 (기본) — 끄면 초안까지만
+    publish: bool = True
+    memo: str | None = Field(default=None, max_length=200)
+
+
+class PageRollbackResponse(BaseModel):
+    published_version: int | None
+    backup_version: int | None
+    # 발행 전 검사 오류 — 있으면 초안까지만 되돌리고 발행하지 않았다
+    errors: list[PageCheckIssue]

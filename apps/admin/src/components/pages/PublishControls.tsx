@@ -1,11 +1,15 @@
 import { useState } from 'react'
-import { History, Send } from 'lucide-react'
+import { Link } from 'react-router'
+import { GitCompare, History, Send } from 'lucide-react'
 import { Button, Modal, toast } from '@cms/ui'
 import { useCanEdit } from '@/hooks/useCanEdit'
 import type { Page } from '@/hooks/usePages'
+import { type PageCheck, usePublishCheck } from '@/hooks/usePageVersions'
 import { usePublications, usePublishPages, useUnpublishPage } from '@/hooks/usePublish'
 import { pickErrorMessage } from '@/lib/errorMessages'
+import { versionsPagePath } from '@/lib/pageVersions'
 import { PUBLISH_LABEL, needsPublish } from '@/lib/publishStatus'
+import { PublishCheckDialog } from './PublishCheckDialog'
 
 interface PublishControlsProps {
   page: Page
@@ -13,6 +17,8 @@ interface PublishControlsProps {
   beforePublish?: () => Promise<boolean>
   /** 툴바(작게) · 페이지 화면(보통) */
   size?: 'sm' | 'md'
+  /** [버전] 링크 — 버전 화면 안에서는 끈다 */
+  showVersions?: boolean
 }
 
 const BTN = {
@@ -23,24 +29,44 @@ const BTN = {
 /**
  * [발행] · [발행 이력] (T-275, 페이지 기획서 PM-06) — 저장은 초안만 바꾸고, 발행해야 홈페이지에 보인다.
  * 이력 창에서 누가 · 언제 · 어느 버전을 발행했는지 보고, 이전 발행본으로 되돌리거나 비공개로 돌린다.
+ * 발행 전에 검사한다 (T-276) — 오류는 막고 경고는 확인 뒤 발행. [버전]은 비교 · 롤백 화면.
  */
-export function PublishControls({ page, beforePublish, size = 'md' }: PublishControlsProps) {
+export function PublishControls({ page, beforePublish, size = 'md', showVersions = true }: PublishControlsProps) {
   const canEdit = useCanEdit()
   const publish = usePublishPages()
+  const publishCheck = usePublishCheck()
   const [historyOpen, setHistoryOpen] = useState(false)
+  const [check, setCheck] = useState<PageCheck | null>(null)
   const pending = needsPublish(page.publish_status)
 
+  const publishNow = async () => {
+    try {
+      const done = await publish.mutateAsync([page.page_key])
+      setCheck(null)
+      toast.success(done.length ? '발행했습니다. 홈페이지에 반영됐어요.' : '바뀐 내용이 없어 이미 공개된 그대로예요.')
+    } catch (error) {
+      toast.error(pickErrorMessage(error, '발행하지 못했습니다.'))
+    }
+  }
+
+  // 저장 → 발행 전 검사(T-276) → 문제가 없으면 바로, 있으면 검사 창
   const run = async () => {
     if (beforePublish && !(await beforePublish())) {
       toast.error('저장하지 못한 변경이 있어 발행하지 않았어요. 상태 줄에서 다시 시도해 주세요.')
       return
     }
+    let found: PageCheck
     try {
-      const done = await publish.mutateAsync([page.page_key])
-      toast.success(done.length ? '발행했습니다. 홈페이지에 반영됐어요.' : '바뀐 내용이 없어 이미 공개된 그대로예요.')
+      found = await publishCheck.mutateAsync(page.id)
     } catch (error) {
-      toast.error(pickErrorMessage(error, '발행하지 못했습니다.'))
+      toast.error(pickErrorMessage(error, '발행 전 검사를 하지 못했습니다.'))
+      return
     }
+    if (found.errors.length || found.warnings.length) {
+      setCheck(found)
+      return
+    }
+    await publishNow()
   }
 
   return (
@@ -53,11 +79,21 @@ export function PublishControls({ page, beforePublish, size = 'md' }: PublishCon
         <History className="h-4 w-4" aria-hidden />
         발행 이력
       </button>
+      {/* 버전 비교 · 롤백 (T-276) */}
+      {showVersions && (
+        <Link
+          to={versionsPagePath(page.page_key)}
+          className={`inline-flex ${BTN[size]} items-center gap-1.5 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50`}
+        >
+          <GitCompare className="h-4 w-4" aria-hidden />
+          버전
+        </Link>
+      )}
       {canEdit && (
         <button
           type="button"
           onClick={run}
-          disabled={publish.isPending}
+          disabled={publish.isPending || publishCheck.isPending}
           title={pending ? '저장한 초안을 홈페이지에 공개해요' : '이미 공개된 그대로예요'}
           className={`inline-flex ${BTN[size]} items-center gap-1.5 rounded-lg bg-blue-600 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50`}
         >
@@ -67,6 +103,15 @@ export function PublishControls({ page, beforePublish, size = 'md' }: PublishCon
         </button>
       )}
       {historyOpen && <PublishHistory page={page} onClose={() => setHistoryOpen(false)} />}
+      {check && (
+        <PublishCheckDialog
+          title={`${page.title} 발행 전 검사`}
+          check={check}
+          onPublish={publishNow}
+          onClose={() => setCheck(null)}
+          publishing={publish.isPending}
+        />
+      )}
     </>
   )
 }
