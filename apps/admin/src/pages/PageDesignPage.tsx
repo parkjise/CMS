@@ -6,6 +6,13 @@ import { CanvasFrame } from '@/components/design/CanvasFrame'
 import { DesignToolbar } from '@/components/design/DesignToolbar'
 import { InspectorPanel } from '@/components/design/InspectorPanel'
 import { LayerTree } from '@/components/design/LayerTree'
+import { LeaveGuard } from '@/components/design/LeaveGuard'
+import { SaveStatusBar } from '@/components/design/SaveStatusBar'
+import { useAutosave } from '@/hooks/useDesignSession'
+import { useDesignKeyboard } from '@/hooks/useDesignKeyboard'
+import type { Page } from '@/hooks/usePages'
+import type { DraftSection } from '@/hooks/usePageDraft'
+import { useDesignSessionStore } from '@/stores/designSessionStore'
 import { HOME_PAGE, usePages } from '@/hooks/usePages'
 import { usePageDraft } from '@/hooks/usePageDraft'
 import { useDesignStore } from '@/stores/designStore'
@@ -20,11 +27,14 @@ export function PageDesignPage() {
   const page = pages.data?.pages.find((p) => p.page_key === pageKey)
   const draft = usePageDraft(page?.id)
   const reset = useDesignStore((s) => s.reset)
+  const resetSession = useDesignSessionStore((s) => s.reset)
+  useAutosave(page?.id)
 
-  // 다른 페이지를 열면 선택 · 기기를 처음으로
+  // 다른 페이지를 열면 선택 · 기기 · 변경 기록을 처음으로
   useEffect(() => {
     reset()
-  }, [reset, page?.id])
+    resetSession()
+  }, [reset, resetSession, page?.id])
 
   const notFound = (pages.data && !page) || draft.isError
   return (
@@ -53,8 +63,17 @@ export function PageDesignPage() {
             </div>
           </div>
           <CanvasEditDialogs pageId={page.id} sections={draft.data.sections} />
+          <SaveStatusBar pageId={page.id} version={draft.data.version} />
+          <DesignShortcuts page={page} sections={draft.data.sections} />
+          <LeaveGuard pageId={page.id} />
         </>
       )}
     </div>
   )
+}
+
+/** 단축키 — 초안을 읽은 뒤에만 */
+function DesignShortcuts({ page, sections }: { page: Page; sections: DraftSection[] }) {
+  useDesignKeyboard(page.id, page.page_key, sections)
+  return null
 }

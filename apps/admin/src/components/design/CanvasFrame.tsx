@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from '@cms/ui'
 import { useCanEdit } from '@/hooks/useCanEdit'
-import { CanvasSaveError, useCanvasSave } from '@/hooks/useDesignEdit'
+import { fieldsOp } from '@/hooks/useDesignEdit'
+import { useDesignSession } from '@/hooks/useDesignSession'
 import { usePreviewPage } from '@/hooks/usePages'
 import type { DraftSection } from '@/hooks/usePageDraft'
 import { type DesignMessage, designMessage, parseDesignMessage } from '@/lib/designMessages'
-import { pickErrorMessage } from '@/lib/errorMessages'
+import { fieldLabel } from '@/lib/fieldLabels'
+import { listKeyOf } from '@/lib/fieldPath'
 import { knownSelection } from '@/lib/designTree'
 import { buildDesignCanvasUrl, clientOrigin } from '@/lib/previewUrl'
 import { useAuthStore } from '@/stores/authStore'
@@ -41,7 +43,7 @@ export function CanvasFrame({ pageId, pageTitle, sections }: CanvasFrameProps) {
   const openDialog = useDesignStore((s) => s.openDialog)
   const canEdit = useCanEdit()
   const { mutateAsync: requestPreview } = usePreviewPage()
-  const { mutate: saveCanvas } = useCanvasSave(pageId)
+  const { apply } = useDesignSession(pageId)
 
   const frameRef = useRef<HTMLIFrameElement>(null)
   const [src, setSrc] = useState<string | null>(null)
@@ -81,7 +83,8 @@ export function CanvasFrame({ pageId, pageTitle, sections }: CanvasFrameProps) {
       const msg = parseDesignMessage(e.data)
       if (!msg) return
       if (msg.type === 'ready') setReady(true)
-      if (canEdit && msg.sectionId && msg.field) handleEdit(msg.sectionId, msg.field, msg)
+      if (canEdit && msg.type === 'key') handleEdit('', '', msg)
+      else if (canEdit && msg.sectionId && msg.field) handleEdit(msg.sectionId, msg.field, msg)
       if (msg.type === 'expired' && Date.now() - lastRequest.current > RETRY_GAP_MS) void load()
       if (msg.type === 'select') {
         select(
@@ -94,25 +97,24 @@ export function CanvasFrame({ pageId, pageTitle, sections }: CanvasFrameProps) {
       if (msg.type === 'image') openDialog({ kind: 'image', sectionId, field })
       if (msg.type === 'link') openDialog({ kind: 'link', sectionId, field, urlField: msg.urlField })
       if (msg.type === 'edit' && typeof msg.value === 'string') {
-        saveCanvas(
-          { sectionId, changes: [{ field, value: msg.value, format: msg.format ?? 'plain' }] },
-          {
-            onSuccess: () => toast.success('저장했습니다.'),
-            onError: (error) => {
-              toast.error(
-                error instanceof CanvasSaveError
-                  ? error.message
-                  : pickErrorMessage(error, '저장하지 못했어요. 잠시 후 다시 시도해주세요.'),
-              )
-              reloadCanvas()
-            },
-          },
-        )
+        const section = sectionsRef.current.find((s) => s.id === sectionId)
+        const op = section
+          ? fieldsOp(section, [{ field, value: msg.value, format: msg.format ?? 'plain' }], `${section.label} · ${fieldLabel(listKeyOf(field))} 고침`)
+          : null
+        if (!op) {
+          toast.error('고친 칸을 찾지 못했어요. 화면을 새로 불러올게요.')
+          reloadCanvas()
+          return
+        }
+        // 캔버스에 이미 보이는 글자 — 저장 뒤 다시 그리지 않는다 (자동저장, T-271)
+        apply(op, { reload: false })
       }
+      // 캔버스 안에서 누른 단축키 (T-271) — 편집기 화면과 같게
+      if (msg.type === 'key' && msg.value) useDesignStore.getState().keyHandler?.(msg.value)
     }
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
-  }, [load, select, canEdit, openDialog, saveCanvas, reloadCanvas])
+  }, [load, select, canEdit, openDialog, apply, reloadCanvas])
 
   // 캔버스가 준비되면 고칠 수 있는지 알리고, 다시 그린 뒤에도 고른 곳으로 돌아간다
   useEffect(() => {

@@ -461,7 +461,13 @@ async def get_draft(db: AsyncSession, tenant_id: UUID, page_id: UUID) -> dict:
         await _publish_states(db, tenant_id),
         await _editor_emails(db, [page]),
     )
-    return {"page": view, "sections": list(sections)}
+    latest = (await page_version.latest_versions(db, tenant_id)).get(page.page_key)
+    return {
+        "page": view,
+        "sections": list(sections),
+        # 상태 줄 '초안 버전' (T-271) — 저장마다 쌓이는 페이지 버전(T-265)의 마지막
+        "version": latest.version if latest else None,
+    }
 
 
 MSG_STRUCTURE_MISMATCH = "페이지 섹션이 바뀌었습니다. 새로고침 후 다시 시도해주세요."

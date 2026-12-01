@@ -26,6 +26,9 @@ import { PageDetailPage } from '@/pages/PageDetailPage'
 import { useAuthStore } from '@/stores/authStore'
 import { useDesignStore } from '@/stores/designStore'
 import { useFeatureStore } from '@/stores/featureStore'
+import { useDesignSessionStore } from '@/stores/designSessionStore'
+import { designKeyOf } from '@/hooks/useDesignKeyboard'
+import { addWrites, applyToDraft, EMPTY_WRITES, isNoop, type DesignOp } from '@/lib/designOps'
 
 // 비주얼 디자인 편집기 ① 틀 (T-269, 페이지 기획서 PM-03) — 3단 · 툴바 · 트리 · 캔버스 · 선택 동기화
 
@@ -110,6 +113,7 @@ beforeEach(() => {
   toastError.mockReset()
   useAuthStore.setState({ user: { role: 'TENANT_ADMIN' }, tenantSlug: 'hana' } as never)
   useDesignStore.getState().reset()
+  useDesignSessionStore.getState().reset()
   requests = []
   previewCount = 0
   sections = [HERO, INTRO]
@@ -143,7 +147,7 @@ beforeEach(() => {
     ),
     http.get(`${BASE}/v1/pages/:id/draft`, ({ params }) =>
       params.id === PAGE.id
-        ? HttpResponse.json({ success: true, data: { page: PAGE, sections } })
+        ? HttpResponse.json({ success: true, data: { page: PAGE, sections, version: 7 } })
         : HttpResponse.json({ success: false, error: { code: 'NOT_FOUND' } }, { status: 404 }),
     ),
     http.post(`${BASE}/v1/pages/:id/preview`, () => {
@@ -490,8 +494,12 @@ describe('디자인 편집기 ② 캔버스 직접 편집 · 트리 편집 (T-27
   it('캔버스에서 고친 글자를 인라인 편집 API 로 저장한다 (서식 글은 rich)', async () => {
     const { frame } = await ready()
     fromCanvas(frame, designMessage('edit', 'hero', 'main_title', { value: '새 제목', format: 'rich' }))
-    await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith('저장했습니다.'))
-    expect(lastBatch()).toEqual([{ section_id: 'hero', field: 'main_title', value: '새 제목', format: 'rich' }])
+    // 자동저장 — 1초 뒤 (T-271)
+    expect(lastBatch()).toBeUndefined()
+    await waitFor(
+      () => expect(lastBatch()).toEqual([{ section_id: 'hero', field: 'main_title', value: '새 제목', format: 'rich' }]),
+      { timeout: 3000 },
+    )
   })
 
   it('목록 안 칸이 어긋나면 저장하지 않고 캔버스를 다시 그린다', async () => {
@@ -510,9 +518,10 @@ describe('디자인 편집기 ② 캔버스 직접 편집 · 트리 편집 (T-27
     )
     const { frame } = await ready()
     fromCanvas(frame, designMessage('edit', 'hero', 'main_title', { value: 'a'.repeat(50) }))
-    await waitFor(() =>
-      expect(toastError).toHaveBeenCalledWith('저장하지 못한 칸이 있어요. 글자 수 · 형식을 확인해 주세요.'),
-    )
+    expect(
+      await screen.findByText('저장 실패 — 저장하지 못한 칸이 있어요. 글자 수 · 형식을 확인해 주세요.', {}, { timeout: 3000 }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '다시 시도' })).toBeInTheDocument()
     await waitFor(() => expect(screen.getByTitle('회사 소개 편집 화면').getAttribute('src')).toContain('draft=tok2'))
   })
 
@@ -534,6 +543,7 @@ describe('디자인 편집기 ② 캔버스 직접 편집 · 트리 편집 (T-27
     await user.type(text, '바로 예약')
     await user.click(within(dialog).getByRole('button', { name: '저장' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(lastBatch()).toBeDefined(), { timeout: 3000 })
     expect(lastBatch()).toEqual([
       { section_id: 'hero', field: 'cta_text', value: '바로 예약' },
       { section_id: 'hero', field: 'cta_url', value: '/reserve' },
@@ -553,7 +563,11 @@ describe('디자인 편집기 ② 캔버스 직접 편집 · 트리 편집 (T-27
     const user = userEvent.setup()
     await ready()
     await user.click(within(tree()).getByRole('button', { name: '메인 배너 숨기기' }))
-    await waitFor(() => expect(requests).toContainEqual({ method: 'PATCH', url: '/v1/sections/hero/toggle' }))
+    // 바로 트리에 보이고, 1초 뒤 숨김 값을 저장 (T-271)
+    expect(within(tree()).getByRole('button', { name: '메인 배너 보이기' })).toBeInTheDocument()
+    await waitFor(() => expect(requests).toContainEqual({ method: 'PATCH', url: '/v1/sections/hero' }), {
+      timeout: 3000,
+    })
     expect(within(tree()).getByRole('button', { name: '소개 보이기' })).toBeInTheDocument()
   })
 
@@ -571,25 +585,29 @@ describe('디자인 편집기 ② 캔버스 직접 편집 · 트리 편집 (T-27
     await user.click(within(tree()).getByRole('button', { name: '소개 메뉴' }))
     menu = screen.getByRole('menu', { name: '소개 메뉴' })
     await user.click(within(menu).getByRole('menuitem', { name: /안으로 들이기/ }))
-    await waitFor(() =>
+    await waitFor(
+      () =>
       expect(requests.find((r) => r.method === 'PUT')?.body).toEqual({
         items: [
           { id: 'hero', parent_section_id: null },
           { id: 'intro', parent_section_id: 'hero' },
         ],
       }),
+      { timeout: 3000 },
     )
     await waitFor(() => expect(within(tree()).getByRole('button', { name: '소개 메뉴' })).toBeInTheDocument())
     await user.click(within(tree()).getByRole('button', { name: '소개 메뉴' }))
     menu = screen.getByRole('menu', { name: '소개 메뉴' })
     await user.click(within(menu).getByRole('menuitem', { name: /밖으로 내기/ }))
-    await waitFor(() =>
+    await waitFor(
+      () =>
       expect(requests.filter((r) => r.method === 'PUT').at(-1)?.body).toEqual({
         items: [
           { id: 'hero', parent_section_id: null },
           { id: 'intro', parent_section_id: null },
         ],
       }),
+      { timeout: 3000 },
     )
   })
 
@@ -617,5 +635,234 @@ describe('디자인 편집기 ② 캔버스 직접 편집 · 트리 편집 (T-27
     await ready()
     await user.click(screen.getByRole('button', { name: '섹션 추가' }))
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
+  })
+})
+
+describe('디자인 편집기 ③ 변경 기록 도우미 (T-271)', () => {
+  const op: DesignOp = {
+    kind: 'fields',
+    sectionId: 'hero',
+    label: '제목',
+    before: { main_title: { value: '안녕하세요', format: 'plain' } },
+    after: { main_title: { value: '<b>새</b>', format: 'rich' } },
+  }
+
+  it('초안에 바로 — 앞으로 · 뒤로, 서식 값 형식까지', () => {
+    const draft = { page: PAGE, sections: [HERO, INTRO] }
+    const forward = applyToDraft(draft, op, 'forward')
+    const title = forward.sections[0].settings.find((x) => x.field_key === 'main_title')!
+    expect([title.field_value, title.value_type]).toEqual(['<b>새</b>', 'RICH_TEXT'])
+    const back = applyToDraft(forward, op, 'backward')
+    const again = back.sections[0].settings.find((x) => x.field_key === 'main_title')!
+    expect([again.field_value, again.value_type]).toEqual(['안녕하세요', 'STRING'])
+    const hidden = applyToDraft(draft, { kind: 'visibility', sectionId: 'intro', label: '', before: false, after: true }, 'forward')
+    expect(hidden.sections[1].is_active).toBe(true)
+    const moved = applyToDraft(
+      draft,
+      { kind: 'structure', label: '', before: [], after: [{ id: 'intro', parent_section_id: null }, { id: 'hero', parent_section_id: 'intro' }] },
+      'forward',
+    )
+    expect(moved.sections.map((x) => [x.id, x.parent_section_id])).toEqual([
+      ['intro', null],
+      ['hero', 'intro'],
+    ])
+  })
+
+  it('저장 대기는 같은 칸 · 섹션의 마지막 값만, 바뀐 것 없는 변경은 기록 안 함', () => {
+    let w = addWrites(EMPTY_WRITES, op, 'forward', { reload: false })
+    w = addWrites(w, op, 'backward', { reload: false })
+    expect(w.fields).toEqual({ hero: { main_title: { value: '안녕하세요', format: 'plain' } } })
+    expect(w.reload).toBe(false)
+    expect(isNoop({ ...op, after: op.before })).toBe(true)
+    expect(isNoop({ kind: 'visibility', sectionId: 'x', label: '', before: true, after: true })).toBe(true)
+  })
+
+  it('단축키 규칙', () => {
+    const k = (init: Partial<KeyboardEvent>) =>
+      designKeyOf({ key: '', metaKey: false, ctrlKey: false, shiftKey: false, altKey: false, ...init })
+    expect(k({ key: 'z', ctrlKey: true })).toBe('undo')
+    expect(k({ key: 'z', metaKey: true, shiftKey: true })).toBe('redo')
+    expect(k({ key: 'ArrowDown', altKey: true })).toBe('down')
+    expect(k({ key: 'Delete' })).toBe('delete')
+    expect(k({ key: 'x' })).toBeNull()
+  })
+})
+
+describe('디자인 편집기 ③ 자동저장 · 상태 줄 · 되돌리기 · 이탈 경고 · 키보드 (T-271, PM-03)', () => {
+  const ready = async (path = '/admin/pages/about/design') => {
+    const router = renderAt(path)
+    const frame = await canvas()
+    fromCanvas(frame, designMessage('ready'))
+    return { frame, router }
+  }
+  const tree = () => screen.getByRole('tree', { name: '페이지 구조' })
+  const batches = () =>
+    requests.filter((r) => r.url === '/v1/edit/batch-save').map((r) => (r.body as { changes: unknown[] }).changes)
+  const saved = () => screen.findByText('저장됨', {}, { timeout: 3000 })
+
+  it('상태 줄 — 저장 기다리는 중 → 저장됨, 초안 버전 · 변경 내역', async () => {
+    const user = userEvent.setup()
+    const { frame } = await ready()
+    expect(screen.getByText('저장됨')).toBeInTheDocument()
+    expect(screen.getByText('초안 버전 7')).toBeInTheDocument()
+    fromCanvas(frame, designMessage('edit', 'hero', 'main_title', { value: '새 제목' }))
+    expect(screen.getByText('저장 기다리는 중 (1)')).toBeInTheDocument()
+    await saved()
+    await user.click(screen.getByRole('button', { name: '변경 내역 1' }))
+    expect(within(screen.getByRole('dialog', { name: '변경 내역' })).getByText('메인 배너 · 메인 제목 고침')).toBeInTheDocument()
+  })
+
+  it('1초 안에 고치고 되돌리면 원래 값 하나만 저장 — 다시 실행하면 새 값', async () => {
+    const user = userEvent.setup()
+    const { frame } = await ready()
+    fromCanvas(frame, designMessage('edit', 'hero', 'main_title', { value: '새 제목' }))
+    const undo = screen.getByRole('button', { name: '되돌리기' })
+    expect(undo).toBeEnabled()
+    await user.click(undo)
+    expect(screen.getByRole('button', { name: '되돌리기' })).toBeDisabled()
+    await saved()
+    expect(batches()).toEqual([[{ section_id: 'hero', field: 'main_title', value: '안녕하세요' }]])
+    await user.click(screen.getByRole('button', { name: '다시 실행' }))
+    await waitFor(() => expect(batches()).toHaveLength(2), { timeout: 3000 })
+    expect(batches()[1]).toEqual([{ section_id: 'hero', field: 'main_title', value: '새 제목' }])
+  })
+
+  it('저장 실패 → [다시 시도] 로 저장, 실패하는 동안 변경은 남아 있다', async () => {
+    const user = userEvent.setup()
+    let fail = true
+    server.use(
+      http.post(`${BASE}/v1/edit/batch-save`, async ({ request }) => {
+        const body = await request.json()
+        if (fail) return HttpResponse.json({ success: false, error: { code: 'INTERNAL_ERROR' } }, { status: 500 })
+        requests.push({ method: 'POST', url: '/v1/edit/batch-save', body })
+        return HttpResponse.json({ success: true, data: { saved_count: 1, failed_count: 0, cache_purged: true } })
+      }),
+    )
+    const { frame } = await ready()
+    fromCanvas(frame, designMessage('edit', 'hero', 'main_title', { value: '새 제목' }))
+    await screen.findByRole('button', { name: '다시 시도' }, { timeout: 3000 })
+    fail = false
+    await user.click(screen.getByRole('button', { name: '다시 시도' }))
+    await saved()
+    expect(batches()).toEqual([[{ section_id: 'hero', field: 'main_title', value: '새 제목' }]])
+  })
+
+  it('단축키 — Ctrl+Z · Shift 되돌리기/다시 실행, 캔버스에서 온 키도 같게, 입력칸 안은 무시', async () => {
+    const user = userEvent.setup()
+    const { frame } = await ready()
+    fromCanvas(frame, designMessage('edit', 'hero', 'main_title', { value: '새 제목' }))
+    await user.keyboard('{Control>}z{/Control}')
+    expect(useDesignSessionStore.getState().future).toHaveLength(1)
+    fromCanvas(frame, designMessage('key', null, null, { value: 'redo' }))
+    expect(useDesignSessionStore.getState().past).toHaveLength(1)
+    // 속성 폼 입력칸 안에서는 브라우저 되돌리기 그대로
+    await user.click(within(tree()).getByRole('button', { name: /^메인 배너$/ }))
+    // 폼은 서버 값(테스트 서버는 늘 처음 값)
+    const input = await screen.findByDisplayValue('안녕하세요')
+    await user.click(input)
+    await user.keyboard('{Control>}z{/Control}')
+    expect(useDesignSessionStore.getState().past).toHaveLength(1)
+  })
+
+  it('Alt+↓ 고른 섹션 아래로, Delete 는 확인 창, Esc 는 페이지 선택', async () => {
+    const user = userEvent.setup()
+    await ready()
+    await user.click(within(tree()).getByRole('button', { name: /^메인 배너$/ }))
+    await user.keyboard('{Alt>}{ArrowDown}{/Alt}')
+    await waitFor(
+      () =>
+        expect(requests.find((r) => r.method === 'PUT')?.body).toEqual({
+          items: [
+            { id: 'intro', parent_section_id: null },
+            { id: 'hero', parent_section_id: null },
+          ],
+        }),
+      { timeout: 3000 },
+    )
+    await saved()
+    act(() => {
+      ;(document.activeElement as HTMLElement | null)?.blur()
+    })
+    await user.keyboard('{Delete}')
+    expect(await screen.findByRole('dialog', { name: '섹션을 삭제할까요?' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '취소' }))
+    await user.keyboard('{Escape}')
+    expect(useDesignStore.getState().selection).toEqual(PAGE_SELECTION)
+  })
+
+  it('보기 전용은 단축키 · 되돌리기로 바꾸지 못한다', async () => {
+    useAuthStore.setState({ user: { role: 'TENANT_VIEWER' }, tenantSlug: 'hana' } as never)
+    const user = userEvent.setup()
+    await ready()
+    await user.click(within(tree()).getByRole('button', { name: /^메인 배너$/ }))
+    await user.keyboard('{Alt>}{ArrowDown}{/Alt}')
+    expect(useDesignSessionStore.getState().past).toHaveLength(0)
+    expect(screen.getByRole('button', { name: '되돌리기' })).toBeDisabled()
+  })
+
+  it('저장 안 된 변경이 있으면 [뒤로]에서 묻는다 — 머무르기 · 저장하고 나가기', async () => {
+    const user = userEvent.setup()
+    const { frame, router } = await ready()
+    fromCanvas(frame, designMessage('edit', 'hero', 'main_title', { value: '새 제목' }))
+    await user.click(screen.getByRole('link', { name: '뒤로' }))
+    const dialog = await screen.findByRole('dialog', { name: '저장되지 않은 변경이 있어요' })
+    await user.click(within(dialog).getByRole('button', { name: '머무르기' }))
+    expect(router.state.location.pathname).toBe('/admin/pages/about/design')
+    await user.click(screen.getByRole('link', { name: '뒤로' }))
+    await user.click(await screen.findByRole('button', { name: '저장하고 나가기' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/pages/about'))
+    expect(batches()).toEqual([[{ section_id: 'hero', field: 'main_title', value: '새 제목' }]])
+  })
+
+  it('저장 안 된 변경이 있으면 창 닫기 · 새로고침도 경고', async () => {
+    const { frame } = await ready()
+    const quiet = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(quiet)
+    expect(quiet.defaultPrevented).toBe(false)
+    fromCanvas(frame, designMessage('edit', 'hero', 'main_title', { value: '새 제목' }))
+    const warn = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(warn)
+    expect(warn.defaultPrevented).toBe(true)
+  })
+
+  it('속성 폼 저장도 되돌리기 기록에, 복제하면 기록을 비운다', async () => {
+    const user = userEvent.setup()
+    await ready()
+    await user.click(within(tree()).getByRole('button', { name: /^메인 배너$/ }))
+    const input = await screen.findByDisplayValue('안녕하세요')
+    await user.clear(input)
+    await user.type(input, '폼에서 고침')
+    await user.click(screen.getByRole('button', { name: /저장/ }))
+    await waitFor(() => expect(screen.getByRole('button', { name: '되돌리기' })).toBeEnabled())
+    expect(useDesignSessionStore.getState().past[0].op.label).toBe('메인 배너 폼 저장')
+    await user.click(within(tree()).getByRole('button', { name: '메인 배너 메뉴' }))
+    await user.click(screen.getByRole('menuitem', { name: '복제' }))
+    await waitFor(() => expect(useDesignSessionStore.getState().past).toHaveLength(0))
+  })
+})
+
+describe('속성 폼이 서버 값을 따라간다 (T-271)', () => {
+  it('캔버스에서 고쳐 저장되면 열린 폼도 새 값 — 예전 값으로 덮어쓰지 않게', async () => {
+    const user = userEvent.setup()
+    let title = '안녕하세요'
+    server.use(
+      http.get(`${BASE}/v1/sections/:id`, ({ params }) =>
+        HttpResponse.json({
+          success: true,
+          data: params.id === 'intro' ? INTRO : { ...HERO, settings: [setting('main_title', title), setting('sub_copy', '소개')] },
+        }),
+      ),
+      http.post(`${BASE}/v1/edit/batch-save`, async () => {
+        title = '캔버스에서'
+        return HttpResponse.json({ success: true, data: { saved_count: 1, failed_count: 0, cache_purged: true } })
+      }),
+    )
+    renderAt('/admin/pages/about/design')
+    const frame = await canvas()
+    fromCanvas(frame, designMessage('ready'))
+    await user.click(within(screen.getByRole('tree')).getByRole('button', { name: /^메인 배너$/ }))
+    expect(await screen.findByDisplayValue('안녕하세요')).toBeInTheDocument()
+    fromCanvas(frame, designMessage('edit', 'hero', 'main_title', { value: '캔버스에서' }))
+    expect(await screen.findByDisplayValue('캔버스에서', {}, { timeout: 3000 })).toBeInTheDocument()
   })
 })

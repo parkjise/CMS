@@ -17,6 +17,8 @@ export interface DraftSection extends Section {
 export interface PageDraft {
   page: Page
   sections: DraftSection[]
+  /** 마지막 페이지 버전 (T-271 상태 줄) */
+  version?: number | null
 }
 
 export const pageDraftKey = (pageId: string | undefined) =>

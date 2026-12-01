@@ -211,6 +211,8 @@ class PageDraftResponse(BaseModel):
 
     page: PageResponse
     sections: list[PageDraftSection]
+    # 마지막 페이지 버전 번호 (T-271 상태 줄) — 기록이 없으면 None
+    version: int | None = None
 
 
 class PageStructureItem(BaseModel):

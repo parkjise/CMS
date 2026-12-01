@@ -821,6 +821,7 @@ class TestPageDraft:
         assert sections[1]["parent_section_id"] == first
         assert sections[0]["schema_version"] == 1
         assert sections[0]["settings"][0]["field_key"] == "main_title"
+        assert data["version"] is None or isinstance(data["version"], int)
 
     async def test_home_without_switch(
         self, client: AsyncClient, auth_headers: dict, test_tenant: dict
@@ -1563,3 +1564,26 @@ class TestDesignEditing:
             ("가", None),
             ("다", a),
         ]
+
+
+class TestDraftVersion:
+    """상태 줄 초안 버전 (T-271) — 저장하면 페이지 버전이 올라 초안 조회에 보인다"""
+
+    async def test_version_grows_after_save(
+        self, client: AsyncClient, auth_headers: dict, pages_on: dict
+    ):
+        page = (await _create(client, auth_headers, "about")).json()["data"]
+        sid = await _add_section(pages_on["id"], "about")
+        url = f"{_URL}/{page['id']}/draft"
+        first = (await client.get(url, headers=auth_headers)).json()["data"]["version"]
+        resp = await client.post(
+            "/api/v1/edit/batch-save",
+            headers=auth_headers,
+            json={
+                "changes": [{"section_id": sid, "field": "main_title", "value": "새"}]
+            },
+        )
+        assert resp.status_code == 200, resp.text
+        second = (await client.get(url, headers=auth_headers)).json()["data"]["version"]
+        assert isinstance(second, int)
+        assert first is None or second > first

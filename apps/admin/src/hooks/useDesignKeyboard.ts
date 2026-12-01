@@ -1,0 +1,91 @@
+import { useCallback, useEffect } from 'react'
+import { useCanEdit } from '@/hooks/useCanEdit'
+import { useDesignSession } from '@/hooks/useDesignSession'
+import type { DraftSection } from '@/hooks/usePageDraft'
+import { useSectionLimits } from '@/hooks/useSections'
+import { PAGE_SELECTION, moveBy, structureOf } from '@/lib/designTree'
+import { useDesignStore } from '@/stores/designStore'
+import { useFeatureStore } from '@/stores/featureStore'
+
+export type DesignKey = 'undo' | 'redo' | 'up' | 'down' | 'delete' | 'escape'
+
+/** 키 → 편집기 명령 — 홈페이지 캔버스(designBridge)와 같은 규칙 */
+export function designKeyOf(e: Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'shiftKey' | 'altKey'>): DesignKey | null {
+  const mod = e.metaKey || e.ctrlKey
+  const key = e.key.toLowerCase()
+  if (mod && key === 'z') return e.shiftKey ? 'redo' : 'undo'
+  if (e.ctrlKey && !e.metaKey && key === 'y') return 'redo'
+  if (e.altKey && e.key === 'ArrowUp') return 'up'
+  if (e.altKey && e.key === 'ArrowDown') return 'down'
+  if (!mod && !e.altKey && (e.key === 'Delete' || e.key === 'Backspace')) return 'delete'
+  if (e.key === 'Escape') return 'escape'
+  return null
+}
+
+/** 글자를 치는 곳이면 단축키를 쓰지 않는다 — 입력칸 · 서식 편집 · 열린 창 */
+const typingTarget = (target: EventTarget | null): boolean => {
+  const el = target as HTMLElement | null
+  if (!el?.closest) return false
+  return Boolean(
+    el.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"], [role="dialog"], [role="menu"]'),
+  )
+}
+
+/**
+ * 디자인 편집기 단축키 (T-271, PM-03) — Ctrl/⌘+Z 되돌리기, Ctrl/⌘+Shift+Z · Ctrl+Y 다시 실행,
+ * Alt+↑↓ 고른 섹션 위 · 아래로, Delete 고른 섹션 지우기(확인 창), Esc 페이지 선택.
+ * 캔버스 안에서 누른 키는 캔버스가 메시지로 보내 같은 처리로 온다.
+ */
+export function useDesignKeyboard(pageId: string, pageKey: string, sections: DraftSection[]) {
+  const { undo, redo, apply, flush } = useDesignSession(pageId)
+  const canEdit = useCanEdit()
+  const canMove = useFeatureStore((s) => s.isEnabled('DRAG_SECTION_ORDER')) && canEdit
+  const limits = useSectionLimits(pageKey)
+  const setKeyHandler = useDesignStore((s) => s.setKeyHandler)
+
+  const run = useCallback(
+    (command: string) => {
+      const { selection, select, requestDelete, dialog } = useDesignStore.getState()
+      if (dialog) return
+      const section = sections.find((s) => s.id === selection.sectionId)
+      if (command === 'escape') select(PAGE_SELECTION)
+      if (!canEdit) return
+      if (command === 'undo') undo()
+      if (command === 'redo') redo()
+      if ((command === 'up' || command === 'down') && section && canMove) {
+        const items = moveBy(sections, section.id, command === 'up' ? -1 : 1)
+        if (items) {
+          apply({
+            kind: 'structure',
+            label: `${section.label} ${command === 'up' ? '위로' : '아래로'}`,
+            before: structureOf(sections),
+            after: items,
+          })
+        }
+      }
+      if (command === 'delete' && section && !selection.field) {
+        const l = limits.data
+        const deletable =
+          l?.can_delete && (!l.deletable_types || l.deletable_types.includes(section.section_type))
+        if (deletable) void flush().then((ok) => ok && requestDelete(section.id))
+      }
+    },
+    [sections, canEdit, canMove, limits.data, undo, redo, apply, flush],
+  )
+
+  useEffect(() => {
+    setKeyHandler(run)
+    const onKey = (e: KeyboardEvent) => {
+      const command = designKeyOf(e)
+      if (!command || typingTarget(e.target)) return
+      // 목록 · 버튼 위 Delete · Backspace 는 지우기 — 브라우저 뒤로 가기 등을 막는다
+      e.preventDefault()
+      run(command)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      setKeyHandler(null)
+    }
+  }, [run, setKeyHandler])
+}
