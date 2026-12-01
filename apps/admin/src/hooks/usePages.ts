@@ -16,6 +16,8 @@ export interface Page {
   seo_description: string | null
   og_image_url: string | null
   noindex: boolean
+  /** 고급 — 대표 주소 (T-268). null = 사이트 대표 주소 + 경로 */
+  canonical_url: string | null
   section_count: number
   updated_at: string
   deleted_at: string | null
@@ -61,6 +63,8 @@ export interface PageInput {
   /** null = 지우기 (사이트 공유 이미지 사용) */
   og_image_url?: string | null
   noindex?: boolean
+  /** "" = 지우기 (T-268) */
+  canonical_url?: string
 }
 
 export const HOME_PAGE = 'home'
@@ -147,7 +151,7 @@ export function useDuplicatePage() {
     mutationFn: async ({
       id,
       ...input
-    }: {
+    }: PageInput & {
       id: string
       title: string
       page_key: string

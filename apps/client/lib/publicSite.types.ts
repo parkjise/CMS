@@ -132,6 +132,8 @@ export interface PublicPage {
   seo_description: string | null
   og_image_url: string | null
   noindex: boolean
+  /** 페이지 대표 주소 (T-268) — 비면 사이트 대표 주소 + 경로 */
+  canonical_url?: string | null
 }
 
 export interface PublicSite {

@@ -114,6 +114,8 @@ class PublicPageResponse(BaseModel):
     seo_description: str | None = None
     og_image_url: str | None = None
     noindex: bool = False
+    # 페이지 대표 주소 (T-268) — 비면 사이트 대표 주소 + 경로
+    canonical_url: str | None = None
 
     model_config = {"from_attributes": True}
 

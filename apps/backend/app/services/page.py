@@ -382,6 +382,7 @@ def _view(
             "seo_description",
             "og_image_url",
             "noindex",
+            "canonical_url",
             "updated_at",
             "deleted_at",
         )
@@ -468,12 +469,12 @@ async def _check_parent(
     return parent
 
 
-def _apply_common(page: Page, data: PageCreate | PageUpdate) -> None:
+def _apply_common(page: Page, data: PageCreate | PageUpdate | PageDuplicate) -> None:
     for field in ("show_in_menu", "is_public", "noindex"):
         value = getattr(data, field)
         if value is not None:
             setattr(page, field, value)
-    for field in ("seo_title", "seo_description", "og_image_url"):
+    for field in ("seo_title", "seo_description", "og_image_url", "canonical_url"):
         value = getattr(data, field)
         if value is not None:
             setattr(page, field, value or None)  # "" = 지우기
@@ -709,7 +710,9 @@ async def duplicate_page(
         seo_description=source.seo_description,
         og_image_url=source.og_image_url,
         noindex=source.noindex,
+        canonical_url=source.canonical_url,
     )
+    _apply_common(page, data)
     db.add(page)
     await _drop_redirect_from(db, tenant_id, key)
     sections = (

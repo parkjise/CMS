@@ -10,6 +10,20 @@ export const pageKeyError = (key: string): string | undefined =>
     ? undefined
     : `영문 소문자 · 숫자 · 하이픈으로 ${PAGE_KEY_MIN}~${PAGE_KEY_MAX}자 입력해 주세요.`
 
+/** 대표 주소(canonical) 형식 — 서버와 같다 (schemas/page.py _check_url, T-268). 빈 값은 통과 */
+export const canonicalError = (value: string): string | undefined => {
+  const v = value.trim()
+  if (!v) return undefined
+  const ok = /^https?:\/\/[^\s/]+(\/\S*)?$/.test(v)
+  return ok ? undefined : 'http:// 또는 https:// 로 시작하는 주소를 입력해 주세요.'
+}
+
+/** 페이지 추가 · 설정의 탭 (T-268, 원본 PM-02) */
+export type PageFormTab = 'basic' | 'seo' | 'advanced'
+
+/** 탭 패널 id — 한 화면에 두 벌이 있어도 겹치지 않게 앞부분을 받는다 */
+export const tabPanelId = (idPrefix: string, tab: PageFormTab) => `${idPrefix}-panel-${tab}`
+
 /** 홈페이지 주소 — 홈은 사이트 주소 그대로 */
 export const pagePath = (key: string): string => (key === 'home' ? '/' : `/${key}`)
 
