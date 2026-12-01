@@ -31,7 +31,7 @@ from app.schemas.content import (
     ContentTypeDuplicate,
     ContentTypeUpdate,
 )
-from app.services import board_field, content_section
+from app.services import board_field, content_schema, content_section
 from app.services import feature as feature_service
 from app.services.content_presets import CONTENT_PRESETS, preset_options
 
@@ -105,8 +105,9 @@ MSG_FIELD_KEY_FIXED = "만든 칸의 키는 바꿀 수 없습니다."
 MSG_FIELD_KEY_DUPLICATE = "같은 칸 키가 두 번 들어 있습니다."
 MSG_FIELD_KEY_TAKEN = "이미 쓴 적 있는 칸 키입니다. 다른 키를 입력해 주세요."
 MSG_FIELD_KEY_RESERVED = "기본 칸이 쓰는 이름이라 쓸 수 없습니다."
-MSG_TYPE_IN_USE = "이 칸에 값이 있는 콘텐츠가 있어 종류를 바꿀 수 없습니다."
-MSG_OPTION_IN_USE = "이 선택지를 고른 콘텐츠가 있어 뺄 수 없습니다."
+MSG_REFERENCED = (
+    "다른 유형의 '콘텐츠 참조' 칸이 이 유형을 고르고 있어요. 그 칸을 먼저 바꿔 주세요."
+)
 
 
 def _now() -> datetime:
@@ -267,6 +268,7 @@ def _view(
         "preset_key": row.preset_key,
         "display_order": row.display_order,
         "is_active": row.is_active,
+        "schema_version": row.schema_version,
         "fields": fields,
         "item_count": total,
         "published_count": published,
@@ -382,6 +384,7 @@ async def create_type(
     if preset:
         inputs = [ContentFieldInput.model_validate(f) for f in preset["fields"]]
         await _apply_fields(db, row, inputs)
+    await _record_schema(db, row, user)
     await db.commit()
     await db.refresh(row)
     await _audit(db, user, "CONTENT_TYPE_CREATED", row)
@@ -488,6 +491,8 @@ async def duplicate_type(
                 display_order=field.display_order,
             )
         )
+    await db.flush()
+    await _record_schema(db, row, user)
     await db.commit()
     await db.refresh(row)
     await _audit(
@@ -506,6 +511,8 @@ async def delete_type(
         raise _conflict(MSG_HAS_ITEMS)
     if await content_section.type_usage(db, tenant_id, row.id):
         raise _conflict(MSG_IN_USE)
+    if await _referenced_by_others(db, tenant_id, row.id):
+        raise _conflict(MSG_REFERENCED)
     row.deleted_at = _now()
     await db.commit()
     await db.refresh(row)
@@ -544,33 +551,6 @@ async def reorder_types(db: AsyncSession, tenant_id: UUID, ids: list[UUID]) -> N
 # ── 칸 ────────────────────────────────────────────────────────────────────
 
 
-async def _has_values(db: AsyncSession, type_id: UUID, key: str) -> bool:
-    """이 칸에 값이 있는 항목 — 휴지통 항목도 센다 (복구할 수 있으므로)."""
-    result = await db.execute(
-        select(ContentItem.id)
-        .where(ContentItem.type_id == type_id, ContentItem.data.has_key(key))
-        .limit(1)
-    )
-    return result.first() is not None
-
-
-async def _option_in_use(db: AsyncSession, field: ContentTypeField, value: str) -> bool:
-    needle: Any = [value] if field.field_type == "MULTI_SELECT" else value
-    result = await db.execute(
-        select(ContentItem.id)
-        .where(
-            ContentItem.type_id == field.type_id,
-            ContentItem.data.contains({field.field_key: needle}),
-        )
-        .limit(1)
-    )
-    return result.first() is not None
-
-
-def _choice_values(options: dict[str, Any]) -> set[str]:
-    return {c["value"] for c in options.get("choices", [])}
-
-
 def _next_auto_key(used: set[str]) -> str:
     number = 1
     while f"field_{number}" in used:
@@ -578,26 +558,56 @@ def _next_auto_key(used: set[str]) -> str:
     return f"field_{number}"
 
 
-async def _check_existing(
-    db: AsyncSession, field: ContentTypeField, data: ContentFieldInput, index: int
-) -> None:
-    if data.field_key is not None and data.field_key != field.field_key:
-        raise _invalid(MSG_FIELD_KEY_FIXED, f"fields.{index}.field_key")
-    if data.field_type != field.field_type:
-        if await _has_values(db, field.type_id, field.field_key):
-            raise _conflict(MSG_TYPE_IN_USE, f"fields.{index}.field_type")
-        return
-    if data.field_type in board_field.CHOICE_TYPES:
-        kept = _choice_values({"choices": [o.model_dump() for o in data.options or []]})
-        for value in _choice_values(field.field_options) - kept:
-            if await _option_in_use(db, field, value):
-                raise _conflict(MSG_OPTION_IN_USE, f"fields.{index}.options")
+async def _referenced_by_others(
+    db: AsyncSession, tenant_id: UUID, type_id: UUID
+) -> bool:
+    """다른 유형의 참조 칸(T-278)이 이 유형을 고르고 있는지."""
+    result = await db.execute(
+        select(ContentTypeField.id)
+        .join(ContentType, ContentType.id == ContentTypeField.type_id)
+        .where(
+            ContentTypeField.tenant_id == tenant_id,
+            ContentTypeField.deleted_at.is_(None),
+            ContentTypeField.field_type == content_schema.REFERENCE,
+            ContentTypeField.type_id != type_id,
+            ContentTypeField.field_options["target_type_id"].astext == str(type_id),
+            ContentType.deleted_at.is_(None),
+        )
+        .limit(1)
+    )
+    return result.first() is not None
+
+
+async def _build_options(
+    db: AsyncSession, row: ContentType, data: ContentFieldInput
+) -> tuple[dict[str, Any], Any]:
+    """칸 종류에 맞는 (field_options, 기본값)."""
+    if data.field_type in NO_OPTION_TYPES:
+        # 서식 글 · 동영상 · 파일은 선택지 · 범위 · 기본값이 없다 (T-277)
+        return {}, None
+    if data.field_type == content_schema.REFERENCE:
+        return await content_schema.reference_options(db, row.tenant_id, data), None
+    if data.field_type == content_schema.GROUP:
+        return content_schema.group_options(data), None
+    options = board_field.build_options(
+        data.field_type, data.options, data.min, data.max
+    )
+    return options, board_field.clean_default(
+        data.field_type, options, data.default_value
+    )
 
 
 async def _apply_fields(
-    db: AsyncSession, row: ContentType, inputs: list[ContentFieldInput]
+    db: AsyncSession,
+    row: ContentType,
+    inputs: list[ContentFieldInput],
+    *,
+    check_values: bool = True,
 ) -> None:
-    """칸 전체를 이 목록으로 — 순서는 목록 순서, 빠진 칸은 휴지통. 커밋은 부른 쪽."""
+    """칸 전체를 이 목록으로 — 순서는 목록 순서, 빠진 칸은 휴지통. 커밋은 부른 쪽.
+
+    check_values=False: 영향 분석 — 값 때문에 막히는 변경도 그대로 둔다(따로 알려 준다).
+    """
     if len(inputs) > MAX_FIELDS:
         raise _invalid(MSG_TOO_MANY_FIELDS, "fields")
     result = await db.execute(
@@ -614,7 +624,8 @@ async def _apply_fields(
             field = live.get(data.id)
             if field is None:
                 raise _invalid(MSG_UNKNOWN_FIELD, f"{prefix}.id")
-            await _check_existing(db, field, data, index)
+            if data.field_key is not None and data.field_key != field.field_key:
+                raise _invalid(MSG_FIELD_KEY_FIXED, f"{prefix}.field_key")
             kept.add(field.id)
         else:
             key = data.field_key or _next_auto_key(used_keys | seen_keys)
@@ -630,21 +641,22 @@ async def _apply_fields(
             raise _invalid(MSG_FIELD_KEY_DUPLICATE, f"{prefix}.field_key")
         seen_keys.add(field.field_key)
         try:
-            if data.field_type in NO_OPTION_TYPES:
-                # 서식 글 · 동영상 · 파일은 선택지 · 범위 · 기본값이 없다 (T-277)
-                options, default = {}, None
-            else:
-                options = board_field.build_options(
-                    data.field_type, data.options, data.min, data.max
-                )
-                default = board_field.clean_default(
-                    data.field_type, options, data.default_value
-                )
+            options, default = await _build_options(db, row, data)
         except HTTPException as e:
             detail = e.detail if isinstance(e.detail, dict) else {"message": e.detail}
             raise _invalid(
                 str(detail.get("message")), f"{prefix}.{detail.get('field', 'options')}"
             ) from e
+        if data.id is not None and check_values:
+            # 값이 있어 바꿀 수 없는 변경 (종류 · 선택지 · 참조 유형 · 그룹 칸, T-278)
+            blocked = await content_schema.blocked_change(
+                db,
+                row.id,
+                content_schema.snapshot_one(field),
+                {"field_type": data.field_type, "field_options": options},
+            )
+            if blocked:
+                raise _conflict(blocked[1], f"{prefix}.{blocked[2]}")
         field.label = data.label
         field.field_type = data.field_type
         field.is_required = data.is_required
@@ -672,7 +684,56 @@ async def save_fields(
     before = _audit_value(row, fields)
     await _apply_fields(db, row, inputs)
     row.updated_at = _now()
+    changed = await _record_schema(db, row, user)
     await db.commit()
     await db.refresh(row)
     await _audit(db, user, "CONTENT_TYPE_UPDATED", row, before=before)
+    if changed:
+        # 칸 이름 · 순서 · 그룹 칸이 바뀌면 홈페이지에 보이는 칸도 바뀐다
+        await content_section.purge(db, tenant_id)
     return await get_type_view(db, tenant_id, row.id)
+
+
+async def _record_schema(db: AsyncSession, row: ContentType, user: User) -> bool:
+    """지금 칸 구성이 앞 버전과 다르면 새 스키마 버전 (T-278)."""
+    await db.flush()
+    fields = (await _live_fields(db, row.tenant_id, [row.id]))[row.id]
+    return await content_schema.record(db, row, fields, author_id=user.id)
+
+
+async def fields_impact(
+    db: AsyncSession, tenant_id: UUID, type_id: UUID, inputs: list[ContentFieldInput]
+) -> dict:
+    """저장 전 영향 분석 (T-278) — 저장과 같은 검사를 하고 되돌린다.
+
+    입력이 틀리면 저장과 같은 400. 값 때문에 막히는 변경은 오류 대신 blocking 으로.
+    """
+    row = await _get(db, tenant_id, type_id)
+    before = content_schema.snapshot(
+        (await _live_fields(db, tenant_id, [row.id]))[row.id]
+    )
+    current = row.schema_version
+    savepoint = await db.begin_nested()
+    try:
+        await _apply_fields(db, row, inputs, check_values=False)
+        after = content_schema.snapshot(
+            (await _live_fields(db, tenant_id, [row.id]))[row.id]
+        )
+    finally:
+        await savepoint.rollback()
+    # 되돌리면 바뀐 객체가 만료된다 — 다시 읽는다
+    await db.refresh(row)
+    changes = await content_schema.impact(db, row, before, after)
+    return {
+        "current_version": current,
+        "next_version": current + 1 if changes else current,
+        "changes": changes,
+        "sections": await content_section.type_usage(db, tenant_id, row.id),
+        "blocked": any(c["blocking"] for c in changes),
+    }
+
+
+async def schema_versions(db: AsyncSession, tenant_id: UUID, type_id: UUID) -> dict:
+    """칸 구성 버전 목록 (T-278) — 최근 버전부터."""
+    row = await _get(db, tenant_id, type_id, include_deleted=True)
+    return await content_schema.list_versions(db, row)

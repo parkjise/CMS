@@ -62,6 +62,9 @@ const asBoardFields = (type: ContentType): BoardField[] =>
     options: f.field_options.choices ?? [],
     min: f.field_options.min ?? null,
     max: f.field_options.max ?? null,
+    target_type_id: f.field_options.target_type_id ?? null,
+    multiple: f.field_options.multiple ?? false,
+    sub_fields: f.field_options.sub_fields ?? [],
     show_in_list: false,
     display_order: f.display_order,
     deleted_at: null,
@@ -464,6 +467,7 @@ function ContentForm({ type, item }: ContentFormProps) {
               control={custom.control}
               errors={custom.formState.errors}
               clearError={custom.clearErrors}
+              itemId={item?.id}
             />
           </div>
         )}

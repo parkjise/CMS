@@ -103,11 +103,20 @@ const richFieldExcerpt = (value: PublicFieldValue['value']): string => {
 }
 
 /** 칸 값 표시 — 사진은 화면마다 이미지로 그린다 */
+const referenceTitles = (value: unknown[]): string =>
+  value
+    .map((v) => (typeof v === 'object' && v !== null && 'title' in v ? String(v.title) : ''))
+    .filter(Boolean)
+    .join(', ')
+
 export function fieldValueText({ field_type: type, value }: PublicFieldValue): string {
   if (type === 'RICH_TEXT') return richFieldExcerpt(value)
   // 동영상 · 파일 칸 (T-277) — 줄 글에서는 이름만, 재생 · 내려받기는 ContentFieldMedia
   if (type === 'VIDEO') return '영상'
   if (type === 'FILE') return typeof value === 'object' && value !== null && 'name' in value ? value.name : '파일'
+  // 콘텐츠 참조 · 반복 그룹 (T-278) — 줄 글에서는 제목 · 줄 수만, 펼친 모양은 ContentFieldMedia
+  if (type === 'REFERENCE') return Array.isArray(value) ? referenceTitles(value) : ''
+  if (type === 'GROUP') return Array.isArray(value) ? `${value.length}개` : ''
   if (type === 'BOOLEAN') return value ? '예' : '아니오'
   if (type === 'RATING') return `${'★'.repeat(Number(value))}${'☆'.repeat(5 - Number(value))}`
   return Array.isArray(value) ? value.join(', ') : String(value)

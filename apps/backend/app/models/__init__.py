@@ -21,6 +21,7 @@ from app.models.content import (
     ContentTag,
     ContentType,
     ContentTypeField,
+    ContentTypeSchema,
     ContentVersion,
 )
 from app.models.domain import TenantDomain
@@ -58,6 +59,7 @@ __all__ = [
     "ContentTag",
     "ContentType",
     "ContentTypeField",
+    "ContentTypeSchema",
     "AdminUserPreference",
     "BoardPostAttachment",
     "BoardPostVersion",

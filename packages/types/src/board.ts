@@ -37,6 +37,10 @@ export type FieldType =
   | 'VIDEO'
   /** 올린 파일 — 콘텐츠 유형 칸 전용 (T-277), 값은 {name, url, size} */
   | 'FILE'
+  /** 다른 콘텐츠 고르기 — 콘텐츠 유형 칸 전용 (T-278), 값은 콘텐츠 id 목록 */
+  | 'REFERENCE'
+  /** 같은 모양 줄 여러 개 — 콘텐츠 유형 칸 전용 (T-278), 값은 줄 목록 */
+  | 'GROUP'
 
 export interface FieldOption {
   value: string
@@ -65,6 +69,24 @@ export interface BoardField {
   value_count: number
   /** 선택지마다 그 값을 쓰는 글 수 (휴지통 글 포함, T-180) — 선택지 칸만 */
   choice_counts?: Record<string, number>
+  /** 콘텐츠 참조 칸 (T-278) — 고를 수 있는 유형 · 여러 개 */
+  target_type_id?: string | null
+  multiple?: boolean
+  /** 반복 그룹 칸 (T-278) — 한 줄의 칸 */
+  sub_fields?: ContentGroupSubField[]
+}
+
+/** 반복 그룹 안 칸 종류 (T-278) — 한 줄에 넣는 짧은 값만 */
+export type GroupSubFieldType = 'TEXT' | 'TEXTAREA' | 'NUMBER' | 'DATE' | 'SELECT' | 'BOOLEAN' | 'IMAGE' | 'URL'
+
+/** 반복 그룹의 칸 한 개 (T-278) — 키는 그룹 안에서 하나 */
+export interface ContentGroupSubField {
+  key: string
+  label: string
+  field_type: GroupSubFieldType
+  is_required: boolean
+  /** 고르기 칸만 */
+  choices?: FieldOption[]
 }
 
 /** 새 게시판 유형별 추천 칸 (T-183) — 게시판을 만들 때 함께 만든다 */
@@ -464,8 +486,33 @@ export interface PublicFieldValue {
   key: string
   label: string
   field_type: FieldType
-  /** 서식 글(RICH_TEXT, T-277)은 노드 목록, 파일(FILE)은 {name, url, size} */
-  value: string | number | boolean | string[] | BodyNode[] | PublicFileValue
+  /** 서식 글(RICH_TEXT, T-277)은 노드 목록, 파일(FILE)은 {name, url, size},
+   * 콘텐츠 참조(REFERENCE, T-278)는 보여 줄 수 있는 콘텐츠, 반복 그룹(GROUP)은 줄 목록 */
+  value:
+    | string
+    | number
+    | boolean
+    | string[]
+    | BodyNode[]
+    | PublicFileValue
+    | PublicReferenceValue[]
+    | PublicGroupCell[][]
+}
+
+/** 콘텐츠 참조 칸 공개 값 (T-278) — 공개된 콘텐츠만 */
+export interface PublicReferenceValue {
+  id: string
+  title: string
+  summary: string
+  thumbnail: string | null
+}
+
+/** 반복 그룹 한 줄의 칸 (T-278) — 값이 있는 칸만, 고르기 칸은 이름 */
+export interface PublicGroupCell {
+  key: string
+  label: string
+  field_type: FieldType
+  value: string | number | boolean
 }
 
 /** 파일 칸 공개 값 (T-277) */

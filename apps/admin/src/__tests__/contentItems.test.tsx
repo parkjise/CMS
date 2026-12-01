@@ -29,6 +29,7 @@ const TEAM: ContentType = {
   type_key: 'team',
   name: '팀 · 의료진 소개',
   is_active: true,
+  schema_version: 1,
   description: '',
   preset_key: 'team',
   display_order: 0,
@@ -379,6 +380,64 @@ describe('ContentItemEditPage', () => {
     const body = requests.find((r) => r.method === 'POST')?.body as { data: Record<string, unknown> }
     expect(body.data.video).toBe('https://youtu.be/dQw4w9WgXcQ')
     expect(body.data.doc).toMatchObject({ id: 'file-1' })
+  })
+
+  it('콘텐츠 참조 · 반복 그룹 칸 — 고르고 줄을 더해 저장 (T-278)', { timeout: 20000 }, async () => {
+    const user = userEvent.setup()
+    const base = { is_required: false, help_text: '', placeholder: '', default_value: null }
+    server.use(
+      http.get(`${BASE}/v1/contents/types/:id`, () =>
+        HttpResponse.json({
+          success: true,
+          data: {
+            ...TEAM,
+            fields: [
+              {
+                ...base,
+                id: 'f-ref',
+                field_key: 'related',
+                label: '함께 보는 의료진',
+                field_type: 'REFERENCE',
+                field_options: { target_type_id: TEAM.id, multiple: true },
+                display_order: 0,
+              },
+              {
+                ...base,
+                id: 'f-steps',
+                field_key: 'steps',
+                label: '진료 단계',
+                field_type: 'GROUP',
+                field_options: {
+                  sub_fields: [
+                    { key: 'name', label: '단계', field_type: 'TEXT', is_required: true },
+                    { key: 'days', label: '기간', field_type: 'NUMBER', is_required: false },
+                  ],
+                },
+                display_order: 1,
+              },
+            ],
+          },
+        }),
+      ),
+    )
+    renderAt(`/admin/contents/new?type=${TEAM.id}`)
+    await user.type(await screen.findByLabelText('제목'), '치과')
+    const refs = await screen.findByRole('group', { name: '함께 보는 의료진' })
+    await user.click(await within(refs).findByRole('checkbox', { name: '김원장' }))
+    expect(within(refs).getByRole('list', { name: '함께 보는 의료진 고른 콘텐츠' })).toHaveTextContent('김원장')
+
+    const steps = screen.getByRole('group', { name: '진료 단계' })
+    await user.click(within(steps).getByRole('button', { name: '줄 추가' }))
+    await user.type(within(steps).getByLabelText('1번째 줄 기간'), '3')
+    await user.click(screen.getByRole('button', { name: '초안 저장' }))
+    expect(await within(steps).findByRole('alert')).toHaveTextContent('1번째 줄 단계: 필수 칸입니다.')
+    await user.type(within(steps).getByLabelText('1번째 줄 단계'), '상담')
+    // 빈 줄은 빠진다
+    await user.click(within(steps).getByRole('button', { name: '줄 추가' }))
+    await user.click(screen.getByRole('button', { name: '초안 저장' }))
+    await waitFor(() => expect(requests.find((r) => r.method === 'POST')).toBeTruthy())
+    const body = requests.find((r) => r.method === 'POST')?.body as { data: Record<string, unknown> }
+    expect(body.data).toEqual({ related: ['김원장'], steps: [{ name: '상담', days: 3 }] })
   })
 
   it('공개는 필수 칸을 먼저 검사하고, 초안은 그대로 저장한다', { timeout: 20000 }, async () => {
