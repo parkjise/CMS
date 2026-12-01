@@ -35,6 +35,11 @@ THEME_FIELDS: dict[str, frozenset[str]] = {
         {"section_title", "description", "require_phone", "require_email"}
     ),
     "MAP": frozenset({"address", "address_detail", "latitude", "longitude"}),
+    # 새 위젯 (T-273)
+    "TEXT": frozenset({"section_title", "body"}),
+    "CARD_GRID": frozenset({"section_title", "cards"}),
+    "CTA": frozenset({"main_title", "sub_copy", "cta_text", "cta_url"}),
+    "FAQ": frozenset({"section_title", "faq_items"}),
     # 템플릿 기본 섹션(section_layouts)에 없어 전환 때 만들어지지 않는다 (T-185)
     # 게시판 연결 칸 (T-243) — 보여 주는 방식 · 분류 · 정렬 · 빈 결과 문구
     "BOARD_LATEST": frozenset(

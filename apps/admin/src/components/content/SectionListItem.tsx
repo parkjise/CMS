@@ -19,6 +19,9 @@ import {
   Phone,
   Trash2,
   Users,
+  Type,
+  LayoutGrid,
+  MousePointerClick,
 } from 'lucide-react'
 import { Link } from 'react-router'
 import { Toggle } from '@cms/ui'
@@ -39,6 +42,10 @@ const SECTION_ICONS: Record<string, LucideIcon> = {
   FAQ: HelpCircle,
   BOARD_LATEST: Newspaper,
   CONTENT_LIST: Library,
+  // 새 위젯 (T-273)
+  TEXT: Type,
+  CARD_GRID: LayoutGrid,
+  CTA: MousePointerClick,
 }
 
 const SECTION_TYPE_LABELS: Record<string, string> = {
@@ -54,6 +61,9 @@ const SECTION_TYPE_LABELS: Record<string, string> = {
   FAQ: 'FAQ',
   BOARD_LATEST: '게시판 연결',
   CONTENT_LIST: '콘텐츠 연결',
+  TEXT: '텍스트',
+  CARD_GRID: '카드 그리드',
+  CTA: '행동 유도 (CTA)',
 }
 
 interface SectionListItemProps {

@@ -44,6 +44,9 @@ class DeviceStyle(BaseModel):
     mediaRatio: Literal["1:1", "4:3", "3:2", "16:9", "3:4"] | None = None
     # 버튼 색
     accent: str | None = None
+    # FAQ 아코디언 (T-273) — 하나만 열기 · 첫 항목 열어 두기
+    faqSingle: bool | None = None
+    faqFirstOpen: bool | None = None
 
     @field_validator("bgColor", "textColor", "accent")
     @classmethod

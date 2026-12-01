@@ -32,6 +32,9 @@ export interface DeviceStyle {
   mediaPosition?: 'left' | 'right'
   mediaRatio?: '1:1' | '4:3' | '3:2' | '16:9' | '3:4'
   accent?: string
+  /** FAQ 아코디언 (T-273) — CSS 가 아니라 FaqWidget 이 읽는다 */
+  faqSingle?: boolean
+  faqFirstOpen?: boolean
 }
 
 export type SectionStyle = Partial<Record<StyleDevice, DeviceStyle>>

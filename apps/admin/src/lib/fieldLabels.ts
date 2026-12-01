@@ -60,6 +60,10 @@ const LABELS: Record<string, string> = {
   phone: '전화번호',
   email: '이메일',
   button_text: '버튼 문구',
+  // 새 위젯 (T-273)
+  faq_items: '질문 · 답변',
+  question: '질문',
+  answer: '답변',
 }
 
 export const fieldLabel = (key: string): string => LABELS[key] ?? key

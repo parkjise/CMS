@@ -33,7 +33,7 @@ export function StyleControls({ pageId, section }: StyleControlsProps) {
   const canEdit = useCanEdit()
   const { apply } = useDesignSession(pageId)
   const style = (section.style ?? {}) as SectionStyle
-  const fields = fieldsFor(section.section_type)
+  const fields = fieldsFor(section.section_type, device)
   const groups = [...new Set(fields.map((f) => f.group))]
 
   const change = (field: StyleField, value: unknown) => {

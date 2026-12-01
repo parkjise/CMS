@@ -26,6 +26,8 @@ export interface DeviceStyle {
   mediaPosition?: 'left' | 'right'
   mediaRatio?: '1:1' | '4:3' | '3:2' | '16:9' | '3:4'
   accent?: string
+  faqSingle?: boolean
+  faqFirstOpen?: boolean
 }
 
 export type SectionStyle = Partial<Record<StyleDevice, DeviceStyle>>
@@ -40,10 +42,11 @@ const FALLBACK: Record<StyleDevice, StyleDevice[]> = {
 }
 
 // 칸이 닿는 섹션 종류 (테마형) — 없으면 모든 섹션
-const GRID = ['SERVICES', 'GALLERY', 'CONTENT_LIST', 'BOARD_LATEST']
-const CARD = ['SERVICES', 'CONTENT_LIST', 'BOARD_LATEST']
+const GRID = ['SERVICES', 'GALLERY', 'CONTENT_LIST', 'BOARD_LATEST', 'CARD_GRID']
+const CARD = ['SERVICES', 'CONTENT_LIST', 'BOARD_LATEST', 'CARD_GRID']
 const MEDIA = ['INTRO']
-const BUTTON = ['HERO_BANNER', 'CONTACT']
+const BUTTON = ['HERO_BANNER', 'CONTACT', 'CTA']
+const FAQ = ['FAQ']
 
 export interface StyleField {
   key: StyleKey
@@ -56,6 +59,8 @@ export interface StyleField {
   unit?: string
   options?: { value: string; label: string }[]
   appliesTo?: string[]
+  /** 기기별로 다르지 않은 칸 — PC 에서만 고친다 */
+  pcOnly?: boolean
 }
 
 export const STYLE_FIELDS: StyleField[] = [
@@ -123,11 +128,16 @@ export const STYLE_FIELDS: StyleField[] = [
     options: ['1:1', '4:3', '3:2', '16:9', '3:4'].map((r) => ({ value: r, label: r })),
   },
   { key: 'accent', label: '버튼 색', group: '버튼', kind: 'color', appliesTo: BUTTON },
+  // FAQ 아코디언 (T-273) — 기기와 상관없이 PC 값을 쓴다
+  { key: 'faqSingle', label: '하나만 열기', group: '아코디언', kind: 'toggle', appliesTo: FAQ, pcOnly: true },
+  { key: 'faqFirstOpen', label: '첫 항목 열어 두기', group: '아코디언', kind: 'toggle', appliesTo: FAQ, pcOnly: true },
   { key: 'hidden', label: '이 기기에서 숨기기', group: '보이기', kind: 'toggle' },
 ]
 
-export const fieldsFor = (sectionType: string): StyleField[] =>
-  STYLE_FIELDS.filter((f) => !f.appliesTo || f.appliesTo.includes(sectionType))
+export const fieldsFor = (sectionType: string, device: StyleDevice = 'pc'): StyleField[] =>
+  STYLE_FIELDS.filter(
+    (f) => (!f.appliesTo || f.appliesTo.includes(sectionType)) && (!f.pcOnly || device === 'pc'),
+  )
 
 /** 지금 기기에서 보이는 값과 어느 기기 값인지 — 태블릿은 PC, 휴대폰은 태블릿 → PC 를 따른다 */
 export function effectiveValue(
