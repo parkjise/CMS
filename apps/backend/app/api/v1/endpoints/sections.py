@@ -125,6 +125,32 @@ async def delete_section(
     return ApiResponse.ok(None)
 
 
+@router.post(
+    "/{section_id}/duplicate",
+    response_model=ApiResponse[SectionResponse],
+    status_code=status.HTTP_201_CREATED,
+)
+async def duplicate_section(
+    section_id: UUID,
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """섹션 복제 (T-270, PM-03) — 원본 바로 아래. 한도 422 · 못 넣는 종류 400."""
+    try:
+        copy_id = await section_manage.duplicate_section(db, tenant_id, section_id)
+    except section_manage.SectionLimitError as e:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(e)
+        )
+    except section_manage.SectionTypeError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    if copy_id is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
+    section = await section_service.get_section_by_id(db, copy_id, tenant_id)
+    return ApiResponse.ok(SectionResponse.model_validate(section))
+
+
 @router.get("/{section_id}", response_model=ApiResponse[SectionResponse])
 async def get_section(
     section_id: UUID,

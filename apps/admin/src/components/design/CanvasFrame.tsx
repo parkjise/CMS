@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { toast } from '@cms/ui'
+import { useCanEdit } from '@/hooks/useCanEdit'
+import { CanvasSaveError, useCanvasSave } from '@/hooks/useDesignEdit'
 import { usePreviewPage } from '@/hooks/usePages'
 import type { DraftSection } from '@/hooks/usePageDraft'
-import { designMessage, parseDesignMessage } from '@/lib/designMessages'
+import { type DesignMessage, designMessage, parseDesignMessage } from '@/lib/designMessages'
+import { pickErrorMessage } from '@/lib/errorMessages'
 import { knownSelection } from '@/lib/designTree'
 import { buildDesignCanvasUrl, clientOrigin } from '@/lib/previewUrl'
 import { useAuthStore } from '@/stores/authStore'
@@ -23,6 +27,8 @@ const RETRY_GAP_MS = 5000
  * 디자인 편집기 중앙 캔버스 (T-269, PM-03) — 실제 홈페이지를 iframe 으로 그린다.
  * 관리자 미리보기 주소(10분 토큰, 숨김 페이지 포함)를 `design=1` 로 열어 배너 없이,
  * 캔버스에서 누른 요소를 트리 · 속성 패널과 맞춘다(postMessage, 홈페이지 origin 만).
+ * 고칠 수 있는 계정이면 캔버스에 알려 두 번 눌러 고치게 한다 (T-270) — 글자는 바로 저장,
+ * 사진 · 버튼은 바꾸기 창. 저장에 실패하면 캔버스를 다시 그려 저장된 값으로 되돌린다.
  */
 export function CanvasFrame({ pageId, pageTitle, sections }: CanvasFrameProps) {
   const tenantSlug = useAuthStore((s) => s.tenantSlug) ?? ''
@@ -31,7 +37,11 @@ export function CanvasFrame({ pageId, pageTitle, sections }: CanvasFrameProps) {
   const selectedFrom = useDesignStore((s) => s.selectedFrom)
   const select = useDesignStore((s) => s.select)
   const canvasVersion = useDesignStore((s) => s.canvasVersion)
+  const reloadCanvas = useDesignStore((s) => s.reloadCanvas)
+  const openDialog = useDesignStore((s) => s.openDialog)
+  const canEdit = useCanEdit()
   const { mutateAsync: requestPreview } = usePreviewPage()
+  const { mutate: saveCanvas } = useCanvasSave(pageId)
 
   const frameRef = useRef<HTMLIFrameElement>(null)
   const [src, setSrc] = useState<string | null>(null)
@@ -71,6 +81,7 @@ export function CanvasFrame({ pageId, pageTitle, sections }: CanvasFrameProps) {
       const msg = parseDesignMessage(e.data)
       if (!msg) return
       if (msg.type === 'ready') setReady(true)
+      if (canEdit && msg.sectionId && msg.field) handleEdit(msg.sectionId, msg.field, msg)
       if (msg.type === 'expired' && Date.now() - lastRequest.current > RETRY_GAP_MS) void load()
       if (msg.type === 'select') {
         select(
@@ -79,9 +90,37 @@ export function CanvasFrame({ pageId, pageTitle, sections }: CanvasFrameProps) {
         )
       }
     }
+    const handleEdit = (sectionId: string, field: string, msg: DesignMessage) => {
+      if (msg.type === 'image') openDialog({ kind: 'image', sectionId, field })
+      if (msg.type === 'link') openDialog({ kind: 'link', sectionId, field, urlField: msg.urlField })
+      if (msg.type === 'edit' && typeof msg.value === 'string') {
+        saveCanvas(
+          { sectionId, changes: [{ field, value: msg.value, format: msg.format ?? 'plain' }] },
+          {
+            onSuccess: () => toast.success('저장했습니다.'),
+            onError: (error) => {
+              toast.error(
+                error instanceof CanvasSaveError
+                  ? error.message
+                  : pickErrorMessage(error, '저장하지 못했어요. 잠시 후 다시 시도해주세요.'),
+              )
+              reloadCanvas()
+            },
+          },
+        )
+      }
+    }
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
-  }, [load, select])
+  }, [load, select, canEdit, openDialog, saveCanvas, reloadCanvas])
+
+  // 캔버스가 준비되면 고칠 수 있는지 알리고, 다시 그린 뒤에도 고른 곳으로 돌아간다
+  useEffect(() => {
+    if (!ready) return
+    post(designMessage('mode', null, null, { value: canEdit ? 'edit' : 'view' }))
+    const { selection: current } = useDesignStore.getState()
+    if (current.sectionId) post(designMessage('select', current.sectionId, current.field))
+  }, [ready, canEdit, post])
 
   // 트리에서 고른 선택을 캔버스에 — 테두리 · 그 위치로 스크롤 (캔버스에서 누른 선택은 되돌리지 않는다)
   useEffect(() => {

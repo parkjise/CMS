@@ -4,6 +4,8 @@ import { DesignBridge } from '@/components/design/DesignBridge'
 import {
   designFrameAncestors,
   designMessage,
+  editKindOf,
+  editedValue,
   originOf,
   parseDesignMessage,
   resolveTarget,
@@ -153,5 +155,136 @@ describe('DesignBridge 캔버스 (T-269)', () => {
     document.querySelector('h2')!.dispatchEvent(event)
     expect(event.defaultPrevented).toBe(false)
     expect(postMessage).not.toHaveBeenCalled()
+  })
+})
+
+describe('캔버스에서 바로 고치기 (T-270)', () => {
+  const postMessage = vi.fn()
+  const realParent = window.parent
+
+  const edits = () => {
+    document.body.innerHTML = `
+      <div data-section-wrapper="s1">
+        <h2 data-editable="text" data-field="main_title" data-section-id="s1">제목</h2>
+        <p data-editable="text" data-field="body" data-section-id="s1" data-rich-text=""><b>굵게</b> 글</p>
+        <img data-editable="image" data-field="bg_image_url" data-section-id="s1" src="/a.png" alt="" />
+        <a href="/go" data-editable="button" data-field="cta_text" data-url-field="cta_url" data-section-id="s1">버튼</a>
+        <a href="/card"><span data-field="cards.0.title" data-section-id="s1">카드</span></a>
+        <div data-field="cards" data-section-id="s1"><span data-field="cards.1.title" data-section-id="s1">둘</span></div>
+      </div>`
+  }
+  const dbl = (selector: string) =>
+    act(() => {
+      document.querySelector(selector)!.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true }))
+    })
+  const fromAdmin = (data: unknown) =>
+    act(() => {
+      window.dispatchEvent(new MessageEvent('message', { origin: ADMIN, data }))
+    })
+  const key = (el: Element, k: string, shiftKey = false) =>
+    act(() => {
+      el.dispatchEvent(new KeyboardEvent('keydown', { key: k, shiftKey, bubbles: true, cancelable: true }))
+    })
+
+  beforeEach(() => {
+    edits()
+    postMessage.mockClear()
+    Object.defineProperty(window, 'parent', { value: { postMessage }, configurable: true })
+  })
+  afterEach(() => {
+    Object.defineProperty(window, 'parent', { value: realParent, configurable: true })
+  })
+
+  it('두 번 누른 곳의 종류 — 사진 · 버튼 · 링크 안 글자 · 글자, 묶음은 아님', () => {
+    expect(editKindOf(document.querySelector('img'))?.kind).toBe('image')
+    expect(editKindOf(document.querySelector('[data-editable=button]'))?.kind).toBe('link')
+    expect(editKindOf(document.querySelector('[data-field="cards.0.title"]'))?.kind).toBe('link')
+    expect(editKindOf(document.querySelector('h2'))?.kind).toBe('text')
+    expect(editKindOf(document.querySelector('[data-field="cards.1.title"]'))?.kind).toBe('text')
+    expect(editKindOf(document.querySelector('[data-field="cards"]'))).toBeNull()
+    expect(editKindOf(document.querySelector('[data-section-wrapper]'))).toBeNull()
+  })
+
+  it('고친 값 — 서식 글은 HTML, 나머지는 글자만', () => {
+    expect(editedValue(document.querySelector('p')!)).toEqual({ value: '<b>굵게</b> 글', format: 'rich' })
+    const h2 = document.querySelector('h2')!
+    h2.textContent = '  새\u00a0제목 '
+    expect(editedValue(h2)).toEqual({ value: '새 제목', format: 'plain' })
+  })
+
+  it('관리자가 고칠 수 있다고 알리기 전(보기 전용)에는 두 번 눌러도 고치지 않는다', () => {
+    render(<DesignBridge adminUrl={ADMIN} />)
+    dbl('h2')
+    expect(document.querySelector('h2')!.hasAttribute('data-design-editing')).toBe(false)
+    fromAdmin(designMessage('mode', null, null, { value: 'view' }))
+    dbl('img')
+    expect(postMessage).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'image' }), ADMIN)
+  })
+
+  it('글자: Enter 면 바뀐 값만 보내고, 안 바뀌면 보내지 않는다', () => {
+    render(<DesignBridge adminUrl={ADMIN} />)
+    fromAdmin(designMessage('mode', null, null, { value: 'edit' }))
+    const h2 = document.querySelector('h2')!
+    dbl('h2')
+    expect(h2.hasAttribute('data-design-editing')).toBe(true)
+    h2.textContent = '새 제목'
+    key(h2, 'Enter')
+    expect(h2.hasAttribute('data-design-editing')).toBe(false)
+    expect(postMessage).toHaveBeenLastCalledWith(
+      designMessage('edit', 's1', 'main_title', { value: '새 제목', format: 'plain' }),
+      ADMIN,
+    )
+    postMessage.mockClear()
+    dbl('h2')
+    key(h2, 'Enter')
+    expect(postMessage).not.toHaveBeenCalled()
+  })
+
+  it('글자: Esc 는 되돌리고, 바깥을 누르면(blur) 저장 · 서식 글은 rich', () => {
+    render(<DesignBridge adminUrl={ADMIN} />)
+    fromAdmin(designMessage('mode', null, null, { value: 'edit' }))
+    const h2 = document.querySelector('h2')!
+    dbl('h2')
+    h2.textContent = '버릴 글'
+    key(h2, 'Escape')
+    expect(h2.textContent).toBe('제목')
+    expect(postMessage).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'edit' }), ADMIN)
+
+    const p = document.querySelector('p')!
+    dbl('p')
+    p.innerHTML = '<b>굵게</b> 새 글'
+    act(() => {
+      p.dispatchEvent(new FocusEvent('blur'))
+    })
+    expect(postMessage).toHaveBeenLastCalledWith(
+      designMessage('edit', 's1', 'body', { value: '<b>굵게</b> 새 글', format: 'rich' }),
+      ADMIN,
+    )
+  })
+
+  it('사진 · 버튼 · 링크는 관리자에게 바꾸기 창을 부탁한다', () => {
+    render(<DesignBridge adminUrl={ADMIN} />)
+    fromAdmin(designMessage('mode', null, null, { value: 'edit' }))
+    dbl('img')
+    expect(postMessage).toHaveBeenLastCalledWith(designMessage('image', 's1', 'bg_image_url'), ADMIN)
+    dbl('[data-editable=button]')
+    expect(postMessage).toHaveBeenLastCalledWith(
+      designMessage('link', 's1', 'cta_text', { urlField: 'cta_url' }),
+      ADMIN,
+    )
+    dbl('[data-field="cards.0.title"]')
+    expect(postMessage).toHaveBeenLastCalledWith(
+      designMessage('link', 's1', 'cards.0.title', { urlField: null }),
+      ADMIN,
+    )
+  })
+
+  it('메시지 덧붙임 값은 모양이 맞을 때만', () => {
+    expect(
+      parseDesignMessage({ source: 'cms-design', type: 'edit', sectionId: 's', field: 'f', value: 'v', format: 'rich' }),
+    ).toEqual(designMessage('edit', 's', 'f', { value: 'v', format: 'rich' }))
+    expect(
+      parseDesignMessage({ source: 'cms-design', type: 'edit', value: 'x'.repeat(20001), format: 'html', urlField: 3 }),
+    ).toEqual(designMessage('edit', null, null))
   })
 })

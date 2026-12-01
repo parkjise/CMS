@@ -2,28 +2,40 @@
  * 디자인 편집기 캔버스 연결 (T-269, 페이지 기획서 PM-03) — 관리자 편집기 iframe 안 미리보기와
  * 관리자 화면이 postMessage 로 선택을 맞춘다.
  *
- * 메시지는 `{ source: 'cms-design', type, sectionId, field }` 하나의 모양이다.
- * - 캔버스 → 관리자: ready(그릴 준비 끝) · select(클릭한 섹션 · 위젯) · expired(미리보기 시간 지남)
- * - 관리자 → 캔버스: select(트리에서 고른 섹션 · 위젯 — 테두리 · 스크롤)
+ * 메시지는 `{ source: 'cms-design', type, sectionId, field, value, urlField, format }` 하나의 모양이다.
+ * - 캔버스 → 관리자: ready(그릴 준비 끝) · select(클릭한 섹션 · 위젯) · expired(미리보기 시간 지남) ·
+ *   edit(글자를 캔버스에서 고침 — value · format) · image(사진 바꾸기) · link(버튼 · 링크 고치기 — urlField) (T-270)
+ * - 관리자 → 캔버스: select(트리에서 고른 섹션 · 위젯 — 테두리 · 스크롤) ·
+ *   mode(value 'edit' 면 캔버스에서 고칠 수 있다 — 보기 전용 계정은 'view') (T-270)
  */
 export const DESIGN_SOURCE = 'cms-design'
 
-export type DesignMessageType = 'ready' | 'select' | 'expired'
+export type DesignMessageType = 'ready' | 'select' | 'expired' | 'edit' | 'image' | 'link' | 'mode'
 
 export interface DesignMessage {
   source: typeof DESIGN_SOURCE
   type: DesignMessageType
   sectionId: string | null
   field: string | null
+  /** edit 의 새 값 · mode 의 'edit' | 'view' */
+  value?: string | null
+  /** link — 버튼 주소 칸 (없으면 관리자가 같은 항목의 주소 칸을 찾는다) */
+  urlField?: string | null
+  /** edit — 서식 글이면 'rich'(HTML) */
+  format?: 'plain' | 'rich' | null
 }
 
-const TYPES: ReadonlySet<string> = new Set(['ready', 'select', 'expired'])
+const TYPES: ReadonlySet<string> = new Set(['ready', 'select', 'expired', 'edit', 'image', 'link', 'mode'])
+
+/** 고친 글자 최대 길이 — 서버 목록 칸 한도(20000)와 같게, 넘으면 받지 않는다 */
+export const MAX_EDIT_VALUE = 20000
 
 export const designMessage = (
   type: DesignMessageType,
   sectionId: string | null = null,
   field: string | null = null,
-): DesignMessage => ({ source: DESIGN_SOURCE, type, sectionId, field })
+  extra: Pick<DesignMessage, 'value' | 'urlField' | 'format'> = {},
+): DesignMessage => ({ source: DESIGN_SOURCE, type, sectionId, field, ...extra })
 
 /** 받은 데이터가 편집기 메시지인지 — 다른 스크립트(확장 프로그램 등)의 메시지는 무시한다 */
 export function parseDesignMessage(data: unknown): DesignMessage | null {
@@ -33,7 +45,11 @@ export function parseDesignMessage(data: unknown): DesignMessage | null {
     return null
   }
   const text = (v: unknown) => (typeof v === 'string' && v.length > 0 && v.length <= 200 ? v : null)
-  return designMessage(msg.type as DesignMessageType, text(msg.sectionId), text(msg.field))
+  const extra: Pick<DesignMessage, 'value' | 'urlField' | 'format'> = {}
+  if (typeof msg.value === 'string' && msg.value.length <= MAX_EDIT_VALUE) extra.value = msg.value
+  if (text(msg.urlField)) extra.urlField = text(msg.urlField)
+  if (msg.format === 'rich' || msg.format === 'plain') extra.format = msg.format
+  return designMessage(msg.type as DesignMessageType, text(msg.sectionId), text(msg.field), extra)
 }
 
 /** 주소의 origin — 잘못된 주소면 null (메시지를 아무 곳에나 보내지 않는다) */
@@ -119,4 +135,31 @@ export const sameTarget = (a: DesignTarget | null, b: DesignTarget | null): bool
 export function designFrameAncestors(adminUrl = process.env.NEXT_PUBLIC_ADMIN_URL): string {
   const admin = originOf(adminUrl)
   return `frame-ancestors 'self'${admin ? ` ${admin}` : ''}`
+}
+
+export type CanvasEditKind = 'text' | 'image' | 'link'
+
+/**
+ * 두 번 눌렀을 때 고칠 것 (T-270) — 사진 칸은 사진 바꾸기, 버튼 · 링크 안은 링크 고치기,
+ * 나머지 글자 칸은 그 자리에서 고치기. 위젯이 아니면 null.
+ */
+export function editKindOf(el: Element | null): { kind: CanvasEditKind; widget: Element } | null {
+  const widget = el?.closest('[data-field][data-section-id]')
+  if (!widget) return null
+  if (widget.getAttribute('data-editable') === 'image' || widget.tagName === 'IMG') {
+    return { kind: 'image', widget }
+  }
+  if (widget.getAttribute('data-editable') === 'button' || widget.closest('a[href]')) {
+    return { kind: 'link', widget }
+  }
+  // 안에 다른 칸이 있으면(카드 묶음 등) 글자 칸이 아니다
+  if (widget.querySelector('[data-field]')) return null
+  return { kind: 'text', widget }
+}
+
+/** 고친 글자 — 서식 글은 HTML 그대로(서버가 허용 태그만 남김), 나머지는 글자만 · 앞뒤 공백 없이 */
+export function editedValue(widget: Element): { value: string; format: 'plain' | 'rich' } {
+  if (widget.hasAttribute('data-rich-text')) return { value: widget.innerHTML.trim(), format: 'rich' }
+  const text = (widget as HTMLElement).innerText ?? widget.textContent ?? ''
+  return { value: text.replace(/\u00a0/g, ' ').trim(), format: 'plain' }
 }

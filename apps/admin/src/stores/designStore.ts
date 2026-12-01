@@ -4,6 +4,15 @@ import { type DesignSelection, PAGE_SELECTION } from '@/lib/designTree'
 export type DesignDevice = 'pc' | 'tablet' | 'mobile'
 export type InspectorTab = 'content' | 'design' | 'data'
 
+/** 캔버스에서 두 번 눌러 연 바꾸기 창 (T-270) */
+export interface CanvasDialog {
+  kind: 'image' | 'link'
+  sectionId: string
+  field: string
+  /** 링크 — 홈페이지가 알려 준 주소 칸 */
+  urlField?: string | null
+}
+
 /** 캔버스 폭 — 홈페이지 미리보기 기기 폭(T-246)과 같다. PC 는 화면 폭 그대로 */
 export const DEVICE_WIDTHS: Record<DesignDevice, number | null> = {
   pc: null,
@@ -19,6 +28,8 @@ interface DesignState {
   tab: InspectorTab
   /** 캔버스 다시 그리기 — 저장한 뒤 새 미리보기 주소로 */
   canvasVersion: number
+  dialog: CanvasDialog | null
+  openDialog: (dialog: CanvasDialog | null) => void
   select: (selection: DesignSelection, from?: 'tree' | 'canvas') => void
   setDevice: (device: DesignDevice) => void
   setTab: (tab: InspectorTab) => void
@@ -33,10 +44,12 @@ export const useDesignStore = create<DesignState>()((set) => ({
   device: 'pc',
   tab: 'content',
   canvasVersion: 0,
+  dialog: null,
+  openDialog: (dialog) => set({ dialog }),
   select: (selection, from = 'tree') => set({ selection, selectedFrom: from }),
   setDevice: (device) => set({ device }),
   setTab: (tab) => set({ tab }),
   reloadCanvas: () => set((s) => ({ canvasVersion: s.canvasVersion + 1 })),
   reset: () =>
-    set({ selection: PAGE_SELECTION, selectedFrom: 'tree', device: 'pc', tab: 'content', canvasVersion: 0 }),
+    set({ selection: PAGE_SELECTION, selectedFrom: 'tree', device: 'pc', tab: 'content', canvasVersion: 0, dialog: null }),
 }))

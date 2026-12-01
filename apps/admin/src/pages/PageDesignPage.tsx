@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Link, useParams } from 'react-router'
 import { ArrowLeft } from 'lucide-react'
+import { CanvasEditDialogs } from '@/components/design/CanvasEditDialogs'
 import { CanvasFrame } from '@/components/design/CanvasFrame'
 import { DesignToolbar } from '@/components/design/DesignToolbar'
 import { InspectorPanel } from '@/components/design/InspectorPanel'
@@ -51,6 +52,7 @@ export function PageDesignPage() {
               <InspectorPanel page={page} sections={draft.data.sections} />
             </div>
           </div>
+          <CanvasEditDialogs pageId={page.id} sections={draft.data.sections} />
         </>
       )}
     </div>
