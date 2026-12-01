@@ -65,6 +65,7 @@ _STARTER_CARDS = [
         "title": "카드 제목",
         "description": "카드 설명을 입력하세요.",
         "image_url": "",
+        "image_alt": "",
         "link_url": "",
     }
 ]

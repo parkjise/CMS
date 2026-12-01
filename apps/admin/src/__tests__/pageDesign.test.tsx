@@ -109,6 +109,7 @@ let previewCount: number
 let sections: DraftSection[]
 let limits: Record<string, unknown>
 let templateRenderer: 'theme' | 'code'
+let checkResult: { errors: unknown[]; warnings: unknown[] }
 
 beforeEach(() => {
   toastSuccess.mockReset()
@@ -120,6 +121,7 @@ beforeEach(() => {
   previewCount = 0
   sections = [HERO, INTRO]
   templateRenderer = 'theme'
+  checkResult = { errors: [], warnings: [] }
   limits = {
     plan_type: 'STANDARD',
     count: 2,
@@ -141,6 +143,11 @@ beforeEach(() => {
       const body = (await request.json()) as { page_keys: string[] }
       requests.push({ method: 'POST', url: '/v1/pages/publish', body })
       return HttpResponse.json({ success: true, data: { published: body.page_keys } })
+    }),
+    // 발행 전 검사 (T-276) — 기본은 문제 없음
+    http.post(`${BASE}/v1/pages/:id/publish-check`, ({ params }) => {
+      requests.push({ method: 'POST', url: `/v1/pages/${params.id}/publish-check` })
+      return HttpResponse.json({ success: true, data: checkResult })
     }),
     http.post(`${BASE}/v1/pages/:id/unpublish`, async ({ request, params }) => {
       requests.push({ method: 'POST', url: `/v1/pages/${params.id}/unpublish`, body: await request.json() })
@@ -1091,6 +1098,66 @@ describe('발행 · 발행 취소 · 발행 이력 (T-275, PM-06)', () => {
     await ready()
     expect(screen.getByText(/발행 뒤 바뀜 — \[발행\]해야 홈페이지에 보여요/)).toBeInTheDocument()
     PAGE.publish_status = 'none'
+  })
+
+  it('발행 전 검사 — 경고만 있으면 확인 뒤 [그래도 발행] (T-276)', async () => {
+    const user = userEvent.setup()
+    checkResult = {
+      errors: [],
+      warnings: [
+        {
+          level: 'warning',
+          code: 'ALT_MISSING',
+          message: '사진 대체 텍스트(설명)가 비었어요.',
+          page_key: 'about',
+          section_id: 'hero',
+          section_label: '메인 배너',
+          field_key: 'cards',
+        },
+      ],
+    }
+    await ready()
+    await user.click(screen.getByRole('button', { name: /^발행(?! 이력)/ }))
+    const dialog = await screen.findByRole('dialog', { name: '회사 소개 발행 전 검사' })
+    expect(within(dialog).getByText('사진 대체 텍스트(설명)가 비었어요.')).toBeInTheDocument()
+    expect(within(dialog).getByRole('link', { name: '고치기' })).toHaveAttribute('href', '/admin/pages/about/sections/hero')
+    expect(requests.some((r) => r.url === '/v1/pages/publish')).toBe(false)
+    await user.click(within(dialog).getByRole('button', { name: '그래도 발행' }))
+    await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith('발행했습니다. 홈페이지에 반영됐어요.'))
+    expect(requests.map((r) => r.url).filter((u) => u.includes('publish'))).toEqual([
+      '/v1/pages/p-about/publish-check',
+      '/v1/pages/publish',
+    ])
+  })
+
+  it('발행 전 검사 — 오류가 있으면 발행하지 않는다 (T-276)', async () => {
+    const user = userEvent.setup()
+    checkResult = {
+      errors: [
+        {
+          level: 'error',
+          code: 'REQUIRED_EMPTY',
+          message: '꼭 필요한 칸이 비었어요: 제목',
+          page_key: 'about',
+          section_id: 'hero',
+          section_label: '메인 배너',
+          field_key: 'main_title',
+        },
+      ],
+      warnings: [],
+    }
+    await ready()
+    await user.click(screen.getByRole('button', { name: /^발행(?! 이력)/ }))
+    const dialog = await screen.findByRole('dialog', { name: '회사 소개 발행 전 검사' })
+    expect(within(dialog).getByText('고쳐야 발행할 수 있는 문제가 1개 있어요.')).toBeInTheDocument()
+    expect(within(dialog).queryByRole('button', { name: '그래도 발행' })).toBeNull()
+    await user.click(within(dialog).getByRole('button', { name: '확인' }))
+    expect(requests.some((r) => r.url === '/v1/pages/publish')).toBe(false)
+  })
+
+  it('[버전] 링크는 버전 비교 화면으로 (T-276)', async () => {
+    await ready()
+    expect(screen.getByRole('link', { name: '버전' })).toHaveAttribute('href', '/admin/pages/about/versions')
   })
 
   it('보기 전용은 [발행]이 없고 이력만 본다', async () => {

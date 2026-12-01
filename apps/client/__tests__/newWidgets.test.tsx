@@ -35,7 +35,7 @@ describe('새 위젯 (T-273)', () => {
 
   it('카드 그리드 — 사진 · 링크(안전한 주소만) · 캔버스 칸 표시 · 디자인 표시', () => {
     const cards = JSON.stringify([
-      { title: '하나', description: '설명1', image_url: '/a.png', link_url: '/one' },
+      { title: '하나', description: '설명1', image_url: '/a.png', image_alt: '진료실 사진', link_url: '/one' },
       { title: '둘', description: '설명2', image_url: '', link_url: 'javascript:alert(1)' },
     ])
     const { container } = draw(section('CARD_GRID', { section_title: '카드', cards }))
@@ -44,6 +44,8 @@ describe('새 위젯 (T-273)', () => {
     expect(screen.queryByRole('link', { name: /둘/ })).toBeNull()
     expect(screen.getByText('둘')).toHaveAttribute('data-field', 'cards.1.title')
     expect(container.querySelector('img')).toHaveAttribute('data-field', 'cards.0.image_url')
+    // 사진 설명 = 대체 텍스트 (T-276)
+    expect(container.querySelector('img')).toHaveAttribute('alt', '진료실 사진')
   })
 
   it('CTA — 문구 · 설명 · 버튼(주소 칸 표시)', () => {

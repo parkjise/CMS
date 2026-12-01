@@ -30,7 +30,7 @@ from app.models.tenant import Tenant
 from app.models.user import User
 from app.schemas.page import PageCreate, PageDuplicate, PageUpdate
 from app.services import feature as feature_service
-from app.services import page_version, section_manage, site_cache
+from app.services import page_check, page_version, section_manage, site_cache
 from app.services import site_settings as site_settings_service
 from app.services import template as template_service
 
@@ -80,6 +80,9 @@ MSG_KEY_TRASH = "휴지통에 있는 페이지가 쓰는 주소예요."
 MSG_KEY_TEMPLATE = "지금 템플릿의 기본 페이지 주소예요."
 MSG_PLAN_BLOCKED = "페이지 추가는 STANDARD 요금제부터 쓸 수 있습니다."
 MSG_NOT_FOUND = "페이지를 찾을 수 없습니다."
+MSG_CHECK_FAILED = "발행 전 검사에서 고칠 곳이 나왔어요."
+MSG_VERSION_NOT_FOUND = "그 버전을 찾을 수 없습니다."
+MSG_ROLLBACK_MEMO = "버전 {n}(으)로 되돌리기"
 MSG_TEMPLATE_LOCKED = "템플릿 기본 페이지는 지울 수 없어요. 숨김으로 바꿔 주세요."
 MSG_TEMPLATE_FIELD = "템플릿 기본 페이지의 주소 · 상위 페이지는 바꿀 수 없어요."
 MSG_HOME_HIDDEN = "홈 페이지는 숨길 수 없어요."
@@ -101,10 +104,30 @@ def _not_found() -> HTTPException:
     return HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=MSG_NOT_FOUND)
 
 
+def _not_found_message(message: str) -> HTTPException:
+    return HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=message)
+
+
 def _invalid(message: str, field: str) -> HTTPException:
     return HTTPException(
         status_code=status.HTTP_400_BAD_REQUEST,
         detail={"code": "VALIDATION_ERROR", "message": message, "field": field},
+    )
+
+
+def _check_failed(errors: list[page_check.Issue]) -> HTTPException:
+    """발행 전 검사 오류 — details 에 모든 문제, 메시지는 첫 문제."""
+    first = errors[0]
+    where = f"{first['section_label']}: " if first["section_label"] else ""
+    more = f" 외 {len(errors) - 1}개" if len(errors) > 1 else ""
+    return HTTPException(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        detail={
+            "code": "VALIDATION_ERROR",
+            "message": f"{MSG_CHECK_FAILED} {where}{first['message']}{more}",
+            "field": "page_keys",
+            "details": errors,
+        },
     )
 
 
@@ -565,6 +588,11 @@ async def publish(
     unknown = [k for k in page_keys if k not in known]
     if unknown:
         raise _invalid(f"모르는 페이지입니다: {unknown[0]}", "page_keys")
+    # 발행 전 검사 (T-276) — 오류가 있으면 막는다, 경고는 화면에서 먼저 보여 준다
+    issues = await page_check.check_pages(db, tenant_id, page_keys)
+    errors = page_check.errors_of(issues)
+    if errors:
+        raise _check_failed(errors)
     done = await page_version.publish_pages(
         db, tenant_id, page_keys, author_id=user_id, memo=memo
     )
@@ -622,6 +650,130 @@ async def publications(db: AsyncSession, tenant_id: UUID, page_id: UUID) -> list
         }
         for p, v in rows
     ]
+
+
+async def versions(db: AsyncSession, tenant_id: UUID, page_id: UUID) -> dict:
+    """버전 목록 (T-276) — 지금 공개 버전 · 초안과 같은 버전 표시."""
+    page = await _get(db, tenant_id, page_id)
+    rows = await page_version.page_versions(db, tenant_id, page.page_key)
+    current = (await page_version.current_publications(db, tenant_id)).get(
+        page.page_key
+    )
+    live = (await page_version.live_layouts(db, tenant_id)).get(page.page_key, [])
+    published_id = (
+        current.version_id
+        if current and current.status == page_version.STATUS_PUBLISHED
+        else None
+    )
+    author_ids = {v.author_id for v in rows if v.author_id}
+    emails: dict[UUID, str] = {}
+    if author_ids:
+        result = await db.execute(
+            select(User.id, User.email).where(User.id.in_(author_ids))
+        )
+        emails = {uid: email for uid, email in result.all()}
+    draft_version = next((v.version for v in rows if v.layout == live), None)
+    published = next((v.version for v in rows if v.id == published_id), None)
+    return {
+        "published_version": published,
+        "draft_version": draft_version,
+        "versions": [
+            {
+                "version": v.version,
+                "source": v.source,
+                "memo": v.memo,
+                "author_email": emails.get(v.author_id) if v.author_id else None,
+                "section_count": len(v.layout or []),
+                "created_at": v.created_at,
+            }
+            for v in rows
+        ],
+    }
+
+
+DRAFT = "draft"
+
+
+async def _layout_of(
+    db: AsyncSession, tenant_id: UUID, page_key: str, ref: str
+) -> list[dict]:
+    if ref == DRAFT:
+        return (await page_version.live_layouts(db, tenant_id)).get(page_key, [])
+    if not ref.isdigit():
+        raise _invalid(MSG_VERSION_NOT_FOUND, "version")
+    found = await page_version.get_version(db, tenant_id, page_key, int(ref))
+    if found is None:
+        raise _not_found_message(MSG_VERSION_NOT_FOUND)
+    return found.layout or []
+
+
+async def diff(
+    db: AsyncSession, tenant_id: UUID, page_id: UUID, a: str, b: str
+) -> dict:
+    """두 버전(또는 'draft' = 지금 초안) 비교 (T-276) — a 에서 b 로 바뀐 것."""
+    page = await _get(db, tenant_id, page_id)
+    before = await _layout_of(db, tenant_id, page.page_key, a)
+    after = await _layout_of(db, tenant_id, page.page_key, b)
+    return {"base": a, "target": b, **page_version.diff_layouts(before, after)}
+
+
+async def publish_check(
+    db: AsyncSession, tenant_id: UUID, page_id: UUID
+) -> list[page_check.Issue]:
+    """발행 전 검사 (T-276) — 오류 · 경고 목록."""
+    page = await _get(db, tenant_id, page_id)
+    return await page_check.check_pages(db, tenant_id, [page.page_key])
+
+
+async def rollback(
+    db: AsyncSession,
+    tenant_id: UUID,
+    page_id: UUID,
+    number: int,
+    *,
+    publish_now: bool,
+    user_id: UUID | None,
+    memo: str | None = None,
+) -> dict:
+    """롤백 (T-276, PM-06) — 그 버전을 초안으로, publish_now 면 이어서 발행.
+
+    지금 초안이 마지막 버전과 다르면 먼저 보관 버전으로 남겨 잃지 않는다.
+    발행 전 검사 오류가 있으면 초안까지만 되돌리고 그 오류를 돌려준다.
+    """
+    page = await _get(db, tenant_id, page_id)
+    target = await page_version.get_version(db, tenant_id, page.page_key, number)
+    if target is None:
+        raise _not_found_message(MSG_VERSION_NOT_FOUND)
+    backup = await page_version.rollback_page(
+        db, tenant_id, page.page_key, target, author_id=user_id
+    )
+    issues: list[page_check.Issue] = []
+    published: int | None = None
+    if publish_now:
+        issues = page_check.errors_of(
+            await page_check.check_pages(db, tenant_id, [page.page_key])
+        )
+        if not issues:
+            await page_version.publish_pages(
+                db,
+                tenant_id,
+                [page.page_key],
+                author_id=user_id,
+                memo=memo or MSG_ROLLBACK_MEMO.format(n=number),
+                source=page_version.SOURCE_ROLLBACK,
+            )
+            latest = (await page_version.latest_versions(db, tenant_id)).get(
+                page.page_key
+            )
+            published = latest.version if latest else None
+    page.updated_by = user_id
+    await _commit(db)
+    await site_cache.purge_site(db, tenant_id)
+    return {
+        "published_version": published,
+        "backup_version": backup.version if backup else None,
+        "errors": issues,
+    }
 
 
 async def _get(

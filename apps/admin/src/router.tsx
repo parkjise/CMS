@@ -21,6 +21,7 @@ const PagesPage = lazyPage(() => import('@/pages/PagesPage'), 'PagesPage')
 const PageDetailPage = lazyPage(() => import('@/pages/PageDetailPage'), 'PageDetailPage')
 const SectionEditorPage = lazyPage(() => import('@/pages/SectionEditorPage'), 'SectionEditorPage')
 const PageDesignPage = lazyPage(() => import('@/pages/PageDesignPage'), 'PageDesignPage')
+const PageVersionsPage = lazyPage(() => import('@/pages/PageVersionsPage'), 'PageVersionsPage')
 const ContentItemsPage = lazyPage(
   () => import('@/pages/ContentItemsPage'),
   'ContentItemsPage'
@@ -165,6 +166,11 @@ export const router = createBrowserRouter([
           {
             path: '/admin/pages/:pageKey/design',
             element: withFeature('SECTION_EDITOR', <PageDesignPage />),
+          },
+          // 버전 비교 · 롤백 (T-276, PM-06 ②)
+          {
+            path: '/admin/pages/:pageKey/versions',
+            element: withFeature('SECTION_EDITOR', <PageVersionsPage />),
           },
           {
             path: '/admin/pages/:pageKey/sections/:sectionId',

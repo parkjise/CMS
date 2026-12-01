@@ -15,13 +15,14 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.db.session import AsyncSessionLocal, set_rls_context
+from app.models.content import ContentBlock
 from app.models.page import PagePublication, PageVersion
-from app.models.section import Section
+from app.models.section import Section, SectionSetting
 
 logger = logging.getLogger(__name__)
 
@@ -384,3 +385,262 @@ async def publication_history(
         )
     ).all()
     return [(p, v) for p, v in rows]
+
+
+# ── 버전 비교 · 되돌리기 (T-276, V3-12 PM-06 ②) ──────────────────────────
+
+SOURCE_BACKUP = "backup"
+BACKUP_MEMO = "되돌리기 전 초안 보관"
+DIFF_VALUE_MAX = 2000
+_SECTION_KEYS = ("label", "section_type", "block_id", "data_source")
+
+
+async def page_versions(
+    db: AsyncSession, tenant_id: UUID, page_key: str
+) -> list[PageVersion]:
+    """그 페이지 버전 — 최근 것부터."""
+    rows = await db.execute(
+        select(PageVersion)
+        .where(PageVersion.tenant_id == tenant_id, PageVersion.page_key == page_key)
+        .order_by(PageVersion.version.desc())
+    )
+    return list(rows.scalars())
+
+
+async def get_version(
+    db: AsyncSession, tenant_id: UUID, page_key: str, number: int
+) -> PageVersion | None:
+    return (
+        await db.execute(
+            select(PageVersion).where(
+                PageVersion.tenant_id == tenant_id,
+                PageVersion.page_key == page_key,
+                PageVersion.version == number,
+            )
+        )
+    ).scalar_one_or_none()
+
+
+def _clip(value: Any) -> Any:
+    if isinstance(value, str) and len(value) > DIFF_VALUE_MAX:
+        return value[:DIFF_VALUE_MAX] + "…"
+    return value
+
+
+def _fields(section: dict) -> dict[str, Any]:
+    return {
+        s.get("field_key"): s.get("field_value")
+        for s in section.get("settings") or []
+        if s.get("field_key")
+    }
+
+
+def diff_layouts(before: list[dict], after: list[dict]) -> dict[str, Any]:
+    """두 layout 의 섹션 · 칸 단위 차이 (PM-06 '버전 비교').
+
+    섹션은 id 로 맞춘다. 순서는 display_order 값이 아니라 목록 안 자리로 본다
+    (앞 섹션을 지우면 뒤 번호가 모두 바뀌어도 '순서 바뀜'으로 보이지 않게).
+    """
+    old = {s["id"]: s for s in before if s.get("id")}
+    new = {s["id"]: s for s in after if s.get("id")}
+
+    def positions(layout: list[dict], keep: set[str]) -> dict[str, int]:
+        ordered = sorted(
+            (s for s in layout if s.get("id") in keep),
+            key=lambda s: s.get("display_order") or 0,
+        )
+        return {s["id"]: i for i, s in enumerate(ordered)}
+
+    both = set(old) & set(new)
+    old_pos, new_pos = positions(before, both), positions(after, both)
+    sections: list[dict[str, Any]] = []
+    unchanged = 0
+    order = [s["id"] for s in sorted(after, key=lambda s: s.get("display_order") or 0)]
+    order += [s["id"] for s in before if s["id"] not in new]
+    for sid in order:
+        a, b = old.get(sid), new.get(sid)
+        base = b or a or {}
+        entry: dict[str, Any] = {
+            "id": sid,
+            "label": base.get("label"),
+            "section_type": base.get("section_type"),
+            "change": "changed",
+            "fields": [],
+            "style_changed": False,
+            "visibility": None,
+            "moved": False,
+            "parent_changed": False,
+            "renamed": None,
+        }
+        if a is None or b is None:
+            entry["change"] = "added" if a is None else "removed"
+            sections.append(entry)
+            continue
+        fa, fb = _fields(a), _fields(b)
+        for key in sorted(set(fa) | set(fb)):
+            if fa.get(key) != fb.get(key):
+                entry["fields"].append(
+                    {
+                        "field_key": key,
+                        "before": _clip(fa.get(key)),
+                        "after": _clip(fb.get(key)),
+                    }
+                )
+        entry["style_changed"] = (a.get("style") or {}) != (b.get("style") or {})
+        if bool(a.get("is_active", True)) != bool(b.get("is_active", True)):
+            entry["visibility"] = "shown" if b.get("is_active", True) else "hidden"
+        entry["moved"] = old_pos.get(sid) != new_pos.get(sid)
+        entry["parent_changed"] = a.get("parent_section_id") != b.get(
+            "parent_section_id"
+        )
+        if a.get("label") != b.get("label"):
+            entry["renamed"] = {"before": a.get("label"), "after": b.get("label")}
+        other = any(a.get(k) != b.get(k) for k in _SECTION_KEYS if k != "label")
+        if (
+            entry["fields"]
+            or entry["style_changed"]
+            or entry["visibility"]
+            or entry["moved"]
+            or entry["parent_changed"]
+            or entry["renamed"]
+            or other
+        ):
+            sections.append(entry)
+        else:
+            unchanged += 1
+    summary = {
+        "added": sum(1 for s in sections if s["change"] == "added"),
+        "removed": sum(1 for s in sections if s["change"] == "removed"),
+        "changed": sum(1 for s in sections if s["change"] == "changed"),
+        "unchanged": unchanged,
+    }
+    return {"sections": sections, "summary": summary}
+
+
+async def restore_layout(
+    db: AsyncSession, tenant_id: UUID, page_key: str, layout: list[dict]
+) -> None:
+    """그 layout 을 페이지 초안(섹션 표)으로 되돌린다 — commit 은 부른 쪽에서.
+
+    - layout 에 없는 지금 섹션은 소프트 삭제 (섹션 휴지통 규칙과 같음)
+    - 지운 섹션은 되살리고, 없는 섹션은 같은 id 로 다시 만든다
+    - 칸은 layout 그대로 바꾼다 · 지워진 공통 블록은 연결을 푼다
+    """
+    now = datetime.now(UTC)
+    ids = {UUID(s["id"]) for s in layout if s.get("id")}
+    current = (
+        await db.execute(
+            select(Section).where(
+                Section.tenant_id == tenant_id,
+                Section.page_key == page_key,
+                Section.deleted_at.is_(None),
+            )
+        )
+    ).scalars()
+    for section in current:
+        if section.id not in ids:
+            section.deleted_at = now
+    existing = (
+        {
+            s.id: s
+            for s in (
+                await db.execute(
+                    select(Section).where(
+                        Section.tenant_id == tenant_id, Section.id.in_(ids)
+                    )
+                )
+            ).scalars()
+        }
+        if ids
+        else {}
+    )
+    block_ids = {UUID(s["block_id"]) for s in layout if s.get("block_id")}
+    blocks = (
+        set(
+            (
+                await db.execute(
+                    select(ContentBlock.id).where(ContentBlock.id.in_(block_ids))
+                )
+            ).scalars()
+        )
+        if block_ids
+        else set()
+    )
+    # 1) 섹션 행 — 상위 연결은 모두 만든 뒤에 (자기 참조 외래 키)
+    rows: dict[UUID, Section] = {}
+    for item in layout:
+        sid = UUID(item["id"])
+        found = existing.get(sid)
+        if found is None:
+            section = Section(id=sid, tenant_id=tenant_id)
+            db.add(section)
+        else:
+            section = found
+        block = UUID(item["block_id"]) if item.get("block_id") else None
+        section.section_type = item["section_type"]
+        section.label = item.get("label") or item["section_type"]
+        section.display_order = int(item.get("display_order") or 0)
+        section.is_active = bool(item.get("is_active", True))
+        section.page_key = page_key
+        section.block_id = block if block in blocks else None
+        section.style = item.get("style") or {}
+        section.data_source = item.get("data_source")
+        section.schema_version = int(item.get("schema_version") or 1)
+        section.parent_section_id = None
+        section.deleted_at = None
+        rows[sid] = section
+    await db.flush()
+    for item in layout:
+        parent = item.get("parent_section_id")
+        if parent and UUID(parent) in rows:
+            rows[UUID(item["id"])].parent_section_id = UUID(parent)
+    # 2) 칸 — 통째로 바꾼다
+    if rows:
+        await db.execute(
+            delete(SectionSetting).where(SectionSetting.section_id.in_(list(rows)))
+        )
+    for item in layout:
+        for s in item.get("settings") or []:
+            db.add(
+                SectionSetting(
+                    tenant_id=tenant_id,
+                    section_id=UUID(item["id"]),
+                    field_key=s["field_key"],
+                    field_value=s.get("field_value"),
+                    value_type=s.get("value_type") or "TEXT",
+                    is_sample=bool(s.get("is_sample", False)),
+                )
+            )
+    await db.flush()
+    # 섹션 관계(settings)에 남은 옛 칸을 다시 읽게
+    for section in rows.values():
+        db.expire(section)
+
+
+async def rollback_page(
+    db: AsyncSession,
+    tenant_id: UUID,
+    page_key: str,
+    version: PageVersion,
+    *,
+    author_id: UUID | None = None,
+) -> PageVersion | None:
+    """되돌리기 1단계 — 지금 초안을 보관 버전으로 남기고(마지막 버전과 다를 때만)
+    그 버전을 초안으로. 보관한 버전(없으면 None). commit 은 부른 쪽에서.
+    """
+    live = (await live_layouts(db, tenant_id)).get(page_key, [])
+    latest = (await latest_versions(db, tenant_id)).get(page_key)
+    backup = None
+    if latest is not None and latest.layout != live and live:
+        backup = await create_version(
+            db,
+            tenant_id,
+            page_key,
+            live,
+            source=SOURCE_BACKUP,
+            author_id=author_id,
+            memo=BACKUP_MEMO,
+            previous=latest,
+        )
+    await restore_layout(db, tenant_id, page_key, version.layout or [])
+    return backup
