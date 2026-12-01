@@ -110,7 +110,7 @@ test.describe('인라인 편집 모드 E2E', () => {
     await enterEditMode(page)
 
     await editHeroTitle(page, newTitle)
-    await expect(saveButton(page)).toHaveAccessibleName('저장 (1개 변경사항)')
+    await expect(saveButton(page)).toHaveAccessibleName('저장 후 발행 (1개 변경사항)')
     await expect(page.getByRole('dialog', { name: DRAFT_DIALOG })).toHaveCount(0)
 
     const saved = page.waitForResponse((r) => r.url().includes('/edit/batch-save'))
@@ -236,7 +236,7 @@ test.describe('인라인 편집 모드 E2E', () => {
     await page.getByRole('button', { name: '미리보기 끝내기' }).click()
     await expect(page.getByRole('toolbar', { name: '편집 모드 툴바' })).toBeVisible()
     await expect(heroTitle(page)).toHaveText(draft)
-    await expect(saveButton(page)).toHaveAccessibleName('저장 (1개 변경사항)')
+    await expect(saveButton(page)).toHaveAccessibleName('저장 후 발행 (1개 변경사항)')
   })
 
   test('갤러리에 사진을 올리고 저장하면 방문자 화면에 보인다', async ({ browser }) => {
@@ -293,6 +293,6 @@ test.describe('인라인 편집 모드 E2E', () => {
 
     await saveButton(page).click()
     await expect(page.getByText('저장에 실패했습니다. 잠시 후 다시 시도해주세요.')).toBeVisible()
-    await expect(saveButton(page)).toHaveAccessibleName('저장 (1개 변경사항)')
+    await expect(saveButton(page)).toHaveAccessibleName('저장 후 발행 (1개 변경사항)')
   })
 })
