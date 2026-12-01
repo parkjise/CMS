@@ -181,7 +181,7 @@
 
 ### E-2. API (`/api/v1`, 공통 응답 규격)
 - 페이지: `GET/POST /pages` · `PATCH/DELETE /pages/{key}` · `POST /pages/{key}/duplicate` · `/restore` · `PUT /pages/tree` · `GET/POST /pages/{key}/versions` · `GET /pages/{key}/versions/{a}/diff/{b}` · `POST /pages/{key}/publish` · `/unpublish` · `/rollback` · `POST /pages/{key}/publish-check`
-- 편집기: `GET /pages/{key}/draft`(섹션 · 위젯 · style · data_source 한 번에) · `PATCH /pages/{key}/draft`(변경 묶음 · 자동저장) · `POST /sections/{id}/duplicate`
+- 편집기: `GET /pages/{key}/draft`(섹션 · 위젯 · style · data_source 한 번에) · `PATCH /pages/{key}/draft`(변경 묶음 · 자동저장) · `POST /sections/{id}/duplicate` · `PUT /pages/{id}/structure`(트리 순서 · 계층, T-270)
 - 콘텐츠 연결: `POST /content-references/preview`(매핑 결과 미리보기) · `GET /content-references?target=` (사용 위치)
 - 콘텐츠: 기존 `/contents/*` + `/contents/items/{id}/versions` · `/diff` · `/rollback` · `/contents/types/{id}/duplicate` · `/schema-impact` · `/contents/items/bulk-categorize`
 - 승인: `POST /contents/items/{id}/review-request` · `GET /content-workflows?status=` · `POST /content-workflows/{id}/approve` · `/reject` · `POST /contents/items/{id}/schedule`
@@ -208,7 +208,7 @@
 | 3 페이지 MVP | V3-03 | PM-01 트리 · **여러 단계 주소(G-6)** · 복제 · 휴지통 · 복구 · 수정자 · 상태 | ⚠ 주소 |
 | | V3-04 | PM-02 탭 · canonical · (언어는 V3-20 뒤 켜짐) ✅ T-268 — 0069 `pages.canonical_url`, 언어 칸은 한국어로 잠가 둠 | ⚠ DB |
 | | V3-05 | PM-03 ① 편집기 틀 — 3단 화면 · 툴바 · 트리 · 캔버스 iframe · 선택 동기화 ✅ T-269 — 캔버스는 `/{slug}/preview?draft=…&design=1`(Next 는 `_` 폴더를 주소로 안 씀), `GET /pages/{id}/draft` | |
-| | V3-06 | PM-03 ② 캔버스 직접 편집 · 이미지 · 링크 · 추가 · 삭제 · 복제 · 끌기 · 숨김 · 계층 이동 | |
+| | V3-06 | PM-03 ② 캔버스 직접 편집 · 이미지 · 링크 · 추가 · 삭제 · 복제 · 끌기 · 숨김 · 계층 이동 ✅ T-270 — `POST /sections/{id}/duplicate` · `PUT /pages/{id}/structure`, 캔버스 저장은 `/edit/batch-save` | |
 | | V3-07 | PM-03 ③ 자동저장 · 상태 줄 · 되돌리기 · 이탈 경고 · 키보드 | |
 | | V3-08 | PM-04 ① 디자인 탭 · 기기별 스타일 · 클라이언트 적용 (테마형) | |
 | | V3-09 | PM-04 ② 새 위젯 텍스트 · 카드 그리드 · CTA · FAQ(직접) | |
