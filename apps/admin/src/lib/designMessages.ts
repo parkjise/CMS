@@ -1,25 +1,31 @@
 /**
- * 디자인 편집기 캔버스 메시지 (T-269) — 홈페이지 `apps/client/lib/designBridge.ts` 와 같은 모양.
- * `{ source: 'cms-design', type, sectionId, field }`
+ * 디자인 편집기 캔버스 메시지 (T-269 · T-270) — 홈페이지 `apps/client/lib/designBridge.ts` 와 같은 모양.
+ * `{ source: 'cms-design', type, sectionId, field, value, urlField, format }`
  */
 export const DESIGN_SOURCE = 'cms-design'
 
-export type DesignMessageType = 'ready' | 'select' | 'expired'
+export type DesignMessageType = 'ready' | 'select' | 'expired' | 'edit' | 'image' | 'link' | 'mode'
 
 export interface DesignMessage {
   source: typeof DESIGN_SOURCE
   type: DesignMessageType
   sectionId: string | null
   field: string | null
+  value?: string | null
+  urlField?: string | null
+  format?: 'plain' | 'rich' | null
 }
 
-const TYPES: ReadonlySet<string> = new Set(['ready', 'select', 'expired'])
+const TYPES: ReadonlySet<string> = new Set(['ready', 'select', 'expired', 'edit', 'image', 'link', 'mode'])
+
+export const MAX_EDIT_VALUE = 20000
 
 export const designMessage = (
   type: DesignMessageType,
   sectionId: string | null = null,
   field: string | null = null,
-): DesignMessage => ({ source: DESIGN_SOURCE, type, sectionId, field })
+  extra: Pick<DesignMessage, 'value' | 'urlField' | 'format'> = {},
+): DesignMessage => ({ source: DESIGN_SOURCE, type, sectionId, field, ...extra })
 
 export function parseDesignMessage(data: unknown): DesignMessage | null {
   if (!data || typeof data !== 'object') return null
@@ -28,5 +34,9 @@ export function parseDesignMessage(data: unknown): DesignMessage | null {
     return null
   }
   const text = (v: unknown) => (typeof v === 'string' && v.length > 0 && v.length <= 200 ? v : null)
-  return designMessage(msg.type as DesignMessageType, text(msg.sectionId), text(msg.field))
+  const extra: Pick<DesignMessage, 'value' | 'urlField' | 'format'> = {}
+  if (typeof msg.value === 'string' && msg.value.length <= MAX_EDIT_VALUE) extra.value = msg.value
+  if (text(msg.urlField)) extra.urlField = text(msg.urlField)
+  if (msg.format === 'rich' || msg.format === 'plain') extra.format = msg.format
+  return designMessage(msg.type as DesignMessageType, text(msg.sectionId), text(msg.field), extra)
 }

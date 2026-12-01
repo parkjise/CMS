@@ -7,13 +7,25 @@ import { http, HttpResponse } from 'msw'
 import { server } from './server'
 import type { Page } from '@/hooks/usePages'
 import type { DraftSection } from '@/hooks/usePageDraft'
-import { buildDesignTree, knownSelection, PAGE_SELECTION } from '@/lib/designTree'
+import {
+  buildDesignTree,
+  indent,
+  knownSelection,
+  moveBy,
+  moveToSibling,
+  outdent,
+  PAGE_SELECTION,
+  structureOf,
+} from '@/lib/designTree'
+import { linkError, linkUrlField, readField, writeField } from '@/lib/fieldPath'
+import { buildChanges } from '@/hooks/useDesignEdit'
 import { designMessage, parseDesignMessage } from '@/lib/designMessages'
 import { buildDesignCanvasUrl, clientOrigin } from '@/lib/previewUrl'
 import { PageDesignPage } from '@/pages/PageDesignPage'
 import { PageDetailPage } from '@/pages/PageDetailPage'
 import { useAuthStore } from '@/stores/authStore'
 import { useDesignStore } from '@/stores/designStore'
+import { useFeatureStore } from '@/stores/featureStore'
 
 // 비주얼 디자인 편집기 ① 틀 (T-269, 페이지 기획서 PM-03) — 3단 · 툴바 · 트리 · 캔버스 · 선택 동기화
 
@@ -88,8 +100,10 @@ const INTRO = section('intro', {
   settings: [setting('intro_text', '우리는')],
 })
 
-let requests: { method: string; url: string }[]
+let requests: { method: string; url: string; body?: unknown }[]
 let previewCount: number
+let sections: DraftSection[]
+let limits: Record<string, unknown>
 
 beforeEach(() => {
   toastSuccess.mockReset()
@@ -98,7 +112,24 @@ beforeEach(() => {
   useDesignStore.getState().reset()
   requests = []
   previewCount = 0
+  sections = [HERO, INTRO]
+  limits = {
+    plan_type: 'STANDARD',
+    count: 2,
+    limit: 10,
+    can_add: true,
+    can_delete: true,
+    reason: null,
+    addable_types: [
+      { section_type: 'HERO_BANNER', label: '메인 배너' },
+      { section_type: 'INTRO', label: '소개' },
+    ],
+    deletable_types: null,
+  }
+  useFeatureStore.setState({ loaded: true, flags: { DRAG_SECTION_ORDER: true } } as never)
   server.use(
+    // '/sections/:id' 보다 먼저 — limits 를 섹션 id 로 읽지 않게
+    http.get(`${BASE}/v1/sections/limits`, () => HttpResponse.json({ success: true, data: limits })),
     http.get(`${BASE}/v1/pages`, () =>
       HttpResponse.json({
         success: true,
@@ -112,7 +143,7 @@ beforeEach(() => {
     ),
     http.get(`${BASE}/v1/pages/:id/draft`, ({ params }) =>
       params.id === PAGE.id
-        ? HttpResponse.json({ success: true, data: { page: PAGE, sections: [HERO, INTRO] } })
+        ? HttpResponse.json({ success: true, data: { page: PAGE, sections } })
         : HttpResponse.json({ success: false, error: { code: 'NOT_FOUND' } }, { status: 404 }),
     ),
     http.post(`${BASE}/v1/pages/:id/preview`, () => {
@@ -129,6 +160,29 @@ beforeEach(() => {
       requests.push({ method: 'PATCH', url: `/v1/sections/${params.id}` })
       void request
       return HttpResponse.json({ success: true, data: HERO })
+    }),
+    http.patch(`${BASE}/v1/sections/:id/toggle`, ({ params }) => {
+      requests.push({ method: 'PATCH', url: `/v1/sections/${params.id}/toggle` })
+      return HttpResponse.json({ success: true, data: HERO })
+    }),
+    http.post(`${BASE}/v1/sections/:id/duplicate`, ({ params }) => {
+      requests.push({ method: 'POST', url: `/v1/sections/${params.id}/duplicate` })
+      return HttpResponse.json({ success: true, data: { ...HERO, id: 'hero-copy', label: '메인 배너 (복사)' } }, { status: 201 })
+    }),
+    http.put(`${BASE}/v1/pages/:id/structure`, async ({ request }) => {
+      const body = (await request.json()) as { items: { id: string; parent_section_id: string | null }[] }
+      requests.push({ method: 'PUT', url: '/v1/pages/structure', body })
+      sections = body.items.map((item, order) => ({
+        ...sections.find((s) => s.id === item.id)!,
+        parent_section_id: item.parent_section_id,
+        display_order: order,
+      }))
+      return HttpResponse.json({ success: true, data: { page: PAGE, sections } })
+    }),
+    http.post(`${BASE}/v1/edit/batch-save`, async ({ request }) => {
+      const body = await request.json()
+      requests.push({ method: 'POST', url: '/v1/edit/batch-save', body })
+      return HttpResponse.json({ success: true, data: { saved_count: 1, failed_count: 0, cache_purged: true } })
     }),
   )
 })
@@ -212,8 +266,8 @@ describe('디자인 편집기 화면 (T-269, PM-03)', () => {
     expect(screen.getByRole('button', { name: '다시 실행' })).toBeDisabled()
     expect(screen.getByRole('button', { name: '발행' })).toBeDisabled()
     const tree = screen.getByRole('tree', { name: '페이지 구조' })
-    expect(within(tree).getByRole('button', { name: /메인 배너/ })).toBeInTheDocument()
-    expect(within(tree).getByRole('button', { name: /소개\s*숨김/ })).toBeInTheDocument()
+    expect(within(tree).getByRole('button', { name: /^메인 배너$/ })).toBeInTheDocument()
+    expect(within(tree).getByRole('button', { name: /^소개\s*숨김$/ })).toBeInTheDocument()
     expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['콘텐츠', '디자인', '데이터 연결'])
     expect(screen.getByText(/섹션 2개/)).toBeInTheDocument()
   })
@@ -238,7 +292,7 @@ describe('디자인 편집기 화면 (T-269, PM-03)', () => {
     fromCanvas(frame, designMessage('ready'))
 
     const tree = screen.getByRole('tree', { name: '페이지 구조' })
-    await user.click(within(tree).getByRole('button', { name: /메인 배너/ }))
+    await user.click(within(tree).getByRole('button', { name: /^메인 배너$/ }))
     expect(post).toHaveBeenLastCalledWith(designMessage('select', 'hero', null), CLIENT)
     expect(await screen.findByDisplayValue('안녕하세요')).toBeInTheDocument()
 
@@ -304,7 +358,7 @@ describe('디자인 편집기 화면 (T-269, PM-03)', () => {
     const user = userEvent.setup()
     renderAt('/admin/pages/about/design')
     await canvas()
-    await user.click(within(screen.getByRole('tree')).getByRole('button', { name: /메인 배너/ }))
+    await user.click(within(screen.getByRole('tree')).getByRole('button', { name: /^메인 배너$/ }))
     await screen.findByDisplayValue('안녕하세요')
     await user.click(screen.getByRole('button', { name: /저장/ }))
     await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith('변경사항을 저장했습니다.'))
@@ -318,7 +372,7 @@ describe('디자인 편집기 화면 (T-269, PM-03)', () => {
     const user = userEvent.setup()
     renderAt('/admin/pages/about/design')
     await canvas()
-    await user.click(within(screen.getByRole('tree')).getByRole('button', { name: /소개\s*숨김/ }))
+    await user.click(within(screen.getByRole('tree')).getByRole('button', { name: /^소개\s*숨김$/ }))
     expect(await screen.findByText('숨긴 섹션이라 화면에는 보이지 않아요.')).toBeInTheDocument()
     await user.click(screen.getByRole('tab', { name: '디자인' }))
     expect(screen.getByText(/기기별\(PC · 태블릿 · 휴대폰\)/)).toBeInTheDocument()
@@ -336,5 +390,232 @@ describe('디자인 편집기 화면 (T-269, PM-03)', () => {
     const router = renderAt('/admin/pages/about')
     await user.click(await screen.findByRole('link', { name: '디자인 편집' }))
     expect(router.state.location.pathname).toBe('/admin/pages/about/design')
+  })
+})
+
+describe('디자인 편집기 ② 도우미 (T-270)', () => {
+  const list = JSON.stringify([
+    { title: '첫째', link_url: '/a', image_url: '/1.png' },
+    { title: '둘째', months: [{ text: '1월' }] },
+  ])
+  const settings = [setting('main_title', '제목'), setting('cta_url', '/go'), { ...setting('cards', list), value_type: 'JSON' }]
+
+  it('목록 안 칸 읽기 · 쓰기 — 그 자리만 바꾼 목록 전체, 없는 자리는 null', () => {
+    expect(readField(settings, 'main_title')).toBe('제목')
+    expect(readField(settings, 'cards.1.months.0.text')).toBe('1월')
+    expect(readField(settings, 'cards.9.title')).toBe('')
+    expect(writeField(settings, 'main_title', '새')).toEqual({ field: 'main_title', value: '새' })
+    const written = writeField(settings, 'cards.0.title', '바뀜')!
+    expect(written.field).toBe('cards')
+    expect(JSON.parse(written.value)[0]).toEqual({ title: '바뀜', link_url: '/a', image_url: '/1.png' })
+    expect(JSON.parse(written.value)[1].title).toBe('둘째')
+    expect(writeField(settings, 'cards.5.title', 'x')).toBeNull()
+    expect(writeField(settings, 'main_title.0', 'x')).toBeNull()
+  })
+
+  it('같은 목록 두 자리는 한 목록에 쌓아 한 번에', () => {
+    const batch = buildChanges(settings, [
+      { field: 'cards.0.title', value: '글' },
+      { field: 'cards.0.link_url', value: '/b' },
+      { field: 'main_title', value: '<b>굵게</b>', format: 'rich' },
+    ])!
+    expect(batch.map((c) => [c.field, c.format])).toEqual([
+      ['cards', 'plain'],
+      ['main_title', 'rich'],
+    ])
+    expect(JSON.parse(batch[0].value)[0]).toMatchObject({ title: '글', link_url: '/b' })
+    expect(buildChanges(settings, [{ field: 'cards.7.title', value: 'x' }])).toBeNull()
+  })
+
+  it('링크 주소 칸 — 알려 준 칸, 같은 항목의 주소 칸(사진 제외), 섹션의 주소 칸', () => {
+    expect(linkUrlField(settings, 'cta_text', 'cta_url')).toBe('cta_url')
+    expect(linkUrlField(settings, 'cards.0.title')).toBe('cards.0.link_url')
+    expect(linkUrlField(settings, 'cards.1.title')).toBeNull()
+    expect(linkUrlField(settings, 'main_title')).toBe('cta_url')
+    expect(linkError('/about')).toBeUndefined()
+    expect(linkError('https://a.com')).toBeUndefined()
+    expect(linkError('javascript:alert(1)')).toMatch(/주소만/)
+    expect(linkError('/a b')).toMatch(/주소만/)
+  })
+
+  it('트리 순서 · 계층 — 위아래, 끌어 놓기(같은 상위만), 들이기 · 내기', () => {
+    const a = section('a')
+    const b = section('b')
+    const c = section('c', { parent_section_id: 'b' })
+    const d = section('d')
+    const all = [a, b, c, d]
+    const ids = (items: { id: string; parent_section_id: string | null }[] | null) =>
+      items?.map((i) => `${i.id}:${i.parent_section_id ?? '-'}`)
+    expect(ids(structureOf(all))).toEqual(['a:-', 'b:-', 'c:b', 'd:-'])
+    expect(ids(moveBy(all, 'd', -1))).toEqual(['a:-', 'd:-', 'b:-', 'c:b'])
+    expect(moveBy(all, 'a', -1)).toBeNull()
+    expect(ids(moveToSibling(all, 'a', 'd'))).toEqual(['b:-', 'c:b', 'd:-', 'a:-'])
+    expect(moveToSibling(all, 'a', 'c')).toBeNull()
+    expect(ids(indent(all, 'd'))).toEqual(['a:-', 'b:-', 'c:b', 'd:b'])
+    expect(indent(all, 'a')).toBeNull()
+    expect(indent(all, 'c')).toBeNull()
+    expect(ids(outdent(all, 'c'))).toEqual(['a:-', 'b:-', 'c:-', 'd:-'])
+    expect(outdent(all, 'a')).toBeNull()
+  })
+})
+
+describe('디자인 편집기 ② 캔버스 직접 편집 · 트리 편집 (T-270, PM-03)', () => {
+  const ready = async () => {
+    renderAt('/admin/pages/about/design')
+    const frame = await canvas()
+    const post = vi.spyOn(frame.contentWindow!, 'postMessage')
+    fromCanvas(frame, designMessage('ready'))
+    return { frame, post }
+  }
+  const tree = () => screen.getByRole('tree', { name: '페이지 구조' })
+  const lastBatch = () =>
+    (requests.filter((r) => r.url === '/v1/edit/batch-save').at(-1)?.body as { changes: unknown[] })?.changes
+
+  it('준비되면 캔버스에 고칠 수 있다고 알린다 — 보기 전용은 view, 고치기 메시지도 무시', async () => {
+    const { post } = await ready()
+    expect(post).toHaveBeenCalledWith(designMessage('mode', null, null, { value: 'edit' }), CLIENT)
+    cleanup()
+
+    useAuthStore.setState({ user: { role: 'TENANT_VIEWER' }, tenantSlug: 'hana' } as never)
+    const viewer = await ready()
+    expect(viewer.post).toHaveBeenCalledWith(designMessage('mode', null, null, { value: 'view' }), CLIENT)
+    fromCanvas(viewer.frame, designMessage('edit', 'hero', 'main_title', { value: '해킹' }))
+    fromCanvas(viewer.frame, designMessage('image', 'hero', 'bg_image_url'))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(lastBatch()).toBeUndefined()
+    expect(within(tree()).queryByRole('button', { name: /메뉴$/ })).toBeNull()
+    expect(within(tree()).queryByRole('button', { name: /숨기기$/ })).toBeNull()
+  })
+
+  it('캔버스에서 고친 글자를 인라인 편집 API 로 저장한다 (서식 글은 rich)', async () => {
+    const { frame } = await ready()
+    fromCanvas(frame, designMessage('edit', 'hero', 'main_title', { value: '새 제목', format: 'rich' }))
+    await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith('저장했습니다.'))
+    expect(lastBatch()).toEqual([{ section_id: 'hero', field: 'main_title', value: '새 제목', format: 'rich' }])
+  })
+
+  it('목록 안 칸이 어긋나면 저장하지 않고 캔버스를 다시 그린다', async () => {
+    const { frame } = await ready()
+    fromCanvas(frame, designMessage('edit', 'hero', 'slides.3.title', { value: 'x' }))
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith('고친 칸을 찾지 못했어요. 화면을 새로 불러올게요.'))
+    expect(lastBatch()).toBeUndefined()
+    await waitFor(() => expect(screen.getByTitle('회사 소개 편집 화면').getAttribute('src')).toContain('draft=tok2'))
+  })
+
+  it('서버가 칸을 거절하면(failed_count) 오류와 함께 다시 그린다', async () => {
+    server.use(
+      http.post(`${BASE}/v1/edit/batch-save`, () =>
+        HttpResponse.json({ success: true, data: { saved_count: 0, failed_count: 1, cache_purged: false } }),
+      ),
+    )
+    const { frame } = await ready()
+    fromCanvas(frame, designMessage('edit', 'hero', 'main_title', { value: 'a'.repeat(50) }))
+    await waitFor(() =>
+      expect(toastError).toHaveBeenCalledWith('저장하지 못한 칸이 있어요. 글자 수 · 형식을 확인해 주세요.'),
+    )
+    await waitFor(() => expect(screen.getByTitle('회사 소개 편집 화면').getAttribute('src')).toContain('draft=tok2'))
+  })
+
+  it('버튼을 두 번 누르면 링크 창 — 글자 · 주소를 함께 저장, 잘못된 주소는 막는다', async () => {
+    const user = userEvent.setup()
+    sections = [{ ...HERO, settings: [...HERO.settings, setting('cta_text', '예약'), setting('cta_url', '/book')] }, INTRO]
+    const { frame } = await ready()
+    fromCanvas(frame, designMessage('link', 'hero', 'cta_text', { urlField: 'cta_url' }))
+    const dialog = await screen.findByRole('dialog', { name: '링크 고치기' })
+    const url = within(dialog).getByRole('textbox', { name: '링크 주소' })
+    expect(url).toHaveValue('/book')
+    await user.clear(url)
+    await user.type(url, 'javascript:x')
+    expect(within(dialog).getByRole('button', { name: '저장' })).toBeDisabled()
+    await user.clear(url)
+    await user.type(url, '/reserve')
+    const text = within(dialog).getByRole('textbox', { name: '글자' })
+    await user.clear(text)
+    await user.type(text, '바로 예약')
+    await user.click(within(dialog).getByRole('button', { name: '저장' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(lastBatch()).toEqual([
+      { section_id: 'hero', field: 'cta_text', value: '바로 예약' },
+      { section_id: 'hero', field: 'cta_url', value: '/reserve' },
+    ])
+  })
+
+  it('사진을 두 번 누르면 사진 바꾸기 창', async () => {
+    sections = [{ ...HERO, settings: [...HERO.settings, setting('bg_image_url', '/old.png')] }, INTRO]
+    const { frame } = await ready()
+    fromCanvas(frame, designMessage('image', 'hero', 'bg_image_url'))
+    const dialog = await screen.findByRole('dialog', { name: '사진 바꾸기' })
+    expect(within(dialog).getByText('배경 사진')).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: '저장' })).toBeEnabled()
+  })
+
+  it('트리: 눈 아이콘으로 숨기기 · 보이기', async () => {
+    const user = userEvent.setup()
+    await ready()
+    await user.click(within(tree()).getByRole('button', { name: '메인 배너 숨기기' }))
+    await waitFor(() => expect(requests).toContainEqual({ method: 'PATCH', url: '/v1/sections/hero/toggle' }))
+    expect(within(tree()).getByRole('button', { name: '소개 보이기' })).toBeInTheDocument()
+  })
+
+  it('트리 메뉴: 복제하면 복사본을 고르고, 들이기 · 아래로는 순서 · 계층을 저장한다', async () => {
+    const user = userEvent.setup()
+    await ready()
+    await user.click(within(tree()).getByRole('button', { name: '메인 배너 메뉴' }))
+    let menu = screen.getByRole('menu', { name: '메인 배너 메뉴' })
+    expect(within(menu).getByRole('menuitem', { name: '위로 이동' })).toBeDisabled()
+    expect(within(menu).getByRole('menuitem', { name: /안으로 들이기/ })).toBeDisabled()
+    await user.click(within(menu).getByRole('menuitem', { name: '복제' }))
+    await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith("'메인 배너' 섹션을 복제했습니다."))
+    expect(useDesignStore.getState().selection).toEqual({ sectionId: 'hero-copy', field: null })
+
+    await user.click(within(tree()).getByRole('button', { name: '소개 메뉴' }))
+    menu = screen.getByRole('menu', { name: '소개 메뉴' })
+    await user.click(within(menu).getByRole('menuitem', { name: /안으로 들이기/ }))
+    await waitFor(() =>
+      expect(requests.find((r) => r.method === 'PUT')?.body).toEqual({
+        items: [
+          { id: 'hero', parent_section_id: null },
+          { id: 'intro', parent_section_id: 'hero' },
+        ],
+      }),
+    )
+    await waitFor(() => expect(within(tree()).getByRole('button', { name: '소개 메뉴' })).toBeInTheDocument())
+    await user.click(within(tree()).getByRole('button', { name: '소개 메뉴' }))
+    menu = screen.getByRole('menu', { name: '소개 메뉴' })
+    await user.click(within(menu).getByRole('menuitem', { name: /밖으로 내기/ }))
+    await waitFor(() =>
+      expect(requests.filter((r) => r.method === 'PUT').at(-1)?.body).toEqual({
+        items: [
+          { id: 'hero', parent_section_id: null },
+          { id: 'intro', parent_section_id: null },
+        ],
+      }),
+    )
+  })
+
+  it('우클릭 메뉴 · Esc 로 닫기, 삭제는 확인 창, 한도면 복제 잠김', async () => {
+    const user = userEvent.setup()
+    limits = { ...limits, can_add: false }
+    await ready()
+    const row = within(tree()).getByRole('button', { name: /^메인 배너$/ })
+    act(() => {
+      row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 10, clientY: 20 }))
+    })
+    const menu = screen.getByRole('menu', { name: '메인 배너 메뉴' })
+    expect(within(menu).getByRole('menuitem', { name: '복제' })).toBeDisabled()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(screen.queryByRole('button', { name: '섹션 추가' })).toBeNull()
+
+    await user.click(within(tree()).getByRole('button', { name: '메인 배너 메뉴' }))
+    await user.click(screen.getByRole('menuitem', { name: '삭제' }))
+    expect(await screen.findByRole('dialog', { name: '섹션을 삭제할까요?' })).toBeInTheDocument()
+  })
+
+  it('[섹션 추가]는 이 페이지에 넣는 추가 창을 연다', async () => {
+    const user = userEvent.setup()
+    await ready()
+    await user.click(screen.getByRole('button', { name: '섹션 추가' }))
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
   })
 })

@@ -26,6 +26,7 @@ from app.schemas.page import (
     PageOrderUpdate,
     PageRecipe,
     PageResponse,
+    PageStructureUpdate,
     PageUpdate,
     PageUsageResponse,
 )
@@ -167,6 +168,30 @@ async def page_draft(
 
     미리보기처럼 스위치와 상관없이 기본 페이지도 연다.
     """
+    draft = await page_service.get_draft(db, tenant_id, page_id)
+    return ApiResponse.ok(PageDraftResponse.model_validate(draft))
+
+
+@router.put(
+    "/{page_id}/structure",
+    response_model=ApiResponse[PageDraftResponse],
+    dependencies=[Depends(require_feature("DRAG_SECTION_ORDER"))],
+)
+async def save_structure(
+    page_id: UUID,
+    body: PageStructureUpdate,
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+    user: User = Depends(get_current_user),
+):
+    """편집기 트리 순서 · 계층 저장 (T-270, PM-03) — 섹션 순서 끌기와 같은 스위치."""
+    await page_service.save_structure(
+        db,
+        tenant_id,
+        page_id,
+        [(item.id, item.parent_section_id) for item in body.items],
+        user.id,
+    )
     draft = await page_service.get_draft(db, tenant_id, page_id)
     return ApiResponse.ok(PageDraftResponse.model_validate(draft))
 

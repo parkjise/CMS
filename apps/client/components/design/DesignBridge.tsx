@@ -6,6 +6,8 @@ import {
   type DesignMessage,
   type DesignTarget,
   designMessage,
+  editKindOf,
+  editedValue,
   originOf,
   parseDesignMessage,
   resolveTarget,
@@ -30,6 +32,9 @@ const boxOf = (target: DesignTarget | null): Box | null =>
  * 디자인 편집기 캔버스 (T-269, PM-03) — 관리자 편집기 iframe 안에서만 동작한다.
  * 요소에 마우스를 올리면 테두리, 누르면 선택해 관리자 트리 · 속성 패널과 맞춘다.
  * 캔버스 안 링크 · 버튼 · 폼은 동작하지 않는다(누르면 선택).
+ * 관리자가 고칠 수 있다고 알리면(mode 'edit', T-270) 두 번 눌러 글자는 그 자리에서 고치고
+ * (Enter · 바깥 누름 = 저장, Esc = 취소, 여러 줄 칸은 Shift+Enter 줄바꿈),
+ * 사진 · 버튼은 관리자에게 바꾸기 창을 열어 달라고 보낸다.
  */
 export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBLIC_ADMIN_URL }: Props) {
   const [hover, setHover] = useState<DesignTarget | null>(null)
@@ -39,6 +44,7 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
     selected: null,
   })
 
+  const [editable, setEditable] = useState(false)
   const adminOrigin = originOf(adminUrl)
   const framed = typeof window !== 'undefined' && window.parent !== window
 
@@ -55,6 +61,8 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
     if (expired) return
 
     const onClick = (e: MouseEvent) => {
+      // 고치는 중인 글자 안 클릭은 커서 옮기기 그대로
+      if ((e.target as Element | null)?.closest?.('[data-design-editing]')) return
       e.preventDefault()
       e.stopPropagation()
       const target = resolveTarget(e.target as Element | null)
@@ -70,6 +78,7 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
     const onMessage = (e: MessageEvent) => {
       if (e.origin !== adminOrigin) return
       const msg = parseDesignMessage(e.data)
+      if (msg?.type === 'mode') setEditable(msg.value === 'edit')
       if (msg?.type !== 'select') return
       const target = msg.sectionId ? { sectionId: msg.sectionId, field: msg.field } : null
       setSelected(target)
@@ -93,6 +102,29 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
       window.removeEventListener('message', onMessage)
     }
   }, [framed, adminOrigin, expired, post])
+
+  // 두 번 눌러 고치기 (T-270) — 관리자가 고칠 수 있다고 알린 뒤에만
+  useEffect(() => {
+    if (!framed || !adminOrigin || !editable || expired) return
+    const onDouble = (e: MouseEvent) => {
+      const found = editKindOf(e.target as Element | null)
+      if (!found) return
+      e.preventDefault()
+      e.stopPropagation()
+      const sectionId = found.widget.getAttribute('data-section-id')
+      const field = found.widget.getAttribute('data-field')
+      if (found.kind === 'image') post(designMessage('image', sectionId, field))
+      else if (found.kind === 'link') {
+        post(
+          designMessage('link', sectionId, field, {
+            urlField: found.widget.getAttribute('data-url-field'),
+          }),
+        )
+      } else startEditing(found.widget as HTMLElement, post)
+    }
+    document.addEventListener('dblclick', onDouble, true)
+    return () => document.removeEventListener('dblclick', onDouble, true)
+  }, [framed, adminOrigin, editable, expired, post])
 
   // 테두리 위치 — 스크롤 · 크기 변경 · 이미지 로드에도 따라가게 매 프레임 확인
   useEffect(() => {
@@ -137,4 +169,57 @@ function Outline({ box, kind }: { box: Box; kind: 'hover' | 'selected' }) {
       style={{ top: box.top, left: box.left, width: box.width, height: box.height }}
     />
   )
+}
+
+/**
+ * 글자 칸을 그 자리에서 고친다 — 끝나면 바뀐 값만 관리자에게 보낸다(저장은 관리자 API).
+ * React 가 그린 글자를 잠깐 직접 고치는 것이라, 관리자가 저장에 실패하면 캔버스를 다시 그린다.
+ */
+function startEditing(el: HTMLElement, post: (msg: DesignMessage) => void) {
+  if (el.isContentEditable) return
+  const rich = el.hasAttribute('data-rich-text')
+  const before = el.innerHTML
+  const original = editedValue(el).value
+  const multiline = /^(P|DIV)$/.test(el.tagName) || el.hasAttribute('aria-multiline')
+  el.setAttribute('data-design-editing', '')
+  el.contentEditable = rich ? 'true' : 'plaintext-only'
+  // plaintext-only 를 모르는 브라우저는 일반 편집으로
+  if (!el.isContentEditable) el.contentEditable = 'true'
+  el.focus()
+  const range = document.createRange()
+  range.selectNodeContents(el)
+  const selection = window.getSelection()
+  selection?.removeAllRanges()
+  selection?.addRange(range)
+
+  const finish = (save: boolean) => {
+    el.removeEventListener('keydown', onKey)
+    el.removeEventListener('blur', onBlur)
+    el.contentEditable = 'inherit'
+    el.removeAttribute('data-design-editing')
+    if (!save) {
+      el.innerHTML = before
+      return
+    }
+    const { value, format } = editedValue(el)
+    if (value === original) return
+    post(
+      designMessage('edit', el.getAttribute('data-section-id'), el.getAttribute('data-field'), {
+        value,
+        format,
+      }),
+    )
+  }
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      e.preventDefault()
+      finish(false)
+    } else if (e.key === 'Enter' && !(multiline && e.shiftKey)) {
+      e.preventDefault()
+      finish(true)
+    }
+  }
+  const onBlur = () => finish(true)
+  el.addEventListener('keydown', onKey)
+  el.addEventListener('blur', onBlur)
 }

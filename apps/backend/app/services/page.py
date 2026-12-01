@@ -464,6 +464,70 @@ async def get_draft(db: AsyncSession, tenant_id: UUID, page_id: UUID) -> dict:
     return {"page": view, "sections": list(sections)}
 
 
+MSG_STRUCTURE_MISMATCH = "페이지 섹션이 바뀌었습니다. 새로고침 후 다시 시도해주세요."
+MSG_STRUCTURE_CYCLE = "섹션을 자기 자신이나 하위 섹션 안으로 옮길 수 없습니다."
+
+
+def check_structure(items: list[tuple[UUID, UUID | None]], ids: set[UUID]) -> None:
+    """편집기 트리 저장 검사 (T-270) — 이 페이지 섹션 전부 · 한 번씩.
+
+    상위는 이 페이지 섹션이어야 하고 순환이 없어야 한다. 문제면 400.
+    """
+    given = [sid for sid, _ in items]
+    if len(given) != len(set(given)) or set(given) != ids:
+        raise _invalid(MSG_STRUCTURE_MISMATCH, "items")
+    parent = dict(items)
+    for sid, pid in items:
+        if pid is not None and pid not in ids:
+            raise _invalid(MSG_STRUCTURE_MISMATCH, "items")
+        seen = {sid}
+        while pid is not None:
+            if pid in seen:
+                raise _invalid(MSG_STRUCTURE_CYCLE, "items")
+            seen.add(pid)
+            pid = parent.get(pid)
+
+
+async def save_structure(
+    db: AsyncSession,
+    tenant_id: UUID,
+    page_id: UUID,
+    items: list[tuple[UUID, UUID | None]],
+    user_id: UUID | None = None,
+) -> None:
+    """편집기 트리 순서 · 계층 저장 (T-270, PM-03 끌기 · 계층 이동).
+
+    items 는 트리를 위에서 읽은 순서(상위 바로 뒤에 하위) — 그 순서가 화면 순서.
+    """
+    page = await _get(db, tenant_id, page_id)
+    rows = (
+        (
+            await db.execute(
+                select(Section).where(
+                    Section.tenant_id == tenant_id,
+                    Section.page_key == page.page_key,
+                    Section.deleted_at.is_(None),
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    check_structure(items, {s.id for s in rows})
+    by_id = {s.id: s for s in rows}
+    now = _now()
+    for order, (sid, pid) in enumerate(items):
+        section = by_id[sid]
+        if section.display_order != order or section.parent_section_id != pid:
+            section.display_order = order
+            section.parent_section_id = pid
+            section.updated_at = now
+    page.updated_by = user_id
+    page.updated_at = now
+    await _commit(db)
+    await site_cache.purge_site(db, tenant_id)
+
+
 async def _get(
     db: AsyncSession, tenant_id: UUID, page_id: UUID, *, include_deleted: bool = False
 ) -> Page:

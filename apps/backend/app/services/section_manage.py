@@ -488,6 +488,12 @@ async def delete_section(db: AsyncSession, tenant_id: UUID, section_id: UUID) ->
     now = datetime.now(UTC)
     section.deleted_at = now
     section.updated_at = now
+    # 하위 섹션은 지운 섹션의 상위로 올린다 — 함께 사라지지 않게 (T-270 계층)
+    await db.execute(
+        update(Section)
+        .where(Section.tenant_id == tenant_id, Section.parent_section_id == section.id)
+        .values(parent_section_id=section.parent_section_id, updated_at=now)
+    )
     await db.flush()
 
     remaining = await db.execute(
@@ -508,3 +514,127 @@ async def delete_section(db: AsyncSession, tenant_id: UUID, section_id: UUID) ->
     await db.commit()
     await site_cache.purge_site(db, tenant_id)
     return True
+
+
+DUPLICATE_SUFFIX = " (복사)"
+
+
+async def _subtree_last_order(
+    db: AsyncSession, tenant_id: UUID, section: Section
+) -> int:
+    """섹션과 그 하위 섹션(여러 단계) 중 가장 아래 순서."""
+    rows = (
+        await db.execute(
+            select(Section.id, Section.parent_section_id, Section.display_order).where(
+                Section.tenant_id == tenant_id,
+                Section.page_key == section.page_key,
+                Section.deleted_at.is_(None),
+            )
+        )
+    ).all()
+    children: dict[UUID | None, list[tuple[UUID, int]]] = {}
+    for sid, pid, order in rows:
+        children.setdefault(pid, []).append((sid, order))
+    last, stack, seen = section.display_order, [section.id], {section.id}
+    while stack:
+        for sid, order in children.get(stack.pop(), []):
+            if sid not in seen:
+                seen.add(sid)
+                last = max(last, order)
+                stack.append(sid)
+    return last
+
+
+async def duplicate_section(
+    db: AsyncSession, tenant_id: UUID, section_id: UUID
+) -> UUID | None:
+    """섹션 복제 (T-270, PM-03) — 바로 아래에 같은 내용 · 디자인 · 연결로. 없으면 None.
+
+    추가와 같은 규칙: 한도 안이고 그 페이지에 넣을 수 있는 종류만(코드형 기본 페이지의
+    고정 섹션은 복제하지 않는다). 공통 블록(참조형)은 이어지지 않은 복사본으로.
+    """
+    section = (
+        await db.execute(
+            select(Section).where(
+                Section.id == section_id,
+                Section.tenant_id == tenant_id,
+                Section.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+    if section is None:
+        return None
+    try:
+        limits = await get_limits(db, tenant_id, section.page_key)
+    except PageNotFoundError:
+        raise SectionLimitError(PLAN_FIXED_MESSAGE) from None
+    if not limits.can_add:
+        raise SectionLimitError(limits.reason or "PLAN_LIMIT_EXCEEDED")
+    if not any(t["section_type"] == section.section_type for t in limits.addable_types):
+        raise SectionTypeError("이 섹션은 복제할 수 없습니다.")
+
+    settings = (
+        (
+            await db.execute(
+                select(SectionSetting).where(
+                    SectionSetting.section_id == section.id,
+                    SectionSetting.tenant_id == tenant_id,
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    # 원본(과 그 하위 섹션들) 바로 아래로 — 뒤 섹션들은 한 칸씩 민다
+    after = await _subtree_last_order(db, tenant_id, section)
+    await db.execute(
+        update(Section)
+        .where(
+            Section.tenant_id == tenant_id,
+            Section.page_key == section.page_key,
+            Section.deleted_at.is_(None),
+            Section.display_order > after,
+        )
+        .values(display_order=Section.display_order + 1)
+    )
+    now = datetime.now(UTC)
+    copy_id = uuid.uuid4()
+    label = section.label[: LABEL_MAX_LEN - len(DUPLICATE_SUFFIX)] + DUPLICATE_SUFFIX
+    db.add(
+        Section(
+            id=copy_id,
+            tenant_id=tenant_id,
+            section_type=section.section_type,
+            label=label,
+            display_order=after + 1,
+            is_active=section.is_active,
+            page_key=section.page_key,
+            style=json.loads(json.dumps(section.style or {})),
+            data_source=(
+                json.loads(json.dumps(section.data_source))
+                if section.data_source is not None
+                else None
+            ),
+            schema_version=section.schema_version,
+            parent_section_id=section.parent_section_id,
+            created_at=now,
+            updated_at=now,
+        )
+    )
+    for s in settings:
+        db.add(
+            SectionSetting(
+                id=uuid.uuid4(),
+                tenant_id=tenant_id,
+                section_id=copy_id,
+                field_key=s.field_key,
+                field_value=s.field_value,
+                value_type=s.value_type,
+                is_sample=s.is_sample,
+                created_at=now,
+                updated_at=now,
+            )
+        )
+    await db.commit()
+    await site_cache.purge_site(db, tenant_id)
+    return copy_id

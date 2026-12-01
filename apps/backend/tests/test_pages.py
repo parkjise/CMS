@@ -1399,3 +1399,167 @@ class TestAdvancedSettings:
         pages = {p["page_key"]: p for p in resp.json()["data"]["pages"]}
         assert pages["event"]["canonical_url"] == "https://hana.example.com/event"
         assert pages["about"]["canonical_url"] is None
+
+
+async def _orders(page_key: str, tenant_id: str) -> list[tuple[str, str | None, int]]:
+    rows = await _sql(
+        "SELECT label, parent_section_id::text, display_order FROM sections"
+        " WHERE tenant_id = :t AND page_key = :p AND deleted_at IS NULL"
+        " ORDER BY display_order",
+        {"t": tenant_id, "p": page_key},
+    )
+    return [tuple(r) for r in rows]
+
+
+class TestDesignEditing:
+    """디자인 편집기 ② 복제 · 끌기 · 계층 이동 (T-270, PM-03)"""
+
+    async def _page_with(self, client, headers, tenant_id: str, labels: list[str]):
+        page = (await _create(client, headers, "about")).json()["data"]
+        ids = []
+        for order, label in enumerate(labels):
+            sid = await _add_section(tenant_id, "about", label)
+            await _sql(
+                "UPDATE sections SET display_order = :o WHERE id = :id",
+                {"o": order, "id": sid},
+            )
+            ids.append(sid)
+        return page, ids
+
+    async def test_duplicate_below_with_content_and_design(
+        self, client: AsyncClient, auth_headers: dict, pages_on: dict
+    ):
+        tid = pages_on["id"]
+        _, (a, b, c) = await self._page_with(
+            client, auth_headers, tid, ["가", "나", "다"]
+        )
+        await _sql(
+            "UPDATE sections SET style = CAST(:s AS jsonb), is_active = false,"
+            " data_source = CAST(:d AS jsonb) WHERE id = :id",
+            {"s": '{"pc": {"align": "center"}}', "d": '{"mode": "manual"}', "id": a},
+        )
+        # 가 아래에 하위 섹션 나 — 복제본은 나 다음에
+        await _sql(
+            "UPDATE sections SET parent_section_id = :p WHERE id = :id",
+            {"p": a, "id": b},
+        )
+        resp = await client.post(
+            f"/api/v1/sections/{a}/duplicate", headers=auth_headers
+        )
+        assert resp.status_code == 201, resp.text
+        copy = resp.json()["data"]
+        assert copy["label"] == "가 (복사)"
+        assert copy["is_active"] is False
+        assert [s["field_value"] for s in copy["settings"]] == ["안녕하세요"]
+        assert [r[0] for r in await _orders("about", tid)] == [
+            "가",
+            "나",
+            "가 (복사)",
+            "다",
+        ]
+        row = await _sql(
+            "SELECT style, data_source, parent_section_id FROM sections WHERE id = :id",
+            {"id": copy["id"]},
+        )
+        assert row[0][0] == {"pc": {"align": "center"}}
+        assert row[0][1] == {"mode": "manual"}
+        assert row[0][2] is None
+        assert b and c
+
+    async def test_duplicate_limit_and_errors(
+        self,
+        client: AsyncClient,
+        auth_headers: dict,
+        pages_on: dict,
+        tenant_b_headers: dict,  # noqa: F811
+    ):
+        tid = pages_on["id"]
+        _, ids = await self._page_with(
+            client, auth_headers, tid, [f"섹션{i}" for i in range(10)]
+        )
+        url = f"/api/v1/sections/{ids[0]}/duplicate"
+        resp = await client.post(url, headers=auth_headers)
+        assert resp.status_code == 422
+        assert resp.json()["error"]["code"] == "PLAN_LIMIT_EXCEEDED"
+        assert (await client.post(url, headers=tenant_b_headers)).status_code == 404
+        assert (await client.post(url)).status_code == 401
+        missing = f"/api/v1/sections/{uuid.uuid4()}/duplicate"
+        assert (await client.post(missing, headers=auth_headers)).status_code == 404
+
+    async def test_structure_order_and_parents(
+        self, client: AsyncClient, auth_headers: dict, pages_on: dict
+    ):
+        tid = pages_on["id"]
+        page, (a, b, c) = await self._page_with(
+            client, auth_headers, tid, ["가", "나", "다"]
+        )
+        items = [
+            {"id": c, "parent_section_id": None},
+            {"id": a, "parent_section_id": None},
+            {"id": b, "parent_section_id": a},
+        ]
+        resp = await client.put(
+            f"{_URL}/{page['id']}/structure",
+            headers=auth_headers,
+            json={"items": items},
+        )
+        assert resp.status_code == 200, resp.text
+        assert [s["id"] for s in resp.json()["data"]["sections"]] == [c, a, b]
+        assert await _orders("about", tid) == [
+            ("다", None, 0),
+            ("가", None, 1),
+            ("나", a, 2),
+        ]
+
+    async def test_structure_rejects_bad_trees(
+        self,
+        client: AsyncClient,
+        auth_headers: dict,
+        pages_on: dict,
+        tenant_b_headers: dict,  # noqa: F811
+    ):
+        tid = pages_on["id"]
+        page, (a, b) = await self._page_with(client, auth_headers, tid, ["가", "나"])
+        other = await _add_section(tid, "home", "홈")
+        url = f"{_URL}/{page['id']}/structure"
+
+        async def put(items: list, headers: dict = auth_headers):
+            return await client.put(url, headers=headers, json={"items": items})
+
+        cycle = [{"id": a, "parent_section_id": b}, {"id": b, "parent_section_id": a}]
+        resp = await put(cycle)
+        assert resp.status_code == 400
+        assert "하위 섹션 안으로" in resp.json()["error"]["message"]
+        # 빠진 섹션 · 다른 페이지 섹션 · 중복 · 다른 페이지 상위
+        for bad in (
+            [{"id": a}],
+            [{"id": a}, {"id": b}, {"id": other}],
+            [{"id": a}, {"id": a}, {"id": b}],
+            [{"id": a, "parent_section_id": other}, {"id": b}],
+        ):
+            assert (await put(bad)).status_code == 400
+        assert (await put([{"id": a}, {"id": b}], tenant_b_headers)).status_code == 404
+        assert (await client.put(url, json={"items": []})).status_code == 401
+        assert [r[0] for r in await _orders("about", tid)] == ["가", "나"]
+
+    async def test_delete_moves_children_up(
+        self, client: AsyncClient, auth_headers: dict, pages_on: dict
+    ):
+        tid = pages_on["id"]
+        _, (a, b, c) = await self._page_with(
+            client, auth_headers, tid, ["가", "나", "다"]
+        )
+        await _sql(
+            "UPDATE sections SET parent_section_id = :p WHERE id = :id",
+            {"p": a, "id": b},
+        )
+        await _sql(
+            "UPDATE sections SET parent_section_id = :p WHERE id = :id",
+            {"p": b, "id": c},
+        )
+        resp = await client.delete(f"/api/v1/sections/{b}", headers=auth_headers)
+        assert resp.status_code == 200, resp.text
+        assert [(r[0], r[1]) for r in await _orders("about", tid)] == [
+            ("가", None),
+            ("다", a),
+        ]

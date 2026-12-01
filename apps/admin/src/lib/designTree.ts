@@ -88,3 +88,91 @@ export function knownSelection(sections: DraftSection[], sel: DesignSelection): 
   const field = key && section.settings.some((s) => s.field_key === key) ? key : null
   return { sectionId: section.id, field }
 }
+
+// ── 순서 · 계층 바꾸기 (T-270) ─────────────────────────────────────────────
+// 결과는 서버에 그대로 보내는 목록 — 트리를 위에서 아래로 읽은 순서(상위 바로 뒤에 하위) = 화면 순서
+
+export interface StructureItem {
+  id: string
+  parent_section_id: string | null
+}
+
+type Children = Map<string | null, string[]>
+
+const childrenOf = (sections: DraftSection[]): Children => {
+  const map: Children = new Map()
+  const walk = (nodes: SectionNode[], parent: string | null) => {
+    map.set(parent, nodes.map((n) => n.section.id))
+    for (const n of nodes) walk(n.children.filter((c): c is SectionNode => c.kind === 'section'), n.section.id)
+  }
+  walk(buildDesignTree(sections), null)
+  return map
+}
+
+const flatten = (map: Children): StructureItem[] => {
+  const out: StructureItem[] = []
+  const walk = (parent: string | null) => {
+    for (const id of map.get(parent) ?? []) {
+      out.push({ id, parent_section_id: parent })
+      walk(id)
+    }
+  }
+  walk(null)
+  return out
+}
+
+const parentOf = (map: Children, id: string): string | null | undefined => {
+  for (const [parent, ids] of map) if (ids.includes(id)) return parent
+  return undefined
+}
+
+/** 지금 트리 그대로 */
+export const structureOf = (sections: DraftSection[]): StructureItem[] => flatten(childrenOf(sections))
+
+/** 같은 상위 안에서 id 를 over 자리로 (끌어 놓기) — 상위가 다르면 null */
+export function moveToSibling(sections: DraftSection[], id: string, overId: string): StructureItem[] | null {
+  const map = childrenOf(sections)
+  const parent = parentOf(map, id)
+  if (parent === undefined || id === overId || parentOf(map, overId) !== parent) return null
+  const ids = [...(map.get(parent) ?? [])]
+  const from = ids.indexOf(id)
+  const to = ids.indexOf(overId)
+  ids.splice(to, 0, ...ids.splice(from, 1))
+  map.set(parent, ids)
+  return flatten(map)
+}
+
+/** 같은 상위 안에서 위 · 아래로 한 칸 — 끝이면 null */
+export function moveBy(sections: DraftSection[], id: string, delta: -1 | 1): StructureItem[] | null {
+  const map = childrenOf(sections)
+  const ids = map.get(parentOf(map, id) ?? null) ?? []
+  const over = ids[ids.indexOf(id) + delta]
+  return over ? moveToSibling(sections, id, over) : null
+}
+
+/** 안으로 들이기 — 바로 위 형제의 맨 끝 하위로. 위 형제가 없으면 null */
+export function indent(sections: DraftSection[], id: string): StructureItem[] | null {
+  const map = childrenOf(sections)
+  const parent = parentOf(map, id)
+  if (parent === undefined) return null
+  const ids = map.get(parent) ?? []
+  const index = ids.indexOf(id)
+  if (index < 1) return null
+  const newParent = ids[index - 1]
+  map.set(parent, ids.filter((s) => s !== id))
+  map.set(newParent, [...(map.get(newParent) ?? []), id])
+  return flatten(map)
+}
+
+/** 밖으로 내기 — 상위의 바로 다음 형제로. 맨 위 단계면 null */
+export function outdent(sections: DraftSection[], id: string): StructureItem[] | null {
+  const map = childrenOf(sections)
+  const parent = parentOf(map, id)
+  if (parent === undefined || parent === null) return null
+  const grand = parentOf(map, parent) ?? null
+  map.set(parent, (map.get(parent) ?? []).filter((s) => s !== id))
+  const siblings = [...(map.get(grand) ?? [])]
+  siblings.splice(siblings.indexOf(parent) + 1, 0, id)
+  map.set(grand, siblings)
+  return flatten(map)
+}

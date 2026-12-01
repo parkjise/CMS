@@ -211,3 +211,14 @@ class PageDraftResponse(BaseModel):
 
     page: PageResponse
     sections: list[PageDraftSection]
+
+
+class PageStructureItem(BaseModel):
+    id: uuid.UUID
+    parent_section_id: uuid.UUID | None = None
+
+
+class PageStructureUpdate(BaseModel):
+    """PUT /pages/{id}/structure (T-270) — 트리를 위에서 읽은 순서 = 화면 순서."""
+
+    items: list[PageStructureItem] = Field(..., max_length=500)

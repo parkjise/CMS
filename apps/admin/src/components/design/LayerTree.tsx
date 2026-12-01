@@ -1,119 +1,450 @@
-import { EyeOff, FileText, LayoutTemplate, Type } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import {
+  DndContext,
+  type DragEndEvent,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+} from '@dnd-kit/core'
+import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+import {
+  Eye,
+  EyeOff,
+  FileText,
+  GripVertical,
+  LayoutTemplate,
+  MoreHorizontal,
+  Plus,
+  Type,
+} from 'lucide-react'
+import { toast } from '@cms/ui'
+import { AddSectionModal } from '@/components/content/AddSectionModal'
+import { DeleteSectionDialog } from '@/components/content/DeleteSectionDialog'
+import { useCanEdit } from '@/hooks/useCanEdit'
+import { useDuplicateSection, useSaveStructure } from '@/hooks/useDesignEdit'
 import type { Page } from '@/hooks/usePages'
-import type { DraftSection } from '@/hooks/usePageDraft'
+import { type DraftSection, pageDraftKey } from '@/hooks/usePageDraft'
+import { useSectionLimits, useToggleSection } from '@/hooks/useSections'
 import {
   type DesignSelection,
   PAGE_SELECTION,
   type SectionNode,
+  type StructureItem,
   type WidgetNode,
   buildDesignTree,
+  indent,
   isSelected,
+  moveBy,
+  moveToSibling,
   nodeSelection,
+  outdent,
 } from '@/lib/designTree'
+import { pickErrorMessage } from '@/lib/errorMessages'
 import { useDesignStore } from '@/stores/designStore'
+import { useFeatureStore } from '@/stores/featureStore'
 
 interface LayerTreeProps {
   page: Page
   sections: DraftSection[]
 }
 
-const ROW = 'flex w-full items-center gap-1.5 rounded-md py-1.5 pr-2 text-left text-sm'
+const ROW = 'flex min-w-0 flex-1 items-center gap-1.5 rounded-md py-1.5 pr-1 text-left text-sm'
 const rowClass = (selected: boolean) =>
   `${ROW} ${selected ? 'bg-blue-50 font-medium text-blue-700' : 'text-slate-700 hover:bg-slate-100'}`
+const ICON_BUTTON =
+  'inline-flex h-6 w-6 shrink-0 items-center justify-center rounded text-slate-400 hover:bg-slate-200 hover:text-slate-700'
 
 // 깊이마다 들여쓰기 — Tailwind 가 읽을 수 있게 클래스 이름을 그대로 적는다
 const INDENT = ['pl-2', 'pl-6', 'pl-10', 'pl-14', 'pl-[4.5rem]', 'pl-[5.5rem]']
-const indent = (depth: number) => INDENT[Math.min(depth, INDENT.length - 1)]
+const indentClass = (depth: number) => INDENT[Math.min(depth, INDENT.length - 1)]
+
+interface TreeActions {
+  canEdit: boolean
+  canMove: boolean
+  onSelect: (selection: DesignSelection) => void
+  onToggle: (section: DraftSection) => void
+  onMenu: (section: DraftSection, anchor: { x: number; y: number }) => void
+}
 
 /**
- * 디자인 편집기 좌측 계층 트리 (T-269, PM-03) — 페이지 → 섹션 → 위젯.
- * 누르면 선택해 캔버스 · 속성 패널과 맞춘다. 숨긴 섹션은 눈 아이콘으로 표시한다.
- * (끌어서 순서 · 계층 이동 · 우클릭 메뉴는 V3-06)
+ * 디자인 편집기 좌측 계층 트리 (T-269 · T-270, PM-03) — 페이지 → 섹션 → 위젯.
+ * 누르면 선택해 캔버스 · 속성 패널과 맞춘다. 섹션마다 숨김 눈 아이콘 · 메뉴(…, 우클릭):
+ * 위 · 아래로, 안으로 들이기 · 밖으로 내기(계층), 복제, 삭제. 같은 상위 안에서 끌어 순서를 바꾼다.
  */
 export function LayerTree({ page, sections }: LayerTreeProps) {
+  const queryClient = useQueryClient()
   const selection = useDesignStore((s) => s.selection)
   const select = useDesignStore((s) => s.select)
+  const reloadCanvas = useDesignStore((s) => s.reloadCanvas)
+  const canEdit = useCanEdit()
+  const canMove = useFeatureStore((s) => s.isEnabled('DRAG_SECTION_ORDER')) && canEdit
+  const limits = useSectionLimits(page.page_key)
+  const toggle = useToggleSection()
+  const duplicate = useDuplicateSection(page.id)
+  const saveStructure = useSaveStructure(page.id)
+  const [menu, setMenu] = useState<{ section: DraftSection; x: number; y: number } | null>(null)
+  const [deleting, setDeleting] = useState<DraftSection | null>(null)
+  const [adding, setAdding] = useState(false)
   const tree = buildDesignTree(sections)
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
+
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: pageDraftKey(page.id) })
+    reloadCanvas()
+  }
+
+  const applyStructure = (items: StructureItem[] | null) => {
+    if (!items) return
+    saveStructure.mutate(items, {
+      onSuccess: reloadCanvas,
+      onError: (error) => toast.error(pickErrorMessage(error, '순서를 바꾸지 못했습니다.')),
+    })
+  }
+
+  const handleDragEnd = ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) return
+    applyStructure(moveToSibling(sections, String(active.id), String(over.id)))
+  }
+
+  const actions: TreeActions = {
+    canEdit,
+    canMove,
+    onSelect: select,
+    onToggle: (section) =>
+      toggle.mutate(section.id, {
+        onSuccess: refresh,
+        onError: () => toast.error('상태 변경에 실패했습니다.'),
+      }),
+    onMenu: (section, { x, y }) => setMenu({ section, x, y }),
+  }
+
+  const runMenu = (action: MenuAction, section: DraftSection) => {
+    setMenu(null)
+    if (action === 'up') applyStructure(moveBy(sections, section.id, -1))
+    if (action === 'down') applyStructure(moveBy(sections, section.id, 1))
+    if (action === 'indent') applyStructure(indent(sections, section.id))
+    if (action === 'outdent') applyStructure(outdent(sections, section.id))
+    if (action === 'delete') setDeleting(section)
+    if (action === 'duplicate') {
+      duplicate.mutate(section.id, {
+        onSuccess: (copy) => {
+          toast.success(`'${section.label}' 섹션을 복제했습니다.`)
+          select({ sectionId: copy.id, field: null })
+          reloadCanvas()
+        },
+        onError: (error) => toast.error(pickErrorMessage(error, '섹션을 복제하지 못했습니다.')),
+      })
+    }
+  }
 
   return (
-    <nav aria-label="페이지 구조" className="h-full overflow-y-auto p-2">
-      <ul role="tree" aria-label="페이지 구조" className="space-y-0.5">
-        <li role="treeitem" aria-selected={isSelected(selection, PAGE_SELECTION)} aria-expanded>
+    <nav aria-label="페이지 구조" className="flex h-full flex-col">
+      <div className="min-h-0 flex-1 overflow-y-auto p-2">
+        <ul role="tree" aria-label="페이지 구조" className="space-y-0.5">
+          <li role="treeitem" aria-selected={isSelected(selection, PAGE_SELECTION)} aria-expanded>
+            <button
+              type="button"
+              onClick={() => select(PAGE_SELECTION)}
+              className={`${rowClass(isSelected(selection, PAGE_SELECTION))} w-full ${indentClass(0)}`}
+            >
+              <FileText className="h-4 w-4 shrink-0" aria-hidden />
+              <span className="truncate">{page.title}</span>
+            </button>
+            {tree.length === 0 ? (
+              <p className="py-2 pl-6 text-xs text-slate-500">아직 섹션이 없어요.</p>
+            ) : (
+              <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+                <SectionGroup nodes={tree} depth={1} selection={selection} actions={actions} />
+              </DndContext>
+            )}
+          </li>
+        </ul>
+      </div>
+      {canEdit && limits.data?.can_add && (
+        <div className="shrink-0 border-t border-slate-200 p-2">
           <button
             type="button"
-            onClick={() => select(PAGE_SELECTION)}
-            className={`${rowClass(isSelected(selection, PAGE_SELECTION))} ${indent(0)}`}
+            onClick={() => setAdding(true)}
+            className="flex w-full items-center justify-center gap-1.5 rounded-md border border-dashed border-slate-300 py-2 text-sm text-slate-600 hover:border-blue-400 hover:text-blue-600"
           >
-            <FileText className="h-4 w-4 shrink-0" aria-hidden />
-            <span className="truncate">{page.title}</span>
+            <Plus className="h-4 w-4" aria-hidden />
+            섹션 추가
           </button>
-          {tree.length === 0 ? (
-            <p className="py-2 pl-6 text-xs text-slate-500">아직 섹션이 없어요.</p>
-          ) : (
-            <ul role="group" className="space-y-0.5">
-              {tree.map((node) => (
-                <TreeNode key={node.section.id} node={node} depth={1} selection={selection} onSelect={select} />
-              ))}
-            </ul>
+        </div>
+      )}
+      {menu && (
+        <SectionMenu
+          sections={sections}
+          section={menu.section}
+          x={menu.x}
+          y={menu.y}
+          canMove={canMove}
+          canDelete={Boolean(
+            limits.data?.can_delete &&
+              (!limits.data.deletable_types ||
+                limits.data.deletable_types.includes(menu.section.section_type)),
           )}
-        </li>
-      </ul>
+          canDuplicate={Boolean(
+            limits.data?.can_add &&
+              limits.data.addable_types?.some((t) => t.section_type === menu.section.section_type),
+          )}
+          onAction={(action) => runMenu(action, menu.section)}
+          onClose={() => setMenu(null)}
+        />
+      )}
+      <DeleteSectionDialog
+        section={deleting}
+        onClose={() => {
+          if (deleting && selection.sectionId === deleting.id) select(PAGE_SELECTION)
+          setDeleting(null)
+          refresh()
+        }}
+      />
+      {adding && limits.data && (
+        <AddSectionModal
+          open={adding}
+          limits={limits.data}
+          pageKey={page.page_key}
+          onClose={() => {
+            setAdding(false)
+            refresh()
+          }}
+        />
+      )}
     </nav>
   )
 }
 
-interface TreeNodeProps {
-  node: SectionNode | WidgetNode
+interface GroupProps {
+  nodes: SectionNode[]
+  depth: number
+  selection: DesignSelection
+  actions: TreeActions
+}
+
+/** 같은 상위의 섹션들 — 이 안에서만 끌어 순서를 바꾼다 */
+function SectionGroup({ nodes, depth, selection, actions }: GroupProps) {
+  return (
+    <SortableContext items={nodes.map((n) => n.section.id)} strategy={verticalListSortingStrategy}>
+      <ul role="group" className="space-y-0.5">
+        {nodes.map((node) => (
+          <SectionItem key={node.section.id} node={node} depth={depth} selection={selection} actions={actions} />
+        ))}
+      </ul>
+    </SortableContext>
+  )
+}
+
+interface ItemProps {
+  node: SectionNode
+  depth: number
+  selection: DesignSelection
+  actions: TreeActions
+}
+
+function SectionItem({ node, depth, selection, actions }: ItemProps) {
+  const { section } = node
+  const own = nodeSelection(node)
+  const selected = isSelected(selection, own)
+  const hidden = !section.is_active
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: section.id,
+    disabled: !actions.canMove,
+  })
+  // 고른 섹션이나 그 안의 위젯 · 하위 섹션을 고르면 위젯을 펼친다 (하위 섹션은 늘 보인다)
+  const open = selection.sectionId === section.id || containsSelection(node, selection)
+  const widgets = node.children.filter((c): c is WidgetNode => c.kind === 'widget')
+  const subSections = node.children.filter((c): c is SectionNode => c.kind === 'section')
+
+  return (
+    <li
+      ref={setNodeRef}
+      role="treeitem"
+      aria-selected={selected}
+      aria-expanded={node.children.length > 0 ? open || subSections.length > 0 : undefined}
+      // 끄는 동안 위치 — dnd-kit 이 계산한 값 그대로
+      style={{ transform: CSS.Transform.toString(transform), transition }}
+      className={isDragging ? 'relative z-10 opacity-70' : undefined}
+    >
+      <div
+        className={`group flex items-center gap-0.5 ${indentClass(depth)}`}
+        onContextMenu={(e) => {
+          if (!actions.canEdit) return
+          e.preventDefault()
+          actions.onMenu(section, { x: e.clientX, y: e.clientY })
+        }}
+      >
+        {actions.canMove && (
+          <button
+            type="button"
+            className={`${ICON_BUTTON} cursor-grab touch-none active:cursor-grabbing`}
+            aria-label={`${section.label} 끌어서 순서 바꾸기`}
+            {...attributes}
+            {...listeners}
+          >
+            <GripVertical className="h-3.5 w-3.5" aria-hidden />
+          </button>
+        )}
+        <button type="button" onClick={() => actions.onSelect(own)} className={rowClass(selected)}>
+          <LayoutTemplate className="h-4 w-4 shrink-0" aria-hidden />
+          <span className={`truncate ${hidden ? 'text-slate-400 line-through' : ''}`}>{section.label}</span>
+          {hidden && <span className="sr-only">숨김</span>}
+        </button>
+        {actions.canEdit ? (
+          <>
+            <button
+              type="button"
+              onClick={() => actions.onToggle(section)}
+              className={ICON_BUTTON}
+              aria-label={hidden ? `${section.label} 보이기` : `${section.label} 숨기기`}
+              title={hidden ? '숨김 — 누르면 보이기' : '보임 — 누르면 숨기기'}
+            >
+              {hidden ? <EyeOff className="h-3.5 w-3.5" aria-hidden /> : <Eye className="h-3.5 w-3.5" aria-hidden />}
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                const box = e.currentTarget.getBoundingClientRect()
+                actions.onMenu(section, { x: box.left, y: box.bottom })
+              }}
+              className={ICON_BUTTON}
+              aria-label={`${section.label} 메뉴`}
+              aria-haspopup="menu"
+            >
+              <MoreHorizontal className="h-3.5 w-3.5" aria-hidden />
+            </button>
+          </>
+        ) : (
+          hidden && <EyeOff className="mr-1 h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden />
+        )}
+      </div>
+      {open && widgets.length > 0 && (
+        <ul role="group" className="space-y-0.5">
+          {widgets.map((w) => (
+            <WidgetItem
+              key={`${w.sectionId}:${w.field}`}
+              node={w}
+              depth={depth + 1}
+              selection={selection}
+              onSelect={actions.onSelect}
+            />
+          ))}
+        </ul>
+      )}
+      {subSections.length > 0 && (
+        <SectionGroup nodes={subSections} depth={depth + 1} selection={selection} actions={actions} />
+      )}
+    </li>
+  )
+}
+
+interface WidgetItemProps {
+  node: WidgetNode
   depth: number
   selection: DesignSelection
   onSelect: (selection: DesignSelection) => void
 }
 
-function TreeNode({ node, depth, selection, onSelect }: TreeNodeProps) {
+function WidgetItem({ node, depth, selection, onSelect }: WidgetItemProps) {
   const own = nodeSelection(node)
   const selected = isSelected(selection, own)
-
-  if (node.kind === 'widget') {
-    return (
-      <li role="treeitem" aria-selected={selected}>
-        <button type="button" onClick={() => onSelect(own)} className={`${rowClass(selected)} ${indent(depth)}`}>
-          <Type className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden />
-          <span className="truncate">{node.label}</span>
-        </button>
-      </li>
-    )
-  }
-
-  const { section } = node
-  const hidden = !section.is_active
-  // 고른 섹션이나 그 안의 위젯을 고르면 펼친다
-  const open = selection.sectionId === section.id || containsSelection(node, selection)
   return (
-    <li role="treeitem" aria-selected={selected} aria-expanded={node.children.length > 0 ? open : undefined}>
-      <button type="button" onClick={() => onSelect(own)} className={`${rowClass(selected)} ${indent(depth)}`}>
-        <LayoutTemplate className="h-4 w-4 shrink-0" aria-hidden />
-        <span className={`truncate ${hidden ? 'text-slate-400 line-through' : ''}`}>{section.label}</span>
-        {hidden && (
-          <span className="ml-auto inline-flex items-center gap-0.5 text-xs text-slate-400">
-            <EyeOff className="h-3.5 w-3.5" aria-hidden />
-            숨김
-          </span>
-        )}
+    <li role="treeitem" aria-selected={selected} className={`flex ${indentClass(depth)}`}>
+      <button type="button" onClick={() => onSelect(own)} className={rowClass(selected)}>
+        <Type className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden />
+        <span className="truncate">{node.label}</span>
       </button>
-      {open && node.children.length > 0 && (
-        <ul role="group" className="space-y-0.5">
-          {node.children.map((child) => (
-            <TreeNode
-              key={child.kind === 'widget' ? `${child.sectionId}:${child.field}` : child.section.id}
-              node={child}
-              depth={depth + 1}
-              selection={selection}
-              onSelect={onSelect}
-            />
-          ))}
-        </ul>
-      )}
     </li>
+  )
+}
+
+type MenuAction = 'up' | 'down' | 'indent' | 'outdent' | 'duplicate' | 'delete'
+
+interface SectionMenuProps {
+  sections: DraftSection[]
+  section: DraftSection
+  x: number
+  y: number
+  canMove: boolean
+  canDelete: boolean
+  canDuplicate: boolean
+  onAction: (action: MenuAction) => void
+  onClose: () => void
+}
+
+/** 섹션 메뉴 (… 버튼 · 우클릭) — 할 수 없는 동작은 잠근다 */
+function SectionMenu({
+  sections,
+  section,
+  x,
+  y,
+  canMove,
+  canDelete,
+  canDuplicate,
+  onAction,
+  onClose,
+}: SectionMenuProps) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    ref.current?.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus()
+    const onDown = (e: MouseEvent) => {
+      if (!ref.current?.contains(e.target as Node)) onClose()
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [onClose])
+
+  const items: { action: MenuAction; label: string; enabled: boolean; danger?: boolean }[] = [
+    { action: 'up', label: '위로 이동', enabled: canMove && moveBy(sections, section.id, -1) !== null },
+    { action: 'down', label: '아래로 이동', enabled: canMove && moveBy(sections, section.id, 1) !== null },
+    {
+      action: 'indent',
+      label: '안으로 들이기 (위 섹션의 하위로)',
+      enabled: canMove && indent(sections, section.id) !== null,
+    },
+    {
+      action: 'outdent',
+      label: '밖으로 내기 (상위 밖으로)',
+      enabled: canMove && outdent(sections, section.id) !== null,
+    },
+    { action: 'duplicate', label: '복제', enabled: canDuplicate },
+    { action: 'delete', label: '삭제', enabled: canDelete, danger: true },
+  ]
+
+  return (
+    <div
+      ref={ref}
+      role="menu"
+      aria-label={`${section.label} 메뉴`}
+      className="fixed z-50 w-56 rounded-lg border border-slate-200 bg-white py-1 shadow-lg"
+      // 누른 위치에 띄운다 — 계산한 값 그대로
+      style={{ top: y, left: x }}
+    >
+      {items.map(({ action, label, enabled, danger }) => (
+        <button
+          key={action}
+          type="button"
+          role="menuitem"
+          disabled={!enabled}
+          onClick={() => onAction(action)}
+          className={`block w-full px-3 py-1.5 text-left text-sm disabled:cursor-not-allowed disabled:text-slate-300 ${
+            danger ? 'text-rose-600 hover:bg-rose-50' : 'text-slate-700 hover:bg-slate-100'
+          }`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
   )
 }
 
