@@ -103,6 +103,9 @@ export function resolveTarget(el: Element | null): DesignTarget | null {
   }
   const wrapper = el?.closest('[data-section-wrapper]')
   if (wrapper) return { sectionId: wrapper.getAttribute('data-section-wrapper') ?? '', field: null }
+  // 코드형 섹션 맨 바깥 (T-274)
+  const root = el?.closest('[data-section-root]')
+  if (root) return { sectionId: root.getAttribute('data-section-root') ?? '', field: null }
   const coded = el?.closest('[data-section-id]')
   if (coded) return { sectionId: coded.getAttribute('data-section-id') ?? '', field: null }
   return null
@@ -125,6 +128,9 @@ export function targetElements(doc: Document, target: DesignTarget): Element[] {
   }
   const wrapper = doc.querySelector(`[data-section-wrapper="${id}"]`)
   if (wrapper) return [wrapper]
+  const root = doc.querySelector(`[data-section-root="${id}"]`)
+  // 상자 없는 감싸개(게시판)는 크기가 없다 — 안의 요소로
+  if (root) return root.hasAttribute('data-section-contents') ? Array.from(root.children) : [root]
   return Array.from(doc.querySelectorAll(`[data-section-id="${id}"]`))
 }
 
@@ -204,13 +210,24 @@ export function designKeyOf(
 
 /** 섹션 디자인을 캔버스에 바로 — 그 섹션의 스타일시트 태그를 새 값으로 (T-272) */
 export function applyLiveStyle(doc: Document, sectionId: string, css: string): void {
-  const wrapper = doc.querySelector(`[data-section-wrapper="${sectionId.replace(/["\\]/g, '')}"]`)
-  if (!wrapper) return
-  let tag = wrapper.querySelector<HTMLStyleElement>(':scope > style[data-section-style]')
+  const id = sectionId.replace(/["\\]/g, '')
+  let tag = doc.querySelector<HTMLStyleElement>(`style[data-section-style="${id}"]`)
   if (!tag) {
+    // 테마형은 섹션 감싸개 안, 코드형은 본문(main) 맨 앞 — 섹션 사이에 끼우지 않는다 (T-274)
+    const wrapper = doc.querySelector(`[data-section-wrapper="${id}"]`)
+    const root = doc.querySelector(`[data-section-root="${id}"]`)
+    if (!wrapper && !root) return
     tag = doc.createElement('style')
-    tag.setAttribute('data-section-style', sectionId)
-    wrapper.prepend(tag)
+    tag.setAttribute('data-section-style', id)
+    if (wrapper) wrapper.prepend(tag)
+    else (doc.querySelector('main') ?? doc.head).prepend(tag)
   }
   tag.textContent = css
 }
+
+/** 이 화면이 코드형 템플릿인지 — 섹션 감싸개가 없고 맨 바깥 표시가 있으면 */
+export const rendererOf = (doc: Document, sectionId: string): 'theme' | 'code' =>
+  doc.querySelector(`[data-section-root="${sectionId.replace(/["\\]/g, '')}"]`) &&
+  !doc.querySelector(`[data-section-wrapper="${sectionId.replace(/["\\]/g, '')}"]`)
+    ? 'code'
+    : 'theme'

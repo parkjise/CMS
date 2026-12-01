@@ -26,7 +26,7 @@ export function ValueCircles({ hrefFor, ...props }: Props) {
     getString(section.settings, 'more_url') ||
     (morePage ? `${hrefFor(morePage)}${moreHash ? `#${moreHash}` : ''}` : '')
   return (
-    <section className="value-circles" aria-labelledby={id}>
+    <section data-section-root={props.section.id} className="value-circles" aria-labelledby={id}>
       {/* 장식용 배경 사진 — 휴대폰용 사진이 있으면 휴대폰에서 그 사진 (T-037-D) */}
       <TemplateImage
         section={section}
@@ -41,9 +41,9 @@ export function ValueCircles({ hrefFor, ...props }: Props) {
       />
       <div className="page-container">
         <StoryText {...props} id={id} className="story-text--center story-text--light" />
-        <ul className="value-circles__list">
+        <ul data-style-grid className="value-circles__list">
           {values.map((v, i) => (
-            <li className="value-circles__item" key={`${v}-${i}`}>
+            <li data-style-card className="value-circles__item" key={`${v}-${i}`}>
               {/* **굵게** 표기 — 평소엔 굵게, 고칠 때는 표기 그대로 */}
               <TemplateListText
                 section={section}

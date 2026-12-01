@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { sectionStyleCss } from '@/lib/widgetStyle'
 import {
   applyLiveStyle,
+  rendererOf,
   type Box,
   type DesignMessage,
   type DesignTarget,
@@ -89,7 +90,11 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
         } catch {
           style = null
         }
-        applyLiveStyle(document, msg.sectionId, sectionStyleCss(msg.sectionId, style))
+        applyLiveStyle(
+          document,
+          msg.sectionId,
+          sectionStyleCss(msg.sectionId, style, rendererOf(document, msg.sectionId)),
+        )
       }
       if (msg?.type !== 'select') return
       const target = msg.sectionId ? { sectionId: msg.sectionId, field: msg.field } : null

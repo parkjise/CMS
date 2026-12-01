@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 _HEX = re.compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
 # 배경 사진 — http(s) 또는 사이트 안 경로, CSS url("") 을 깨는 글자 없이
-_IMAGE = re.compile(r"^(?:https?://|/)[^\s\"'()<>\\\\]{1,499}$")
+_IMAGE = re.compile(r"^(?:https?://|/)[^\s\"'()<>\\;{}]{1,499}$")
 
 
 class DeviceStyle(BaseModel):

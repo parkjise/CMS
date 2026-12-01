@@ -17,6 +17,8 @@ import { useDesignStore } from '@/stores/designStore'
 interface StyleControlsProps {
   pageId: string
   section: DraftSection
+  /** 지금 템플릿 — 코드형이면 칸 고르기 · 안내가 다르다 (T-274) */
+  renderer?: 'theme' | 'code'
 }
 
 const INPUT =
@@ -28,12 +30,12 @@ const INPUT =
  * 태블릿 · 휴대폰은 바꾼 칸만 — 안 바꾼 칸은 위 기기 값을 흐리게 보여 주고 [↺]로 되돌린다.
  * 바꾸면 캔버스에 바로 보이고 1초 뒤 자동저장 · 되돌리기 기록 (같은 칸을 잇달아 바꾸면 하나로).
  */
-export function StyleControls({ pageId, section }: StyleControlsProps) {
+export function StyleControls({ pageId, section, renderer = 'theme' }: StyleControlsProps) {
   const device = useDesignStore((s) => s.device)
   const canEdit = useCanEdit()
   const { apply } = useDesignSession(pageId)
   const style = (section.style ?? {}) as SectionStyle
-  const fields = fieldsFor(section.section_type, device)
+  const fields = fieldsFor(section.section_type, device, renderer)
   const groups = [...new Set(fields.map((f) => f.group))]
 
   const change = (field: StyleField, value: unknown) => {
@@ -58,6 +60,7 @@ export function StyleControls({ pageId, section }: StyleControlsProps) {
         {device === 'pc'
           ? ' 태블릿 · 휴대폰은 따로 바꾸지 않으면 PC 값을 따라요.'
           : ' 흐린 값은 위 기기 값을 따르는 중 — 바꾸면 이 기기에만 적용돼요.'}
+        {renderer === 'code' && ' 목록 · 카드 · 사진 칸은 이 섹션에 그 요소가 있을 때만 적용돼요.'}
       </p>
       {groups.map((group) => (
         <div key={group} className="space-y-2">

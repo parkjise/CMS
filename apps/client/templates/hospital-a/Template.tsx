@@ -51,6 +51,7 @@ import { MEMBER_PAGES } from '../memberPages'
 import { MemberScreen } from './components/member/MemberScreen'
 import { PolicyView } from './components/PolicyView'
 import { MobileHideMarker } from '@/components/MobileHideMarker'
+import { sectionStyleCss } from '@/lib/widgetStyle'
 import { isMobileHidden } from '@/lib/mobileSettings'
 import { applyMenu } from '@/lib/menuSettings'
 import { menuLinks, type MenuLink } from '@/lib/menuTree'
@@ -318,7 +319,12 @@ export default function HospitalATemplate({
         // 주소 · 전화 · 주차 · 운영 시간은 공통 설정(사업체 정보) — 비었으면 섹션 샘플 값 (T-125-F)
         return <Location {...props} business={siteInfo} />
       case 'BOARD':
-        return renderBoard(props)
+        // 게시판 화면은 목록 · 글 · 쓰기마다 바깥 요소가 달라 상자 없는 감싸개로 표시 (T-274)
+        return (
+          <div data-section-root={props.section.id} data-section-contents className="contents">
+            {renderBoard(props)}
+          </div>
+        )
       case 'CONTENT_LIST':
         return <ContentList {...props} draftToken={draftToken} />
       case 'BOARD_LATEST':
@@ -355,6 +361,15 @@ export default function HospitalATemplate({
       />
 
       <main className={`main${pageKey === 'home' ? '' : ' main--sub'}`} id="main" tabIndex={-1}>
+        {/* 디자인 탭 값 (T-274, G-2) — 섹션을 감싸지 않는 템플릿이라 본문 맨 앞에 모아 둔다(섹션 사이에 두면 '다음 섹션' 규칙이 깨진다) */}
+        {sections.map(({ section }) => {
+          const css = sectionStyleCss(section.id, section.style, 'code')
+          return css ? (
+            <style key={`style-${section.id}`} data-section-style={section.id}>
+              {css}
+            </style>
+          ) : null
+        })}
         {/* 섹션을 감싸지 않는다 — 목업의 형제 선택자(.sub-nav + section 등)가 그대로 동작하도록 */}
         {member ? (
           // 방문자 회원 화면 (T-124) — 목업 sub-hero-plain + 회원 화면

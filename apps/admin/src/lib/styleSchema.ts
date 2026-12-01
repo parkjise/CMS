@@ -134,10 +134,20 @@ export const STYLE_FIELDS: StyleField[] = [
   { key: 'hidden', label: '이 기기에서 숨기기', group: '보이기', kind: 'toggle' },
 ]
 
-export const fieldsFor = (sectionType: string, device: StyleDevice = 'pc'): StyleField[] =>
-  STYLE_FIELDS.filter(
-    (f) => (!f.appliesTo || f.appliesTo.includes(sectionType)) && (!f.pcOnly || device === 'pc'),
-  )
+// 코드형 템플릿(T-274) — 섹션 종류 이름이 테마형과 달라, 목록 · 카드 · 사진 칸은 모두 보이고
+// 그 섹션에 해당 요소가 있을 때만 적용된다. 버튼 색 · FAQ 아코디언은 테마형 위젯 전용
+const CODE_EXCLUDED = new Set<StyleKey>(['accent', 'faqSingle', 'faqFirstOpen'])
+
+export const fieldsFor = (
+  sectionType: string,
+  device: StyleDevice = 'pc',
+  renderer: 'theme' | 'code' = 'theme',
+): StyleField[] =>
+  STYLE_FIELDS.filter((f) => {
+    if (f.pcOnly && device !== 'pc') return false
+    if (renderer === 'code') return !CODE_EXCLUDED.has(f.key)
+    return !f.appliesTo || f.appliesTo.includes(sectionType)
+  })
 
 /** 지금 기기에서 보이는 값과 어느 기기 값인지 — 태블릿은 PC, 휴대폰은 태블릿 → PC 를 따른다 */
 export function effectiveValue(
@@ -172,7 +182,7 @@ export function setStyleValue(
 }
 
 const HEX = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/
-const IMAGE = /^(?:https?:\/\/|\/)[^\s"'()<>\\]{1,499}$/
+const IMAGE = /^(?:https?:\/\/|\/)[^\s"'()<>\\;{}]{1,499}$/
 
 /** 입력 값 문제 — 서버와 같은 범위 · 형식. 괜찮으면 undefined */
 export function styleValueError(field: StyleField, value: unknown): string | undefined {

@@ -64,7 +64,7 @@ export function ServiceCards({ section, editable }: CodeSectionProps) {
   }, [cards.length])
 
   return (
-    <section className="service-cards" id="services" aria-labelledby="service-cards-title">
+    <section data-section-root={section.id} className="service-cards" id="services" aria-labelledby="service-cards-title">
       <div className="page-container">
         <header className="section-head">
           <TemplateText section={section} editable={editable} field="eyebrow" as="p" className="section-head__eyebrow" lang="en" maxLength={40} />
@@ -84,9 +84,9 @@ export function ServiceCards({ section, editable }: CodeSectionProps) {
         <div className="service-cards__viewport" ref={viewportRef}>
           <ul className="service-cards__list card-grid card-grid--cols-5">
             {cards.map((card, i) => (
-              <li className="service-cards__item" key={`${card.title}-${i}`}>
+              <li data-style-card className="service-cards__item" key={`${card.title}-${i}`}>
                 <a className="service-cards__link" href={card.link_url || '#'}>
-                  <div className="service-cards__media">
+                  <div data-style-media className="service-cards__media">
                     <TemplateImage
                       section={section}
                       // 버튼은 아래 링크 바로 밑에 — 사진 영역은 마우스를 올리면 흐려진다 (T-125-C)

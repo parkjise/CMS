@@ -151,7 +151,7 @@ export function BrandIntro({ section, editable }: CodeSectionProps) {
   }, [])
 
   return (
-    <section className="brand-intro" id="about" aria-labelledby="brand-intro-title" ref={sectionRef}>
+    <section data-section-root={section.id} className="brand-intro" id="about" aria-labelledby="brand-intro-title" ref={sectionRef}>
       <div className="brand-intro__glow" aria-hidden="true" />
       <div className="brand-intro__glow brand-intro__glow--bottom-left" aria-hidden="true" />
 

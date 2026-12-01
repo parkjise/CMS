@@ -48,7 +48,10 @@
 // (padding 이라 섹션에 배경색이 있어도 탭 아래까지 이어짐)
 // 휴대폰에서 숨긴 섹션의 표식(data-mobile-hide)이 사이에 있어도 같게 (T-037-D)
 .sub-nav + section,
-.sub-nav + [data-mobile-hide] + section {
+.sub-nav + [data-mobile-hide] + section,
+// 게시판 섹션은 상자 없는 감싸개 안 (T-274)
+.sub-nav + [data-section-contents] > section:first-child,
+.sub-nav + [data-mobile-hide] + [data-section-contents] > section:first-child {
   padding-top: 64px;
   @include md {
     padding-top: 120px;

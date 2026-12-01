@@ -43,7 +43,7 @@ export function Location({ business = {}, ...props }: Props) {
   const transit = s('transit')
 
   return (
-    <section className="location" aria-labelledby={id}>
+    <section data-section-root={props.section.id} className="location" aria-labelledby={id}>
       <div className="page-container">
         <SectionHead {...props} id={id} />
 

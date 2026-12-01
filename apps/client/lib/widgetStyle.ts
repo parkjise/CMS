@@ -47,7 +47,7 @@ export const DEVICE_MEDIA: Record<StyleDevice, string | null> = {
 
 const SECTION_ID = /^[0-9a-fA-F-]{8,64}$/
 const HEX = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/
-const IMAGE = /^(?:https?:\/\/|\/)[^\s"'()<>\\]{1,499}$/
+const IMAGE = /^(?:https?:\/\/|\/)[^\s"'()<>\\;{}]{1,499}$/
 const RATIOS = new Set(['1:1', '4:3', '3:2', '16:9', '3:4'])
 const SHADOWS: Record<string, string> = {
   none: 'none',
@@ -62,17 +62,29 @@ const color = (v: unknown): string | null => (typeof v === 'string' && HEX.test(
 const oneOf = <T extends string>(v: unknown, values: readonly T[]): T | null =>
   typeof v === 'string' && (values as readonly string[]).includes(v) ? (v as T) : null
 
+interface Target {
+  /** 섹션 맨 바깥 요소 */
+  root: string
+  /** 숨길 요소 */
+  hide: string
+  /** 코드형은 템플릿 SCSS 가 더 구체적인 선택자라 값마다 !important 로 덮는다 */
+  important: boolean
+}
+
 /** 한 기기 값 → 규칙들 (선택자 → 선언) */
-function rules(scope: string, s: DeviceStyle): string[] {
+function rules({ root, hide, important }: Target, s: DeviceStyle): string[] {
   const out: string[] = []
+  const imp = important ? ' !important' : ''
   const add = (selector: string, decls: (string | null)[]) => {
-    const kept = decls.filter(Boolean)
+    const kept = decls
+      .filter((d): d is string => Boolean(d))
+      .flatMap((d) => d.split(';'))
+      .map((d) => `${d}${imp}`)
     if (kept.length) out.push(`${selector}{${kept.join(';')}}`)
   }
-  const root = `${scope} > section`
 
-  if (s.hidden === true) out.push(`${scope}{display:none}`)
-  if (s.hidden === false) out.push(`${scope}{display:block}`)
+  if (s.hidden === true) add(hide, ['display:none'])
+  if (s.hidden === false && !important) add(hide, ['display:block'])
 
   const top = num(s.paddingTop, 0, 240)
   const bottom = num(s.paddingBottom, 0, 240)
@@ -107,6 +119,8 @@ function rules(scope: string, s: DeviceStyle): string[] {
   const columns = num(s.columns, 1, 6)
   const gap = num(s.gap, 0, 80)
   add(`${root} [data-style-grid]`, [
+    // 코드형 목록은 flex 인 곳이 있어 열 수를 주면 grid 로 바꾼다
+    columns !== null && important ? 'display:grid' : null,
     columns !== null ? `grid-template-columns:repeat(${Math.round(columns)},minmax(0,1fr))` : null,
     gap !== null ? `gap:${gap}px` : null,
   ])
@@ -122,9 +136,11 @@ function rules(scope: string, s: DeviceStyle): string[] {
   ])
 
   const position = oneOf(s.mediaPosition, ['left', 'right'] as const)
-  if (position) add(`${root} [data-style-media-row] > [data-editable="image"]`, [`order:${position === 'right' ? 2 : 0}`])
+  // 사진 = 테마형 소개의 사진 칸, 코드형은 `data-style-media` (T-274)
+  const media = `${root} :is([data-style-media-row] > [data-editable="image"],[data-style-media])`
+  if (position) add(media, [`order:${position === 'right' ? 2 : 0}`])
   const ratio = typeof s.mediaRatio === 'string' && RATIOS.has(s.mediaRatio) ? s.mediaRatio : null
-  if (ratio) add(`${root} [data-style-media-row] > [data-editable="image"]`, [`aspect-ratio:${ratio.replace(':', '/')}`])
+  if (ratio) add(media, [`aspect-ratio:${ratio.replace(':', '/')}`])
 
   const accent = color(s.accent)
   if (accent) {
@@ -136,15 +152,35 @@ function rules(scope: string, s: DeviceStyle): string[] {
   return out
 }
 
-/** 섹션 하나의 스타일시트 — 그릴 것이 없으면 '' */
-export function sectionStyleCss(sectionId: string, style: unknown): string {
+/**
+ * 섹션 하나의 스타일시트 — 그릴 것이 없으면 ''.
+ * 테마형은 감싸개(`data-section-wrapper`) 안 section, 코드형(T-274)은 감싸지 않는 템플릿이라
+ * 섹션 맨 바깥 요소의 표시(`data-section-root`)를 쓴다.
+ */
+export function sectionStyleCss(
+  sectionId: string,
+  style: unknown,
+  renderer: 'theme' | 'code' = 'theme',
+): string {
   if (!SECTION_ID.test(sectionId) || !style || typeof style !== 'object') return ''
-  const scope = `[data-section-wrapper="${sectionId}"]`
+  const target: Target =
+    renderer === 'code'
+      ? {
+          // 게시판 섹션은 상자 없는 감싸개(data-section-contents) — 안의 바깥 요소에 (T-274)
+          root: `:is([data-section-root="${sectionId}"]:not([data-section-contents]),[data-section-root="${sectionId}"][data-section-contents] > *)`,
+          hide: `[data-section-root="${sectionId}"]`,
+          important: true,
+        }
+      : {
+          root: `[data-section-wrapper="${sectionId}"] > section`,
+          hide: `[data-section-wrapper="${sectionId}"]`,
+          important: false,
+        }
   const parts: string[] = []
   for (const device of ['pc', 'tablet', 'mobile'] as const) {
     const values = (style as SectionStyle)[device]
     if (!values || typeof values !== 'object') continue
-    const css = rules(scope, values).join('')
+    const css = rules(target, values).join('')
     if (!css) continue
     const media = DEVICE_MEDIA[device]
     parts.push(media ? `@media ${media}{${css}}` : css)

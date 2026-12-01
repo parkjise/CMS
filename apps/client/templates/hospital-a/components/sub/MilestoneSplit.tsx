@@ -20,21 +20,21 @@ export function MilestoneSplit(props: CodeSectionProps) {
   const milestones = getJson<Milestone[]>(section.settings, 'milestones', [])
   const s = (key: string) => getString(section.settings, key)
   return (
-    <section className="milestone-split" aria-labelledby={id}>
+    <section data-section-root={props.section.id} className="milestone-split" aria-labelledby={id}>
       <div className="page-container milestone-split__inner">
         <div className="milestone-split__col milestone-split__col--left">
           <StoryText {...props} id={id} />
-          <figure className="milestone-split__media">
+          <figure data-style-media className="milestone-split__media">
             <TemplateImage section={section} editable={editable} field="left_image_url" className="milestone-split__image" sizes="(min-width: 1024px) 40vw, 100vw" maxWidth={1200} alt={s('left_image_alt')} loading="lazy" />
           </figure>
         </div>
         <div className="milestone-split__col milestone-split__col--right">
-          <figure className="milestone-split__media">
+          <figure data-style-media className="milestone-split__media">
             <TemplateImage section={section} editable={editable} field="right_image_url" className="milestone-split__image" sizes="(min-width: 1024px) 40vw, 100vw" maxWidth={1200} alt={s('right_image_alt')} loading="lazy" />
           </figure>
-          <ol className="milestone-split__list">
+          <ol data-style-grid className="milestone-split__list">
             {milestones.map((m, i) => (
-              <li className="milestone-split__item" key={`${m.year}-${i}`}>
+              <li data-style-card className="milestone-split__item" key={`${m.year}-${i}`}>
                 <p className="milestone-split__year">
                   <time dateTime={m.year}>
                     <TemplateListText section={section} editable={editable} field="milestones" index={i} itemKey="year" maxLength={10} label={`${i + 1}번 연혁 연도`} />
