@@ -4,7 +4,16 @@
  */
 export const DESIGN_SOURCE = 'cms-design'
 
-export type DesignMessageType = 'ready' | 'select' | 'expired' | 'edit' | 'image' | 'link' | 'mode' | 'key'
+export type DesignMessageType =
+  | 'ready'
+  | 'select'
+  | 'expired'
+  | 'edit'
+  | 'image'
+  | 'link'
+  | 'mode'
+  | 'key'
+  | 'style'
 
 export interface DesignMessage {
   source: typeof DESIGN_SOURCE
@@ -16,7 +25,17 @@ export interface DesignMessage {
   format?: 'plain' | 'rich' | null
 }
 
-const TYPES: ReadonlySet<string> = new Set(['ready', 'select', 'expired', 'edit', 'image', 'link', 'mode', 'key'])
+const TYPES: ReadonlySet<string> = new Set([
+  'ready',
+  'select',
+  'expired',
+  'edit',
+  'image',
+  'link',
+  'mode',
+  'key',
+  'style',
+])
 
 export const MAX_EDIT_VALUE = 20000
 

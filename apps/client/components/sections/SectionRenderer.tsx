@@ -11,6 +11,7 @@ import { Services } from './Services'
 import type { SectionProps } from './types'
 import { isThemeRenderable } from '@/lib/themeSections'
 import { isMobileHidden } from '@/lib/mobileSettings'
+import { sectionStyleCss } from '@/lib/widgetStyle'
 
 interface SectionRendererProps extends SectionProps {
   /** 사이트의 운영 중인 게시판 — 최신 글 섹션이 고른 게시판을 찾는다 (T-185) */
@@ -46,6 +47,7 @@ function SectionInner({ section, tenantSlug, boards, draftToken }: SectionRender
 export function SectionRenderer({ section, tenantSlug, boards, draftToken }: SectionRendererProps) {
   // 미지원 섹션 타입(RESERVATION 등)은 wrapper 없이 통과
   if (!isThemeRenderable(section)) return null
+  const styleCss = sectionStyleCss(section.id, section.style)
 
   return (
     <div
@@ -55,6 +57,10 @@ export function SectionRenderer({ section, tenantSlug, boards, draftToken }: Sec
       data-mobile-hidden={isMobileHidden(section) ? 'true' : undefined}
       className="section-wrapper"
     >
+      {styleCss && (
+        // 디자인 탭 값 (T-272) — 섹션마다 다른 계산 값이라 스타일시트로. 편집기 캔버스는 이 태그를 바로 바꾼다
+        <style data-section-style={section.id}>{styleCss}</style>
+      )}
       <SectionControls
         sectionId={section.id}
         label={section.label}

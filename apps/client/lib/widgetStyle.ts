@@ -1,0 +1,150 @@
+/**
+ * 섹션 디자인 → CSS (T-272, 페이지 기획서 PM-04 · E-3 `lib/widgetStyle.ts`).
+ *
+ * `section.style` = { pc, tablet, mobile } — PC 가 기본, 태블릿(1023px 이하) · 휴대폰(767px 이하)은
+ * 바꾼 칸만 덮어쓴다. 미디어 쿼리가 차례로 겹쳐 휴대폰은 PC → 태블릿 → 휴대폰 값을 따른다.
+ * 서버(`schemas/section_style.py`)가 범위 · 형식을 검사하지만, 그대로 CSS 가 되므로 여기서도
+ * 모양이 맞는 값만 쓴다.
+ *
+ * 섹션 컴포넌트는 이 칸이 닿을 곳에 표시를 단다: 목록 `data-style-grid` · 카드 `data-style-card` ·
+ * 사진+글 줄 `data-style-media-row` · 버튼 `data-style-button`(인라인 편집 버튼은 `data-editable="button"`).
+ */
+export type StyleDevice = 'pc' | 'tablet' | 'mobile'
+
+export interface DeviceStyle {
+  paddingTop?: number
+  paddingBottom?: number
+  bgColor?: string
+  bgImage?: string
+  overlay?: number
+  textAlign?: 'left' | 'center' | 'right'
+  minHeight?: number
+  hidden?: boolean
+  textColor?: string
+  titleSize?: number
+  titleWeight?: number
+  lineHeight?: number
+  columns?: number
+  gap?: number
+  cardBorder?: boolean
+  cardShadow?: 'none' | 'sm' | 'md' | 'lg'
+  cardRadius?: number
+  mediaPosition?: 'left' | 'right'
+  mediaRatio?: '1:1' | '4:3' | '3:2' | '16:9' | '3:4'
+  accent?: string
+}
+
+export type SectionStyle = Partial<Record<StyleDevice, DeviceStyle>>
+
+export const DEVICE_MEDIA: Record<StyleDevice, string | null> = {
+  pc: null,
+  tablet: '(max-width: 1023px)',
+  mobile: '(max-width: 767px)',
+}
+
+const SECTION_ID = /^[0-9a-fA-F-]{8,64}$/
+const HEX = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/
+const IMAGE = /^(?:https?:\/\/|\/)[^\s"'()<>\\]{1,499}$/
+const RATIOS = new Set(['1:1', '4:3', '3:2', '16:9', '3:4'])
+const SHADOWS: Record<string, string> = {
+  none: 'none',
+  sm: '0 1px 3px rgba(0,0,0,.12)',
+  md: '0 6px 16px rgba(0,0,0,.14)',
+  lg: '0 16px 40px rgba(0,0,0,.18)',
+}
+
+const num = (v: unknown, min: number, max: number): number | null =>
+  typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? v : null
+const color = (v: unknown): string | null => (typeof v === 'string' && HEX.test(v) ? v : null)
+const oneOf = <T extends string>(v: unknown, values: readonly T[]): T | null =>
+  typeof v === 'string' && (values as readonly string[]).includes(v) ? (v as T) : null
+
+/** 한 기기 값 → 규칙들 (선택자 → 선언) */
+function rules(scope: string, s: DeviceStyle): string[] {
+  const out: string[] = []
+  const add = (selector: string, decls: (string | null)[]) => {
+    const kept = decls.filter(Boolean)
+    if (kept.length) out.push(`${selector}{${kept.join(';')}}`)
+  }
+  const root = `${scope} > section`
+
+  if (s.hidden === true) out.push(`${scope}{display:none}`)
+  if (s.hidden === false) out.push(`${scope}{display:block}`)
+
+  const top = num(s.paddingTop, 0, 240)
+  const bottom = num(s.paddingBottom, 0, 240)
+  const minHeight = num(s.minHeight, 0, 1200)
+  const align = oneOf(s.textAlign, ['left', 'center', 'right'] as const)
+  const bg = color(s.bgColor)
+  const image = typeof s.bgImage === 'string' && IMAGE.test(s.bgImage) ? s.bgImage : null
+  const overlay = num(s.overlay, 0, 90)
+  add(root, [
+    top !== null ? `padding-top:${top}px` : null,
+    bottom !== null ? `padding-bottom:${bottom}px` : null,
+    minHeight !== null ? `min-height:${minHeight}px` : null,
+    align ? `text-align:${align}` : null,
+    bg ? `background-color:${bg}` : null,
+    image
+      ? `background-image:linear-gradient(rgba(0,0,0,${(overlay ?? 0) / 100}),rgba(0,0,0,${(overlay ?? 0) / 100})),url("${image}");background-size:cover;background-position:center`
+      : null,
+  ])
+
+  const text = color(s.textColor)
+  if (text) add(`${root}, ${root} :is(h1,h2,h3,h4,p,li,span,label)`, [`color:${text}`])
+
+  const size = num(s.titleSize, 12, 96)
+  const weight = num(s.titleWeight, 300, 800)
+  add(`${root} :is(h1,h2)`, [
+    size !== null ? `font-size:${size}px` : null,
+    weight !== null ? `font-weight:${weight}` : null,
+  ])
+  const lh = num(s.lineHeight, 1, 2.5)
+  if (lh !== null) add(`${root} p`, [`line-height:${lh}`])
+
+  const columns = num(s.columns, 1, 6)
+  const gap = num(s.gap, 0, 80)
+  add(`${root} [data-style-grid]`, [
+    columns !== null ? `grid-template-columns:repeat(${Math.round(columns)},minmax(0,1fr))` : null,
+    gap !== null ? `gap:${gap}px` : null,
+  ])
+
+  const radius = num(s.cardRadius, 0, 48)
+  const shadow = oneOf(s.cardShadow, ['none', 'sm', 'md', 'lg'] as const)
+  // 카드 = 표시한 카드, 또는 목록(li) 안 첫 상자(콘텐츠 · 게시판 카드형)
+  add(`${root} :is([data-style-card],[data-style-grid] > li > :first-child)`, [
+    s.cardBorder === true ? 'border:1px solid var(--color-border)' : null,
+    s.cardBorder === false ? 'border:none' : null,
+    shadow ? `box-shadow:${SHADOWS[shadow]}` : null,
+    radius !== null ? `border-radius:${radius}px;overflow:hidden` : null,
+  ])
+
+  const position = oneOf(s.mediaPosition, ['left', 'right'] as const)
+  if (position) add(`${root} [data-style-media-row] > [data-editable="image"]`, [`order:${position === 'right' ? 2 : 0}`])
+  const ratio = typeof s.mediaRatio === 'string' && RATIOS.has(s.mediaRatio) ? s.mediaRatio : null
+  if (ratio) add(`${root} [data-style-media-row] > [data-editable="image"]`, [`aspect-ratio:${ratio.replace(':', '/')}`])
+
+  const accent = color(s.accent)
+  if (accent) {
+    add(`${root} :is([data-style-button],[data-editable="button"])`, [
+      `background-color:${accent}`,
+      `border-color:${accent}`,
+    ])
+  }
+  return out
+}
+
+/** 섹션 하나의 스타일시트 — 그릴 것이 없으면 '' */
+export function sectionStyleCss(sectionId: string, style: unknown): string {
+  if (!SECTION_ID.test(sectionId) || !style || typeof style !== 'object') return ''
+  const scope = `[data-section-wrapper="${sectionId}"]`
+  const parts: string[] = []
+  for (const device of ['pc', 'tablet', 'mobile'] as const) {
+    const values = (style as SectionStyle)[device]
+    if (!values || typeof values !== 'object') continue
+    const css = rules(scope, values).join('')
+    if (!css) continue
+    const media = DEVICE_MEDIA[device]
+    parts.push(media ? `@media ${media}{${css}}` : css)
+  }
+  return parts.join('')
+}

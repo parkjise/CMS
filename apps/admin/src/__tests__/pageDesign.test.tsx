@@ -29,6 +29,7 @@ import { useFeatureStore } from '@/stores/featureStore'
 import { useDesignSessionStore } from '@/stores/designSessionStore'
 import { designKeyOf } from '@/hooks/useDesignKeyboard'
 import { addWrites, applyToDraft, EMPTY_WRITES, isNoop, type DesignOp } from '@/lib/designOps'
+import { effectiveValue, fieldsFor, setStyleValue, styleValueError, STYLE_FIELDS } from '@/lib/styleSchema'
 
 // 비주얼 디자인 편집기 ① 틀 (T-269, 페이지 기획서 PM-03) — 3단 · 툴바 · 트리 · 캔버스 · 선택 동기화
 
@@ -107,6 +108,7 @@ let requests: { method: string; url: string; body?: unknown }[]
 let previewCount: number
 let sections: DraftSection[]
 let limits: Record<string, unknown>
+let templateRenderer: 'theme' | 'code'
 
 beforeEach(() => {
   toastSuccess.mockReset()
@@ -117,6 +119,7 @@ beforeEach(() => {
   requests = []
   previewCount = 0
   sections = [HERO, INTRO]
+  templateRenderer = 'theme'
   limits = {
     plan_type: 'STANDARD',
     count: 2,
@@ -183,6 +186,13 @@ beforeEach(() => {
       }))
       return HttpResponse.json({ success: true, data: { page: PAGE, sections } })
     }),
+    http.put(`${BASE}/v1/sections/:id/style`, async ({ request, params }) => {
+      requests.push({ method: 'PUT', url: `/v1/sections/${params.id}/style`, body: await request.json() })
+      return HttpResponse.json({ success: true, data: HERO })
+    }),
+    http.get(`${BASE}/v1/templates`, () =>
+      HttpResponse.json({ success: true, data: { templates: [{ id: 'tpl', renderer: templateRenderer }], current_template_id: 'tpl' } }),
+    ),
     http.post(`${BASE}/v1/edit/batch-save`, async ({ request }) => {
       const body = await request.json()
       requests.push({ method: 'POST', url: '/v1/edit/batch-save', body })
@@ -379,7 +389,8 @@ describe('디자인 편집기 화면 (T-269, PM-03)', () => {
     await user.click(within(screen.getByRole('tree')).getByRole('button', { name: /^소개\s*숨김$/ }))
     expect(await screen.findByText('숨긴 섹션이라 화면에는 보이지 않아요.')).toBeInTheDocument()
     await user.click(screen.getByRole('tab', { name: '디자인' }))
-    expect(screen.getByText(/기기별\(PC · 태블릿 · 휴대폰\)/)).toBeInTheDocument()
+    // 디자인 탭 (T-272) — 고른 섹션의 디자인 칸
+    expect(screen.getByLabelText('위 여백')).toBeInTheDocument()
     await user.click(screen.getByRole('tab', { name: '데이터 연결' }))
     expect(screen.getByText(/필드 매핑/)).toBeInTheDocument()
   })
@@ -864,5 +875,122 @@ describe('속성 폼이 서버 값을 따라간다 (T-271)', () => {
     expect(await screen.findByDisplayValue('안녕하세요')).toBeInTheDocument()
     fromCanvas(frame, designMessage('edit', 'hero', 'main_title', { value: '캔버스에서' }))
     expect(await screen.findByDisplayValue('캔버스에서', {}, { timeout: 3000 })).toBeInTheDocument()
+  })
+})
+
+describe('디자인 탭 · 기기별 스타일 도우미 (T-272)', () => {
+  it('태블릿은 PC, 휴대폰은 태블릿 → PC 값을 따른다', () => {
+    const style = { pc: { paddingTop: 40, gap: 8 }, tablet: { paddingTop: 20 } }
+    expect(effectiveValue(style, 'pc', 'paddingTop')).toEqual({ value: 40, from: 'pc' })
+    expect(effectiveValue(style, 'tablet', 'paddingTop')).toEqual({ value: 20, from: 'tablet' })
+    expect(effectiveValue(style, 'mobile', 'paddingTop')).toEqual({ value: 20, from: 'tablet' })
+    expect(effectiveValue(style, 'mobile', 'gap')).toEqual({ value: 8, from: 'pc' })
+    expect(effectiveValue(style, 'mobile', 'columns')).toEqual({ value: undefined, from: null })
+  })
+
+  it('값 바꾸기 · 지우기 — 빈 기기는 뺀다', () => {
+    const a = setStyleValue({}, 'mobile', 'hidden', true)
+    expect(a).toEqual({ mobile: { hidden: true } })
+    expect(setStyleValue(a, 'mobile', 'hidden', undefined)).toEqual({})
+    expect(setStyleValue({ pc: { gap: 1 } }, 'pc', 'gap', Number.NaN)).toEqual({})
+  })
+
+  it('칸 범위 · 형식 검사, 섹션 종류별 칸', () => {
+    const field = (key: string) => STYLE_FIELDS.find((f) => f.key === key)!
+    expect(styleValueError(field('paddingTop'), '300')).toMatch(/0~240px/)
+    expect(styleValueError(field('paddingTop'), '30')).toBeUndefined()
+    expect(styleValueError(field('bgColor'), 'red')).toMatch(/#RRGGBB/)
+    expect(styleValueError(field('bgImage'), 'javascript:x')).toMatch(/사진 주소/)
+    expect(styleValueError(field('bgImage'), '/media/a.png')).toBeUndefined()
+    const keys = (t: string) => fieldsFor(t).map((f) => f.key)
+    expect(keys('INTRO')).toContain('mediaPosition')
+    expect(keys('INTRO')).not.toContain('columns')
+    expect(keys('HERO_BANNER')).toContain('accent')
+    expect(keys('SERVICES')).toEqual(expect.arrayContaining(['columns', 'cardShadow']))
+  })
+})
+
+describe('디자인 탭 (T-272, PM-04)', () => {
+  const ready = async () => {
+    renderAt('/admin/pages/about/design')
+    const frame = await canvas()
+    const post = vi.spyOn(frame.contentWindow!, 'postMessage')
+    fromCanvas(frame, designMessage('ready'))
+    return { frame, post }
+  }
+  const openDesign = async (user: ReturnType<typeof userEvent.setup>, name: RegExp) => {
+    await user.click(within(screen.getByRole('tree')).getByRole('button', { name }))
+    await user.click(screen.getByRole('tab', { name: '디자인' }))
+  }
+  const styleWrites = () => requests.filter((r) => r.url.endsWith('/style'))
+
+  it('PC 값을 바꾸면 캔버스에 바로 보내고 1초 뒤 저장, 잇단 입력은 기록 하나', async () => {
+    const user = userEvent.setup()
+    const { post } = await ready()
+    await openDesign(user, /^메인 배너$/)
+    const top = screen.getByLabelText('위 여백')
+    await user.type(top, '40')
+    expect(useDesignSessionStore.getState().past).toHaveLength(1)
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(
+        designMessage('style', 'hero', null, { value: JSON.stringify({ pc: { paddingTop: 40 } }) }),
+        CLIENT,
+      ),
+    )
+    await waitFor(() => expect(styleWrites()).toHaveLength(1), { timeout: 3000 })
+    expect(styleWrites()[0]).toMatchObject({ url: '/v1/sections/hero/style', body: { style: { pc: { paddingTop: 40 } } } })
+    // 되돌리면 처음(빈 디자인)으로
+    await user.click(screen.getByRole('button', { name: '되돌리기' }))
+    await waitFor(() => expect(styleWrites()).toHaveLength(2), { timeout: 3000 })
+    expect(styleWrites()[1].body).toEqual({ style: {} })
+  })
+
+  it('휴대폰은 PC 값을 따르다가 바꾸면 휴대폰에만, [↺]로 다시 따른다', async () => {
+    const user = userEvent.setup()
+    sections = [{ ...HERO, style: { pc: { paddingTop: 40 } } }, INTRO]
+    await ready()
+    await openDesign(user, /^메인 배너$/)
+    await user.click(screen.getByRole('radio', { name: '휴대폰' }))
+    expect(screen.getByText(/휴대폰/, { selector: 'span' })).toBeInTheDocument()
+    expect(screen.getByLabelText('위 여백')).toHaveValue(40)
+    expect(screen.getByText('PC 값 사용 중')).toBeInTheDocument()
+    await user.clear(screen.getByLabelText('위 여백'))
+    await user.type(screen.getByLabelText('위 여백'), '8')
+    await user.click(screen.getByLabelText('이 기기에서 숨기기'))
+    await waitFor(() => expect(styleWrites().length).toBeGreaterThan(0), { timeout: 3000 })
+    expect(styleWrites().at(-1)!.body).toEqual({
+      style: { pc: { paddingTop: 40 }, mobile: { paddingTop: 8, hidden: true } },
+    })
+    await user.click(screen.getByRole('button', { name: '위 여백 되돌리기' }))
+    expect(screen.getByLabelText('위 여백')).toHaveValue(40)
+  })
+
+  it('틀린 값은 안내만 하고 저장하지 않는다, 섹션 종류에 맞는 칸만', async () => {
+    const user = userEvent.setup()
+    await ready()
+    await openDesign(user, /^메인 배너$/)
+    await user.type(screen.getByLabelText('배경색'), 'red')
+    expect(screen.getByText('#RRGGBB 형식으로 넣어 주세요.')).toBeInTheDocument()
+    expect(useDesignSessionStore.getState().past).toHaveLength(0)
+    expect(screen.getByLabelText('버튼 색')).toBeInTheDocument()
+    expect(screen.queryByLabelText('열 수')).toBeNull()
+    await openDesign(user, /^소개\s*숨김$/)
+    expect(screen.getByLabelText('사진 위치')).toBeInTheDocument()
+  })
+
+  it('코드형 템플릿이면 아직 홈페이지에 안 보인다고 알린다', async () => {
+    const user = userEvent.setup()
+    templateRenderer = 'code'
+    await ready()
+    await openDesign(user, /^메인 배너$/)
+    expect(await screen.findByText(/코드형\)에는 디자인 설정이 다음 업데이트/)).toBeInTheDocument()
+  })
+
+  it('보기 전용은 디자인 칸이 잠긴다', async () => {
+    const user = userEvent.setup()
+    useAuthStore.setState({ user: { role: 'TENANT_VIEWER' }, tenantSlug: 'hana' } as never)
+    await ready()
+    await openDesign(user, /^메인 배너$/)
+    expect(screen.getByLabelText('위 여백')).toBeDisabled()
   })
 })

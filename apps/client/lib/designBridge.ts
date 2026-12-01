@@ -7,11 +7,21 @@
  *   edit(글자를 캔버스에서 고침 — value · format) · image(사진 바꾸기) · link(버튼 · 링크 고치기 — urlField) (T-270)
  * - 관리자 → 캔버스: select(트리에서 고른 섹션 · 위젯 — 테두리 · 스크롤) ·
  *   mode(value 'edit' 면 캔버스에서 고칠 수 있다 — 보기 전용 계정은 'view') (T-270)
+ * - 관리자 → 캔버스: style(value = 섹션 디자인 JSON — 저장 전에 바로 보이게, T-272)
  * - 캔버스 → 관리자: key(value = 'undo' · 'redo' · 'up' · 'down' · 'delete' · 'escape' — 캔버스 안에서 누른 단축키, T-271)
  */
 export const DESIGN_SOURCE = 'cms-design'
 
-export type DesignMessageType = 'ready' | 'select' | 'expired' | 'edit' | 'image' | 'link' | 'mode' | 'key'
+export type DesignMessageType =
+  | 'ready'
+  | 'select'
+  | 'expired'
+  | 'edit'
+  | 'image'
+  | 'link'
+  | 'mode'
+  | 'key'
+  | 'style'
 
 export interface DesignMessage {
   source: typeof DESIGN_SOURCE
@@ -26,7 +36,17 @@ export interface DesignMessage {
   format?: 'plain' | 'rich' | null
 }
 
-const TYPES: ReadonlySet<string> = new Set(['ready', 'select', 'expired', 'edit', 'image', 'link', 'mode', 'key'])
+const TYPES: ReadonlySet<string> = new Set([
+  'ready',
+  'select',
+  'expired',
+  'edit',
+  'image',
+  'link',
+  'mode',
+  'key',
+  'style',
+])
 
 /** 고친 글자 최대 길이 — 서버 목록 칸 한도(20000)와 같게, 넘으면 받지 않는다 */
 export const MAX_EDIT_VALUE = 20000
@@ -180,4 +200,17 @@ export function designKeyOf(
   if (!mod && !e.altKey && (e.key === 'Delete' || e.key === 'Backspace')) return 'delete'
   if (e.key === 'Escape') return 'escape'
   return null
+}
+
+/** 섹션 디자인을 캔버스에 바로 — 그 섹션의 스타일시트 태그를 새 값으로 (T-272) */
+export function applyLiveStyle(doc: Document, sectionId: string, css: string): void {
+  const wrapper = doc.querySelector(`[data-section-wrapper="${sectionId.replace(/["\\]/g, '')}"]`)
+  if (!wrapper) return
+  let tag = wrapper.querySelector<HTMLStyleElement>(':scope > style[data-section-style]')
+  if (!tag) {
+    tag = doc.createElement('style')
+    tag.setAttribute('data-section-style', sectionId)
+    wrapper.prepend(tag)
+  }
+  tag.textContent = css
 }

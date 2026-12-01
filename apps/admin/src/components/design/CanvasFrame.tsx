@@ -116,6 +116,21 @@ export function CanvasFrame({ pageId, pageTitle, sections }: CanvasFrameProps) {
     return () => window.removeEventListener('message', onMessage)
   }, [load, select, canEdit, openDialog, apply, reloadCanvas])
 
+  // 디자인 탭 값은 저장 전에도 캔버스에 바로 (T-272) — 준비되면 전부, 그 뒤엔 바뀐 섹션만
+  const postedStyles = useRef(new Map<string, string>())
+  useEffect(() => {
+    if (!ready) {
+      postedStyles.current.clear()
+      return
+    }
+    for (const s of sections) {
+      const json = JSON.stringify(s.style ?? {})
+      if (postedStyles.current.get(s.id) === json) continue
+      postedStyles.current.set(s.id, json)
+      post(designMessage('style', s.id, null, { value: json }))
+    }
+  }, [ready, sections, post])
+
   // 캔버스가 준비되면 고칠 수 있는지 알리고, 다시 그린 뒤에도 고른 곳으로 돌아간다
   useEffect(() => {
     if (!ready) return

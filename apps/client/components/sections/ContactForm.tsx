@@ -259,6 +259,7 @@ export function ContactForm({ section, tenantSlug }: SectionProps) {
 
           <button
             type="submit"
+            data-style-button
             disabled={submitting}
             className="w-full rounded-[var(--border-radius-base)] bg-[var(--color-primary)] px-4 py-3 text-sm font-medium text-[color:var(--color-on-primary)] transition hover:bg-[var(--color-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
           >

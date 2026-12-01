@@ -25,6 +25,9 @@ async function writeAll(pageId: string, writes: PendingWrites): Promise<void> {
   for (const [sectionId, isActive] of Object.entries(writes.visibility)) {
     await api.patch(`/v1/sections/${sectionId}`, { is_active: isActive })
   }
+  for (const [sectionId, style] of Object.entries(writes.styles)) {
+    await api.put(`/v1/sections/${sectionId}/style`, { style })
+  }
   const changes = Object.entries(writes.fields).flatMap(([sectionId, fields]) =>
     Object.entries(fields).map(([field, v]) => ({
       section_id: sectionId,

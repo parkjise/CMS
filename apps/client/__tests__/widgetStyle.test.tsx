@@ -1,0 +1,128 @@
+import { act, render } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { DesignBridge } from '@/components/design/DesignBridge'
+import { applyLiveStyle, designMessage } from '@/lib/designBridge'
+import { sectionStyleCss } from '@/lib/widgetStyle'
+
+// 섹션 디자인 → CSS · 기기별 (T-272, PM-04)
+
+const ID = '11111111-2222-3333-4444-555555555555'
+const S = `[data-section-wrapper="${ID}"]`
+
+describe('sectionStyleCss', () => {
+  it('PC 기본 + 태블릿 · 휴대폰 미디어 쿼리 덮어쓰기', () => {
+    const css = sectionStyleCss(ID, {
+      pc: { paddingTop: 40, paddingBottom: 8, textAlign: 'center', bgColor: '#112233', minHeight: 300 },
+      tablet: { paddingTop: 24 },
+      mobile: { hidden: true },
+    })
+    expect(css).toBe(
+      `${S} > section{padding-top:40px;padding-bottom:8px;min-height:300px;text-align:center;background-color:#112233}` +
+        `@media (max-width: 1023px){${S} > section{padding-top:24px}}` +
+        `@media (max-width: 767px){${S}{display:none}}`,
+    )
+  })
+
+  it('글자 · 목록 · 카드 · 사진 배치 · 버튼 색', () => {
+    const css = sectionStyleCss(ID, {
+      pc: {
+        titleSize: 40,
+        titleWeight: 800,
+        lineHeight: 1.8,
+        textColor: '#fff',
+        columns: 2,
+        gap: 12,
+        cardBorder: false,
+        cardShadow: 'md',
+        cardRadius: 16,
+        mediaPosition: 'right',
+        mediaRatio: '16:9',
+        accent: '#ff0000',
+      },
+    })
+    expect(css).toContain(`${S} > section :is(h1,h2){font-size:40px;font-weight:800}`)
+    expect(css).toContain(`${S} > section p{line-height:1.8}`)
+    expect(css).toContain('color:#fff')
+    expect(css).toContain(`${S} > section [data-style-grid]{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}`)
+    expect(css).toContain('border:none;box-shadow:0 6px 16px rgba(0,0,0,.14);border-radius:16px;overflow:hidden')
+    expect(css).toContain('[data-style-media-row] > [data-editable="image"]{order:2}')
+    expect(css).toContain('aspect-ratio:16/9')
+    expect(css).toContain(':is([data-style-button],[data-editable="button"]){background-color:#ff0000;border-color:#ff0000}')
+  })
+
+  it('배경 사진 + 어둡게', () => {
+    expect(sectionStyleCss(ID, { pc: { bgImage: '/media/a.png', overlay: 40 } })).toContain(
+      'background-image:linear-gradient(rgba(0,0,0,0.4),rgba(0,0,0,0.4)),url("/media/a.png")',
+    )
+  })
+
+  it('모양이 틀린 값 · CSS 를 깨는 값은 버린다', () => {
+    expect(
+      sectionStyleCss(ID, {
+        pc: {
+          bgColor: 'red;}body{display:none',
+          bgImage: 'x");}body{',
+          paddingTop: 9999,
+          textAlign: 'justify',
+          columns: 'all',
+          cardShadow: 'huge',
+        } as never,
+      }),
+    ).toBe('')
+    expect(sectionStyleCss('"]{}body{', { pc: { paddingTop: 1 } })).toBe('')
+    expect(sectionStyleCss(ID, null)).toBe('')
+    expect(sectionStyleCss(ID, { desktop: { paddingTop: 1 } })).toBe('')
+  })
+})
+
+describe('캔버스 디자인 바로 보기 (T-272)', () => {
+  const postMessage = vi.fn()
+  const realParent = window.parent
+  beforeEach(() => {
+    document.body.innerHTML = `<div data-section-wrapper="${ID}"><section>본문</section></div>`
+    Object.defineProperty(window, 'parent', { value: { postMessage }, configurable: true })
+  })
+  afterEach(() => {
+    Object.defineProperty(window, 'parent', { value: realParent, configurable: true })
+  })
+
+  it('섹션 스타일 태그를 만들고 바꾼다', () => {
+    applyLiveStyle(document, ID, 'a{b:c}')
+    applyLiveStyle(document, ID, 'x{y:z}')
+    const tags = document.querySelectorAll(`[data-section-style="${ID}"]`)
+    expect(tags).toHaveLength(1)
+    expect(tags[0].textContent).toBe('x{y:z}')
+    applyLiveStyle(document, 'none', 'q{}')
+    expect(document.querySelectorAll('style')).toHaveLength(1)
+  })
+
+  it('관리자가 보낸 style 메시지로 바로 바뀐다', () => {
+    render(<DesignBridge adminUrl="http://admin.test" />)
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          origin: 'http://admin.test',
+          data: designMessage('style', ID, null, { value: JSON.stringify({ pc: { paddingTop: 12 } }) }),
+        }),
+      )
+    })
+    expect(document.querySelector(`[data-section-style="${ID}"]`)?.textContent).toBe(
+      `${S} > section{padding-top:12px}`,
+    )
+  })
+})
+
+describe('SectionRenderer 디자인 적용 (T-272)', () => {
+  it('섹션 감싸개 안에 그 섹션 스타일시트, 디자인이 없으면 태그 없음', async () => {
+    const { SectionRenderer } = await import('@/components/sections/SectionRenderer')
+    const base = { id: ID, section_type: 'INTRO', label: '소개', display_order: 0, is_active: true, settings: [] }
+    const { container, rerender } = render(
+      <SectionRenderer section={{ ...base, style: { pc: { paddingTop: 10 } } }} tenantSlug="demo" />,
+    )
+    expect(container.querySelector(`${S} > style[data-section-style="${ID}"]`)?.textContent).toBe(
+      `${S} > section{padding-top:10px}`,
+    )
+    rerender(<SectionRenderer section={base} tenantSlug="demo" />)
+    expect(container.querySelector('style')).toBeNull()
+  })
+})

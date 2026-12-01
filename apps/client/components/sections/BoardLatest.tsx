@@ -94,7 +94,7 @@ export async function BoardLatest({ section, tenantSlug, boards }: BoardLatestPr
         {!posts.length ? (
           <p className={`mt-8 text-center ${muted}`}>{emptyText}</p>
         ) : mode === 'CARD' ? (
-          <ul className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <ul data-style-grid className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {posts.map((post) => (
               <li key={post.id}>
                 <a

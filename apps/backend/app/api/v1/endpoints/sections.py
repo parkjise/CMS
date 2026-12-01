@@ -22,6 +22,7 @@ from app.schemas.section import (
     SectionResponse,
     SectionUpdate,
 )
+from app.schemas.section_style import SectionStyleUpdate
 from app.services import content_block, section_draft, section_manage, site_cache
 from app.services import feature as feature_service
 from app.services import section as section_service
@@ -149,6 +150,25 @@ async def duplicate_section(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
     section = await section_service.get_section_by_id(db, copy_id, tenant_id)
     return ApiResponse.ok(SectionResponse.model_validate(section))
+
+
+@router.put("/{section_id}/style", response_model=ApiResponse[SectionResponse])
+async def update_section_style(
+    section_id: UUID,
+    body: SectionStyleUpdate,
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """섹션 디자인 저장 (T-272, PM-04) — PC 기본 + 기기별 덮어쓰기. 형식 오류 400."""
+    section = await section_service.update_style(
+        db, section_id, tenant_id, body.style.stored()
+    )
+    if section is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
+    response = SectionResponse.model_validate(section)
+    await site_cache.purge_site(db, tenant_id)
+    return ApiResponse.ok(response)
 
 
 @router.get("/{section_id}", response_model=ApiResponse[SectionResponse])
