@@ -1825,6 +1825,22 @@ class TestPublish:
         )
         assert again.json()["data"]["published"] == []
 
+    async def test_home_without_page_row(
+        self, client: AsyncClient, auth_headers: dict, test_tenant: dict
+    ):
+        """테마형 사업체는 홈 페이지 행이 없을 수 있다 — 그래도 홈 발행 (E2E 발견)"""
+        sid = await _add_section(test_tenant["id"], "home")
+        await _sql("DELETE FROM pages WHERE tenant_id = :t", {"t": test_tenant["id"]})
+        resp = await client.post(
+            PUBLISH, headers=auth_headers, json={"page_keys": ["home"]}
+        )
+        assert resp.status_code == 200, resp.text
+        assert resp.json()["data"]["published"] == ["home"]
+        by_section = await client.post(
+            PUBLISH, headers=auth_headers, json={"section_ids": [sid]}
+        )
+        assert by_section.status_code == 200, by_section.text
+
     async def test_publish_by_section_ids(
         self, client: AsyncClient, auth_headers: dict, pages_on: dict
     ):

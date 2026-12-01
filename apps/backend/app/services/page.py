@@ -558,7 +558,10 @@ async def publish(
     if not page_keys:
         raise _invalid("발행할 페이지가 없습니다.", "page_keys")
     page_keys = list(dict.fromkeys(page_keys))
+    # 페이지 표에 행이 없어도 홈 · 섹션이 있는 페이지는 발행할 수 있다
+    # (테마형 사업체는 홈 행이 없을 수 있다 — T-275 E2E 에서 발견)
     known = {r.page_key for r in await _all_rows(db, tenant_id) if r.deleted_at is None}
+    known |= {HOME_PAGE} | set(await page_version.live_layouts(db, tenant_id))
     unknown = [k for k in page_keys if k not in known]
     if unknown:
         raise _invalid(f"모르는 페이지입니다: {unknown[0]}", "page_keys")
