@@ -41,6 +41,7 @@ const PAGE: Page = {
   seo_title: null,
   seo_description: null,
   og_image_url: null,
+  canonical_url: null,
   noindex: false,
   section_count: 2,
   updated_at: '2026-12-01T00:00:00Z',
