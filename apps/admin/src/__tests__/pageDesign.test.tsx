@@ -902,6 +902,12 @@ describe('디자인 탭 · 기기별 스타일 도우미 (T-272)', () => {
     expect(styleValueError(field('bgColor'), 'red')).toMatch(/#RRGGBB/)
     expect(styleValueError(field('bgImage'), 'javascript:x')).toMatch(/사진 주소/)
     expect(styleValueError(field('bgImage'), '/media/a.png')).toBeUndefined()
+    expect(styleValueError(field('bgImage'), '/a;b')).toMatch(/사진 주소/)
+    expect(styleValueError(field('bgImage'), '/a\\b')).toMatch(/사진 주소/)
+    const codeKeys = fieldsFor('CONTENT_BLOCK', 'pc', 'code').map((f) => f.key)
+    expect(codeKeys).toEqual(expect.arrayContaining(['columns', 'cardShadow', 'mediaRatio', 'paddingTop']))
+    expect(codeKeys).not.toContain('accent')
+    expect(codeKeys).not.toContain('faqSingle')
     const keys = (t: string) => fieldsFor(t).map((f) => f.key)
     expect(keys('INTRO')).toContain('mediaPosition')
     expect(keys('INTRO')).not.toContain('columns')
@@ -978,12 +984,16 @@ describe('디자인 탭 (T-272, PM-04)', () => {
     expect(screen.getByLabelText('사진 위치')).toBeInTheDocument()
   })
 
-  it('코드형 템플릿이면 아직 홈페이지에 안 보인다고 알린다', async () => {
+  it('코드형 템플릿(T-274)은 목록 · 카드 · 사진 칸도 보이고 해당 요소가 있을 때만 적용된다고 알린다', async () => {
     const user = userEvent.setup()
     templateRenderer = 'code'
     await ready()
     await openDesign(user, /^메인 배너$/)
-    expect(await screen.findByText(/코드형\)에는 디자인 설정이 다음 업데이트/)).toBeInTheDocument()
+    expect(await screen.findByText(/그 요소가 있을 때만 적용돼요/)).toBeInTheDocument()
+    expect(screen.getByLabelText('열 수')).toBeInTheDocument()
+    expect(screen.getByLabelText('사진 비율')).toBeInTheDocument()
+    expect(screen.queryByLabelText('버튼 색')).toBeNull()
+    expect(screen.queryByText(/다음 업데이트/)).toBeNull()
   })
 
   it('보기 전용은 디자인 칸이 잠긴다', async () => {

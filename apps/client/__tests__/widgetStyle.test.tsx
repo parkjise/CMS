@@ -45,7 +45,7 @@ describe('sectionStyleCss', () => {
     expect(css).toContain('color:#fff')
     expect(css).toContain(`${S} > section [data-style-grid]{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}`)
     expect(css).toContain('border:none;box-shadow:0 6px 16px rgba(0,0,0,.14);border-radius:16px;overflow:hidden')
-    expect(css).toContain('[data-style-media-row] > [data-editable="image"]{order:2}')
+    expect(css).toContain(':is([data-style-media-row] > [data-editable="image"],[data-style-media]){order:2}')
     expect(css).toContain('aspect-ratio:16/9')
     expect(css).toContain(':is([data-style-button],[data-editable="button"]){background-color:#ff0000;border-color:#ff0000}')
   })
@@ -72,6 +72,26 @@ describe('sectionStyleCss', () => {
     expect(sectionStyleCss('"]{}body{', { pc: { paddingTop: 1 } })).toBe('')
     expect(sectionStyleCss(ID, null)).toBe('')
     expect(sectionStyleCss(ID, { desktop: { paddingTop: 1 } })).toBe('')
+  })
+})
+
+describe('코드형 템플릿 (T-274, G-2)', () => {
+  const R = `:is([data-section-root="${ID}"]:not([data-section-contents]),[data-section-root="${ID}"][data-section-contents] > *)`
+  const H = `[data-section-root="${ID}"]`
+  it('섹션 맨 바깥 요소를 직접 — 템플릿 SCSS 보다 앞서게 !important', () => {
+    const css = sectionStyleCss(ID, { pc: { paddingTop: 10, columns: 3 }, mobile: { hidden: true } }, 'code')
+    expect(css).toContain(`${R}{padding-top:10px !important}`)
+    expect(css).toContain(`${R} [data-style-grid]{display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important}`)
+    expect(css).toContain(`@media (max-width: 767px){${H}{display:none !important}}`)
+  })
+  it('배경 사진의 여러 선언에도 각각 !important', () => {
+    const css = sectionStyleCss(ID, { pc: { bgImage: '/a.png' } }, 'code')
+    expect(css).toContain('url("/a.png") !important;background-size:cover !important;background-position:center !important')
+  })
+  it('세미콜론 · 중괄호가 든 사진 주소는 버린다', () => {
+    expect(sectionStyleCss(ID, { pc: { bgImage: '/a;b' } }, 'code')).toBe('')
+    expect(sectionStyleCss(ID, { pc: { bgImage: '/a}b' } })).toBe('')
+    expect(sectionStyleCss(ID, { pc: { bgImage: '/a\\b' } })).toBe('')
   })
 })
 

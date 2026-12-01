@@ -32,7 +32,7 @@ export function SubHero({ section, editable, homeHref, scrollIconUrl }: Props) {
   }
 
   return (
-    <section
+    <section data-section-root={section.id}
       className={`sub-hero${plain ? ' sub-hero--plain' : ''}`}
       aria-labelledby="sub-hero-title"
       ref={ref}

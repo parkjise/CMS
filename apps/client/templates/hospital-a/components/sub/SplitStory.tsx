@@ -24,7 +24,7 @@ export function SplitStory({ reverse = false, ...props }: Props) {
     .join(' ')
 
   const media = (
-    <figure className="split-story__media">
+    <figure data-style-media className="split-story__media">
       <TemplateImage section={section} editable={editable} field="image_url" className="split-story__image" sizes="(min-width: 1024px) 50vw, 100vw" maxWidth={1200} alt={getString(section.settings, 'image_alt')} loading="lazy" />
       {caption && (
         <figcaption className="split-story__caption">
@@ -36,7 +36,7 @@ export function SplitStory({ reverse = false, ...props }: Props) {
   const text = <StoryText {...props} id={id} className="split-story__text" />
 
   return (
-    <section className={classes} aria-labelledby={id}>
+    <section data-section-root={props.section.id} className={classes} aria-labelledby={id}>
       <div className="page-container split-story__inner">
         {reverse ? (
           <>

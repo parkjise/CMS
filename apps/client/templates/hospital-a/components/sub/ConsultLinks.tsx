@@ -16,10 +16,10 @@ export function ConsultLinks({ consultHref, kakaoUrl, phone, ...props }: Props) 
   const id = titleId('consult-links', props.section.id)
   const tel = phone?.replace(/[^0-9]/g, '')
   return (
-    <section className="consult-links" aria-labelledby={id}>
+    <section data-section-root={props.section.id} className="consult-links" aria-labelledby={id}>
       <div className="page-container">
         <SectionHead {...props} id={id} sub />
-        <ul className="consult-links__list">
+        <ul data-style-grid className="consult-links__list">
           <li>
             <a className="consult-links__button" href={consultHref}>
               <i className="ri-chat-3-line consult-links__icon" aria-hidden="true" />

@@ -91,6 +91,7 @@ export async function ContentList({ section, tenantSlug, editable, draftToken }:
     <section
       className={`content-list content-list--${mode.toLowerCase()}`}
       data-section-id={section.id}
+      data-section-root={section.id}
       data-section-type="CONTENT_LIST"
       aria-labelledby={title ? id : undefined}
     >
@@ -112,9 +113,9 @@ export async function ContentList({ section, tenantSlug, editable, draftToken }:
         {!items.length ? (
           <p className="content-list__empty">{emptyText}</p>
         ) : mode === 'CARD' ? (
-          <ul className="board-gallery board-gallery--cols-3">
+          <ul data-style-grid className="board-gallery board-gallery--cols-3">
             {items.map((item) => (
-              <li className="board-gallery__item" key={item.id}>
+              <li data-style-card className="board-gallery__item" key={item.id}>
                 <Linked href={linkOf(item)} className="board-gallery__link">
                   {item.thumbnail ? (
                     // eslint-disable-next-line @next/next/no-img-element -- 고객이 올린 사진
@@ -165,7 +166,7 @@ export async function ContentList({ section, tenantSlug, editable, draftToken }:
             ))}
           </ol>
         ) : mode === 'LOGO' ? (
-          <ul className="content-list__logos">
+          <ul data-style-grid className="content-list__logos">
             {items.map((item) => (
               <li className="content-list__logo" key={item.id}>
                 <Linked href={linkOf(item)} className="content-list__logo-box" label={item.title}>
@@ -181,9 +182,9 @@ export async function ContentList({ section, tenantSlug, editable, draftToken }:
             ))}
           </ul>
         ) : (
-          <ul className="board-webzine">
+          <ul data-style-grid className="board-webzine">
             {items.map((item) => (
-              <li className="board-webzine__item" key={item.id}>
+              <li data-style-card className="board-webzine__item" key={item.id}>
                 <Linked href={linkOf(item)} className="board-webzine__link">
                   {item.thumbnail && (
                     // eslint-disable-next-line @next/next/no-img-element -- 고객이 올린 사진

@@ -44,7 +44,7 @@ export function NoticeLatest({
     : getJson<NoticeItem[]>(section.settings, 'items', [])
 
   return (
-    <section className="notice" id="notice" aria-labelledby="notice-title">
+    <section data-section-root={section.id} className="notice" id="notice" aria-labelledby="notice-title">
       <div className="page-container notice__inner">
         <header className="notice__head">
           <TemplateText
@@ -64,9 +64,9 @@ export function NoticeLatest({
           </a>
         </header>
 
-        <ul className="notice__list">
+        <ul data-style-grid className="notice__list">
           {items.map((item, i) => (
-            <li className="notice__item" key={`${item.subject}-${i}`}>
+            <li data-style-card className="notice__item" key={`${item.subject}-${i}`}>
               <a
                 className="notice__link"
                 href={item.url || (item.id && itemHref ? itemHref(item.id) : listHref)}

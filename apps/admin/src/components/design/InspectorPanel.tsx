@@ -81,13 +81,12 @@ export function InspectorPanel({ page, sections }: InspectorPanelProps) {
             <Notice>섹션을 고르면 여백 · 배경 · 정렬 · 글자 같은 디자인을 기기별로 바꿀 수 있어요.</Notice>
           ) : (
             <div className="space-y-4">
-              {isCodeTemplate && (
-                <Notice>
-                  지금 템플릿(코드형)에는 디자인 설정이 다음 업데이트에서 적용돼요. 바꾼 값은 저장되지만
-                  홈페이지에는 아직 보이지 않아요.
-                </Notice>
-              )}
-              <StyleControls key={section.id} pageId={page.id} section={section} />
+              <StyleControls
+                key={section.id}
+                pageId={page.id}
+                section={section}
+                renderer={isCodeTemplate ? 'code' : 'theme'}
+              />
             </div>
           ))}
         {tab === 'data' && (

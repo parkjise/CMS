@@ -1641,6 +1641,8 @@ class TestSectionStyle:
             {"pc": {"bgColor": "#12345"}},
             {"pc": {"bgImage": 'x"); background: url(evil'}},
             {"pc": {"bgImage": "javascript:alert(1)"}},
+            {"pc": {"bgImage": "/a;b"}},
+            {"pc": {"bgImage": "/a\\b"}},
             {"pc": {"textAlign": "justify"}},
             {"pc": {"position": "fixed"}},
             {"desktop": {"paddingTop": 1}},

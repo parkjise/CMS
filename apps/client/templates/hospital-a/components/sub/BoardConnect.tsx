@@ -69,6 +69,7 @@ export async function BoardConnect({
     <section
       className={`content-list content-list--${mode.toLowerCase()}`}
       data-section-id={section.id}
+      data-section-root={section.id}
       data-section-type="BOARD_LATEST"
       aria-labelledby={title ? id : undefined}
     >
@@ -90,9 +91,9 @@ export async function BoardConnect({
         {!posts.length ? (
           <p className="content-list__empty">{emptyText}</p>
         ) : mode === 'CARD' ? (
-          <ul className="board-gallery board-gallery--cols-3">
+          <ul data-style-grid className="board-gallery board-gallery--cols-3">
             {posts.map((post) => (
-              <li className="board-gallery__item" key={post.id}>
+              <li data-style-card className="board-gallery__item" key={post.id}>
                 <a className="board-gallery__link" href={hrefFor(key, post.id)}>
                   {post.thumbnail ? (
                     // eslint-disable-next-line @next/next/no-img-element -- 고객이 올린 글 사진
@@ -135,9 +136,9 @@ export async function BoardConnect({
           </ol>
         ) : (
           <>
-            <ul className="board-list__list">
+            <ul data-style-grid className="board-list__list">
               {posts.map((post) => (
-                <li className="board-list__item" key={post.id}>
+                <li data-style-card className="board-list__item" key={post.id}>
                   <a className="board-list__link" href={hrefFor(key, post.id)}>
                     <span className="board-list__content">
                       <span className="board-list__subject">{post.title}</span>
