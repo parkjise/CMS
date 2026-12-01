@@ -793,6 +793,63 @@ class TestPagePreview:
         assert resp.status_code == 401
 
 
+class TestPageDraft:
+    """디자인 편집기 초안 (T-269, PM-03) — 페이지 · 섹션 · 위젯 칸 한 번에"""
+
+    async def test_page_sections_with_widget_fields(
+        self, client: AsyncClient, auth_headers: dict, pages_on: dict
+    ):
+        page = (await _create(client, auth_headers, "about")).json()["data"]
+        first = await _add_section(pages_on["id"], "about", "첫째")
+        second = await _add_section(pages_on["id"], "about", "둘째")
+        other = await _add_section(pages_on["id"], "home", "홈 섹션")
+        await _sql(
+            "UPDATE sections SET display_order = 2, is_active = false,"
+            " style = CAST(:st AS jsonb), parent_section_id = :p WHERE id = :id",
+            {"st": '{"mobile": {"padding": 8}}', "p": first, "id": second},
+        )
+        resp = await client.get(f"{_URL}/{page['id']}/draft", headers=auth_headers)
+        assert resp.status_code == 200, resp.text
+        data = resp.json()["data"]
+        assert data["page"]["page_key"] == "about"
+        sections = data["sections"]
+        # 이 페이지 섹션만, 화면 순서대로, 숨긴 섹션도 함께
+        assert [s["id"] for s in sections] == [first, second]
+        assert other not in {s["id"] for s in sections}
+        assert sections[1]["is_active"] is False
+        assert sections[1]["style"] == {"mobile": {"padding": 8}}
+        assert sections[1]["parent_section_id"] == first
+        assert sections[0]["schema_version"] == 1
+        assert sections[0]["settings"][0]["field_key"] == "main_title"
+
+    async def test_home_without_switch(
+        self, client: AsyncClient, auth_headers: dict, test_tenant: dict
+    ):
+        """페이지 추가 스위치가 꺼져도 기본 페이지(홈)는 편집기로 연다"""
+        pages = (await _list(client, auth_headers))["pages"]
+        home = next(p for p in pages if p["page_key"] == "home")
+        resp = await client.get(f"{_URL}/{home['id']}/draft", headers=auth_headers)
+        assert resp.status_code == 200, resp.text
+        assert resp.json()["data"]["page"]["page_key"] == "home"
+
+    async def test_trashed_and_other_tenant_404(
+        self,
+        client: AsyncClient,
+        auth_headers: dict,
+        pages_on: dict,
+        tenant_b_headers: dict,  # noqa: F811
+    ):
+        page = (await _create(client, auth_headers, "gone")).json()["data"]
+        url = f"{_URL}/{page['id']}/draft"
+        assert (await client.get(url, headers=tenant_b_headers)).status_code == 404
+        await client.delete(f"{_URL}/{page['id']}", headers=auth_headers)
+        assert (await client.get(url, headers=auth_headers)).status_code == 404
+
+    async def test_requires_login(self, client: AsyncClient):
+        resp = await client.get(f"{_URL}/{uuid.uuid4()}/draft")
+        assert resp.status_code == 401
+
+
 class TestPageSections:
     """직접 만든 페이지에 섹션 추가 (T-241)"""
 

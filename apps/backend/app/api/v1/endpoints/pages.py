@@ -19,6 +19,7 @@ from app.models.user import User
 from app.schemas.common import ApiResponse
 from app.schemas.page import (
     PageCreate,
+    PageDraftResponse,
     PageDuplicate,
     PageKeyCheckResponse,
     PageListResponse,
@@ -154,6 +155,20 @@ async def page_usage(
     """이 페이지를 가리키는 메뉴 · 섹션 링크 (T-242) — 지우기 · 주소 변경 전 안내."""
     found = await page_service.usage(db, tenant_id, page_id)
     return ApiResponse.ok(PageUsageResponse.model_validate(found))
+
+
+@router.get("/{page_id}/draft", response_model=ApiResponse[PageDraftResponse])
+async def page_draft(
+    page_id: UUID,
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """디자인 편집기 초안 (T-269, PM-03) — 페이지 · 섹션 · 위젯 칸 · 디자인 · 연결.
+
+    미리보기처럼 스위치와 상관없이 기본 페이지도 연다.
+    """
+    draft = await page_service.get_draft(db, tenant_id, page_id)
+    return ApiResponse.ok(PageDraftResponse.model_validate(draft))
 
 
 @router.post("/{page_id}/preview", response_model=ApiResponse[SectionPreviewResponse])

@@ -9,6 +9,7 @@ import { SectionRenderer } from '@/components/sections/SectionRenderer'
 import { Navbar } from '@/components/layout/Navbar'
 import { Footer } from '@/components/layout/Footer'
 import { PreviewBanner } from '@/components/preview/PreviewBanner'
+import { DesignBridge } from '@/components/design/DesignBridge'
 import { PreviewDeviceFrame, PreviewDeviceSwitch } from '@/components/preview/PreviewDevices'
 import { previewDevice } from '@/lib/previewDevice'
 import { CodeTemplateRenderer } from '@/templates/CodeTemplateRenderer'
@@ -30,6 +31,8 @@ type PreviewQuery = {
   c?: string
   /** 기기 폭 (T-246) — tablet · mobile 이면 그 폭의 틀 안에 같은 미리보기 */
   device?: string
+  /** 디자인 편집기 캔버스 (T-269) — 관리자 편집기 iframe 안, 배너 · 기기 전환 없이 선택 테두리 */
+  design?: string
 }
 
 // 미리보기는 검색엔진 색인 대상이 아니다.
@@ -41,6 +44,10 @@ export const metadata = {
 export default async function TemplatePreviewPage({ params, searchParams }: Props) {
   const { tenant_slug } = await params
   const query = await searchParams
+  // 편집기 캔버스는 기기 폭을 관리자 화면이 iframe 폭으로 정한다
+  if (query.design === '1' && query.draft) {
+    return await previewContent(tenant_slug, query)
+  }
   const device = previewDevice(query.device)
   if (device !== 'pc') {
     return <PreviewDeviceFrame device={device} query={query} />
@@ -54,11 +61,18 @@ export default async function TemplatePreviewPage({ params, searchParams }: Prop
 }
 
 async function previewContent(tenant_slug: string, query: PreviewQuery) {
-  const { tpl, draft, content, page, id, q, p, c } = query
+  const { tpl, draft, content, page, id, q, p, c, design } = query
 
   // 저장 전 미리보기 (T-206) — 관리자 섹션 편집의 [미리보기]
   if (draft) {
-    return <SectionDraftPreview tenantSlug={tenant_slug} token={draft} pageKey={page} detailId={id} query={{ q, p, c }} />
+    return <SectionDraftPreview
+        tenantSlug={tenant_slug}
+        token={draft}
+        pageKey={page}
+        detailId={id}
+        query={{ q, p, c }}
+        design={design === '1'}
+      />
   }
 
   if (!tpl) {
@@ -121,15 +135,18 @@ interface DraftProps {
   pageKey?: string
   detailId?: string
   query: { q?: string; p?: string; c?: string }
+  design?: boolean
 }
 
 /** 저장하지 않은 섹션 설정을 덮어 지금 템플릿으로 그린다 (T-206). 토큰은 10분 */
-async function SectionDraftPreview({ tenantSlug, token, pageKey, detailId, query }: DraftProps) {
+async function SectionDraftPreview({ tenantSlug, token, pageKey, detailId, query, design }: DraftProps) {
   const draftSite = await fetchSectionDraft(tenantSlug, token)
+  // 편집기 캔버스는 배너 대신 선택 연결 (T-269)
+  const banner = design ? <DesignBridge /> : <PreviewBanner draft />
   if (!draftSite) {
     return (
       <>
-        <PreviewBanner draft />
+        {design ? <DesignBridge expired /> : <PreviewBanner draft />}
         <section className="px-6 py-24 text-center">
           <p className="text-base text-slate-600">
             미리보기 시간이 지났어요. 관리자 화면에서 [미리보기]를 다시 눌러주세요.
@@ -150,7 +167,7 @@ async function SectionDraftPreview({ tenantSlug, token, pageKey, detailId, query
     }
     return (
       <>
-        <PreviewBanner draft />
+        {banner}
         <CodeTemplateRenderer
           entry={codeTemplate}
           site={site}
@@ -158,7 +175,7 @@ async function SectionDraftPreview({ tenantSlug, token, pageKey, detailId, query
           pageKey={key}
           preview
           contentSource="tenant"
-          previewQuery={`draft=${encodeURIComponent(token)}`}
+          previewQuery={`draft=${encodeURIComponent(token)}${design ? '&design=1' : ''}`}
           draftToken={token}
           detailId={detailId}
           query={query}
@@ -173,7 +190,7 @@ async function SectionDraftPreview({ tenantSlug, token, pageKey, detailId, query
     <ThemePreview
       site={site}
       tenantSlug={tenantSlug}
-      banner={<PreviewBanner draft />}
+      banner={banner}
       page={custom}
       draftToken={token}
     />

@@ -1,5 +1,6 @@
 import path from 'node:path'
 import type { NextConfig } from 'next'
+import { designFrameAncestors } from './lib/designBridge'
 
 const isDev = process.env.NODE_ENV !== 'production'
 
@@ -39,6 +40,16 @@ const nextConfig: NextConfig = {
   },
   // 서버 컴포넌트에서 외부 패키지 최적화
   serverExternalPackages: [],
+  // 디자인 편집기 캔버스 (T-269) — 관리자 화면(다른 서브도메인)이 미리보기를 iframe 으로 연다.
+  // frame-ancestors 가 있으면 브라우저는 nginx 의 X-Frame-Options(SAMEORIGIN)보다 이것을 따른다
+  async headers() {
+    return [
+      {
+        source: '/:tenant_slug/preview',
+        has: [{ type: 'query', key: 'design', value: '1' }],
+        headers: [{ key: 'Content-Security-Policy', value: designFrameAncestors() }],
+      },
+    ]
+  },
 }
 
-export default nextConfig
