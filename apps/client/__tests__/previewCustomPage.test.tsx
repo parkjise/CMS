@@ -24,6 +24,11 @@ vi.mock('@/templates/CodeTemplateRenderer', () => ({
     return <div data-testid="code-template">{props.pageKey}</div>
   },
 }))
+vi.mock('@/components/design/DesignBridge', () => ({
+  DesignBridge: ({ expired }: { expired?: boolean }) => (
+    <div data-testid="design-bridge">{expired ? 'expired' : 'ready'}</div>
+  ),
+}))
 vi.mock('@/components/layout/Navbar', () => ({ Navbar: () => null }))
 vi.mock('@/components/layout/Footer', () => ({ Footer: () => null }))
 vi.mock('@/components/sections/SectionRenderer', () => ({
@@ -169,5 +174,36 @@ describe('미리보기 기기 폭 (T-246, PM-03)', () => {
     expect(previewDevice(undefined)).toBe('pc')
     expect(previewDevice('tablet')).toBe('tablet')
     expect(previewDeviceHref({ tpl: 'A', device: 'tablet', x: ['a', 'b'] }, 'pc')).toBe('?tpl=A')
+  })
+})
+
+describe('디자인 편집기 캔버스 (T-269, PM-03)', () => {
+  const openDesign = async (page: string, device?: string) => {
+    const el = (await TemplatePreviewPage({
+      params: Promise.resolve({ tenant_slug: 'demo' }),
+      searchParams: Promise.resolve({ draft: 'tok', page, design: '1', device }),
+    })) as unknown as AsyncElement
+    return el.type(el.props)
+  }
+
+  it('배너 · 기기 버튼 없이 선택 연결과 함께 그 페이지를 그린다 (기기 폭은 편집기가 정한다)', async () => {
+    fetchSectionDraft.mockResolvedValue(site('code', [page('event')]))
+    render(await openDesign('event', 'mobile'))
+    expect(screen.getByTestId('design-bridge')).toHaveTextContent('ready')
+    expect(screen.getByTestId('code-template')).toHaveTextContent('event')
+    expect(screen.queryByRole('navigation', { name: '미리보기 기기 폭' })).toBeNull()
+    expect(screen.queryByText(/저장 전 미리보기/)).toBeNull()
+    expect(renderer.mock.calls[0][0].previewQuery).toBe('draft=tok&design=1')
+  })
+
+  it('테마형도 같은 연결, 시간이 지난 토큰은 expired', async () => {
+    fetchSectionDraft.mockResolvedValue(site('theme', [page('event')], [section('ev', 'INTRO', 'event')]))
+    render(await openDesign('event'))
+    expect(screen.getByTestId('design-bridge')).toHaveTextContent('ready')
+    expect(screen.getAllByTestId('section').map((el) => el.textContent)).toEqual(['ev'])
+
+    fetchSectionDraft.mockResolvedValue(null)
+    render(await openDesign('event'))
+    expect(screen.getByText('expired')).toBeInTheDocument()
   })
 })

@@ -1,0 +1,187 @@
+import { type ReactNode, useEffect, useRef } from 'react'
+import { Link } from 'react-router'
+import { EyeOff } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
+import { toast } from '@cms/ui'
+import { getFormForType } from '@/components/content/forms'
+import { preserveRichText } from '@/components/content/forms/utils'
+import { ReadOnlyFieldset } from '@/components/layout/ReadOnlyFieldset'
+import type { Page } from '@/hooks/usePages'
+import { type DraftSection, pageDraftKey } from '@/hooks/usePageDraft'
+import { type SettingUpdate, useSection, useUpdateSection } from '@/hooks/useSection'
+import { fieldLabel } from '@/lib/fieldLabels'
+import { adminPagePath, pagePath } from '@/lib/pageKey'
+import { type InspectorTab, useDesignStore } from '@/stores/designStore'
+
+interface InspectorPanelProps {
+  page: Page
+  sections: DraftSection[]
+}
+
+const TABS: { key: InspectorTab; label: string }[] = [
+  { key: 'content', label: '콘텐츠' },
+  { key: 'design', label: '디자인' },
+  { key: 'data', label: '데이터 연결' },
+]
+
+/**
+ * 디자인 편집기 우측 속성 패널 (T-269, PM-03) — [콘텐츠] [디자인] [데이터 연결] 탭.
+ * 콘텐츠는 기존 섹션 폼(저장하면 캔버스를 다시 그린다), 디자인은 PM-04(V3-08),
+ * 데이터 연결은 PM-05(V3-18)에서 채운다.
+ */
+export function InspectorPanel({ page, sections }: InspectorPanelProps) {
+  const tab = useDesignStore((s) => s.tab)
+  const setTab = useDesignStore((s) => s.setTab)
+  const selection = useDesignStore((s) => s.selection)
+  const section = sections.find((s) => s.id === selection.sectionId)
+
+  return (
+    <aside aria-label="속성" className="flex h-full flex-col">
+      <div role="tablist" aria-label="속성" className="flex shrink-0 border-b border-slate-200 px-2">
+        {TABS.map(({ key, label }) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            id={`inspector-tab-${key}`}
+            aria-selected={tab === key}
+            aria-controls="inspector-panel"
+            onClick={() => setTab(key)}
+            className={`-mb-px border-b-2 px-3 py-2.5 text-sm font-medium ${
+              tab === key
+                ? 'border-blue-600 text-blue-600'
+                : 'border-transparent text-slate-500 hover:text-slate-700'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <div
+        role="tabpanel"
+        id="inspector-panel"
+        aria-labelledby={`inspector-tab-${tab}`}
+        className="min-h-0 flex-1 overflow-y-auto p-4"
+      >
+        {tab === 'content' &&
+          (section ? (
+            <SectionContent key={section.id} section={section} field={selection.field} pageId={page.id} />
+          ) : (
+            <PageSummary page={page} count={sections.length} />
+          ))}
+        {tab === 'design' && (
+          <Notice>
+            배경 · 정렬 · 여백 · 글자 같은 디자인과 기기별(PC · 태블릿 · 휴대폰) 설정이 이 탭에 열릴
+            예정이에요.
+          </Notice>
+        )}
+        {tab === 'data' && (
+          <Notice>
+            콘텐츠 연결 · 필드 매핑이 이 탭에 열릴 예정이에요. 지금은 콘텐츠 연결 · 게시판 연결
+            섹션의 [콘텐츠] 탭에서 연결을 고를 수 있어요.
+          </Notice>
+        )}
+      </div>
+    </aside>
+  )
+}
+
+function Notice({ children }: { children: ReactNode }) {
+  return <p className="rounded-lg bg-slate-50 p-4 text-sm leading-relaxed text-slate-600">{children}</p>
+}
+
+function PageSummary({ page, count }: { page: Page; count: number }) {
+  return (
+    <div className="space-y-3 text-sm">
+      <div>
+        <p className="font-semibold text-slate-900">{page.title}</p>
+        <p className="text-slate-500">
+          {pagePath(page.page_key)} · 섹션 {count}개{page.is_public ? '' : ' · 숨김 페이지'}
+        </p>
+      </div>
+      <p className="text-slate-600">
+        왼쪽 구조나 가운데 화면에서 섹션 · 요소를 누르면 여기서 고칠 수 있어요.
+      </p>
+      <Link
+        to={adminPagePath(page.page_key, '?tab=settings')}
+        className="inline-block font-medium text-blue-600 hover:underline"
+      >
+        페이지 설정 (이름 · 주소 · SEO)
+      </Link>
+    </div>
+  )
+}
+
+interface SectionContentProps {
+  section: DraftSection
+  field: string | null
+  pageId: string
+}
+
+const escapeCss = (value: string) =>
+  typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(value) : value.replace(/[^\w-]/g, '')
+
+/** 고른 섹션의 콘텐츠 폼 — 섹션 편집 화면(AD-02)과 같은 폼 · 같은 저장 */
+function SectionContent({ section, field, pageId }: SectionContentProps) {
+  const queryClient = useQueryClient()
+  const reloadCanvas = useDesignStore((s) => s.reloadCanvas)
+  const sectionQuery = useSection(section.id)
+  const update = useUpdateSection(section.id)
+  const formRef = useRef<HTMLDivElement>(null)
+
+  // 고른 위젯 칸으로 — 폼마다 칸 이름이 달라 찾을 수 있을 때만
+  useEffect(() => {
+    if (!field || !sectionQuery.data) return
+    const key = escapeCss(field)
+    const input = formRef.current?.querySelector<HTMLElement>(
+      `[name="${key}"], #${key}, [data-field="${key}"]`,
+    )
+    input?.scrollIntoView?.({ block: 'center' })
+    input?.focus({ preventScroll: true })
+  }, [field, sectionQuery.data])
+
+  const handleSubmit = async (settings: SettingUpdate[]) => {
+    const original = sectionQuery.data?.settings ?? []
+    try {
+      await update.mutateAsync({ settings: preserveRichText(original, settings) })
+      toast.success('변경사항을 저장했습니다.')
+      await queryClient.invalidateQueries({ queryKey: pageDraftKey(pageId) })
+      reloadCanvas()
+    } catch {
+      toast.error('저장에 실패했습니다. 잠시 후 다시 시도해주세요.')
+    }
+  }
+
+  if (sectionQuery.isLoading) {
+    return <div className="h-64 animate-pulse rounded-lg bg-slate-100" aria-label="불러오는 중" />
+  }
+  if (sectionQuery.isError || !sectionQuery.data) {
+    return <p className="text-sm text-rose-600">섹션을 불러올 수 없습니다.</p>
+  }
+
+  const Form = getFormForType(section.section_type)
+  return (
+    <div className="space-y-4">
+      <div>
+        <p className="font-semibold text-slate-900">{section.label}</p>
+        <p className="text-xs text-slate-500">{section.section_type}</p>
+        {field && (
+          <p className="mt-2 inline-block rounded bg-blue-50 px-2 py-0.5 text-xs text-blue-700">
+            선택한 요소: {fieldLabel(field)}
+          </p>
+        )}
+      </div>
+      {!section.is_active && (
+        <p className="flex items-center gap-1.5 rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
+          <EyeOff className="h-4 w-4 shrink-0" aria-hidden />
+          숨긴 섹션이라 화면에는 보이지 않아요.
+        </p>
+      )}
+      <div ref={formRef}>
+        <ReadOnlyFieldset>
+          <Form section={sectionQuery.data} isSaving={update.isPending} onSubmit={handleSubmit} />
+        </ReadOnlyFieldset>
+      </div>
+    </div>
+  )
+}

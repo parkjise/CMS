@@ -95,7 +95,7 @@
 - **화면:** `/admin/pages/:key/design` 전체 화면
   - 상단 툴바: [뒤로] 페이지 이름 · [PC][태블릿][모바일] · [되돌리기][다시 실행] · [미리보기][발행]
   - 좌측 트리: 페이지 → 섹션 → **위젯**(섹션 안 요소: 제목 · 설명 · 버튼 · 이미지 · 카드 목록 …). 끌어서 순서 · 계층 이동, 숨김 눈 아이콘, 우클릭 메뉴(복제 · 삭제)
-  - 중앙 캔버스: **실제 홈페이지 렌더링**(iframe 으로 클라이언트 `/{slug}/__design/{page}` 편집 전용 경로). 요소에 마우스를 올리면 테두리, 클릭하면 선택 → 좌측 트리 · 우측 패널과 동기화(postMessage). 글자는 캔버스에서 바로 편집(기존 인라인 편집 컴포넌트 재사용), 이미지 클릭 교체
+  - 중앙 캔버스: **실제 홈페이지 렌더링**(iframe 으로 클라이언트 미리보기 `/{slug}/preview?draft=…&design=1` 편집 전용 모드 — T-269). 요소에 마우스를 올리면 테두리, 클릭하면 선택 → 좌측 트리 · 우측 패널과 동기화(postMessage). 글자는 캔버스에서 바로 편집(기존 인라인 편집 컴포넌트 재사용), 이미지 클릭 교체
   - 우측 속성: **[콘텐츠] [디자인] [데이터 연결]** 탭 — 콘텐츠는 기존 섹션 폼, 디자인은 PM-04 속성, 데이터 연결은 PM-05 패널. [AI 문구 도우미]
   - 하단 상태 줄: ● 저장됨 / 저장 중 / 저장 실패(재시도) · 현재 초안 버전 · 변경 내역
 - **기기별 스타일:** 디자인 탭 값은 PC 기본 + 태블릿 · 모바일 덮어쓰기(`style.tablet` · `style.mobile`). 툴바 기기를 바꾸면 그 기기 값 편집
@@ -192,7 +192,7 @@
 
 ### E-3. 컴포넌트
 - admin: `pages/PageDesignPage.tsx`(3단), `components/design/` — `DesignToolbar` · `LayerTree` · `CanvasFrame`(iframe + postMessage 브리지) · `InspectorPanel`(콘텐츠 · 디자인 · 데이터 탭) · `StyleControls`(기기별) · `DataBindingPanel`(매핑) · `SaveStatusBar` · `useDesignHistory`(되돌리기) · `useAutosave`, `pages/PageVersionsPage.tsx`(비교 · 롤백), 콘텐츠 `ReviewQueuePage` · `TranslationsPage` · `AiCenterPage` · `ContentAnalyticsPage`
-- client: `app/[tenant_slug]/__design/[page]/page.tsx`(편집 전용 렌더 · 선택 테두리 · 메시지), 위젯 `Text` · `CardGrid` · `Cta` · `Faq`, `lib/widgetStyle.ts`(style → CSS 변수 · 기기별 미디어쿼리), 언어 경로 · hreflang, 이벤트 수집 스크립트
+- client: 미리보기 `design=1` 모드 + `components/design/DesignBridge.tsx`(선택 테두리 · 메시지, T-269), 위젯 `Text` · `CardGrid` · `Cta` · `Faq`, `lib/widgetStyle.ts`(style → CSS 변수 · 기기별 미디어쿼리), 언어 경로 · hreflang, 이벤트 수집 스크립트
 - backend: `services/page_version.py` · `page_publish.py` · `publish_check.py` · `content_version.py` · `content_workflow.py` · `content_reference.py` · `content_translation.py` · `ai_content_center.py` · `metrics.py`, Celery 예약 발행 · 일별 집계 작업
 
 ---
@@ -207,7 +207,7 @@
 | | V3-02 | 섹션 `style` · `data_source` · `schema_version` · 위젯 계층, 콘텐츠 버전 · 참조 표 | ⚠ DB |
 | 3 페이지 MVP | V3-03 | PM-01 트리 · **여러 단계 주소(G-6)** · 복제 · 휴지통 · 복구 · 수정자 · 상태 | ⚠ 주소 |
 | | V3-04 | PM-02 탭 · canonical · (언어는 V3-20 뒤 켜짐) ✅ T-268 — 0069 `pages.canonical_url`, 언어 칸은 한국어로 잠가 둠 | ⚠ DB |
-| | V3-05 | PM-03 ① 편집기 틀 — 3단 화면 · 툴바 · 트리 · 캔버스 iframe · 선택 동기화 | |
+| | V3-05 | PM-03 ① 편집기 틀 — 3단 화면 · 툴바 · 트리 · 캔버스 iframe · 선택 동기화 ✅ T-269 — 캔버스는 `/{slug}/preview?draft=…&design=1`(Next 는 `_` 폴더를 주소로 안 씀), `GET /pages/{id}/draft` | |
 | | V3-06 | PM-03 ② 캔버스 직접 편집 · 이미지 · 링크 · 추가 · 삭제 · 복제 · 끌기 · 숨김 · 계층 이동 | |
 | | V3-07 | PM-03 ③ 자동저장 · 상태 줄 · 되돌리기 · 이탈 경고 · 키보드 | |
 | | V3-08 | PM-04 ① 디자인 탭 · 기기별 스타일 · 클라이언트 적용 (테마형) | |

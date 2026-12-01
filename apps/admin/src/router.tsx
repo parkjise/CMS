@@ -20,6 +20,7 @@ const DashboardPage = lazyPage(() => import('@/pages/DashboardPage'), 'Dashboard
 const PagesPage = lazyPage(() => import('@/pages/PagesPage'), 'PagesPage')
 const PageDetailPage = lazyPage(() => import('@/pages/PageDetailPage'), 'PageDetailPage')
 const SectionEditorPage = lazyPage(() => import('@/pages/SectionEditorPage'), 'SectionEditorPage')
+const PageDesignPage = lazyPage(() => import('@/pages/PageDesignPage'), 'PageDesignPage')
 const ContentItemsPage = lazyPage(
   () => import('@/pages/ContentItemsPage'),
   'ContentItemsPage'
@@ -159,6 +160,11 @@ export const router = createBrowserRouter([
           {
             path: '/admin/pages/:pageKey',
             element: withFeature('SECTION_EDITOR', <PageDetailPage />),
+          },
+          // 비주얼 디자인 편집기 (T-269, PM-03) — 관리자 틀 위 전체 화면
+          {
+            path: '/admin/pages/:pageKey/design',
+            element: withFeature('SECTION_EDITOR', <PageDesignPage />),
           },
           {
             path: '/admin/pages/:pageKey/sections/:sectionId',

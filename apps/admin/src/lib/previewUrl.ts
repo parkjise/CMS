@@ -34,6 +34,20 @@ export function buildSectionDraftUrl(
   return `${base}/${encodeURIComponent(tenantSlug)}/preview?draft=${encodeURIComponent(token)}${page}`
 }
 
+/** 디자인 편집기 캔버스 주소 (T-269, PM-03) — 저장 전 미리보기를 배너 없이 선택 연결과 함께 */
+export function buildDesignCanvasUrl(tenantSlug: string, token: string, pageKey: string): string {
+  return `${buildSectionDraftUrl(tenantSlug, token, pageKey)}&design=1`
+}
+
+/** 캔버스 메시지를 주고받을 홈페이지 origin — 다른 곳의 메시지는 받지 않는다 */
+export function clientOrigin(): string {
+  try {
+    return new URL(CLIENT_BASE_URL).origin
+  } catch {
+    return ''
+  }
+}
+
 /** 공개 홈페이지의 페이지 주소 (T-244) — 로그인돼 있으면 거기서 편집 모드 */
 export function buildSitePageUrl(tenantSlug: string, pageKey: string): string {
   const base = CLIENT_BASE_URL.replace(/\/$/, '')

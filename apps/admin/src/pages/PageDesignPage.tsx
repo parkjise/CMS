@@ -1,0 +1,58 @@
+import { useEffect } from 'react'
+import { Link, useParams } from 'react-router'
+import { ArrowLeft } from 'lucide-react'
+import { CanvasFrame } from '@/components/design/CanvasFrame'
+import { DesignToolbar } from '@/components/design/DesignToolbar'
+import { InspectorPanel } from '@/components/design/InspectorPanel'
+import { LayerTree } from '@/components/design/LayerTree'
+import { HOME_PAGE, usePages } from '@/hooks/usePages'
+import { usePageDraft } from '@/hooks/usePageDraft'
+import { useDesignStore } from '@/stores/designStore'
+
+/**
+ * 비주얼 디자인 편집기 (T-269, 페이지 기획서 PM-03) — 전체 화면 3단.
+ * 상단 툴바 / 좌 계층 트리 · 중앙 실제 홈페이지 캔버스 · 우 속성 패널, 세 곳이 같은 선택을 본다.
+ */
+export function PageDesignPage() {
+  const { pageKey = HOME_PAGE } = useParams<{ pageKey: string }>()
+  const pages = usePages()
+  const page = pages.data?.pages.find((p) => p.page_key === pageKey)
+  const draft = usePageDraft(page?.id)
+  const reset = useDesignStore((s) => s.reset)
+
+  // 다른 페이지를 열면 선택 · 기기를 처음으로
+  useEffect(() => {
+    reset()
+  }, [reset, page?.id])
+
+  const notFound = (pages.data && !page) || draft.isError
+  return (
+    <div className="fixed inset-0 z-40 flex flex-col bg-white">
+      {notFound ? (
+        <div className="m-auto max-w-sm space-y-3 text-center text-sm text-slate-600">
+          <p>페이지를 찾을 수 없어요. 지웠거나 주소가 바뀌었을 수 있어요.</p>
+          <Link to="/admin/pages" className="inline-flex items-center gap-1 font-medium text-blue-600">
+            <ArrowLeft className="h-4 w-4" aria-hidden /> 페이지 목록
+          </Link>
+        </div>
+      ) : !page || !draft.data ? (
+        <div className="m-auto h-8 w-8 animate-spin rounded-full border-2 border-slate-300 border-t-blue-600" aria-label="불러오는 중" />
+      ) : (
+        <>
+          <DesignToolbar page={page} />
+          <div className="grid min-h-0 flex-1 grid-cols-[16rem_minmax(0,1fr)_22rem]">
+            <div className="min-h-0 border-r border-slate-200">
+              <LayerTree page={page} sections={draft.data.sections} />
+            </div>
+            <main className="min-h-0">
+              <CanvasFrame pageId={page.id} pageTitle={page.title} sections={draft.data.sections} />
+            </main>
+            <div className="min-h-0 border-l border-slate-200">
+              <InspectorPanel page={page} sections={draft.data.sections} />
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  )
+}

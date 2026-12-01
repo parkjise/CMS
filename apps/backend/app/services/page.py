@@ -20,6 +20,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.data.template_samples import template_pages
 from app.models.page import Page, PagePublication, PageRedirect, PageVersion
@@ -430,6 +431,37 @@ async def get_page_view(db: AsyncSession, tenant_id: UUID, page_id: UUID) -> dic
         await _publish_states(db, tenant_id),
         await _editor_emails(db, [page]),
     )
+
+
+async def get_draft(db: AsyncSession, tenant_id: UUID, page_id: UUID) -> dict:
+    """디자인 편집기 초안 (T-269, PM-03) — 페이지와 그 섹션 · 위젯 칸을 한 번에.
+
+    숨긴 섹션도 함께(트리에 눈 아이콘으로), 순서는 화면 순서. 휴지통 페이지는 404.
+    """
+    page = await _get(db, tenant_id, page_id)
+    sections = (
+        (
+            await db.execute(
+                select(Section)
+                .where(
+                    Section.tenant_id == tenant_id,
+                    Section.page_key == page.page_key,
+                    Section.deleted_at.is_(None),
+                )
+                .order_by(Section.display_order, Section.created_at)
+                .options(selectinload(Section.settings))
+            )
+        )
+        .scalars()
+        .all()
+    )
+    view = _view(
+        page,
+        await _section_counts(db, tenant_id),
+        await _publish_states(db, tenant_id),
+        await _editor_emails(db, [page]),
+    )
+    return {"page": view, "sections": list(sections)}
 
 
 async def _get(

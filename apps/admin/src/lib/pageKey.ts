@@ -31,6 +31,9 @@ export const pagePath = (key: string): string => (key === 'home' ? '/' : `/${key
 export const adminPagePath = (key: string, rest = ''): string =>
   `/admin/pages/${encodeURIComponent(key)}${rest}`
 
+/** 비주얼 디자인 편집기 주소 (T-269, PM-03) */
+export const designPagePath = (key: string): string => adminPagePath(key, '/design')
+
 /** 상위 주소 + slug — 상위가 없거나 홈이면 맨 위 (서버 compose_key 와 같다, T-267) */
 export const composeKey = (parentKey: string | null | undefined, slug: string): string =>
   !parentKey || parentKey === 'home' ? slug : `${parentKey}/${slug}`

@@ -1,11 +1,11 @@
 import { useRef } from 'react'
 import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-router'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Paintbrush } from 'lucide-react'
 import { PageSections } from '@/components/content/PageSections'
 import { PageSettingsForm } from '@/components/pages/PageSettingsForm'
 import { PageViewButtons } from '@/components/pages/PageViewButtons'
 import { HOME_PAGE, usePages } from '@/hooks/usePages'
-import { pagePath, adminPagePath } from '@/lib/pageKey'
+import { pagePath, adminPagePath, designPagePath } from '@/lib/pageKey'
 
 type Tab = 'sections' | 'settings'
 
@@ -50,6 +50,13 @@ export function PageDetailPage() {
           )}
           {page && (
             <div className="ml-auto flex gap-2">
+              <Link
+                to={designPagePath(page.page_key)}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-blue-600 px-3 text-sm font-medium text-white hover:bg-blue-700"
+              >
+                <Paintbrush className="h-4 w-4" aria-hidden />
+                디자인 편집
+              </Link>
               <PageViewButtons page={page} />
             </div>
           )}

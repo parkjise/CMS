@@ -2,8 +2,11 @@
 
 import uuid
 from datetime import datetime
+from typing import Any
 
 from pydantic import BaseModel, Field, field_validator
+
+from app.schemas.section import SectionResponse
 
 TITLE_MAX = 30
 SEO_TITLE_MAX = 60
@@ -192,3 +195,19 @@ class PageUsageResponse(BaseModel):
     menu: list[str]
     # 값에 이 페이지 주소가 든 섹션 (다른 페이지)
     sections: list[PageUsageSection]
+
+
+class PageDraftSection(SectionResponse):
+    """편집기 트리 · 캔버스용 섹션 (T-269) — 위젯 계층 · 디자인 · 데이터 연결 칸."""
+
+    style: dict[str, Any] = Field(default_factory=dict)
+    data_source: dict[str, Any] | None = None
+    schema_version: int = 1
+    parent_section_id: uuid.UUID | None = None
+
+
+class PageDraftResponse(BaseModel):
+    """GET /pages/{id}/draft (T-269, 계획서 E-2) — 페이지 + 초안 섹션 한 번에."""
+
+    page: PageResponse
+    sections: list[PageDraftSection]
