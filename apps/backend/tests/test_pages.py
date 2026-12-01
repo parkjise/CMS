@@ -1587,3 +1587,94 @@ class TestDraftVersion:
         second = (await client.get(url, headers=auth_headers)).json()["data"]["version"]
         assert isinstance(second, int)
         assert first is None or second > first
+
+
+class TestSectionStyle:
+    """섹션 디자인 저장 (T-272, PM-04) — 기기별 · 엄격한 검사"""
+
+    async def test_save_and_draft_shows(
+        self, client: AsyncClient, auth_headers: dict, pages_on: dict
+    ):
+        page = (await _create(client, auth_headers, "about")).json()["data"]
+        sid = await _add_section(pages_on["id"], "about")
+        style = {
+            "pc": {
+                "paddingTop": 40,
+                "bgColor": "#112233",
+                "textAlign": "center",
+                "titleWeight": 700,
+                "lineHeight": 1.6,
+                "bgImage": "/media/a.png",
+                "titleSize": None,
+            },
+            "tablet": {},
+            "mobile": {"hidden": True, "columns": 1},
+        }
+        resp = await client.put(
+            f"/api/v1/sections/{sid}/style", headers=auth_headers, json={"style": style}
+        )
+        assert resp.status_code == 200, resp.text
+        draft = (
+            await client.get(f"{_URL}/{page['id']}/draft", headers=auth_headers)
+        ).json()["data"]
+        # 빈 칸 · 빈 기기는 빼고 저장
+        assert draft["sections"][0]["style"] == {
+            "pc": {
+                "paddingTop": 40,
+                "bgColor": "#112233",
+                "textAlign": "center",
+                "titleWeight": 700,
+                "lineHeight": 1.6,
+                "bgImage": "/media/a.png",
+            },
+            "mobile": {"hidden": True, "columns": 1},
+        }
+        public = (await client.get(f"/api/public/site/{pages_on['slug']}")).json()
+        found = next(s for s in public["data"]["sections"] if s["id"] == sid)
+        assert found["style"]["mobile"] == {"hidden": True, "columns": 1}
+
+    @pytest.mark.parametrize(
+        "bad",
+        [
+            {"pc": {"paddingTop": 999}},
+            {"pc": {"bgColor": "red"}},
+            {"pc": {"bgColor": "#12345"}},
+            {"pc": {"bgImage": 'x"); background: url(evil'}},
+            {"pc": {"bgImage": "javascript:alert(1)"}},
+            {"pc": {"textAlign": "justify"}},
+            {"pc": {"position": "fixed"}},
+            {"desktop": {"paddingTop": 1}},
+            {"pc": {"titleWeight": 650}},
+            {"mobile": {"columns": 9}},
+        ],
+    )
+    async def test_rejects_bad_values(
+        self, client: AsyncClient, auth_headers: dict, pages_on: dict, bad: dict
+    ):
+        sid = await _add_section(pages_on["id"], "home")
+        resp = await client.put(
+            f"/api/v1/sections/{sid}/style", headers=auth_headers, json={"style": bad}
+        )
+        assert resp.status_code == 400, resp.text
+        assert resp.json()["error"]["code"] == "VALIDATION_ERROR"
+        rows = await _sql("SELECT style FROM sections WHERE id = :id", {"id": sid})
+        assert rows[0][0] == {}
+
+    async def test_other_tenant_and_login(
+        self,
+        client: AsyncClient,
+        auth_headers: dict,
+        pages_on: dict,
+        tenant_b_headers: dict,  # noqa: F811
+    ):
+        sid = await _add_section(pages_on["id"], "home")
+        url = f"/api/v1/sections/{sid}/style"
+        body = {"style": {"pc": {"gap": 8}}}
+        assert (
+            await client.put(url, headers=tenant_b_headers, json=body)
+        ).status_code == 404
+        assert (await client.put(url, json=body)).status_code == 401
+        missing = f"/api/v1/sections/{uuid.uuid4()}/style"
+        assert (
+            await client.put(missing, headers=auth_headers, json=body)
+        ).status_code == 404

@@ -1,7 +1,9 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { sectionStyleCss } from '@/lib/widgetStyle'
 import {
+  applyLiveStyle,
   type Box,
   type DesignMessage,
   type DesignTarget,
@@ -80,6 +82,15 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
       if (e.origin !== adminOrigin) return
       const msg = parseDesignMessage(e.data)
       if (msg?.type === 'mode') setEditable(msg.value === 'edit')
+      if (msg?.type === 'style' && msg.sectionId) {
+        let style: unknown = null
+        try {
+          style = msg.value ? JSON.parse(msg.value) : null
+        } catch {
+          style = null
+        }
+        applyLiveStyle(document, msg.sectionId, sectionStyleCss(msg.sectionId, style))
+      }
       if (msg?.type !== 'select') return
       const target = msg.sectionId ? { sectionId: msg.sectionId, field: msg.field } : null
       setSelected(target)

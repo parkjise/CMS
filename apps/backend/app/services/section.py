@@ -207,6 +207,30 @@ async def update_sections_order(
     await db.commit()
 
 
+async def update_style(
+    db: AsyncSession, section_id: UUID, tenant_id: UUID, style: dict
+) -> Section | None:
+    """섹션 디자인 저장 (T-272) — 검사는 스키마(SectionStyle)에서. 없으면 None."""
+    section = (
+        await db.execute(
+            select(Section)
+            .where(
+                Section.id == section_id,
+                Section.tenant_id == tenant_id,
+                Section.deleted_at.is_(None),
+            )
+            .options(selectinload(Section.settings))
+        )
+    ).scalar_one_or_none()
+    if section is None:
+        return None
+    section.style = style
+    section.updated_at = datetime.now(UTC)
+    await db.commit()
+    await db.refresh(section, attribute_names=["settings"])
+    return section
+
+
 async def toggle_section(
     db: AsyncSession,
     section_id: UUID,

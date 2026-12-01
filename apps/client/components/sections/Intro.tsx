@@ -13,7 +13,7 @@ export function Intro({ section }: SectionProps) {
       data-section-type="INTRO"
       className="bg-[var(--color-background)] px-6 py-16 md:py-24"
     >
-      <div className="mx-auto grid max-w-5xl gap-10 md:grid-cols-2 md:items-center">
+      <div data-style-media-row className="mx-auto grid max-w-5xl gap-10 md:grid-cols-2 md:items-center">
         {introImage && (
           <EditableImage
             sectionId={section.id}

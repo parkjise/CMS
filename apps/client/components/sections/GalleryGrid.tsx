@@ -13,7 +13,7 @@ export function GalleryGrid({ items }: Props) {
     )
   }
   return (
-    <div className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 lg:grid-cols-4">
+    <div data-style-grid className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 lg:grid-cols-4">
       {items.map((item, idx) => (
         <figure
           key={`${item.image_url}-${idx}`}

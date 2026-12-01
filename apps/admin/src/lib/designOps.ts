@@ -1,6 +1,7 @@
 import type { PageDraft } from '@/hooks/usePageDraft'
 import type { SectionSetting } from '@/hooks/useSections'
 import type { StructureItem } from '@/lib/designTree'
+import type { SectionStyle } from '@/lib/styleSchema'
 
 /**
  * 디자인 편집기 변경 단위 (T-271, PM-03 되돌리기 · 자동저장).
@@ -22,6 +23,15 @@ export type DesignOp =
     }
   | { kind: 'structure'; label: string; before: StructureItem[]; after: StructureItem[] }
   | { kind: 'visibility'; sectionId: string; label: string; before: boolean; after: boolean }
+  | {
+      kind: 'style'
+      sectionId: string
+      label: string
+      /** 바꾼 기기 · 칸 — 같은 칸을 잇달아 바꾸면 기록 하나로 합친다 (T-272) */
+      key: string
+      before: SectionStyle
+      after: SectionStyle
+    }
 
 export type Direction = 'forward' | 'backward'
 
@@ -29,20 +39,26 @@ export type Direction = 'forward' | 'backward'
 export interface PendingWrites {
   fields: Record<string, Record<string, FieldValue>>
   visibility: Record<string, boolean>
+  /** 섹션 디자인 — 섹션마다 전체 값 (T-272) */
+  styles: Record<string, SectionStyle>
   structure: StructureItem[] | null
   /** 저장 뒤 캔버스를 다시 그릴지 — 캔버스에서 바로 고친 글자만이면 이미 화면에 있다 */
   reload: boolean
 }
 
-export const EMPTY_WRITES: PendingWrites = { fields: {}, visibility: {}, structure: null, reload: false }
+export const EMPTY_WRITES: PendingWrites = { fields: {}, visibility: {}, styles: {}, structure: null, reload: false }
 
 export const hasWrites = (w: PendingWrites): boolean =>
-  w.structure !== null || Object.keys(w.visibility).length > 0 || Object.keys(w.fields).length > 0
+  w.structure !== null ||
+  Object.keys(w.visibility).length > 0 ||
+  Object.keys(w.styles).length > 0 ||
+  Object.keys(w.fields).length > 0
 
 /** 몇 칸 · 몇 군데가 저장을 기다리는지 */
 export const countWrites = (w: PendingWrites): number =>
   (w.structure ? 1 : 0) +
   Object.keys(w.visibility).length +
+  Object.keys(w.styles).length +
   Object.values(w.fields).reduce((n, f) => n + Object.keys(f).length, 0)
 
 /** 지금 설정 값 — 서식 글이면 rich */
@@ -64,11 +80,13 @@ export function addWrites(
   const next: PendingWrites = {
     fields: { ...writes.fields },
     visibility: { ...writes.visibility },
+    styles: { ...writes.styles },
     structure: writes.structure,
     reload: writes.reload || reload,
   }
   if (op.kind === 'fields') next.fields[op.sectionId] = { ...next.fields[op.sectionId], ...target(op, dir) }
   if (op.kind === 'visibility') next.visibility[op.sectionId] = target(op, dir)
+  if (op.kind === 'style') next.styles[op.sectionId] = target(op, dir)
   if (op.kind === 'structure') next.structure = target(op, dir)
   return next
 }
@@ -91,6 +109,7 @@ export function applyToDraft(draft: PageDraft, op: DesignOp, dir: Direction): Pa
     sections: draft.sections.map((s) => {
       if (s.id !== op.sectionId) return s
       if (op.kind === 'visibility') return { ...s, is_active: target(op, dir) }
+      if (op.kind === 'style') return { ...s, style: target(op, dir) as Record<string, unknown> }
       const values = target(op, dir)
       const settings = s.settings.map((x) =>
         x.field_key in values
@@ -122,7 +141,7 @@ export function applyToDraft(draft: PageDraft, op: DesignOp, dir: Direction): Pa
 /** 바뀐 것이 없는 변경인지 — 기록하지 않는다 */
 export function isNoop(op: DesignOp): boolean {
   if (op.kind === 'visibility') return op.before === op.after
-  if (op.kind === 'structure') return JSON.stringify(op.before) === JSON.stringify(op.after)
+  if (op.kind === 'structure' || op.kind === 'style') return JSON.stringify(op.before) === JSON.stringify(op.after)
   return Object.keys(op.after).every(
     (k) => op.before[k]?.value === op.after[k].value && op.before[k]?.format === op.after[k].format,
   )

@@ -1,3 +1,4 @@
+import type { SectionStyle } from '@/lib/widgetStyle'
 import type {
   PublicBoard,
   PublicFieldGroup,
@@ -33,6 +34,8 @@ export interface PublicSection {
   /** 섹션이 속한 페이지 ('home' | 'about' …, 기본 home) — T-117 */
   page_key?: string
   settings: PublicSettingItem[]
+  /** 디자인 — PC 기본 + 태블릿 · 휴대폰 덮어쓰기 (T-266 칸, T-272 적용) */
+  style?: SectionStyle
 }
 
 export interface PublicSnsSettings {

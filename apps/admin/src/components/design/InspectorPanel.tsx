@@ -11,6 +11,8 @@ import { type DraftSection, pageDraftKey } from '@/hooks/usePageDraft'
 import { type SettingUpdate, useSection, useUpdateSection } from '@/hooks/useSection'
 import { useDesignSession } from '@/hooks/useDesignSession'
 import { fieldValueOf } from '@/lib/designOps'
+import { useTemplates } from '@/hooks/useTemplates'
+import { StyleControls } from '@/components/design/StyleControls'
 import { fieldLabel } from '@/lib/fieldLabels'
 import { adminPagePath, pagePath } from '@/lib/pageKey'
 import { type InspectorTab, useDesignStore } from '@/stores/designStore'
@@ -36,6 +38,9 @@ export function InspectorPanel({ page, sections }: InspectorPanelProps) {
   const setTab = useDesignStore((s) => s.setTab)
   const selection = useDesignStore((s) => s.selection)
   const section = sections.find((s) => s.id === selection.sectionId)
+  const templates = useTemplates()
+  const current = templates.data?.templates.find((t) => t.id === templates.data?.current_template_id)
+  const isCodeTemplate = current?.renderer === 'code'
 
   return (
     <aside aria-label="속성" className="flex h-full flex-col">
@@ -71,12 +76,20 @@ export function InspectorPanel({ page, sections }: InspectorPanelProps) {
           ) : (
             <PageSummary page={page} count={sections.length} />
           ))}
-        {tab === 'design' && (
-          <Notice>
-            배경 · 정렬 · 여백 · 글자 같은 디자인과 기기별(PC · 태블릿 · 휴대폰) 설정이 이 탭에 열릴
-            예정이에요.
-          </Notice>
-        )}
+        {tab === 'design' &&
+          (!section ? (
+            <Notice>섹션을 고르면 여백 · 배경 · 정렬 · 글자 같은 디자인을 기기별로 바꿀 수 있어요.</Notice>
+          ) : (
+            <div className="space-y-4">
+              {isCodeTemplate && (
+                <Notice>
+                  지금 템플릿(코드형)에는 디자인 설정이 다음 업데이트에서 적용돼요. 바꾼 값은 저장되지만
+                  홈페이지에는 아직 보이지 않아요.
+                </Notice>
+              )}
+              <StyleControls key={section.id} pageId={page.id} section={section} />
+            </div>
+          ))}
         {tab === 'data' && (
           <Notice>
             콘텐츠 연결 · 필드 매핑이 이 탭에 열릴 예정이에요. 지금은 콘텐츠 연결 · 게시판 연결
