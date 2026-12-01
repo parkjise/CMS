@@ -1,9 +1,10 @@
 import type { PublicContentItem, PublicFieldValue } from '@cms/types'
 import { ContentListNotice } from '@/components/sections/ContentListNotice'
 import { contentOptions, fetchContentItems } from '@/lib/publicContents'
-import { fieldValueHref, fieldValueText, richFields } from '@/lib/publicPosts'
+import { fieldValueHref, fieldValueText } from '@/lib/publicPosts'
 import { getString } from '@/lib/sectionSettings'
 import type { CodeSectionProps } from '../../../shared/contracts'
+import { ContentFieldMedia } from '@/components/sections/ContentFieldMedia'
 import { RichBody } from '../../../shared/RichBody'
 import { TemplateText } from '../../../shared/TemplateText'
 import { titleId } from './ids'
@@ -145,13 +146,8 @@ export async function ContentList({ section, tenantSlug, editable, draftToken }:
                 </summary>
                 <div className="board-faq__answer">
                   {item.body && item.body.length > 0 ? <RichBody nodes={item.body} /> : <p>{item.summary}</p>}
-                  {/* 서식 글 칸 (T-277) */}
-                  {richFields(item.fields).map((f) => (
-                    <div key={f.key} className="content-list__rich-field" data-rich-field={f.key}>
-                      <p className="content-list__rich-label">{f.label}</p>
-                      <RichBody nodes={f.nodes} />
-                    </div>
-                  ))}
+                  {/* 서식 글 · 동영상 · 파일 칸 (T-277) — 답변 아래 그대로 */}
+                  <ContentFieldMedia fields={item.fields} labelClassName="content-list__rich-label" className="content-list__rich-field" />
                 </div>
               </details>
             ))}

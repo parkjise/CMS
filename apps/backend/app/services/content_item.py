@@ -7,6 +7,7 @@
 - 휴지통 · 복구만 있고 실제 삭제는 없다. 유형이 휴지통이면 복구할 수 없다.
 """
 
+import re
 from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
@@ -24,6 +25,7 @@ from app.models.content import (
     ContentType,
     ContentTypeField,
 )
+from app.models.file import UploadedFile
 from app.models.user import User
 from app.schemas import rich_body
 from app.schemas.content import ContentItemCreate, ContentItemUpdate
@@ -40,7 +42,23 @@ MSG_REQUIRED = "필수 칸입니다."
 MSG_TYPE_INACTIVE = "꺼 둔 유형이라 새 콘텐츠를 만들 수 없어요. 유형을 먼저 켜 주세요."
 MSG_RICH_FORMAT = "서식 글 값이 올바르지 않습니다."
 RICH_TEXT = "RICH_TEXT"
+VIDEO = "VIDEO"
+FILE = "FILE"
 RICH_TEXT_MAX = 5000
+VIDEO_URL_MAX = 500
+MSG_VIDEO = "유튜브 · 비메오 주소나 mp4 · webm 파일 주소(https://)를 넣어 주세요."
+MSG_FILE_UNKNOWN = "올린 파일을 찾을 수 없어요. 파일을 다시 올려 주세요."
+_UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+_VIDEO_PATTERNS = (
+    re.compile(
+        r"^https://(?:www\.|m\.)?(?:youtube\.com/(?:watch\?v=|shorts/|embed/)"
+        r"|youtu\.be/)[A-Za-z0-9_-]{6,20}(?:[?&#]\S*)?$"
+    ),
+    re.compile(
+        r"^https://(?:www\.|player\.)?vimeo\.com/(?:video/)?\d{5,12}(?:[?#]\S*)?$"
+    ),
+    re.compile(r"^https://[^\s/]+/\S+\.(?:mp4|webm)(?:\?\S*)?$", re.IGNORECASE),
+)
 MSG_RICH_TOO_LONG = f"서식 글은 {RICH_TEXT_MAX}자까지 쓸 수 있어요."
 MSG_ORDER_MISMATCH = "콘텐츠 목록이 바뀌었습니다. 화면을 새로 고쳐 주세요."
 
@@ -99,8 +117,30 @@ async def _fields(db: AsyncSession, type_id: UUID) -> list[ContentTypeField]:
     return list(result.scalars())
 
 
+def _clean_video(value: Any) -> str:
+    """동영상 칸 (T-277) — 유튜브 · 비메오 주소 또는 mp4 · webm 파일 주소."""
+    if not isinstance(value, str):
+        raise ValueError(MSG_VIDEO)
+    url = value.strip()
+    if len(url) > VIDEO_URL_MAX or not any(p.match(url) for p in _VIDEO_PATTERNS):
+        raise ValueError(MSG_VIDEO)
+    return url
+
+
+def _clean_file(value: Any) -> dict[str, str]:
+    """파일 칸 (T-277) — 올린 파일 id. 이름 · 주소 · 크기는 저장할 때 서버가 채운다."""
+    file_id = value.get("id") if isinstance(value, dict) else None
+    if not isinstance(file_id, str) or not _UUID.match(file_id):
+        raise ValueError(MSG_FILE_UNKNOWN)
+    return {"id": file_id}
+
+
 def clean_field_value(field: ContentTypeField, value: Any) -> Any:
-    """칸 값 검사 — 서식 글(T-277)은 본문과 같은 노드 검사, 그 밖은 게시판 칸과 같다."""
+    """칸 값 검사 — 서식 글 · 동영상 · 파일(T-277)은 콘텐츠 칸만, 그 밖은 게시판 칸."""
+    if field.field_type == VIDEO:
+        return _clean_video(value)
+    if field.field_type == FILE:
+        return _clean_file(value)
     if field.field_type == RICH_TEXT:
         if not isinstance(value, list):
             raise ValueError(MSG_RICH_FORMAT)
@@ -114,6 +154,40 @@ def clean_field_value(field: ContentTypeField, value: Any) -> Any:
 
 def _has_media(nodes: list[Any]) -> bool:
     return rich_body.first_image(nodes) is not None
+
+
+async def _resolve_files(
+    db: AsyncSession,
+    tenant_id: UUID,
+    fields: list[ContentTypeField],
+    data: dict[str, Any],
+) -> None:
+    """파일 칸 값을 이 사업체가 올린 파일로 채운다 — 모르는 파일은 400 (T-277)."""
+    keys = [f.field_key for f in fields if f.field_type == FILE and f.field_key in data]
+    if not keys:
+        return
+    ids = {UUID(data[k]["id"]) for k in keys}
+    files = {
+        f.id: f
+        for f in (
+            await db.execute(
+                select(UploadedFile).where(
+                    UploadedFile.tenant_id == tenant_id, UploadedFile.id.in_(ids)
+                )
+            )
+        ).scalars()
+    }
+    for key in keys:
+        found = files.get(UUID(data[key]["id"]))
+        if found is None:
+            raise _invalid(MSG_FILE_UNKNOWN, f"data.{key}")
+        data[key] = {
+            "id": str(found.id),
+            "name": found.file_name,
+            "url": found.file_url,
+            "size": found.file_size,
+            "content_type": found.mime_type,
+        }
 
 
 def _merge_data(
@@ -371,6 +445,7 @@ async def create_item(
     _ensure_active(content_type)
     fields = await _fields(db, content_type.id)
     data = _merge_data(fields, {}, body.data)
+    await _resolve_files(db, tenant_id, fields, data)
     for field in fields:
         if field.field_key not in body.data and field.default_value is not None:
             data[field.field_key] = field.default_value
@@ -413,6 +488,7 @@ async def update_item(
     sent = body.model_fields_set
     fields = await _fields(db, item.type_id)
     data = _merge_data(fields, item.data or {}, body.data or {})
+    await _resolve_files(db, tenant_id, fields, data)
     target = body.status or item.status
     if target == STATUS_PUBLISHED:
         _check_required(fields, data)

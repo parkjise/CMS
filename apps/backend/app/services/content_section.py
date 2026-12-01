@@ -315,6 +315,9 @@ def _public_fields(
         value = board_field.public_value(field, data[field.field_key])  # type: ignore[arg-type]
         if board_field.is_empty(value):
             continue
+        if field.field_type == "FILE" and isinstance(value, dict):
+            # 파일 칸 (T-277) — 내부 id 는 내보내지 않는다
+            value = {k: value.get(k) for k in ("name", "url", "size")}
         result.append(
             {
                 "key": field.field_key,

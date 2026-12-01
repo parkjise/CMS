@@ -2,6 +2,7 @@ import { type Control, Controller, type FieldErrors } from 'react-hook-form'
 import type { BoardField, BodyNode } from '@cms/types'
 import { Input, Textarea, Toggle } from '@cms/ui'
 import { RichTextEditor } from '@/components/boards/RichTextEditor'
+import { type ContentFileValue, ContentFileInput } from '@/components/contents/ContentFileInput'
 import { ImageUploadField } from '@/components/content/forms/ImageUploadField'
 import type { CustomValues } from '@/lib/customFields'
 
@@ -177,6 +178,32 @@ export function CustomFieldInputs({ fields, control, errors, clearError }: Custo
                       initial={Array.isArray(value) ? (value as BodyNode[]) : []}
                       editable
                       onChange={(next) => onChange(next)}
+                    />
+                    <Hint field={field} error={error} />
+                  </div>
+                )
+              case 'VIDEO':
+                // 동영상 주소 — 콘텐츠 유형 칸 (T-277)
+                return (
+                  <Input
+                    label={titleOf(field)}
+                    type="url"
+                    maxLength={500}
+                    placeholder={field.placeholder || 'https://www.youtube.com/watch?v=…'}
+                    helperText={field.help_text || '유튜브 · 비메오 주소나 mp4 · webm 파일 주소'}
+                    error={error}
+                    value={(value as string | null) ?? ''}
+                    onChange={(e) => onChange(e.target.value)}
+                  />
+                )
+              case 'FILE':
+                // 올린 파일 — 콘텐츠 유형 칸 (T-277)
+                return (
+                  <div>
+                    <ContentFileInput
+                      label={titleOf(field)}
+                      value={(value as ContentFileValue | null) ?? null}
+                      onChange={onChange}
                     />
                     <Hint field={field} error={error} />
                   </div>

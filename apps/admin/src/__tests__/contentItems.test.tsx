@@ -333,6 +333,54 @@ describe('ContentItemEditPage', () => {
     await waitFor(() => expect(document.querySelectorAll('[contenteditable="true"]')).toHaveLength(2))
   })
 
+  it('동영상 · 파일 칸 — 주소 검사, 파일은 올려서 id 로 저장 (T-277)', { timeout: 20000 }, async () => {
+    const user = userEvent.setup()
+    const field = (id: string, key: string, label: string, type: 'VIDEO' | 'FILE', order: number) => ({
+      id,
+      field_key: key,
+      label,
+      field_type: type,
+      is_required: false,
+      help_text: '',
+      placeholder: '',
+      default_value: null,
+      field_options: {},
+      display_order: order,
+    })
+    server.use(
+      http.get(`${BASE}/v1/contents/types/:id`, () =>
+        HttpResponse.json({
+          success: true,
+          data: { ...TEAM, fields: [field('f-v', 'video', '영상', 'VIDEO', 0), field('f-d', 'doc', '안내서', 'FILE', 1)] },
+        }),
+      ),
+      http.post(`${BASE}/v1/contents/files`, () =>
+        HttpResponse.json(
+          {
+            success: true,
+            data: { id: 'file-1', name: '안내.pdf', size: 2048, url: 'https://cdn.test/1.pdf', content_type: 'application/pdf' },
+          },
+          { status: 201 },
+        ),
+      ),
+    )
+    renderAt(`/admin/contents/new?type=${TEAM.id}`)
+    await user.type(await screen.findByLabelText('제목'), '안내')
+    await user.type(screen.getByLabelText('영상'), 'https://evil.example/x')
+    await user.click(screen.getByRole('button', { name: '초안 저장' }))
+    expect(await screen.findByText(/유튜브 · 비메오 주소나/)).toBeInTheDocument()
+    await user.clear(screen.getByLabelText('영상'))
+    await user.type(screen.getByLabelText('영상'), 'https://youtu.be/dQw4w9WgXcQ')
+    const pdf = new File(['%PDF-1.7'], '안내.pdf', { type: 'application/pdf' })
+    await user.upload(screen.getByLabelText('안내서 파일 고르기'), pdf)
+    expect(await screen.findByRole('link', { name: '안내.pdf' })).toHaveAttribute('href', 'https://cdn.test/1.pdf')
+    await user.click(screen.getByRole('button', { name: '초안 저장' }))
+    await waitFor(() => expect(requests.find((r) => r.method === 'POST')).toBeTruthy())
+    const body = requests.find((r) => r.method === 'POST')?.body as { data: Record<string, unknown> }
+    expect(body.data.video).toBe('https://youtu.be/dQw4w9WgXcQ')
+    expect(body.data.doc).toMatchObject({ id: 'file-1' })
+  })
+
   it('공개는 필수 칸을 먼저 검사하고, 초안은 그대로 저장한다', { timeout: 20000 }, async () => {
     const user = userEvent.setup()
     const router = renderAt(`/admin/contents/new?type=${TEAM.id}`)

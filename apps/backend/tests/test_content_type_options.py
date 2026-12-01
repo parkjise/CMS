@@ -2,8 +2,11 @@
 
 import uuid
 
+import pytest
 from httpx import AsyncClient
 
+from app.core.config import settings
+from app.services import image as image_service
 from tests.test_content_section import _public, _save, _section
 from tests.test_content_types import (
     _URL,
@@ -345,3 +348,147 @@ class TestRichTextField:
             [{"id": field_id, "label": "소개", "field_type": "TEXT"}],
         )
         assert changed.status_code == 409
+
+
+PDF = b"%PDF-1.7\n" + b"0" * 200
+
+
+@pytest.fixture
+def storage(monkeypatch) -> dict:
+    """저장소 대신 — 올린 키를 기록한다 (test_board_attachments 와 같은 방식)."""
+    stored: dict = {}
+
+    def fake_upload(data, key, content_type, content_disposition=None):
+        stored[key] = content_type
+        return f"{settings.cdn_base_url.rstrip('/')}/{key}"
+
+    monkeypatch.setattr(image_service, "upload_to_storage", fake_upload)
+    return stored
+
+
+class TestVideoAndFileFields:
+    async def _media_type(self, client: AsyncClient, headers: dict) -> dict:
+        t = await _type(client, headers)
+        saved = await _fields(
+            client,
+            headers,
+            t["id"],
+            [
+                {"field_key": "video", "label": "영상", "field_type": "VIDEO"},
+                {"field_key": "doc", "label": "안내서", "field_type": "FILE"},
+            ],
+        )
+        assert saved.status_code == 200, saved.text
+        return t
+
+    async def test_video_urls(
+        self,
+        client: AsyncClient,
+        auth_headers: dict,
+        contents_on: dict,  # noqa: F811
+    ):
+        t = await self._media_type(client, auth_headers)
+
+        async def post(url: str):
+            return await client.post(
+                ITEMS,
+                headers=auth_headers,
+                json={
+                    "type_id": t["id"],
+                    "title": "영상",
+                    "status": "PUBLISHED",
+                    "data": {"video": url},
+                },
+            )
+
+        for ok in [
+            "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+            "https://youtu.be/dQw4w9WgXcQ?t=10",
+            "https://youtube.com/shorts/abcDEF12345",
+            "https://vimeo.com/76979871",
+            "https://cdn.example.com/clip/intro.MP4",
+        ]:
+            resp = await post(f"  {ok}  ")
+            assert resp.status_code == 201, (ok, resp.text)
+            assert resp.json()["data"]["data"]["video"] == ok
+        for bad in [
+            "http://youtu.be/dQw4w9WgXcQ",
+            "https://evil.example/watch?v=dQw4w9WgXcQ",
+            "javascript:alert(1)",
+            "https://cdn.example.com/a.exe",
+        ]:
+            resp = await post(bad)
+            assert resp.status_code == 400, bad
+            assert resp.json()["error"]["field"] == "data.video"
+
+        items = (await client.get(_public(contents_on["slug"], t["id"]))).json()["data"]
+        assert items[0]["fields"][0]["field_type"] == "VIDEO"
+
+    async def test_file_upload_and_value(
+        self,
+        client: AsyncClient,
+        auth_headers: dict,
+        contents_on: dict,  # noqa: F811
+        storage: dict,
+        tenant_b_headers: dict,  # noqa: F811
+    ):
+        t = await self._media_type(client, auth_headers)
+        up = await client.post(
+            "/api/v1/contents/files",
+            headers=auth_headers,
+            files={"file": ("안내.pdf", PDF, "application/pdf")},
+        )
+        assert up.status_code == 201, up.text
+        uploaded = up.json()["data"]
+        assert uploaded["name"] == "안내.pdf"
+        assert any(key.endswith(".pdf") for key in storage)
+
+        bad = await client.post(
+            "/api/v1/contents/files",
+            headers=auth_headers,
+            files={"file": ("a.exe", b"MZ" + b"0" * 100, "application/octet-stream")},
+        )
+        assert bad.status_code == 400
+
+        # 이름 · 주소를 꾸며 보내도 서버가 올린 파일 정보로 채운다
+        resp = await client.post(
+            ITEMS,
+            headers=auth_headers,
+            json={
+                "type_id": t["id"],
+                "title": "안내서",
+                "status": "PUBLISHED",
+                "data": {"doc": {"id": uploaded["id"], "url": "https://evil.example"}},
+            },
+        )
+        assert resp.status_code == 201, resp.text
+        doc = resp.json()["data"]["data"]["doc"]
+        assert doc["url"] == uploaded["url"]
+        assert doc["name"] == "안내.pdf"
+
+        public = (await client.get(_public(contents_on["slug"], t["id"]))).json()[
+            "data"
+        ]
+        value = public[0]["fields"][0]["value"]
+        assert value == {"name": "안내.pdf", "url": uploaded["url"], "size": len(PDF)}
+
+        # 모르는 파일 · 다른 모양
+        for wrong in [{"id": str(uuid.uuid4())}, "그냥 글자", {"id": "x"}]:
+            r = await client.post(
+                ITEMS,
+                headers=auth_headers,
+                json={"type_id": t["id"], "title": "x", "data": {"doc": wrong}},
+            )
+            assert r.status_code == 400, wrong
+            assert r.json()["error"]["field"] == "data.doc"
+
+        # 다른 사업체는 이 파일을 쓸 수 없다 — 기능이 꺼져 있으면 403
+        other = await client.post(
+            "/api/v1/contents/files",
+            headers=tenant_b_headers,
+            files={"file": ("b.pdf", PDF, "application/pdf")},
+        )
+        assert other.status_code == 403
+        await _sql(
+            "DELETE FROM uploaded_files WHERE tenant_id = :t", {"t": contents_on["id"]}
+        )

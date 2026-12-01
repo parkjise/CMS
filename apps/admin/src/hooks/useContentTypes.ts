@@ -10,6 +10,8 @@ export type ContentFieldType =
   | 'TEXT'
   | 'TEXTAREA'
   | 'RICH_TEXT'
+  | 'VIDEO'
+  | 'FILE'
   | 'NUMBER'
   | 'DATE'
   | 'SELECT'

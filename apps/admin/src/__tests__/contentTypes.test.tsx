@@ -363,6 +363,8 @@ describe('ContentTypeDetailPage', () => {
     await user.type(within(newRow).getByLabelText('칸 이름'), '소개')
     const kind = within(newRow).getByLabelText('종류')
     expect(within(kind).getByRole('option', { name: '서식 글' })).toBeInTheDocument()
+    expect(within(kind).getByRole('option', { name: '동영상' })).toBeInTheDocument()
+    expect(within(kind).getByRole('option', { name: '파일' })).toBeInTheDocument()
     expect(within(kind).queryByRole('option', { name: '별점 (1~5)' })).toBeNull()
     await user.selectOptions(kind, 'RICH_TEXT')
     await user.click(screen.getByRole('button', { name: '칸 저장' }))

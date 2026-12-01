@@ -2,9 +2,10 @@ import { ChevronDown } from 'lucide-react'
 import type { PublicContentItem, PublicFieldValue } from '@cms/types'
 import { EditableText } from '@/components/edit/EditableText'
 import { contentOptions, fetchContentItems } from '@/lib/publicContents'
-import { fieldValueHref, fieldValueText, richFields } from '@/lib/publicPosts'
+import { fieldValueHref, fieldValueText } from '@/lib/publicPosts'
 import { getString, getValueType } from '@/lib/sectionSettings'
 import { RichBody } from '@/templates/shared/RichBody'
+import { ContentFieldMedia } from '@/components/sections/ContentFieldMedia'
 import { ContentListNotice } from './ContentListNotice'
 import type { SectionProps } from './types'
 
@@ -162,13 +163,8 @@ export async function ContentList({ section, tenantSlug, draftToken }: ContentLi
                   ) : (
                     <p>{item.summary}</p>
                   )}
-                  {/* 서식 글 칸 (T-277) — 답변 아래 서식 그대로 */}
-                  {richFields(item.fields).map((f) => (
-                    <div key={f.key} className="mt-4" data-rich-field={f.key}>
-                      <p className={`text-sm font-semibold ${muted}`}>{f.label}</p>
-                      <RichBody nodes={f.nodes} />
-                    </div>
-                  ))}
+                  {/* 서식 글 · 동영상 · 파일 칸 (T-277) — 답변 아래 그대로 */}
+                  <ContentFieldMedia fields={item.fields} labelClassName={`text-sm font-semibold ${muted}`} />
                 </div>
               </details>
             ))}

@@ -143,9 +143,36 @@ describe('ContentList', () => {
     cleanup()
     fetchContentItems.mockResolvedValue([item({ title: '질문', fields: [rich] })])
     await renderSection({ content_type: 't1', display_mode: 'FAQ' })
-    const block = document.querySelector('[data-rich-field="intro"]')
+    const block = document.querySelector(`[data-media-field="intro"]`)
     expect(block).toHaveTextContent('소개')
     expect(block?.querySelector('strong')).toHaveTextContent('굵은 소개')
+  })
+
+  it('동영상 · 파일 칸 — 줄 글은 이름만, FAQ 답변 아래 재생 · 내려받기 (T-277)', async () => {
+    const fields = [
+      { key: 'video', label: '소개 영상', field_type: 'VIDEO' as const, value: 'https://youtu.be/dQw4w9WgXcQ' },
+      { key: 'clip', label: '짧은 영상', field_type: 'VIDEO' as const, value: 'https://cdn.example.com/a.mp4' },
+      {
+        key: 'doc',
+        label: '안내서',
+        field_type: 'FILE' as const,
+        value: { name: '안내.pdf', url: 'https://cdn.example.com/f/1.pdf', size: 2048 },
+      },
+    ]
+    fetchContentItems.mockResolvedValue([item({ title: '서비스', fields })])
+    await renderSection({ content_type: 't1' })
+    expect(screen.getByText('영상 · 영상 · 안내.pdf')).toBeInTheDocument()
+    expect(document.querySelector('iframe')).toBeNull()
+    cleanup()
+    fetchContentItems.mockResolvedValue([item({ title: '질문', fields })])
+    await renderSection({ content_type: 't1', display_mode: 'FAQ' })
+    expect(document.querySelector('iframe')).toHaveAttribute(
+      'src',
+      'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0',
+    )
+    expect(document.querySelector('video')).toHaveAttribute('src', 'https://cdn.example.com/a.mp4')
+    expect(screen.getByRole('link', { name: /안내\.pdf/ })).toHaveAttribute('href', 'https://cdn.example.com/f/1.pdf')
+    expect(screen.getByText('(2KB)')).toBeInTheDocument()
   })
 
   it('연혁은 연도 · 월 칸을 앞에 둔다', async () => {

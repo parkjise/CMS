@@ -37,8 +37,10 @@ from app.services.content_presets import CONTENT_PRESETS, preset_options
 
 FEATURE_KEY = "CONTENT_MANAGE"
 TARGET_TYPE = "content_type"
-# 서식 글 칸 (T-277) — 값은 본문과 같은 노드 목록 (schemas.rich_body)
+# 콘텐츠 전용 칸 (T-277) — 선택지 · 범위 · 기본값이 없다
+# 서식 글(본문과 같은 노드 목록) · 동영상 주소 · 올린 파일
 RICH_TEXT = "RICH_TEXT"
+NO_OPTION_TYPES = frozenset({RICH_TEXT, "VIDEO", "FILE"})
 
 # 유형 수 — None 은 제한 없음. FREE · BASIC 은 섹션을 더할 수 없어 보여 줄 곳이 없다
 # (기획서 1장 결정 4, 직접 만든 페이지와 같은 모양)
@@ -628,8 +630,8 @@ async def _apply_fields(
             raise _invalid(MSG_FIELD_KEY_DUPLICATE, f"{prefix}.field_key")
         seen_keys.add(field.field_key)
         try:
-            if data.field_type == RICH_TEXT:
-                # 서식 글은 선택지 · 범위 · 기본값이 없다 (T-277)
+            if data.field_type in NO_OPTION_TYPES:
+                # 서식 글 · 동영상 · 파일은 선택지 · 범위 · 기본값이 없다 (T-277)
                 options, default = {}, None
             else:
                 options = board_field.build_options(

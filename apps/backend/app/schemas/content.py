@@ -24,12 +24,16 @@ from app.schemas.board import (
 TYPE_NAME_MAX = 40
 TYPE_DESCRIPTION_MAX = 200
 
-# 게시판 칸 종류에서 별점(리뷰형 게시판 전용)만 빼고, 서식 글(RICH_TEXT — 본문과 같은
-# 편집기 · 노드 JSON)을 더한다 (T-277)
+# 게시판 칸 종류에서 별점(리뷰형 게시판 전용)만 빼고 콘텐츠 전용 칸을 더한다 (T-277):
+# 서식 글(RICH_TEXT — 본문과 같은 노드 JSON)
+# · 동영상(VIDEO — 유튜브 · 비메오 · mp4 주소)
+# · 파일(FILE — 올린 파일, 게시판 첨부와 같은 검사)
 ContentFieldType = Literal[
     "TEXT",
     "TEXTAREA",
     "RICH_TEXT",
+    "VIDEO",
+    "FILE",
     "NUMBER",
     "DATE",
     "SELECT",
@@ -124,6 +128,16 @@ class ContentTypeUpdate(BaseModel):
     is_active: bool | None = None
 
     _strip_text = field_validator("name", "type_key", "description")(_strip)
+
+
+class ContentFileResponse(BaseModel):
+    """파일 칸에 올린 파일 (T-277) — 저장할 때 칸 값으로 {id} 를 보낸다."""
+
+    id: uuid.UUID
+    name: str
+    size: int
+    url: str
+    content_type: str
 
 
 class ContentTypeDuplicate(BaseModel):
