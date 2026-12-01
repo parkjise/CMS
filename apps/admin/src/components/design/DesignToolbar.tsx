@@ -8,6 +8,11 @@ import { adminPagePath, pagePath } from '@/lib/pageKey'
 import { buildSectionDraftUrl } from '@/lib/previewUrl'
 import { useAuthStore } from '@/stores/authStore'
 import { type DesignDevice, useDesignStore } from '@/stores/designStore'
+import { useDesignSession } from '@/hooks/useDesignSession'
+import { useDesignSessionStore } from '@/stores/designSessionStore'
+
+// 단축키 표시 — 맥은 ⌘, 그 밖은 Ctrl+
+const MOD = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl+'
 
 interface DesignToolbarProps {
   page: Page
@@ -24,9 +29,8 @@ const ICON_BUTTON =
 
 /**
  * 디자인 편집기 상단 툴바 (T-269, PM-03) — [뒤로] 페이지 이름 · [PC][태블릿][휴대폰] ·
- * [되돌리기][다시 실행] · [미리보기][발행].
- * 되돌리기는 편집기 안 변경 기록(V3-07), 발행은 초안/발행 분리(V3-11) 때 켜진다 — 그 전에는
- * 저장하면 바로 공개된다.
+ * [되돌리기][다시 실행](편집기 안 변경 기록, T-271) · [미리보기][발행].
+ * 발행은 초안/발행 분리(V3-11) 때 켜진다 — 그 전에는 저장하면 바로 공개된다.
  */
 export function DesignToolbar({ page }: DesignToolbarProps) {
   const device = useDesignStore((s) => s.device)
@@ -34,6 +38,9 @@ export function DesignToolbar({ page }: DesignToolbarProps) {
   const canEdit = useCanEdit()
   const tenantSlug = useAuthStore((s) => s.tenantSlug) ?? ''
   const preview = usePreviewPage()
+  const { undo, redo } = useDesignSession(page.id)
+  const lastDone = useDesignSessionStore((s) => s.past.at(-1))
+  const nextUndone = useDesignSessionStore((s) => s.future.at(-1))
 
   const openPreview = async () => {
     // 팝업 차단을 피하려고 누른 순간 탭을 먼저 연다 (페이지 [미리보기]와 같은 방식)
@@ -92,10 +99,24 @@ export function DesignToolbar({ page }: DesignToolbarProps) {
       </div>
 
       <div className="flex items-center gap-1">
-        <button type="button" disabled aria-label="되돌리기" title="되돌릴 변경이 없어요" className={ICON_BUTTON}>
+        <button
+          type="button"
+          disabled={!canEdit || !lastDone}
+          onClick={() => undo()}
+          aria-label="되돌리기"
+          title={lastDone ? `되돌리기: ${lastDone.op.label} (${MOD}Z)` : '되돌릴 변경이 없어요'}
+          className={ICON_BUTTON}
+        >
           <Undo2 className="h-4 w-4" aria-hidden />
         </button>
-        <button type="button" disabled aria-label="다시 실행" title="다시 실행할 변경이 없어요" className={ICON_BUTTON}>
+        <button
+          type="button"
+          disabled={!canEdit || !nextUndone}
+          onClick={() => redo()}
+          aria-label="다시 실행"
+          title={nextUndone ? `다시 실행: ${nextUndone.op.label} (${MOD}⇧Z)` : '다시 실행할 변경이 없어요'}
+          className={ICON_BUTTON}
+        >
           <Redo2 className="h-4 w-4" aria-hidden />
         </button>
       </div>

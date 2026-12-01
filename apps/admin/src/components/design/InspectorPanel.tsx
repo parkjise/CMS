@@ -9,6 +9,8 @@ import { ReadOnlyFieldset } from '@/components/layout/ReadOnlyFieldset'
 import type { Page } from '@/hooks/usePages'
 import { type DraftSection, pageDraftKey } from '@/hooks/usePageDraft'
 import { type SettingUpdate, useSection, useUpdateSection } from '@/hooks/useSection'
+import { useDesignSession } from '@/hooks/useDesignSession'
+import { fieldValueOf } from '@/lib/designOps'
 import { fieldLabel } from '@/lib/fieldLabels'
 import { adminPagePath, pagePath } from '@/lib/pageKey'
 import { type InspectorTab, useDesignStore } from '@/stores/designStore'
@@ -118,6 +120,15 @@ interface SectionContentProps {
   pageId: string
 }
 
+/** 설정 값이 바뀌었는지 알아보는 짧은 열쇠 */
+const settingsKey = (settings: { field_key: string; field_value: string | null }[]): string => {
+  let hash = 0
+  for (const ch of settings.map((s) => `${s.field_key}=${s.field_value ?? ''}`).join('\u0000')) {
+    hash = (hash * 31 + ch.charCodeAt(0)) | 0
+  }
+  return String(hash)
+}
+
 const escapeCss = (value: string) =>
   typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(value) : value.replace(/[^\w-]/g, '')
 
@@ -127,6 +138,7 @@ function SectionContent({ section, field, pageId }: SectionContentProps) {
   const reloadCanvas = useDesignStore((s) => s.reloadCanvas)
   const sectionQuery = useSection(section.id)
   const update = useUpdateSection(section.id)
+  const { apply, flush } = useDesignSession(pageId)
   const formRef = useRef<HTMLDivElement>(null)
 
   // 고른 위젯 칸으로 — 폼마다 칸 이름이 달라 찾을 수 있을 때만
@@ -142,9 +154,31 @@ function SectionContent({ section, field, pageId }: SectionContentProps) {
 
   const handleSubmit = async (settings: SettingUpdate[]) => {
     const original = sectionQuery.data?.settings ?? []
+    // 캔버스에서 고친 값이 아직 저장 전이면 먼저 — 폼 저장 뒤에 덮어쓰지 않게 (T-271)
+    if (!(await flush())) {
+      toast.error('저장하지 못한 변경이 있어요. 상태 줄에서 다시 시도한 뒤 저장해 주세요.')
+      return
+    }
+    const payload = preserveRichText(original, settings)
     try {
-      await update.mutateAsync({ settings: preserveRichText(original, settings) })
+      await update.mutateAsync({ settings: payload })
       toast.success('변경사항을 저장했습니다.')
+      // 이미 저장된 변경 — 되돌리기 기록에만 (T-271)
+      apply(
+        {
+          kind: 'fields',
+          sectionId: section.id,
+          label: `${section.label} 폼 저장`,
+          before: Object.fromEntries(payload.map((s) => [s.field_key, fieldValueOf(original, s.field_key)])),
+          after: Object.fromEntries(
+            payload.map((s) => [
+              s.field_key,
+              { value: s.field_value ?? '', format: s.value_type === 'RICH_TEXT' ? 'rich' : 'plain' },
+            ]),
+          ),
+        },
+        { persisted: true },
+      )
       await queryClient.invalidateQueries({ queryKey: pageDraftKey(pageId) })
       reloadCanvas()
     } catch {
@@ -179,7 +213,13 @@ function SectionContent({ section, field, pageId }: SectionContentProps) {
       )}
       <div ref={formRef}>
         <ReadOnlyFieldset>
-          <Form section={sectionQuery.data} isSaving={update.isPending} onSubmit={handleSubmit} />
+          <Form
+            // 캔버스 · 되돌리기로 서버 값이 바뀌면 폼을 새 값으로 다시 연다 — 예전 값으로 덮어쓰지 않게 (T-271)
+            key={settingsKey(sectionQuery.data.settings)}
+            section={sectionQuery.data}
+            isSaving={update.isPending}
+            onSubmit={handleSubmit}
+          />
         </ReadOnlyFieldset>
       </div>
     </div>

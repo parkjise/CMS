@@ -5,6 +5,7 @@ import {
   type Box,
   type DesignMessage,
   type DesignTarget,
+  designKeyOf,
   designMessage,
   editKindOf,
   editedValue,
@@ -87,6 +88,16 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
       }
     }
 
+    // 단축키는 편집기 화면과 같게 — 글자를 고치는 중이면 그 글자 편집이 먼저 (T-271)
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.target as Element | null)?.closest?.('[data-design-editing]')) return
+      const command = designKeyOf(e)
+      if (!command) return
+      e.preventDefault()
+      post(designMessage('key', null, null, { value: command }))
+    }
+
+    document.addEventListener('keydown', onKey)
     document.addEventListener('click', onClick, true)
     document.addEventListener('submit', block, true)
     document.addEventListener('auxclick', block, true)
@@ -94,6 +105,7 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
     document.documentElement.addEventListener('mouseleave', onLeave)
     window.addEventListener('message', onMessage)
     return () => {
+      document.removeEventListener('keydown', onKey)
       document.removeEventListener('click', onClick, true)
       document.removeEventListener('submit', block, true)
       document.removeEventListener('auxclick', block, true)

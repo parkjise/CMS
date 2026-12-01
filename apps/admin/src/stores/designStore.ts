@@ -29,6 +29,12 @@ interface DesignState {
   /** 캔버스 다시 그리기 — 저장한 뒤 새 미리보기 주소로 */
   canvasVersion: number
   dialog: CanvasDialog | null
+  /** 편집기 단축키 처리 (T-271) — 캔버스 안에서 누른 키도 여기로 */
+  keyHandler: ((command: string) => void) | null
+  setKeyHandler: (handler: ((command: string) => void) | null) => void
+  /** 지울지 묻는 섹션 — 트리 메뉴 · Delete 키 */
+  deleteRequest: string | null
+  requestDelete: (sectionId: string | null) => void
   openDialog: (dialog: CanvasDialog | null) => void
   select: (selection: DesignSelection, from?: 'tree' | 'canvas') => void
   setDevice: (device: DesignDevice) => void
@@ -45,11 +51,15 @@ export const useDesignStore = create<DesignState>()((set) => ({
   tab: 'content',
   canvasVersion: 0,
   dialog: null,
+  keyHandler: null,
+  setKeyHandler: (keyHandler) => set({ keyHandler }),
+  deleteRequest: null,
+  requestDelete: (deleteRequest) => set({ deleteRequest }),
   openDialog: (dialog) => set({ dialog }),
   select: (selection, from = 'tree') => set({ selection, selectedFrom: from }),
   setDevice: (device) => set({ device }),
   setTab: (tab) => set({ tab }),
   reloadCanvas: () => set((s) => ({ canvasVersion: s.canvasVersion + 1 })),
   reset: () =>
-    set({ selection: PAGE_SELECTION, selectedFrom: 'tree', device: 'pc', tab: 'content', canvasVersion: 0, dialog: null }),
+    set({ selection: PAGE_SELECTION, selectedFrom: 'tree', device: 'pc', tab: 'content', canvasVersion: 0, dialog: null, deleteRequest: null }),
 }))

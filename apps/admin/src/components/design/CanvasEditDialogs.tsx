@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Button, Input, Modal, toast } from '@cms/ui'
 import { ImageUploadField } from '@/components/content/forms/ImageUploadField'
-import { CanvasSaveError, type CanvasChange, useCanvasSave } from '@/hooks/useDesignEdit'
+import { type CanvasChange, fieldsOp } from '@/hooks/useDesignEdit'
+import { useDesignSession } from '@/hooks/useDesignSession'
 import type { DraftSection } from '@/hooks/usePageDraft'
-import { pickErrorMessage } from '@/lib/errorMessages'
 import { fieldLabel } from '@/lib/fieldLabels'
 import { linkError, linkUrlField, listKeyOf, readField } from '@/lib/fieldPath'
 import { type CanvasDialog, useDesignStore } from '@/stores/designStore'
@@ -48,32 +48,25 @@ interface DialogProps {
   onClose: () => void
 }
 
-function useSave(pageId: string, sectionId: string, onClose: () => void) {
-  const save = useCanvasSave(pageId)
-  const reloadCanvas = useDesignStore((s) => s.reloadCanvas)
-  const run = (changes: CanvasChange[]) =>
-    save.mutate(
-      { sectionId, changes },
-      {
-        onSuccess: () => {
-          toast.success('저장했습니다.')
-          reloadCanvas()
-          onClose()
-        },
-        onError: (error) =>
-          toast.error(
-            error instanceof CanvasSaveError
-              ? error.message
-              : pickErrorMessage(error, '저장하지 못했어요. 잠시 후 다시 시도해주세요.'),
-          ),
-      },
-    )
-  return { run, isPending: save.isPending }
+/** 바꾼 값을 변경 기록에 — 화면에 바로 보이고 1초 뒤 자동저장 (T-271) */
+function useSave(pageId: string, section: DraftSection, label: string, onClose: () => void) {
+  const { apply } = useDesignSession(pageId)
+  const run = (changes: CanvasChange[]) => {
+    const op = fieldsOp(section, changes, label)
+    if (!op) {
+      toast.error('고친 칸을 찾지 못했어요. 화면을 새로 불러올게요.')
+      useDesignStore.getState().reloadCanvas()
+    } else {
+      apply(op)
+    }
+    onClose()
+  }
+  return { run, isPending: false }
 }
 
 function ImageDialog({ pageId, section, dialog, onClose }: DialogProps) {
   const [url, setUrl] = useState(() => readField(section.settings, dialog.field))
-  const { run, isPending } = useSave(pageId, section.id, onClose)
+  const { run, isPending } = useSave(pageId, section, `${section.label} · 사진 바꿈`, onClose)
   return (
     <Modal open onClose={onClose} title="사진 바꾸기" size="md">
       <div className="space-y-4">
@@ -107,7 +100,7 @@ function LinkDialog({ pageId, section, dialog, onClose }: DialogProps) {
   const textField = dialog.field === urlField ? null : dialog.field
   const [text, setText] = useState(() => (textField ? readField(section.settings, textField) : ''))
   const [url, setUrl] = useState(() => (urlField ? readField(section.settings, urlField) : ''))
-  const { run, isPending } = useSave(pageId, section.id, onClose)
+  const { run, isPending } = useSave(pageId, section, `${section.label} · 링크 고침`, onClose)
   const error = linkError(url.trim())
 
   const submit = () => {

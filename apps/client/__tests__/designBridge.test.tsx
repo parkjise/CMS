@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DesignBridge } from '@/components/design/DesignBridge'
 import {
   designFrameAncestors,
+  designKeyOf,
   designMessage,
   editKindOf,
   editedValue,
@@ -286,5 +287,54 @@ describe('캔버스에서 바로 고치기 (T-270)', () => {
     expect(
       parseDesignMessage({ source: 'cms-design', type: 'edit', value: 'x'.repeat(20001), format: 'html', urlField: 3 }),
     ).toEqual(designMessage('edit', null, null))
+  })
+})
+
+describe('캔버스 단축키 (T-271)', () => {
+  const postMessage = vi.fn()
+  const realParent = window.parent
+  beforeEach(() => {
+    page()
+    postMessage.mockClear()
+    Object.defineProperty(window, 'parent', { value: { postMessage }, configurable: true })
+  })
+  afterEach(() => {
+    Object.defineProperty(window, 'parent', { value: realParent, configurable: true })
+  })
+  const press = (init: KeyboardEventInit, target: Element = document.body) => {
+    const e = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init })
+    act(() => {
+      target.dispatchEvent(e)
+    })
+    return e
+  }
+
+  it('키 → 명령', () => {
+    const k = (init: Partial<KeyboardEvent>) =>
+      designKeyOf({ key: '', metaKey: false, ctrlKey: false, shiftKey: false, altKey: false, ...init })
+    expect(k({ key: 'z', metaKey: true })).toBe('undo')
+    expect(k({ key: 'Z', ctrlKey: true, shiftKey: true })).toBe('redo')
+    expect(k({ key: 'y', ctrlKey: true })).toBe('redo')
+    expect(k({ key: 'ArrowUp', altKey: true })).toBe('up')
+    expect(k({ key: 'ArrowDown', altKey: true })).toBe('down')
+    expect(k({ key: 'Delete' })).toBe('delete')
+    expect(k({ key: 'Escape' })).toBe('escape')
+    expect(k({ key: 'a' })).toBeNull()
+    expect(k({ key: 'ArrowUp' })).toBeNull()
+  })
+
+  it('캔버스에서 누른 단축키를 관리자에게 보내고 브라우저 동작은 막는다, 글자 고치는 중은 제외', () => {
+    render(<DesignBridge adminUrl={ADMIN} />)
+    const e = press({ key: 'z', ctrlKey: true })
+    expect(e.defaultPrevented).toBe(true)
+    expect(postMessage).toHaveBeenLastCalledWith(designMessage('key', null, null, { value: 'undo' }), ADMIN)
+    press({ key: 'b' })
+    expect(postMessage).toHaveBeenCalledTimes(2) // ready + undo
+
+    const h2 = document.querySelector('h2')!
+    h2.setAttribute('data-design-editing', '')
+    const inEdit = press({ key: 'Backspace' }, h2)
+    expect(inEdit.defaultPrevented).toBe(false)
+    expect(postMessage).toHaveBeenCalledTimes(2)
   })
 })

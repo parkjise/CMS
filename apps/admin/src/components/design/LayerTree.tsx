@@ -24,10 +24,11 @@ import { toast } from '@cms/ui'
 import { AddSectionModal } from '@/components/content/AddSectionModal'
 import { DeleteSectionDialog } from '@/components/content/DeleteSectionDialog'
 import { useCanEdit } from '@/hooks/useCanEdit'
-import { useDuplicateSection, useSaveStructure } from '@/hooks/useDesignEdit'
+import { useDuplicateSection } from '@/hooks/useDesignEdit'
+import { useDesignSession } from '@/hooks/useDesignSession'
 import type { Page } from '@/hooks/usePages'
 import { type DraftSection, pageDraftKey } from '@/hooks/usePageDraft'
-import { useSectionLimits, useToggleSection } from '@/hooks/useSections'
+import { useSectionLimits } from '@/hooks/useSections'
 import {
   type DesignSelection,
   PAGE_SELECTION,
@@ -41,8 +42,10 @@ import {
   moveToSibling,
   nodeSelection,
   outdent,
+  structureOf,
 } from '@/lib/designTree'
 import { pickErrorMessage } from '@/lib/errorMessages'
+import { useDesignSessionStore } from '@/stores/designSessionStore'
 import { useDesignStore } from '@/stores/designStore'
 import { useFeatureStore } from '@/stores/featureStore'
 
@@ -82,31 +85,43 @@ export function LayerTree({ page, sections }: LayerTreeProps) {
   const canEdit = useCanEdit()
   const canMove = useFeatureStore((s) => s.isEnabled('DRAG_SECTION_ORDER')) && canEdit
   const limits = useSectionLimits(page.page_key)
-  const toggle = useToggleSection()
   const duplicate = useDuplicateSection(page.id)
-  const saveStructure = useSaveStructure(page.id)
+  const { apply, flush } = useDesignSession(page.id)
   const [menu, setMenu] = useState<{ section: DraftSection; x: number; y: number } | null>(null)
-  const [deleting, setDeleting] = useState<DraftSection | null>(null)
+  const deleteRequest = useDesignStore((s) => s.deleteRequest)
+  const requestDelete = useDesignStore((s) => s.requestDelete)
+  const deleting = sections.find((s) => s.id === deleteRequest) ?? null
   const [adding, setAdding] = useState(false)
   const tree = buildDesignTree(sections)
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
 
-  const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: pageDraftKey(page.id) })
+  /**
+   * 섹션 추가 · 복제 · 삭제는 서버가 섹션을 만들고 지운다 — 기다리던 변경을 먼저 저장하고,
+   * 끝나면 변경 기록을 비운다(되돌리면 없는 섹션을 가리키게 되어서) (T-271)
+   */
+  const beforeServerChange = async (): Promise<boolean> => {
+    const saved = await flush()
+    if (!saved) toast.error('저장하지 못한 변경이 있어요. 상태 줄에서 다시 시도한 뒤 해 주세요.')
+    return saved
+  }
+  const afterServerChange = async () => {
+    await queryClient.invalidateQueries({ queryKey: pageDraftKey(page.id) })
     reloadCanvas()
   }
+  const sectionIds = () =>
+    (queryClient.getQueryData<{ sections: DraftSection[] }>(pageDraftKey(page.id))?.sections ?? [])
+      .map((s) => s.id)
+      .join(',')
 
-  const applyStructure = (items: StructureItem[] | null) => {
+  const applyStructure = (items: StructureItem[] | null, label: string) => {
     if (!items) return
-    saveStructure.mutate(items, {
-      onSuccess: reloadCanvas,
-      onError: (error) => toast.error(pickErrorMessage(error, '순서를 바꾸지 못했습니다.')),
-    })
+    apply({ kind: 'structure', label, before: structureOf(sections), after: items })
   }
 
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
     if (!over || active.id === over.id) return
-    applyStructure(moveToSibling(sections, String(active.id), String(over.id)))
+    const moved = sections.find((s) => s.id === active.id)
+    applyStructure(moveToSibling(sections, String(active.id), String(over.id)), `${moved?.label ?? '섹션'} 순서 바꿈`)
   }
 
   const actions: TreeActions = {
@@ -114,26 +129,30 @@ export function LayerTree({ page, sections }: LayerTreeProps) {
     canMove,
     onSelect: select,
     onToggle: (section) =>
-      toggle.mutate(section.id, {
-        onSuccess: refresh,
-        onError: () => toast.error('상태 변경에 실패했습니다.'),
+      apply({
+        kind: 'visibility',
+        sectionId: section.id,
+        label: `${section.label} ${section.is_active ? '숨김' : '보이기'}`,
+        before: section.is_active,
+        after: !section.is_active,
       }),
     onMenu: (section, { x, y }) => setMenu({ section, x, y }),
   }
 
-  const runMenu = (action: MenuAction, section: DraftSection) => {
+  const runMenu = async (action: MenuAction, section: DraftSection) => {
     setMenu(null)
-    if (action === 'up') applyStructure(moveBy(sections, section.id, -1))
-    if (action === 'down') applyStructure(moveBy(sections, section.id, 1))
-    if (action === 'indent') applyStructure(indent(sections, section.id))
-    if (action === 'outdent') applyStructure(outdent(sections, section.id))
-    if (action === 'delete') setDeleting(section)
-    if (action === 'duplicate') {
+    if (action === 'up') applyStructure(moveBy(sections, section.id, -1), `${section.label} 위로`)
+    if (action === 'down') applyStructure(moveBy(sections, section.id, 1), `${section.label} 아래로`)
+    if (action === 'indent') applyStructure(indent(sections, section.id), `${section.label} 안으로`)
+    if (action === 'outdent') applyStructure(outdent(sections, section.id), `${section.label} 밖으로`)
+    if (action === 'delete' && (await beforeServerChange())) requestDelete(section.id)
+    if (action === 'duplicate' && (await beforeServerChange())) {
       duplicate.mutate(section.id, {
-        onSuccess: (copy) => {
+        onSuccess: async (copy) => {
           toast.success(`'${section.label}' 섹션을 복제했습니다.`)
+          useDesignSessionStore.getState().clearHistory()
           select({ sectionId: copy.id, field: null })
-          reloadCanvas()
+          await afterServerChange()
         },
         onError: (error) => toast.error(pickErrorMessage(error, '섹션을 복제하지 못했습니다.')),
       })
@@ -167,7 +186,9 @@ export function LayerTree({ page, sections }: LayerTreeProps) {
         <div className="shrink-0 border-t border-slate-200 p-2">
           <button
             type="button"
-            onClick={() => setAdding(true)}
+            onClick={async () => {
+              if (await beforeServerChange()) setAdding(true)
+            }}
             className="flex w-full items-center justify-center gap-1.5 rounded-md border border-dashed border-slate-300 py-2 text-sm text-slate-600 hover:border-blue-400 hover:text-blue-600"
           >
             <Plus className="h-4 w-4" aria-hidden />
@@ -191,16 +212,21 @@ export function LayerTree({ page, sections }: LayerTreeProps) {
             limits.data?.can_add &&
               limits.data.addable_types?.some((t) => t.section_type === menu.section.section_type),
           )}
-          onAction={(action) => runMenu(action, menu.section)}
+          onAction={(action) => void runMenu(action, menu.section)}
           onClose={() => setMenu(null)}
         />
       )}
       <DeleteSectionDialog
         section={deleting}
-        onClose={() => {
-          if (deleting && selection.sectionId === deleting.id) select(PAGE_SELECTION)
-          setDeleting(null)
-          refresh()
+        onClose={async () => {
+          const before = sectionIds()
+          requestDelete(null)
+          await afterServerChange()
+          // 정말 지웠으면 기록을 비운다 (취소면 그대로)
+          if (sectionIds() !== before) {
+            useDesignSessionStore.getState().clearHistory()
+            if (deleting && selection.sectionId === deleting.id) select(PAGE_SELECTION)
+          }
         }}
       />
       {adding && limits.data && (
@@ -208,9 +234,11 @@ export function LayerTree({ page, sections }: LayerTreeProps) {
           open={adding}
           limits={limits.data}
           pageKey={page.page_key}
-          onClose={() => {
+          onClose={async () => {
+            const before = sectionIds()
             setAdding(false)
-            refresh()
+            await afterServerChange()
+            if (sectionIds() !== before) useDesignSessionStore.getState().clearHistory()
           }}
         />
       )}
