@@ -31,6 +31,8 @@ export type FieldType =
   | 'PHONE'
   | 'EMAIL'
   | 'URL'
+  /** 서식 글 — 콘텐츠 유형 칸 전용 (T-277), 값은 본문과 같은 노드 목록 */
+  | 'RICH_TEXT'
 
 export interface FieldOption {
   value: string
@@ -458,7 +460,8 @@ export interface PublicFieldValue {
   key: string
   label: string
   field_type: FieldType
-  value: string | number | boolean | string[]
+  /** 서식 글(RICH_TEXT, T-277)은 노드 목록 */
+  value: string | number | boolean | string[] | BodyNode[]
 }
 
 export interface PublicPost extends Omit<PublicPostItem, 'body'> {

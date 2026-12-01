@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen, waitFor } from '@testing-library/react'
+import { cleanup, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { renderWithQuery } from './renderWithQuery'
@@ -12,13 +12,14 @@ import type { Section } from '@/hooks/useSections'
 const { get } = vi.hoisted(() => ({ get: vi.fn() }))
 vi.mock('@/lib/api', () => ({ api: { get } }))
 
-const contentType = (id: string, name: string) => ({
+const contentType = (id: string, name: string, is_active = true) => ({
   id,
   type_key: id,
   name,
   description: '',
   preset_key: null,
   display_order: 0,
+  is_active,
   fields: [],
   item_count: 0,
   published_count: 0,
@@ -28,7 +29,7 @@ const contentType = (id: string, name: string) => ({
 
 const TYPES = {
   enabled: true,
-  types: [contentType('t-faq', 'FAQ'), contentType('t-team', '의료진')],
+  types: [contentType('t-faq', 'FAQ'), contentType('t-team', '의료진'), contentType('t-off', '꺼진 유형', false)],
   trash: [],
   limits: { plan: 'STANDARD', limit: 10, used: 2, can_create: true, reason: null },
   presets: [],
@@ -126,6 +127,16 @@ describe('ContentListForm', () => {
     await waitFor(() => expect(onSubmit).toHaveBeenCalled())
     const sent = onSubmit.mock.calls[0][0] as { field_key: string; field_value: string }[]
     expect(sent.find((s) => s.field_key === 'category_id')?.field_value).toBe('')
+  })
+
+  it('끈 유형은 고르는 목록에 없고, 이미 고른 것만 (꺼짐)으로 알린다 (T-277)', async () => {
+    renderForm([setting('content_type', 't-faq')])
+    await screen.findByRole('option', { name: 'FAQ' })
+    expect(screen.queryByRole('option', { name: /꺼진 유형/ })).toBeNull()
+    cleanup()
+    renderForm([setting('content_type', 't-off')])
+    expect(await screen.findByRole('option', { name: '꺼진 유형 (꺼짐)' })).toBeInTheDocument()
+    expect(screen.getByText(/이 유형은 꺼져 있어 홈페이지에 보이지 않아요/)).toBeInTheDocument()
   })
 
   it('지운 유형이 연결돼 있으면 다시 고르라고 알린다', async () => {

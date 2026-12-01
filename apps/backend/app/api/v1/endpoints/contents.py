@@ -41,6 +41,7 @@ from app.schemas.content import (
     ContentTagMerge,
     ContentTagResponse,
     ContentTypeCreate,
+    ContentTypeDuplicate,
     ContentTypeListResponse,
     ContentTypeOrderUpdate,
     ContentTypeResponse,
@@ -165,6 +166,24 @@ async def delete_type(
     """휴지통으로 — 콘텐츠가 남아 있으면 409."""
     await type_service.delete_type(db, current_user, tenant_id, type_id)
     return ApiResponse.ok(None)
+
+
+@router.post(
+    "/types/{type_id}/duplicate",
+    response_model=ApiResponse[ContentTypeResponse],
+    status_code=status.HTTP_201_CREATED,
+    dependencies=_feature,
+)
+async def duplicate_type(
+    type_id: UUID,
+    body: ContentTypeDuplicate,
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+    current_user: User = Depends(get_current_user),
+):
+    """유형 복제 (T-277) — 칸만 복사, 한도 초과 422 · 키 충돌 409."""
+    view = await type_service.duplicate_type(db, current_user, tenant_id, type_id, body)
+    return ApiResponse.ok(ContentTypeResponse.model_validate(view))
 
 
 @router.post(
@@ -575,7 +594,8 @@ async def list_public_items(
 
     - `draft`: 저장 전 미리보기 토큰 — 그 사업체 것이면 초안도 함께 (T-261)
     - 404 코드: 사업체 없음 `NOT_FOUND` · 스위치 꺼짐 `CONTENT_FEATURE_OFF` ·
-      유형 없음 `CONTENT_TYPE_MISSING` — 홈페이지가 관리자에게만 안내 (T-261)
+      유형 없음 `CONTENT_TYPE_MISSING` · 꺼 둔 유형 `CONTENT_TYPE_INACTIVE`(T-277) —
+      홈페이지가 관리자에게만 안내 (T-261)
     """
     tenant = await board_service.open_public_tenant(db, tenant_slug)
     if tenant is None:

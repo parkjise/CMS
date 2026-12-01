@@ -3,6 +3,7 @@
  * 서버 컴포넌트에서 읽는다. 사이트와 같은 캐시 태그라 글을 저장하면 바로 비워진다.
  */
 import type {
+  BodyNode,
   PublicFieldValue,
   PublicPost,
   PublicPostList,
@@ -10,6 +11,7 @@ import type {
   PublicSitemapPost,
 } from '@cms/types'
 import { serverApiBase } from './apiBase'
+import { bodyPlainText } from './bodyText'
 
 const REVALIDATE_SECONDS = 60
 
@@ -91,8 +93,24 @@ export function fetchSitemapPosts(tenantSlug: string): Promise<PublicSitemapPost
   return getJson<PublicSitemapPost[]>(tenantSlug, `/public/site/${encodeURIComponent(tenantSlug)}/sitemap-posts`)
 }
 
+const RICH_EXCERPT_MAX = 120
+
+/** 서식 글 칸(T-277)을 한 줄 글자로 — 카드 · 목록의 칸 줄 */
+const richFieldExcerpt = (value: PublicFieldValue['value']): string => {
+  if (!Array.isArray(value)) return ''
+  const text = bodyPlainText(value as BodyNode[]).replace(/\s+/g, ' ').trim()
+  return text.length > RICH_EXCERPT_MAX ? `${text.slice(0, RICH_EXCERPT_MAX)}…` : text
+}
+
+/** 서식 글 칸 — 접는 답변(FAQ)처럼 서식 그대로 그릴 곳에서 (T-277) */
+export const richFields = (fields: PublicFieldValue[]): { key: string; label: string; nodes: BodyNode[] }[] =>
+  fields
+    .filter((f) => f.field_type === 'RICH_TEXT' && Array.isArray(f.value) && f.value.length > 0)
+    .map((f) => ({ key: f.key, label: f.label, nodes: f.value as BodyNode[] }))
+
 /** 칸 값 표시 — 사진은 화면마다 이미지로 그린다 */
 export function fieldValueText({ field_type: type, value }: PublicFieldValue): string {
+  if (type === 'RICH_TEXT') return richFieldExcerpt(value)
   if (type === 'BOOLEAN') return value ? '예' : '아니오'
   if (type === 'RATING') return `${'★'.repeat(Number(value))}${'☆'.repeat(5 - Number(value))}`
   return Array.isArray(value) ? value.join(', ') : String(value)

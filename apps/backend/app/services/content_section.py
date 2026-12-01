@@ -48,6 +48,8 @@ TITLE_FIELD = "section_title"
 # 공개 콘텐츠를 못 보여 주는 이유 (T-261) — 공개 API 의 에러 코드
 UNAVAILABLE_FEATURE_OFF = "CONTENT_FEATURE_OFF"
 UNAVAILABLE_TYPE_MISSING = "CONTENT_TYPE_MISSING"
+# 꺼 둔 유형 (T-277) — 관리자에게만 안내
+UNAVAILABLE_TYPE_INACTIVE = "CONTENT_TYPE_INACTIVE"
 
 COUNT_MIN = 3
 COUNT_MAX = 24
@@ -353,6 +355,8 @@ async def public_items(
     ).scalar_one_or_none()
     if content_type is None:
         return UNAVAILABLE_TYPE_MISSING
+    if not content_type.is_active:
+        return UNAVAILABLE_TYPE_INACTIVE
     statuses = [STATUS_PUBLISHED]
     if include_drafts:
         statuses.append(STATUS_DRAFT)

@@ -28,6 +28,7 @@ from app.models.user import User
 from app.schemas.content import (
     ContentFieldInput,
     ContentTypeCreate,
+    ContentTypeDuplicate,
     ContentTypeUpdate,
 )
 from app.services import board_field, content_section
@@ -36,6 +37,8 @@ from app.services.content_presets import CONTENT_PRESETS, preset_options
 
 FEATURE_KEY = "CONTENT_MANAGE"
 TARGET_TYPE = "content_type"
+# 서식 글 칸 (T-277) — 값은 본문과 같은 노드 목록 (schemas.rich_body)
+RICH_TEXT = "RICH_TEXT"
 
 # 유형 수 — None 은 제한 없음. FREE · BASIC 은 섹션을 더할 수 없어 보여 줄 곳이 없다
 # (기획서 1장 결정 4, 직접 만든 페이지와 같은 모양)
@@ -50,6 +53,9 @@ KEY_PATTERN = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 KEY_MIN_LENGTH = 2
 KEY_MAX_LENGTH = 40
 MAX_FIELDS = 20
+TYPE_NAME_LIMIT = 40
+COPY_NAME_SUFFIX = " (복사)"
+COPY_KEY_SUFFIX = "-copy"
 
 # 항목의 기본 칸 · 시스템 값과 헷갈리는 이름
 RESERVED_FIELD_KEYS = frozenset(
@@ -258,6 +264,7 @@ def _view(
         "description": row.description,
         "preset_key": row.preset_key,
         "display_order": row.display_order,
+        "is_active": row.is_active,
         "fields": fields,
         "item_count": total,
         "published_count": published,
@@ -302,6 +309,7 @@ def _audit_value(row: ContentType, fields: list[ContentTypeField]) -> dict:
     return {
         "name": row.name,
         "type_key": row.type_key,
+        "is_active": row.is_active,
         "fields": [
             {"key": f.field_key, "label": f.label, "type": f.field_type} for f in fields
         ],
@@ -398,9 +406,91 @@ async def update_type(
         row.type_key = body.type_key or ""
     if "description" in sent and body.description is not None:
         row.description = body.description
+    toggled = (
+        "is_active" in sent
+        and body.is_active is not None
+        and body.is_active != row.is_active
+    )
+    if toggled:
+        row.is_active = bool(body.is_active)
     await db.commit()
     await db.refresh(row)
     await _audit(db, user, "CONTENT_TYPE_UPDATED", row, before=before)
+    if toggled:
+        # 켜고 끄면 연결 섹션이 보이거나 사라진다 — 홈페이지 캐시를 비운다
+        await content_section.purge(db, tenant_id)
+    return await get_type_view(db, tenant_id, row.id)
+
+
+def _copy_name(name: str) -> str:
+    suffix = COPY_NAME_SUFFIX
+    return f"{name[: TYPE_NAME_LIMIT - len(suffix)]}{suffix}"
+
+
+async def _free_copy_key(db: AsyncSession, tenant_id: UUID, key: str) -> str:
+    """'키-copy', 쓰고 있으면 '키-copy-2' … — 휴지통 유형 키도 피한다."""
+    taken = set(
+        (
+            await db.execute(
+                select(ContentType.type_key).where(ContentType.tenant_id == tenant_id)
+            )
+        ).scalars()
+    )
+    number = 1
+    while True:
+        tail = COPY_KEY_SUFFIX if number == 1 else f"{COPY_KEY_SUFFIX}-{number}"
+        candidate = f"{key[: KEY_MAX_LENGTH - len(tail)].rstrip('-')}{tail}"
+        if candidate not in taken:
+            return candidate
+        number += 1
+
+
+async def duplicate_type(
+    db: AsyncSession,
+    user: User,
+    tenant_id: UUID,
+    type_id: UUID,
+    body: ContentTypeDuplicate,
+) -> dict:
+    """유형 복제 (T-277, CM-03) — 칸 구성만 복사(키 · 종류 · 필수 · 기본값 · 선택지).
+
+    콘텐츠 · 카테고리는 복사하지 않는다. 한도 초과 422, 키 충돌 409. 새 유형은 켜짐.
+    """
+    source = await _get(db, tenant_id, type_id)
+    await _ensure_can_create(db, tenant_id)
+    key = body.type_key or await _free_copy_key(db, tenant_id, source.type_key)
+    await _ensure_key(db, tenant_id, key)
+    row = ContentType(
+        tenant_id=tenant_id,
+        type_key=key,
+        name=body.name or _copy_name(source.name),
+        description=source.description,
+        preset_key=source.preset_key,
+        display_order=await _next_order(db, tenant_id),
+    )
+    db.add(row)
+    await db.flush()
+    for field in (await _live_fields(db, tenant_id, [source.id]))[source.id]:
+        db.add(
+            ContentTypeField(
+                tenant_id=tenant_id,
+                type_id=row.id,
+                field_key=field.field_key,
+                label=field.label,
+                field_type=field.field_type,
+                is_required=field.is_required,
+                help_text=field.help_text,
+                placeholder=field.placeholder,
+                default_value=field.default_value,
+                field_options=dict(field.field_options or {}),
+                display_order=field.display_order,
+            )
+        )
+    await db.commit()
+    await db.refresh(row)
+    await _audit(
+        db, user, "CONTENT_TYPE_DUPLICATED", row, before={"source": str(source.id)}
+    )
     return await get_type_view(db, tenant_id, row.id)
 
 
@@ -538,12 +628,16 @@ async def _apply_fields(
             raise _invalid(MSG_FIELD_KEY_DUPLICATE, f"{prefix}.field_key")
         seen_keys.add(field.field_key)
         try:
-            options = board_field.build_options(
-                data.field_type, data.options, data.min, data.max
-            )
-            default = board_field.clean_default(
-                data.field_type, options, data.default_value
-            )
+            if data.field_type == RICH_TEXT:
+                # 서식 글은 선택지 · 범위 · 기본값이 없다 (T-277)
+                options, default = {}, None
+            else:
+                options = board_field.build_options(
+                    data.field_type, data.options, data.min, data.max
+                )
+                default = board_field.clean_default(
+                    data.field_type, options, data.default_value
+                )
         except HTTPException as e:
             detail = e.detail if isinstance(e.detail, dict) else {"message": e.detail}
             raise _invalid(

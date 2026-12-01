@@ -8,11 +8,13 @@ import {
   type ContentType,
   useSaveContentFields,
 } from '@/hooks/useContentTypes'
-import { FIELD_TYPES, MAX_FIELDS, nextOptionValue, usesChoices } from '@/lib/customFields'
+import { FIELD_TYPES, MAX_FIELDS, nextOptionValue, RICH_TEXT_TYPE, usesChoices } from '@/lib/customFields'
 import { pickErrorField, pickErrorMessage } from '@/lib/errorMessages'
 
-/** 콘텐츠 칸 종류 — 게시판 칸에서 별점(리뷰형 게시판 전용)만 뺀다 */
-const CONTENT_FIELD_TYPES = FIELD_TYPES.filter((t) => t.value !== 'RATING') as {
+/** 콘텐츠 칸 종류 — 게시판 칸에서 별점(리뷰형 게시판 전용)을 빼고, 긴 글 뒤에 서식 글(T-277) */
+const CONTENT_FIELD_TYPES = FIELD_TYPES.filter((t) => t.value !== 'RATING').flatMap((t) =>
+  t.value === 'TEXTAREA' ? [t, RICH_TEXT_TYPE] : [t],
+) as {
   value: ContentFieldType
   label: string
 }[]

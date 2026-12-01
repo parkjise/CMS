@@ -28,6 +28,7 @@ const TEAM: ContentType = {
   id: 'type-team',
   type_key: 'team',
   name: '팀 · 의료진 소개',
+  is_active: true,
   description: '',
   preset_key: 'team',
   display_order: 0,
@@ -280,6 +281,56 @@ describe('ContentItemEditPage', () => {
     await user.selectOptions(screen.getByLabelText('유형 고르기'), TEAM.id)
     await waitFor(() => expect(router.state.location.search).toBe(`?type=${TEAM.id}`))
     expect(await screen.findByLabelText('제목')).toBeInTheDocument()
+  })
+
+  it('끈 유형은 작성할 유형 목록에 없다 (T-277)', async () => {
+    types = { ...types, types: [TEAM, { ...TEAM, id: 'type-off', name: '꺼진 유형', is_active: false }] }
+    renderAt('/admin/contents/new')
+    await screen.findByRole('option', { name: TEAM.name })
+    expect(screen.queryByRole('option', { name: '꺼진 유형' })).toBeNull()
+  })
+
+  it('끈 유형으로 들어오면 새로 못 만든다고 알린다 (T-277)', async () => {
+    server.use(
+      http.get(`${BASE}/v1/contents/types/:id`, () =>
+        HttpResponse.json({ success: true, data: { ...TEAM, is_active: false } }),
+      ),
+    )
+    renderAt(`/admin/contents/new?type=${TEAM.id}`)
+    expect(await screen.findByText(/꺼 둔 유형이라 새 콘텐츠를 만들 수 없어요/)).toBeInTheDocument()
+  })
+
+  it('서식 글 칸은 본문과 같은 편집기로 쓴다 (T-277)', async () => {
+    server.use(
+      http.get(`${BASE}/v1/contents/types/:id`, () =>
+        HttpResponse.json({
+          success: true,
+          data: {
+            ...TEAM,
+            fields: [
+              ...TEAM.fields,
+              {
+                id: 'f-intro',
+                field_key: 'intro',
+                label: '소개',
+                field_type: 'RICH_TEXT',
+                is_required: false,
+                help_text: '굵게 · 목록을 쓸 수 있어요',
+                placeholder: '',
+                default_value: null,
+                field_options: {},
+                display_order: 1,
+              },
+            ],
+          },
+        }),
+      ),
+    )
+    renderAt(`/admin/contents/new?type=${TEAM.id}`)
+    expect(await screen.findByText('소개')).toBeInTheDocument()
+    expect(screen.getByText('굵게 · 목록을 쓸 수 있어요')).toBeInTheDocument()
+    // 본문 + 서식 글 칸 — 편집기 두 개
+    await waitFor(() => expect(document.querySelectorAll('[contenteditable="true"]')).toHaveLength(2))
   })
 
   it('공개는 필수 칸을 먼저 검사하고, 초안은 그대로 저장한다', { timeout: 20000 }, async () => {

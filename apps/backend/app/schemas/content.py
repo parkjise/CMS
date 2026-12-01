@@ -24,10 +24,12 @@ from app.schemas.board import (
 TYPE_NAME_MAX = 40
 TYPE_DESCRIPTION_MAX = 200
 
-# 게시판 칸 종류에서 별점(리뷰형 게시판 전용)만 뺀다
+# 게시판 칸 종류에서 별점(리뷰형 게시판 전용)만 빼고, 서식 글(RICH_TEXT — 본문과 같은
+# 편집기 · 노드 JSON)을 더한다 (T-277)
 ContentFieldType = Literal[
     "TEXT",
     "TEXTAREA",
+    "RICH_TEXT",
     "NUMBER",
     "DATE",
     "SELECT",
@@ -66,6 +68,8 @@ class ContentTypeResponse(BaseModel):
     description: str
     preset_key: str | None
     display_order: int
+    # 끈 유형 — 새 콘텐츠 · 홈페이지 노출 없음 (T-277)
+    is_active: bool = True
     fields: list[ContentFieldResponse] = []
     item_count: int = 0
     published_count: int = 0
@@ -116,8 +120,24 @@ class ContentTypeUpdate(BaseModel):
     name: str | None = Field(default=None, max_length=TYPE_NAME_MAX)
     type_key: str | None = Field(default=None, max_length=100)
     description: str | None = Field(default=None, max_length=TYPE_DESCRIPTION_MAX)
+    # 켜기/끄기 (T-277)
+    is_active: bool | None = None
 
     _strip_text = field_validator("name", "type_key", "description")(_strip)
+
+
+class ContentTypeDuplicate(BaseModel):
+    """유형 복제 (T-277) — 비우면 '이름 (복사)' · '키-copy'.
+
+    칸만 복사하고 콘텐츠는 복사하지 않는다.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str | None = Field(default=None, max_length=TYPE_NAME_MAX)
+    type_key: str | None = Field(default=None, max_length=100)
+
+    _strip_text = field_validator("name", "type_key")(_strip)
 
 
 class ContentFieldInput(BaseModel):

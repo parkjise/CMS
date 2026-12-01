@@ -43,6 +43,7 @@ const types: ContentTypeList = {
       id: 'type-faq',
       type_key: 'faq',
       name: 'FAQ',
+      is_active: true,
       description: '',
       preset_key: 'faq',
       display_order: 0,

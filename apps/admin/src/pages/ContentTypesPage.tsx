@@ -18,7 +18,7 @@ import { CSS } from '@dnd-kit/utilities'
 import { useState } from 'react'
 import dayjs from 'dayjs'
 import { Link, useNavigate } from 'react-router'
-import { GripVertical, Layers, Lock, Plus, RotateCcw, Trash2 } from 'lucide-react'
+import { Copy, GripVertical, Layers, Lock, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { Button, Modal, toast } from '@cms/ui'
 import { AddContentTypeModal } from '@/components/contents/AddContentTypeModal'
 import { useCanEdit } from '@/hooks/useCanEdit'
@@ -27,8 +27,10 @@ import {
   type ContentTypeLimits,
   useContentTypes,
   useDeleteContentType,
+  useDuplicateContentType,
   useReorderContentTypes,
   useRestoreContentType,
+  useUpdateContentType,
 } from '@/hooks/useContentTypes'
 import { pickErrorMessage } from '@/lib/errorMessages'
 import { UsageList } from '@/components/contents/UsageList'
@@ -112,6 +114,7 @@ export function ContentTypesPage() {
           types={types}
           sortable={editable}
           onDelete={editable ? setDeleting : undefined}
+          canDuplicate={editable && data.limits.can_create}
         />
       )}
 
@@ -176,9 +179,11 @@ interface TypeListProps {
   types: ContentType[]
   sortable: boolean
   onDelete?: (type: ContentType) => void
+  /** 복제 (T-277) — 한도가 남았을 때만 */
+  canDuplicate?: boolean
 }
 
-function TypeList({ types, sortable, onDelete }: TypeListProps) {
+function TypeList({ types, sortable, onDelete, canDuplicate = false }: TypeListProps) {
   const reorder = useReorderContentTypes()
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
@@ -201,7 +206,13 @@ function TypeList({ types, sortable, onDelete }: TypeListProps) {
       <SortableContext items={types.map((t) => t.id)} strategy={verticalListSortingStrategy}>
         <ul className="space-y-2" aria-label="콘텐츠 유형 목록">
           {types.map((type) => (
-            <TypeRow key={type.id} type={type} sortable={sortable} onDelete={onDelete} />
+            <TypeRow
+              key={type.id}
+              type={type}
+              sortable={sortable}
+              onDelete={onDelete}
+              canDuplicate={canDuplicate}
+            />
           ))}
         </ul>
       </SortableContext>
@@ -213,11 +224,38 @@ function TypeRow({
   type,
   sortable,
   onDelete,
+  canDuplicate,
 }: {
   type: ContentType
   sortable: boolean
   onDelete?: (type: ContentType) => void
+  canDuplicate: boolean
 }) {
+  const duplicate = useDuplicateContentType()
+  const update = useUpdateContentType()
+  // 복제 · 켜기/끄기 (T-277) — 쓰기 권한이 있을 때(휴지통 버튼과 같은 조건)
+  const editable = Boolean(onDelete)
+  const runDuplicate = () =>
+    duplicate.mutate(
+      { id: type.id },
+      {
+        onSuccess: (copy) => toast.success(`'${copy.name}' 유형을 만들었어요. 칸만 복사했어요.`),
+        onError: (error) => toast.error(pickErrorMessage(error, '유형을 복제하지 못했어요.')),
+      },
+    )
+  const runToggle = () =>
+    update.mutate(
+      { id: type.id, is_active: !type.is_active },
+      {
+        onSuccess: (next) =>
+          toast.success(
+            next.is_active
+              ? `'${next.name}' 유형을 켰어요. 홈페이지에 다시 보여요.`
+              : `'${next.name}' 유형을 껐어요. 새 콘텐츠를 만들 수 없고 홈페이지에 보이지 않아요.`,
+          ),
+        onError: (error) => toast.error(pickErrorMessage(error, '유형 상태를 바꾸지 못했어요.')),
+      },
+    )
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: type.id,
     disabled: !sortable,
@@ -249,6 +287,9 @@ function TypeRow({
         <Link to={detail} className="truncate font-medium text-slate-900 hover:text-blue-700">
           {type.name}
         </Link>
+        {!type.is_active && (
+          <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">꺼짐</span>
+        )}
         <p className="mt-0.5 text-xs text-slate-500">
           {type.type_key} · 칸 {type.fields.length}개 · 콘텐츠 {type.item_count}개 (공개{' '}
           {type.published_count}) · 수정 {dayjs(type.updated_at).format('YYYY.MM.DD')}
@@ -261,6 +302,30 @@ function TypeRow({
         >
           칸 편집
         </Link>
+        {editable && (
+          <button
+            type="button"
+            onClick={runToggle}
+            disabled={update.isPending}
+            className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            aria-label={`${type.name} ${type.is_active ? '끄기' : '켜기'}`}
+            title={type.is_active ? '끄면 새 콘텐츠를 만들 수 없고 홈페이지에 보이지 않아요' : '다시 켜면 홈페이지에 보여요'}
+          >
+            {type.is_active ? '끄기' : '켜기'}
+          </button>
+        )}
+        {editable && (
+          <button
+            type="button"
+            onClick={runDuplicate}
+            disabled={!canDuplicate || duplicate.isPending}
+            className="rounded p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-40"
+            aria-label={`${type.name} 복제`}
+            title={canDuplicate ? '칸 구성만 복사한 새 유형' : '요금제 한도에 닿아 복제할 수 없어요'}
+          >
+            <Copy className="h-4 w-4" />
+          </button>
+        )}
         {onDelete && (
           <button
             type="button"

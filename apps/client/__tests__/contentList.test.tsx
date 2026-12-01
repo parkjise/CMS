@@ -124,6 +124,30 @@ describe('ContentList', () => {
     expect(screen.getByText('건물 지하에 있어요.')).toBeInTheDocument()
   })
 
+  it('서식 글 칸 — 카드 줄은 글자만, FAQ 답변 아래는 서식 그대로 (T-277)', async () => {
+    const rich = {
+      key: 'intro',
+      label: '소개',
+      field_type: 'RICH_TEXT' as const,
+      value: [
+        {
+          type: 'paragraph',
+          content: [{ type: 'text', text: '굵은 소개', marks: [{ type: 'bold' }] }],
+        },
+      ],
+    }
+    fetchContentItems.mockResolvedValue([item({ title: '서비스', fields: [rich] })])
+    await renderSection({ content_type: 't1' })
+    expect(screen.getByText('굵은 소개')).toBeInTheDocument()
+    expect(document.querySelector('strong')).toBeNull()
+    cleanup()
+    fetchContentItems.mockResolvedValue([item({ title: '질문', fields: [rich] })])
+    await renderSection({ content_type: 't1', display_mode: 'FAQ' })
+    const block = document.querySelector('[data-rich-field="intro"]')
+    expect(block).toHaveTextContent('소개')
+    expect(block?.querySelector('strong')).toHaveTextContent('굵은 소개')
+  })
+
   it('연혁은 연도 · 월 칸을 앞에 둔다', async () => {
     fetchContentItems.mockResolvedValue([
       item({
@@ -178,6 +202,7 @@ describe('ContentList 관리자 안내 · 초안 미리보기', () => {
   it.each([
     ['FEATURE_OFF', '콘텐츠 관리 기능이 꺼져 있어'],
     ['TYPE_MISSING', '연결한 콘텐츠 유형을 찾을 수 없어'],
+    ['TYPE_INACTIVE', '연결한 콘텐츠 유형을 꺼 둬서'],
   ] as const)('관리자에게는 %s 이유를 보여 준다', async (reason, text) => {
     useClientAuthStore.setState({ isLoggedIn: true, user: admin('TENANT_ADMIN') })
     fetchContentItems.mockResolvedValue(reason)

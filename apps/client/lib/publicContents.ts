@@ -38,11 +38,13 @@ export function contentOptions(section: PublicSection) {
  * 못 보여 주는 이유 (T-261) — 공개 API 404 의 코드.
  * FEATURE_OFF · TYPE_MISSING 은 관리자에게만 안내, ERROR(사업체 없음 · 네트워크)는 그리지 않음.
  */
-export type ContentUnavailable = 'FEATURE_OFF' | 'TYPE_MISSING' | 'ERROR'
+export type ContentUnavailable = 'FEATURE_OFF' | 'TYPE_MISSING' | 'TYPE_INACTIVE' | 'ERROR'
 
 const UNAVAILABLE_CODES: Record<string, ContentUnavailable> = {
   CONTENT_FEATURE_OFF: 'FEATURE_OFF',
   CONTENT_TYPE_MISSING: 'TYPE_MISSING',
+  // 꺼 둔 유형 (T-277)
+  CONTENT_TYPE_INACTIVE: 'TYPE_INACTIVE',
 }
 
 /**

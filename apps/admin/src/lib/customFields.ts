@@ -18,8 +18,11 @@ export const FIELD_TYPES: { value: FieldType; label: string }[] = [
   { value: 'URL', label: '링크' },
 ]
 
+/** 서식 글 — 콘텐츠 유형 칸에만 (T-277). 게시판 칸 목록(FIELD_TYPES)에는 넣지 않는다 */
+export const RICH_TEXT_TYPE: { value: FieldType; label: string } = { value: 'RICH_TEXT', label: '서식 글' }
+
 export const fieldTypeLabel = (value: string): string =>
-  FIELD_TYPES.find((t) => t.value === value)?.label ?? value
+  [...FIELD_TYPES, RICH_TEXT_TYPE].find((t) => t.value === value)?.label ?? value
 
 export const usesChoices = (type: FieldType): boolean => type === 'SELECT' || type === 'MULTI_SELECT'
 
@@ -67,6 +70,9 @@ const schemaOf = (field: BoardField): z.ZodType => {
       return z.string().regex(/^\s*[^@\s]+@[^@\s]+\.[^@\s]+\s*$/, '올바른 이메일 주소가 아닙니다.')
     case 'URL':
       return z.string().regex(/^\s*https?:\/\/[^\s/]+\S*\s*$/i, 'http:// 또는 https:// 로 시작하는 주소를 입력해주세요.')
+    case 'RICH_TEXT':
+      // 노드 목록 — 허용 서식 · 길이는 서버가 본다
+      return z.array(z.unknown())
   }
 }
 
