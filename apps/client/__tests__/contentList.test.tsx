@@ -124,6 +124,57 @@ describe('ContentList', () => {
     expect(screen.getByText('건물 지하에 있어요.')).toBeInTheDocument()
   })
 
+  it('서식 글 칸 — 카드 줄은 글자만, FAQ 답변 아래는 서식 그대로 (T-277)', async () => {
+    const rich = {
+      key: 'intro',
+      label: '소개',
+      field_type: 'RICH_TEXT' as const,
+      value: [
+        {
+          type: 'paragraph',
+          content: [{ type: 'text', text: '굵은 소개', marks: [{ type: 'bold' }] }],
+        },
+      ],
+    }
+    fetchContentItems.mockResolvedValue([item({ title: '서비스', fields: [rich] })])
+    await renderSection({ content_type: 't1' })
+    expect(screen.getByText('굵은 소개')).toBeInTheDocument()
+    expect(document.querySelector('strong')).toBeNull()
+    cleanup()
+    fetchContentItems.mockResolvedValue([item({ title: '질문', fields: [rich] })])
+    await renderSection({ content_type: 't1', display_mode: 'FAQ' })
+    const block = document.querySelector(`[data-media-field="intro"]`)
+    expect(block).toHaveTextContent('소개')
+    expect(block?.querySelector('strong')).toHaveTextContent('굵은 소개')
+  })
+
+  it('동영상 · 파일 칸 — 줄 글은 이름만, FAQ 답변 아래 재생 · 내려받기 (T-277)', async () => {
+    const fields = [
+      { key: 'video', label: '소개 영상', field_type: 'VIDEO' as const, value: 'https://youtu.be/dQw4w9WgXcQ' },
+      { key: 'clip', label: '짧은 영상', field_type: 'VIDEO' as const, value: 'https://cdn.example.com/a.mp4' },
+      {
+        key: 'doc',
+        label: '안내서',
+        field_type: 'FILE' as const,
+        value: { name: '안내.pdf', url: 'https://cdn.example.com/f/1.pdf', size: 2048 },
+      },
+    ]
+    fetchContentItems.mockResolvedValue([item({ title: '서비스', fields })])
+    await renderSection({ content_type: 't1' })
+    expect(screen.getByText('영상 · 영상 · 안내.pdf')).toBeInTheDocument()
+    expect(document.querySelector('iframe')).toBeNull()
+    cleanup()
+    fetchContentItems.mockResolvedValue([item({ title: '질문', fields })])
+    await renderSection({ content_type: 't1', display_mode: 'FAQ' })
+    expect(document.querySelector('iframe')).toHaveAttribute(
+      'src',
+      'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0',
+    )
+    expect(document.querySelector('video')).toHaveAttribute('src', 'https://cdn.example.com/a.mp4')
+    expect(screen.getByRole('link', { name: /안내\.pdf/ })).toHaveAttribute('href', 'https://cdn.example.com/f/1.pdf')
+    expect(screen.getByText('(2KB)')).toBeInTheDocument()
+  })
+
   it('연혁은 연도 · 월 칸을 앞에 둔다', async () => {
     fetchContentItems.mockResolvedValue([
       item({
@@ -178,6 +229,7 @@ describe('ContentList 관리자 안내 · 초안 미리보기', () => {
   it.each([
     ['FEATURE_OFF', '콘텐츠 관리 기능이 꺼져 있어'],
     ['TYPE_MISSING', '연결한 콘텐츠 유형을 찾을 수 없어'],
+    ['TYPE_INACTIVE', '연결한 콘텐츠 유형을 꺼 둬서'],
   ] as const)('관리자에게는 %s 이유를 보여 준다', async (reason, text) => {
     useClientAuthStore.setState({ isLoggedIn: true, user: admin('TENANT_ADMIN') })
     fetchContentItems.mockResolvedValue(reason)

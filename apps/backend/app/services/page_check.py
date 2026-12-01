@@ -83,6 +83,7 @@ MSG_BLOCK_DELETED = (
 MSG_TYPE_NOT_SET = "보여 줄 콘텐츠 유형을 아직 고르지 않아 홈페이지에 보이지 않아요."
 MSG_BOARD_NOT_SET = "보여 줄 게시판을 아직 고르지 않아 홈페이지에 보이지 않아요."
 MSG_BOARD_INACTIVE = "연결한 게시판이 운영 중지 상태예요."
+MSG_TYPE_INACTIVE = "연결한 콘텐츠 유형을 꺼 둬서 홈페이지에 보이지 않아요."
 MSG_TYPE_EMPTY = "연결한 유형에 공개된 항목이 없어 빈 결과 문구가 보여요."
 MSG_LINK_BROKEN = "없는 페이지로 가는 링크예요: {path}"
 MSG_LINK_TRASHED = "휴지통에 있는 페이지로 가는 링크예요: {path}"
@@ -375,6 +376,8 @@ def _check_section(
             ctype = types.get(target)
             if ctype is None or ctype.deleted_at is not None:
                 add(ERROR, CODE_REF_DELETED, MSG_TYPE_DELETED, field)
+            elif not ctype.is_active:
+                add(WARNING, CODE_REF_INACTIVE, MSG_TYPE_INACTIVE, field)
             elif not counts.get(target):
                 add(WARNING, CODE_REF_EMPTY, MSG_TYPE_EMPTY, field)
         else:

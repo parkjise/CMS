@@ -323,7 +323,8 @@ describe('페이지 추가 (PM-02)', () => {
     ])
   })
 
-  it('SEO · 고급 탭 값과 메뉴 · 공개를 함께 보내고, 잘못된 대표 주소는 고급 탭에서 막는다 (T-268)', async () => {
+  // 입력이 많아 CI 에서 5초를 넘긴 적이 있다 (2026-12-01 두 번)
+  it('SEO · 고급 탭 값과 메뉴 · 공개를 함께 보내고, 잘못된 대표 주소는 고급 탭에서 막는다 (T-268)', { timeout: 20000 }, async () => {
     const user = userEvent.setup()
     renderAt('/admin/pages')
     await user.click(await screen.findByRole('button', { name: /페이지 추가/ }))

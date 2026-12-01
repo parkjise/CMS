@@ -9,6 +9,9 @@ export const CONTENT_MANAGE = 'CONTENT_MANAGE'
 export type ContentFieldType =
   | 'TEXT'
   | 'TEXTAREA'
+  | 'RICH_TEXT'
+  | 'VIDEO'
+  | 'FILE'
   | 'NUMBER'
   | 'DATE'
   | 'SELECT'
@@ -40,6 +43,8 @@ export interface ContentType {
   description: string
   preset_key: string | null
   display_order: number
+  /** 끈 유형 — 새 콘텐츠 · 홈페이지 노출 없음 (T-277) */
+  is_active: boolean
   fields: ContentField[]
   item_count: number
   published_count: number
@@ -78,6 +83,8 @@ export interface ContentTypeInput {
   name?: string
   type_key?: string
   description?: string
+  /** 켜기/끄기 (T-277) */
+  is_active?: boolean
 }
 
 /** 칸 전체 저장의 한 줄 — id 가 없으면 새 칸 */
@@ -164,6 +171,18 @@ export function useSaveContentFields() {
       fields: ContentFieldInput[]
     }): Promise<ContentType> => {
       const { data } = await api.put(`/v1/contents/types/${id}/fields`, { fields })
+      return data.data
+    },
+    onSuccess: invalidate,
+  })
+}
+
+/** 유형 복제 (T-277) — 칸만 복사, 이름 · 키를 비우면 '이름 (복사)' · '키-copy' */
+export function useDuplicateContentType() {
+  const invalidate = useInvalidateTypes()
+  return useMutation({
+    mutationFn: async ({ id, ...input }: { id: string; name?: string; type_key?: string }): Promise<ContentType> => {
+      const { data } = await api.post(`/v1/contents/types/${id}/duplicate`, input)
       return data.data
     },
     onSuccess: invalidate,

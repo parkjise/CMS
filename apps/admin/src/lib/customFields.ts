@@ -18,8 +18,23 @@ export const FIELD_TYPES: { value: FieldType; label: string }[] = [
   { value: 'URL', label: '링크' },
 ]
 
+/** 콘텐츠 유형 칸에만 있는 종류 (T-277) — 게시판 칸 목록(FIELD_TYPES)에는 넣지 않는다 */
+export const RICH_TEXT_TYPE: { value: FieldType; label: string } = { value: 'RICH_TEXT', label: '서식 글' }
+export const CONTENT_ONLY_TYPES: { value: FieldType; label: string }[] = [
+  { value: 'VIDEO', label: '동영상' },
+  { value: 'FILE', label: '파일' },
+]
+
 export const fieldTypeLabel = (value: string): string =>
-  FIELD_TYPES.find((t) => t.value === value)?.label ?? value
+  [...FIELD_TYPES, RICH_TEXT_TYPE, ...CONTENT_ONLY_TYPES].find((t) => t.value === value)?.label ?? value
+
+/** 동영상 주소 — 유튜브 · 비메오 · mp4/webm (서버 content_item._VIDEO_PATTERNS 와 같은 규칙) */
+export const VIDEO_URL_PATTERNS = [
+  /^https:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)[A-Za-z0-9_-]{6,20}(?:[?&#]\S*)?$/,
+  /^https:\/\/(?:www\.|player\.)?vimeo\.com\/(?:video\/)?\d{5,12}(?:[?#]\S*)?$/,
+  /^https:\/\/[^\s/]+\/\S+\.(?:mp4|webm)(?:\?\S*)?$/i,
+]
+export const MSG_VIDEO_URL = '유튜브 · 비메오 주소나 mp4 · webm 파일 주소(https://)를 넣어 주세요.'
 
 export const usesChoices = (type: FieldType): boolean => type === 'SELECT' || type === 'MULTI_SELECT'
 
@@ -67,6 +82,13 @@ const schemaOf = (field: BoardField): z.ZodType => {
       return z.string().regex(/^\s*[^@\s]+@[^@\s]+\.[^@\s]+\s*$/, '올바른 이메일 주소가 아닙니다.')
     case 'URL':
       return z.string().regex(/^\s*https?:\/\/[^\s/]+\S*\s*$/i, 'http:// 또는 https:// 로 시작하는 주소를 입력해주세요.')
+    case 'RICH_TEXT':
+      // 노드 목록 — 허용 서식 · 길이는 서버가 본다
+      return z.array(z.unknown())
+    case 'VIDEO':
+      return z.string().refine((v) => VIDEO_URL_PATTERNS.some((p) => p.test(v.trim())), MSG_VIDEO_URL)
+    case 'FILE':
+      return z.object({ id: z.string() }).passthrough()
   }
 }
 

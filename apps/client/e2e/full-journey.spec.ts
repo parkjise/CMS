@@ -256,9 +256,13 @@ test.describe('T-078 전체 통합 시나리오', () => {
     await row.click()
     await page.getByRole('dialog').getByRole('button', { name: '삭제' }).click()
     await expect(row).toHaveCount(0)
-    // 삭제도 발행해야 방문자 화면에서 빠진다 (T-275)
+    // 삭제도 발행해야 방문자 화면에서 빠진다 (T-275). 앞 발행의 토스트가 남아 있을 수
+    // 있어 발행 응답을 기다린다 — 발행 전 검사(T-276) 요청이 하나 더 있어 늦게 끝난다
+    const published = page.waitForResponse(
+      (r) => r.url().endsWith('/v1/pages/publish') && r.request().method() === 'POST',
+    )
     await page.getByRole('button', { name: /^발행(?! 이력)/ }).click()
-    await expect(page.getByText('발행했습니다. 홈페이지에 반영됐어요.').last()).toBeVisible()
+    expect((await published).ok()).toBeTruthy()
     await visitor.reload()
     await expect(visitor.locator(`[data-section-id="${sectionId}"]`)).toHaveCount(0)
     await visitor.close()

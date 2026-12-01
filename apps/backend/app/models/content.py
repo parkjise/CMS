@@ -8,7 +8,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, true
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -42,6 +42,10 @@ class ContentType(Base, TimestampMixin, SoftDeleteMixin):
     # 시작용 유형에서 만들었으면 그 키 (content_presets)
     preset_key: Mapped[str | None] = mapped_column(String(30), nullable=True)
     display_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # 끈 유형은 새 콘텐츠를 만들 수 없고 홈페이지에 보이지 않는다 (T-277)
+    is_active: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=true()
+    )
 
 
 class ContentTypeField(Base, TimestampMixin, SoftDeleteMixin):

@@ -7,7 +7,7 @@
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import (
@@ -30,6 +30,7 @@ from app.schemas.content import (
     ContentCategoryTreeUpdate,
     ContentCategoryUpdate,
     ContentFieldsUpdate,
+    ContentFileResponse,
     ContentItemBulk,
     ContentItemBulkResult,
     ContentItemCreate,
@@ -41,6 +42,7 @@ from app.schemas.content import (
     ContentTagMerge,
     ContentTagResponse,
     ContentTypeCreate,
+    ContentTypeDuplicate,
     ContentTypeListResponse,
     ContentTypeOrderUpdate,
     ContentTypeResponse,
@@ -49,6 +51,7 @@ from app.schemas.content import (
     PublicContentItem,
 )
 from app.services import board as board_service
+from app.services import board_attachment as attachment_service
 from app.services import content_block as block_service
 from app.services import content_item as item_service
 from app.services import content_section, section_draft, section_manage
@@ -168,6 +171,24 @@ async def delete_type(
 
 
 @router.post(
+    "/types/{type_id}/duplicate",
+    response_model=ApiResponse[ContentTypeResponse],
+    status_code=status.HTTP_201_CREATED,
+    dependencies=_feature,
+)
+async def duplicate_type(
+    type_id: UUID,
+    body: ContentTypeDuplicate,
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+    current_user: User = Depends(get_current_user),
+):
+    """유형 복제 (T-277) — 칸만 복사, 한도 초과 422 · 키 충돌 409."""
+    view = await type_service.duplicate_type(db, current_user, tenant_id, type_id, body)
+    return ApiResponse.ok(ContentTypeResponse.model_validate(view))
+
+
+@router.post(
     "/types/{type_id}/restore",
     response_model=ApiResponse[ContentTypeResponse],
     dependencies=_feature,
@@ -181,6 +202,28 @@ async def restore_type(
     """휴지통에서 되살림 — 한도 초과 422."""
     view = await type_service.restore_type(db, current_user, tenant_id, type_id)
     return ApiResponse.ok(ContentTypeResponse.model_validate(view))
+
+
+@router.post(
+    "/files",
+    response_model=ApiResponse[ContentFileResponse],
+    status_code=status.HTTP_201_CREATED,
+    dependencies=_feature,
+)
+async def upload_content_file(
+    file: UploadFile = File(...),
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+    current_user: User = Depends(get_current_user),
+):
+    """콘텐츠 파일 칸에 넣을 파일 (T-277) — 게시판 첨부와 같은 종류 · 크기 · 용량 검사.
+
+    콘텐츠를 저장해야 칸에 붙는다(붙지 않은 파일은 정리 작업이 지운다).
+    """
+    uploaded = await attachment_service.upload(
+        db, tenant_id, current_user.id, file.filename, await file.read()
+    )
+    return ApiResponse.ok(ContentFileResponse(**attachment_service.file_item(uploaded)))
 
 
 # ── 항목 (T-254, CM-01 · 02) ──────────────────────────────────────────────
@@ -575,7 +618,8 @@ async def list_public_items(
 
     - `draft`: 저장 전 미리보기 토큰 — 그 사업체 것이면 초안도 함께 (T-261)
     - 404 코드: 사업체 없음 `NOT_FOUND` · 스위치 꺼짐 `CONTENT_FEATURE_OFF` ·
-      유형 없음 `CONTENT_TYPE_MISSING` — 홈페이지가 관리자에게만 안내 (T-261)
+      유형 없음 `CONTENT_TYPE_MISSING` · 꺼 둔 유형 `CONTENT_TYPE_INACTIVE`(T-277) —
+      홈페이지가 관리자에게만 안내 (T-261)
     """
     tenant = await board_service.open_public_tenant(db, tenant_slug)
     if tenant is None:

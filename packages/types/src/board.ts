@@ -31,6 +31,12 @@ export type FieldType =
   | 'PHONE'
   | 'EMAIL'
   | 'URL'
+  /** 서식 글 — 콘텐츠 유형 칸 전용 (T-277), 값은 본문과 같은 노드 목록 */
+  | 'RICH_TEXT'
+  /** 동영상 주소(유튜브 · 비메오 · mp4) — 콘텐츠 유형 칸 전용 (T-277) */
+  | 'VIDEO'
+  /** 올린 파일 — 콘텐츠 유형 칸 전용 (T-277), 값은 {name, url, size} */
+  | 'FILE'
 
 export interface FieldOption {
   value: string
@@ -458,7 +464,15 @@ export interface PublicFieldValue {
   key: string
   label: string
   field_type: FieldType
-  value: string | number | boolean | string[]
+  /** 서식 글(RICH_TEXT, T-277)은 노드 목록, 파일(FILE)은 {name, url, size} */
+  value: string | number | boolean | string[] | BodyNode[] | PublicFileValue
+}
+
+/** 파일 칸 공개 값 (T-277) */
+export interface PublicFileValue {
+  name: string
+  url: string
+  size: number
 }
 
 export interface PublicPost extends Omit<PublicPostItem, 'body'> {

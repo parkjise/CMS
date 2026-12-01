@@ -30,6 +30,7 @@ const contentType = (key: string, over: Partial<ContentType> = {}): ContentType 
   description: '',
   preset_key: null,
   display_order: 0,
+  is_active: true,
   fields: [],
   item_count: 0,
   published_count: 0,
@@ -127,8 +128,16 @@ beforeEach(() => {
       return HttpResponse.json({ success: true, data: HISTORY })
     }),
     http.patch(`${BASE}/v1/contents/types/:id`, async ({ request }) => {
+      const body = await record(request)
+      return HttpResponse.json({ success: true, data: { ...HISTORY, ...(body ?? {}) } })
+    }),
+    // 유형 복제 (T-277)
+    http.post(`${BASE}/v1/contents/types/:id/duplicate`, async ({ request }) => {
       await record(request)
-      return HttpResponse.json({ success: true, data: HISTORY })
+      return HttpResponse.json(
+        { success: true, data: contentType('history-copy', { name: '연혁 (복사)' }) },
+        { status: 201 }
+      )
     }),
     http.delete(`${BASE}/v1/contents/types/:id`, async ({ request }) => {
       await record(request)
@@ -245,6 +254,43 @@ describe('ContentTypesPage', () => {
     await screen.findByRole('list', { name: '콘텐츠 유형 목록' })
     expect(screen.queryByRole('button', { name: '유형 추가' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '연혁 휴지통으로' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '연혁 복제' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '연혁 끄기' })).not.toBeInTheDocument()
+  })
+
+  it('복제 — 칸만 복사한 새 유형 (T-277)', async () => {
+    const user = userEvent.setup()
+    renderAt('/admin/contents/types')
+    await user.click(await screen.findByRole('button', { name: '연혁 복제' }))
+    await waitFor(() =>
+      expect(toastSuccess).toHaveBeenCalledWith("'연혁 (복사)' 유형을 만들었어요. 칸만 복사했어요.")
+    )
+    expect(requests).toEqual([
+      { method: 'POST', url: '/api/v1/contents/types/id-history/duplicate', body: {} },
+    ])
+  })
+
+  it('한도에 닿으면 복제 버튼이 막힌다 (T-277)', async () => {
+    list.limits = { ...list.limits, used: 10, can_create: false, reason: '한도' }
+    renderAt('/admin/contents/types')
+    expect(await screen.findByRole('button', { name: '연혁 복제' })).toBeDisabled()
+  })
+
+  it('끄기 · 켜기 — 꺼진 유형은 표시 (T-277)', async () => {
+    const user = userEvent.setup()
+    list.types = [{ ...HISTORY, is_active: false }]
+    renderAt('/admin/contents/types')
+    const rows = await screen.findByRole('list', { name: '콘텐츠 유형 목록' })
+    expect(within(rows).getByText('꺼짐')).toBeInTheDocument()
+    await user.click(within(rows).getByRole('button', { name: '연혁 켜기' }))
+    await waitFor(() =>
+      expect(toastSuccess).toHaveBeenCalledWith("'연혁' 유형을 켰어요. 홈페이지에 다시 보여요.")
+    )
+    expect(requests[0]).toEqual({
+      method: 'PATCH',
+      url: '/api/v1/contents/types/id-history',
+      body: { is_active: true },
+    })
   })
 })
 
@@ -306,6 +352,31 @@ describe('ContentTypeDetailPage', () => {
     await user.type(within(newRow).getByLabelText('칸 이름'), '충돌')
     await user.click(screen.getByRole('button', { name: '칸 저장' }))
     expect(await within(newRow).findByRole('alert')).toHaveTextContent('종류를 바꿀 수 없습니다')
+  })
+
+  it('칸 종류에 서식 글이 있다 — 선택지 · 범위 없이 저장 (T-277)', async () => {
+    const user = userEvent.setup()
+    renderAt('/admin/contents/types/id-history')
+    await user.click(await screen.findByRole('button', { name: '칸 추가' }))
+    const rows = screen.getByRole('list', { name: '추가 칸 목록' })
+    const newRow = within(rows).getAllByRole('listitem')[1]
+    await user.type(within(newRow).getByLabelText('칸 이름'), '소개')
+    const kind = within(newRow).getByLabelText('종류')
+    expect(within(kind).getByRole('option', { name: '서식 글' })).toBeInTheDocument()
+    expect(within(kind).getByRole('option', { name: '동영상' })).toBeInTheDocument()
+    expect(within(kind).getByRole('option', { name: '파일' })).toBeInTheDocument()
+    expect(within(kind).queryByRole('option', { name: '별점 (1~5)' })).toBeNull()
+    await user.selectOptions(kind, 'RICH_TEXT')
+    await user.click(screen.getByRole('button', { name: '칸 저장' }))
+    await waitFor(() => expect(requests).toHaveLength(1))
+    const sent = (requests[0].body as { fields: Record<string, unknown>[] }).fields[1]
+    expect(sent).toEqual({
+      label: '소개',
+      field_type: 'RICH_TEXT',
+      is_required: false,
+      help_text: '',
+      placeholder: '',
+    })
   })
 
   it('있던 칸 키는 바꿀 수 없게 보여 준다', async () => {

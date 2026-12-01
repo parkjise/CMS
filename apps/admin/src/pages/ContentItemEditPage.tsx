@@ -119,11 +119,14 @@ export function ContentItemEditPage() {
             <option value="" disabled>
               유형을 골라 주세요
             </option>
-            {types?.types.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
+            {/* 끈 유형에는 새 콘텐츠를 만들 수 없다 (T-277) */}
+            {types?.types
+              .filter((t) => t.is_active)
+              .map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
           </select>
         </label>
       </div>
@@ -148,6 +151,13 @@ export function ContentItemEditPage() {
   return (
     <div className="space-y-6 p-6 md:p-8">
       {back}
+      {!type.data.is_active && (
+        <p className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800" role="note">
+          {item.data
+            ? '이 유형은 꺼져 있어 홈페이지에 보이지 않아요. 고친 내용은 유형을 다시 켜면 보여요.'
+            : '꺼 둔 유형이라 새 콘텐츠를 만들 수 없어요. 콘텐츠 유형 화면에서 먼저 켜 주세요.'}
+        </p>
+      )}
       <ContentForm key={item.data?.id ?? 'new'} type={type.data} item={item.data} />
     </div>
   )

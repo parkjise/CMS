@@ -89,13 +89,21 @@ export function ContentListForm({ section, isSaving, onSubmit }: SectionFormProp
             }}
           >
             <option value="">선택하세요</option>
-            {types.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
+            {/* 끈 유형은 지금 고른 것만 보여 준다 (T-277) */}
+            {types
+              .filter((t) => t.is_active || t.id === typeId)
+              .map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.is_active ? t.name : `${t.name} (꺼짐)`}
+                </option>
+              ))}
           </select>
         </label>
+        {types.some((t) => t.id === typeId && !t.is_active) && (
+          <p className="mt-1 rounded bg-amber-50 px-2 py-1 text-xs text-amber-800" role="note">
+            이 유형은 꺼져 있어 홈페이지에 보이지 않아요. 콘텐츠 유형 화면에서 켜거나 다른 유형을 골라 주세요.
+          </p>
+        )}
         {typeMissing ? (
           <p className="mt-1 rounded bg-amber-50 px-2 py-1 text-xs text-amber-800" role="alert">
             연결된 유형이 없어요. 지운 유형이에요. 유형을 다시 골라 주세요.

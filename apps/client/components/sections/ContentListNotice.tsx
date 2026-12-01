@@ -7,6 +7,8 @@ const MESSAGES: Record<Exclude<ContentUnavailable, 'ERROR'>, string> = {
   FEATURE_OFF: '콘텐츠 관리 기능이 꺼져 있어 이 섹션은 방문자에게 보이지 않아요.',
   TYPE_MISSING:
     '연결한 콘텐츠 유형을 찾을 수 없어 이 섹션은 방문자에게 보이지 않아요. 관리자 화면에서 유형을 다시 골라 주세요.',
+  TYPE_INACTIVE:
+    '연결한 콘텐츠 유형을 꺼 둬서 이 섹션은 방문자에게 보이지 않아요. 관리자 화면 콘텐츠 유형에서 다시 켜 주세요.',
 }
 
 interface ContentListNoticeProps {
