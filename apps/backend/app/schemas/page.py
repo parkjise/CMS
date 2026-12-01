@@ -8,6 +8,19 @@ from pydantic import BaseModel, Field, field_validator
 TITLE_MAX = 30
 SEO_TITLE_MAX = 60
 SEO_DESCRIPTION_MAX = 160
+URL_MAX = 500
+MSG_URL_FORMAT = "http:// 또는 https:// 로 시작하는 주소를 입력해 주세요."
+
+
+def _check_url(value: str | None) -> str | None:
+    """빈 값("")은 지우기 — 그 밖에는 공백 없는 http(s) 주소만 (T-268)"""
+    if not value:
+        return value
+    if not value.startswith(("http://", "https://")) or any(c.isspace() for c in value):
+        raise ValueError(MSG_URL_FORMAT)
+    if not value.split("://", 1)[1].split("/", 1)[0]:
+        raise ValueError(MSG_URL_FORMAT)
+    return value
 
 
 def _strip(value: str | None) -> str | None:
@@ -30,6 +43,7 @@ class PageResponse(BaseModel):
     seo_description: str | None
     og_image_url: str | None
     noindex: bool
+    canonical_url: str | None = None
     section_count: int = 0
     updated_at: datetime
     deleted_at: datetime | None = None
@@ -68,11 +82,20 @@ class _PageFields(BaseModel):
     seo_description: str | None = Field(default=None, max_length=SEO_DESCRIPTION_MAX)
     og_image_url: str | None = Field(default=None, max_length=500)
     noindex: bool | None = None
+    # 고급 탭 (T-268) — "" = 지우기
+    canonical_url: str | None = Field(default=None, max_length=URL_MAX)
 
-    @field_validator("seo_title", "seo_description", "og_image_url", "parent_key")
+    @field_validator(
+        "seo_title", "seo_description", "og_image_url", "parent_key", "canonical_url"
+    )
     @classmethod
     def _strip_text(cls, value: str | None) -> str | None:
         return _strip(value)
+
+    @field_validator("canonical_url")
+    @classmethod
+    def _canonical(cls, value: str | None) -> str | None:
+        return _check_url(value)
 
 
 class PageCreate(_PageFields):
@@ -117,7 +140,9 @@ class PageUpdate(_PageFields):
         return _strip(value)
 
 
-class PageDuplicate(BaseModel):
+class PageDuplicate(_PageFields):
+    """설정 칸은 원본 값을 덮어쓴다 (T-268). parent_key 는 안 쓴다 — 원본의 형제로"""
+
     title: str = Field(..., max_length=TITLE_MAX)
     page_key: str = Field(..., max_length=50)
 

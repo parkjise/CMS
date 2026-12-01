@@ -1258,3 +1258,87 @@ class TestTreeListFields:
         resp = await _create(client, auth_headers, "b" * 40, parent_key=parent)
         assert resp.status_code == 400
         assert _error(resp)["message"] == page_service.MSG_PATH_TOO_LONG
+
+
+class TestAdvancedSettings:
+    """고급 탭 — 대표 주소 canonical (T-268, 원본 PM-02)"""
+
+    async def test_create_update_and_clear(
+        self, client: AsyncClient, auth_headers: dict, pages_on: dict
+    ):
+        url = "https://hana.example.com/event"
+        resp = await _create(client, auth_headers, "event", canonical_url=f" {url} ")
+        assert resp.status_code == 201, resp.text
+        page = resp.json()["data"]
+        assert page["canonical_url"] == url
+        resp = await client.patch(
+            f"{_URL}/{page['id']}", headers=auth_headers, json={"canonical_url": ""}
+        )
+        assert resp.status_code == 200
+        assert resp.json()["data"]["canonical_url"] is None
+
+    @pytest.mark.parametrize(
+        "bad", ["hana.example.com", "ftp://hana.example.com", "https://", "https://a b"]
+    )
+    async def test_rejects_bad_url(
+        self, client: AsyncClient, auth_headers: dict, pages_on: dict, bad: str
+    ):
+        resp = await _create(client, auth_headers, "event", canonical_url=bad)
+        assert resp.status_code == 400
+        assert _error(resp)["code"] == "VALIDATION_ERROR"
+
+    async def test_duplicate_copies_and_overrides(
+        self, client: AsyncClient, auth_headers: dict, pages_on: dict
+    ):
+        page = (
+            await _create(
+                client,
+                auth_headers,
+                "event",
+                canonical_url="https://hana.example.com/event",
+                seo_title="이벤트",
+            )
+        ).json()["data"]
+        resp = await client.post(
+            f"{_URL}/{page['id']}/duplicate",
+            headers=auth_headers,
+            json={"title": "복사", "page_key": "event-copy"},
+        )
+        assert resp.json()["data"]["canonical_url"] == "https://hana.example.com/event"
+        resp = await client.post(
+            f"{_URL}/{page['id']}/duplicate",
+            headers=auth_headers,
+            json={
+                "title": "복사2",
+                "page_key": "event-two",
+                "seo_title": "두 번째",
+                "canonical_url": "",
+                "show_in_menu": True,
+            },
+        )
+        copy = resp.json()["data"]
+        assert (copy["seo_title"], copy["canonical_url"], copy["show_in_menu"]) == (
+            "두 번째",
+            None,
+            True,
+        )
+        assert copy["is_public"] is False
+
+    async def test_public_site_has_canonical(
+        self,
+        client: AsyncClient,
+        auth_headers: dict,
+        pages_on: dict,
+        code_template: str,
+    ):
+        await _create(
+            client,
+            auth_headers,
+            "event",
+            is_public=True,
+            canonical_url="https://hana.example.com/event",
+        )
+        resp = await client.get(f"/api/public/site/{pages_on['slug']}")
+        pages = {p["page_key"]: p for p in resp.json()["data"]["pages"]}
+        assert pages["event"]["canonical_url"] == "https://hana.example.com/event"
+        assert pages["about"]["canonical_url"] is None

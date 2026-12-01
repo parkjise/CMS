@@ -42,7 +42,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!page) return { title: '페이지를 찾을 수 없습니다', robots: { index: false, follow: false } }
   return {
     ...pageSeoMeta(page, `${page.title} | ${site.tenant.name}`),
-    ...canonicalMeta(site, `/${page_key}`),
+    ...canonicalMeta(site, `/${page_key}`, page),
   }
 }
 

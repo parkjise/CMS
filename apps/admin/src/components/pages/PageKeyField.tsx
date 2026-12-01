@@ -41,7 +41,9 @@ export function PageKeyField({
         주소 <span className="text-rose-500">*</span>
       </label>
       <div className="flex items-start gap-1.5">
-        <span className="max-w-[50%] shrink-0 break-all pt-2.5 text-sm text-slate-500">{prefix}</span>
+        <span className="max-w-[50%] shrink-0 break-all pt-2.5 text-sm text-slate-500">
+          {prefix}
+        </span>
         <div className="min-w-0 flex-1">
           <Input
             id={id}

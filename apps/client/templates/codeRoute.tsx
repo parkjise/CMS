@@ -167,13 +167,14 @@ export async function codeRouteMetadata(
       : null
   const title = `${resolved.postTitle ?? post?.title ?? resolved.pageTitle} | ${resolved.site.tenant.name}`
   // 페이지별 검색 설정 (T-239) — 목록 화면에만, 글 · 상세 화면은 글 제목 그대로
-  const pageMeta =
+  const listPage =
     !resolved.detailId && !resolved.board && !resolved.policy && !resolved.memberPage
-      ? pageSeoMeta(pageOf(resolved.site, resolved.pageKey), title)
-      : { title }
+      ? pageOf(resolved.site, resolved.pageKey)
+      : null
+  const pageMeta = listPage !== null ? pageSeoMeta(listPage, title) : { title }
   return {
     ...pageMeta,
-    ...(resolved.memberPage ? {} : canonicalMeta(resolved.site, `/${path}`)),
+    ...(resolved.memberPage ? {} : canonicalMeta(resolved.site, `/${path}`, listPage)),
     // 상담 상세(개인 문의) · 회원 화면은 검색엔진 색인 제외. 그 밖에는 키를 넣지 않는다 —
     // undefined 도 레이아웃의 검색 노출 설정(T-129)을 덮어써 서브 페이지가 숨겨지지 않는다
     ...((resolved.pageKey === 'consult' && resolved.detailId) || resolved.memberPage

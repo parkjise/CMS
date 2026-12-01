@@ -15,7 +15,13 @@ export function robotsFrom(seo: PublicSeoSettings | null | undefined): {
  * 페이지별 대표 주소 (T-129). 공통 레이아웃에 넣으면 서브 페이지까지 메인을 가리켜
  * 검색에서 빠지므로, 각 페이지 메타에서 경로를 붙여 쓴다.
  */
-export function canonicalMeta(site: PublicSite, path = ''): Pick<Metadata, 'alternates'> {
+export function canonicalMeta(
+  site: PublicSite,
+  path = '',
+  page?: PublicPage | null,
+): Pick<Metadata, 'alternates'> {
+  // 페이지 고급 설정의 대표 주소가 가장 먼저 (T-268, 원본 PM-02)
+  if (page?.canonical_url) return { alternates: { canonical: page.canonical_url } }
   // 직접 정한 대표 주소가 먼저, 없으면 연결한 도메인 — 메인 주소와 중복 수집 방지 (T-137)
   const custom = site.tenant.custom_domain ? `https://${site.tenant.custom_domain}` : null
   const base = (site.seo_settings?.canonical_url ?? custom)?.replace(/\/+$/, '')
