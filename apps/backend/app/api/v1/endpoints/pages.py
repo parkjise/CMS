@@ -41,8 +41,9 @@ from app.schemas.page import (
     PageVersionsResponse,
 )
 from app.schemas.section import SectionPreviewResponse
+from app.schemas.site_locale import PageTranslation, PageTranslationCreate
 from app.services import page as page_service
-from app.services import section_draft
+from app.services import section_draft, site_locale
 
 router = APIRouter(prefix="/pages", tags=["pages"])
 
@@ -150,6 +151,42 @@ async def duplicate_page(
 ):
     """섹션까지 복사한 숨김 페이지."""
     page = await page_service.duplicate_page(db, tenant_id, page_id, body, user.id)
+    return ApiResponse.ok(PageResponse.model_validate(page))
+
+
+@router.get(
+    "/{page_id}/translations", response_model=ApiResponse[list[PageTranslation]]
+)
+async def list_translations(
+    page_id: UUID,
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+    user: User = Depends(get_current_user),
+):
+    """같은 페이지의 언어 버전 (T-284, CM-08) — 원문 먼저."""
+    rows = await site_locale.translations(db, tenant_id, page_id)
+    return ApiResponse.ok([PageTranslation.model_validate(r) for r in rows])
+
+
+@router.post(
+    "/{page_id}/translations",
+    response_model=ApiResponse[PageResponse],
+    status_code=status.HTTP_201_CREATED,
+)
+async def create_translation(
+    page_id: UUID,
+    body: PageTranslationCreate,
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+    user: User = Depends(get_current_user),
+):
+    """원문 페이지의 언어 버전 — 섹션을 복사한 숨김 페이지 /{lang}/{원문 주소}.
+
+    스위치 꺼짐 403, 켜지 않은 언어 · 원문이 아님 400, 이미 있음 · 상위 먼저 409.
+    """
+    page = await site_locale.create_translation(
+        db, tenant_id, page_id, body.locale, user.id
+    )
     return ApiResponse.ok(PageResponse.model_validate(page))
 
 

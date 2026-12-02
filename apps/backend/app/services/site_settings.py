@@ -162,6 +162,8 @@ async def _custom_page_options(
                 Page.origin == "CUSTOM",
                 Page.is_public.is_(True),
                 Page.deleted_at.is_(None),
+                # 언어 버전(T-284)은 기본 언어 메뉴에 넣지 않는다 (언어 메뉴는 홈페이지)
+                Page.locale == "ko",
             )
             .order_by(Page.display_order, Page.created_at)
         )

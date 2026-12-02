@@ -52,6 +52,10 @@ class SiteSetting(Base, TimestampMixin):
     hidden_fields: Mapped[list[str] | None] = mapped_column(JSONB, nullable=True)
     # 상단 메뉴 (T-036-B) — 순서대로 [{key, label, visible}], 없으면 템플릿 기본
     menu_items: Mapped[list[dict] | None] = mapped_column(JSONB, nullable=True)
+    # 켠 언어 (T-284, CM-08) — 기본 언어 ko 가 늘 맨 앞
+    locales: Mapped[list[str]] = mapped_column(
+        JSONB, nullable=False, default=lambda: ["ko"], server_default='["ko"]'
+    )
     # 이용약관 · 개인정보처리방침 (T-200) — 비어 있으면 기본 문안을 그때그때 만든다
     terms_body: Mapped[str | None] = mapped_column(Text, nullable=True)
     privacy_body: Mapped[str | None] = mapped_column(Text, nullable=True)

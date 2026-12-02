@@ -5,6 +5,7 @@ import { LeaveGuard } from '@/components/site/LeaveGuard'
 import { SaveBar } from '@/components/site/SaveBar'
 import { SITE_CARD } from '@/components/site/SitePage'
 import { ReadOnlyFieldset } from '@/components/layout/ReadOnlyFieldset'
+import { useCanEdit } from '@/hooks/useCanEdit'
 import { AiFillAssist } from '@/components/ai/AiFillAssist'
 import { HOME_PAGE, type Page, type PageInput, useUpdatePage } from '@/hooks/usePages'
 import { AI_SITE_ASSIST } from '@/lib/aiAssist'
@@ -20,6 +21,7 @@ import {
 import { usePageKeyProblem } from '@/hooks/usePageKeyProblem'
 import { PageKeyField } from './PageKeyField'
 import { PageAdvancedFields, PageFormTabs, PageLanguageField, PageSeoFields } from './PageFormParts'
+import { PageTranslations } from './PageTranslations'
 
 interface FormValues {
   title: string
@@ -70,6 +72,7 @@ interface PageSettingsFormProps {
 /** 페이지 설정 (T-238, 기획서 PM-02) — 기본 · SEO · 고급 탭(T-268), 아래 저장 막대 · 나가기 확인 */
 export function PageSettingsForm({ page, pages }: PageSettingsFormProps) {
   const update = useUpdatePage()
+  const canEdit = useCanEdit()
   // 저장한 값 기준 — 저장 직후 목록을 다시 읽기 전에도 '바뀐 것 없음'이 되게
   const [base, setBase] = useState(page)
   const [values, setValues] = useState<FormValues>(() => valuesOf(page))
@@ -223,7 +226,8 @@ export function PageSettingsForm({ page, pages }: PageSettingsFormProps) {
             />
           </div>
         )}
-        <PageLanguageField id="page-language" />
+        <PageLanguageField id="page-language" value={page.locale ?? 'ko'} />
+        <PageTranslations page={page} canEdit={canEdit} />
       </section>
 
       <section

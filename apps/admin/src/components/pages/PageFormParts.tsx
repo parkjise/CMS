@@ -50,10 +50,21 @@ export function PageFormTabs({ value, onChange, idPrefix, errors }: PageFormTabs
 }
 
 /**
- * 언어 (원본 PM-02) — 다국어(계획서 V3-20)가 켜지기 전에는 한국어 하나.
- * 켜지면 같은 언어 · 상위 안에서 주소 중복을 검사한다.
+ * 언어 (원본 PM-02 · T-284) — 기본 언어(한국어)는 지금 주소, 다른 언어는 /{lang}/… 언어 홈 아래.
+ * options 가 있으면(페이지 추가) 고를 수 있고, 없으면 그 페이지의 언어를 보여 주기만 한다.
  */
-export function PageLanguageField({ id }: { id: string }) {
+export function PageLanguageField({
+  id,
+  value = 'ko',
+  options,
+  onChange,
+}: {
+  id: string
+  value?: string
+  options?: { code: string; label: string }[]
+  onChange?: (code: string) => void
+}) {
+  const choices = options && options.length > 1 ? options : null
   return (
     <div className="space-y-1.5">
       <label htmlFor={id} className="text-sm font-medium text-slate-700">
@@ -61,15 +72,33 @@ export function PageLanguageField({ id }: { id: string }) {
       </label>
       <select
         id={id}
-        value="ko"
-        disabled
-        className="h-10 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 text-sm text-slate-500"
+        value={value}
+        disabled={!choices || !onChange}
+        onChange={(e) => onChange?.(e.target.value)}
+        className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm disabled:bg-slate-50 disabled:text-slate-500"
       >
-        <option value="ko">한국어</option>
+        {(choices ?? [{ code: value, label: LANGUAGE_NAMES[value] ?? value }]).map((o) => (
+          <option key={o.code} value={o.code}>
+            {o.label}
+          </option>
+        ))}
       </select>
-      <p className="text-xs text-slate-500">여러 언어는 다국어 기능이 열리면 고를 수 있어요.</p>
+      <p className="text-xs text-slate-500">
+        {choices
+          ? '한국어가 아니면 그 언어 홈 아래(/en/…)에 만들어요.'
+          : value === 'ko'
+            ? "다른 언어 버전은 페이지 목록 · 아래 '다른 언어'에서 만들어요."
+            : '언어는 만든 뒤 바꿀 수 없어요.'}
+      </p>
     </div>
   )
+}
+
+const LANGUAGE_NAMES: Record<string, string> = {
+  ko: '한국어',
+  en: 'English',
+  ja: '日本語',
+  zh: '中文',
 }
 
 export interface PageSeoValues {
