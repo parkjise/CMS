@@ -135,6 +135,20 @@ class ContentItem(Base, TimestampMixin, SoftDeleteMixin):
         ForeignKey("content_versions.id", ondelete="SET NULL", use_alter=True),
         nullable=True,
     )
+    # 번역 (T-285, CM-08 ②) — 원문은 ko · source 없음, 번역은 원문 · 그때 본 원문 버전
+    locale: Mapped[str] = mapped_column(
+        String(5), nullable=False, default="ko", server_default="ko"
+    )
+    source_item_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("content_items.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    source_version_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("content_versions.id", ondelete="SET NULL", use_alter=True),
+        nullable=True,
+    )
     created_by: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id"), nullable=True
     )

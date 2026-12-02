@@ -174,3 +174,13 @@ describe('Navbar 언어 바꾸기', () => {
     expect(screen.queryByRole('list', { name: '언어 · Language' })).not.toBeInTheDocument()
   })
 })
+
+describe('언어 페이지 콘텐츠 (T-285)', () => {
+  it('섹션 주소의 첫 단계로 언어를 안다', async () => {
+    const { localeOfKey } = await import('@/lib/siteLocale')
+    expect(localeOfKey('en')).toBe('en')
+    expect(localeOfKey('ja/about/team')).toBe('ja')
+    expect(localeOfKey('english')).toBe('ko')
+    expect(localeOfKey('home')).toBe('ko')
+  })
+})

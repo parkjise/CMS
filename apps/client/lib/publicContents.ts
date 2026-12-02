@@ -61,6 +61,7 @@ export async function fetchContentItems(
     tag,
     body,
     draft,
+    locale,
   }: {
     limit: number
     sort: ContentSort
@@ -68,6 +69,8 @@ export async function fetchContentItems(
     tag?: string
     body?: boolean
     draft?: string
+    /** 언어 페이지 (T-285) — 그 언어로 공개한 번역이 있으면 번역 */
+    locale?: string
   },
 ): Promise<PublicContentItem[] | ContentUnavailable> {
   const params = new URLSearchParams({ limit: String(limit), sort })
@@ -75,6 +78,7 @@ export async function fetchContentItems(
   if (tag) params.set('tag', tag)
   if (body) params.set('body', 'true')
   if (draft) params.set('draft', draft)
+  if (locale && locale !== 'ko') params.set('locale', locale)
   const path = `/public/site/${encodeURIComponent(tenantSlug)}/content-types/${encodeURIComponent(typeId)}/items`
   try {
     const res = await fetch(`${serverApiBase()}${path}?${params.toString()}`, {

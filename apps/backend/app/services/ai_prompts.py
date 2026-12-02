@@ -243,6 +243,18 @@ _ASSIST_FORMATS["content_classify"] = (
     "만큼만(최대 {new_max}개)\n" + _CATEGORY_RULES
 )
 
+_ASSIST_FORMATS["content_translate"] = (
+    '{{"title": "옮긴 제목, {title_max}자 이내", "summary": "옮긴 요약, '
+    '{summary_max}자 이내", "body": [{{"type": "p", "text": "문단"}},'
+    ' {{"type": "ul", "items": ["목록 한 줄"]}}],'
+    ' "fields": {{"칸 키": "옮긴 글"}}}}\n'
+    "- 사이트 정보의 '제목' · '요약' · '본문' · '칸'을 '옮길 언어'로 자연스럽게 "
+    "옮긴다. 뜻 · 숫자 · 고유명사(상호 · 지명)는 바꾸지 않고, 없는 내용을 더하지 "
+    "않는다\n"
+    "- fields 는 '칸'에 있던 키 그대로, body 는 문단(p) · 글머리 목록(ul)만 최대 "
+    "{blocks_max}칸. 원문에 없는 칸은 비운다. HTML · 마크다운 기호는 쓰지 않는다"
+)
+
 _ASSIST_TARGETS = {
     "seo": "검색엔진 노출 문구(SEO)",
     "geo": "AI 답변용 기업 소개(GEO)",
@@ -255,6 +267,7 @@ _ASSIST_TARGETS = {
     "content_tags": "홈페이지 콘텐츠의 태그",
     "content_category": "홈페이지 콘텐츠 하나의 카테고리 고르기",
     "content_classify": "홈페이지 콘텐츠 여러 개의 카테고리 분류",
+    "content_translate": "홈페이지 콘텐츠의 번역 초안",
 }
 
 

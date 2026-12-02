@@ -1,5 +1,6 @@
 import type { PublicContentItem, PublicFieldValue } from '@cms/types'
 import { ContentListNotice } from '@/components/sections/ContentListNotice'
+import { localeOfKey } from '@/lib/siteLocale'
 import { contentOptions, fetchContentItems } from '@/lib/publicContents'
 import { fieldValueHref, fieldValueText } from '@/lib/publicPosts'
 import { getString } from '@/lib/sectionSettings'
@@ -32,7 +33,9 @@ const whenOf = (item: PublicContentItem): string => {
   const year = item.fields.find((f) => f.key === YEAR_FIELD)
   const month = item.fields.find((f) => f.key === MONTH_FIELD)
   if (!year) return item.published_at ? item.published_at.slice(0, 4) : ''
-  return month ? `${fieldValueText(year)}.${String(month.value).padStart(2, '0')}` : fieldValueText(year)
+  return month
+    ? `${fieldValueText(year)}.${String(month.value).padStart(2, '0')}`
+    : fieldValueText(year)
 }
 
 /** 저장 전 미리보기에서만 — 아직 공개하지 않은 콘텐츠 (T-261) */
@@ -58,7 +61,13 @@ const Linked = ({
   children: React.ReactNode
 }) =>
   href ? (
-    <a className={className} href={href} target="_blank" rel="noopener noreferrer" aria-label={label}>
+    <a
+      className={className}
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={label}
+    >
       {children}
     </a>
   ) : (
@@ -81,6 +90,10 @@ export async function ContentList({ section, tenantSlug, editable, draftToken }:
     tag,
     body: mode === 'FAQ',
     ...(draftToken ? { draft: draftToken } : {}),
+    // 언어 페이지 섹션이면 그 언어 번역 (T-285)
+    ...(localeOfKey(section.page_key ?? 'home') !== 'ko'
+      ? { locale: localeOfKey(section.page_key ?? 'home') }
+      : {}),
   })
   if (items === 'ERROR') return null
   if (typeof items === 'string') return <ContentListNotice sectionId={section.id} reason={items} />
@@ -120,9 +133,17 @@ export async function ContentList({ section, tenantSlug, editable, draftToken }:
                 <Linked href={linkOf(item)} className="board-gallery__link">
                   {item.thumbnail ? (
                     // eslint-disable-next-line @next/next/no-img-element -- 고객이 올린 사진
-                    <img className="board-gallery__image" src={item.thumbnail} alt="" loading="lazy" />
+                    <img
+                      className="board-gallery__image"
+                      src={item.thumbnail}
+                      alt=""
+                      loading="lazy"
+                    />
                   ) : (
-                    <span className="board-gallery__image board-gallery__image--empty" aria-hidden="true" />
+                    <span
+                      className="board-gallery__image board-gallery__image--empty"
+                      aria-hidden="true"
+                    />
                   )}
                   <span className="board-gallery__subject">
                     {item.title}
@@ -145,9 +166,17 @@ export async function ContentList({ section, tenantSlug, editable, draftToken }:
                   </span>
                 </summary>
                 <div className="board-faq__answer">
-                  {item.body && item.body.length > 0 ? <RichBody nodes={item.body} /> : <p>{item.summary}</p>}
+                  {item.body && item.body.length > 0 ? (
+                    <RichBody nodes={item.body} />
+                  ) : (
+                    <p>{item.summary}</p>
+                  )}
                   {/* 서식 글 · 동영상 · 파일 칸 (T-277) — 답변 아래 그대로 */}
-                  <ContentFieldMedia fields={item.fields} labelClassName="content-list__rich-label" className="content-list__rich-field" />
+                  <ContentFieldMedia
+                    fields={item.fields}
+                    labelClassName="content-list__rich-label"
+                    className="content-list__rich-field"
+                  />
                 </div>
               </details>
             ))}
@@ -175,7 +204,12 @@ export async function ContentList({ section, tenantSlug, editable, draftToken }:
                 <Linked href={linkOf(item)} className="content-list__logo-box" label={item.title}>
                   {item.thumbnail ? (
                     // eslint-disable-next-line @next/next/no-img-element -- 고객이 올린 로고
-                    <img className="content-list__logo-image" src={item.thumbnail} alt={item.title} loading="lazy" />
+                    <img
+                      className="content-list__logo-image"
+                      src={item.thumbnail}
+                      alt={item.title}
+                      loading="lazy"
+                    />
                   ) : (
                     <span className="content-list__logo-name">{item.title}</span>
                   )}
@@ -191,7 +225,12 @@ export async function ContentList({ section, tenantSlug, editable, draftToken }:
                 <Linked href={linkOf(item)} className="board-webzine__link">
                   {item.thumbnail && (
                     // eslint-disable-next-line @next/next/no-img-element -- 고객이 올린 사진
-                    <img className="board-webzine__image" src={item.thumbnail} alt="" loading="lazy" />
+                    <img
+                      className="board-webzine__image"
+                      src={item.thumbnail}
+                      alt=""
+                      loading="lazy"
+                    />
                   )}
                   <span className="board-webzine__body">
                     <span className="board-webzine__subject">

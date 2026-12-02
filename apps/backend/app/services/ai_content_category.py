@@ -134,6 +134,7 @@ async def load_items(
         ContentItem.tenant_id == tenant_id,
         ContentItem.type_id == type_id,
         ContentItem.deleted_at.is_(None),
+        ContentItem.locale == "ko",
     )
     if item_ids:
         rows = {

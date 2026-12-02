@@ -45,6 +45,7 @@ from app.services import content_reference, content_section
 from app.services import feature as feature_service
 from app.services.ai_content_category import body_text
 from app.services.content_taxonomy import same_name
+from app.services.locales import locale_of_key
 
 MODE_CONTENT = "content"
 MODE_MANUAL = "manual"
@@ -623,6 +624,7 @@ async def _rows(
     tenant: Tenant,
     data_source: dict[str, Any],
     limit: int,
+    locale: str | None = None,
 ) -> tuple[Source, list[dict]] | None:
     """원본의 공개 데이터 — 못 보여 주면 None (홈페이지는 직접 입력 값으로)."""
     source_raw = data_source.get("source") or {}
@@ -647,6 +649,7 @@ async def _rows(
             category_id=category_id,
             tag_id=UUID(tag) if tag else None,
             with_body=True,
+            locale=locale,
         )
         if isinstance(items, str):
             return None
@@ -676,6 +679,7 @@ async def resolve(
     data_source: dict[str, Any],
     *,
     limit: int | None = None,
+    locale: str | None = None,
 ) -> list[dict[str, str]] | None:
     """연결 결과 — 항목마다 {위젯 자리: 값}. 못 보여 주면 None."""
     widget = WIDGETS.get(section_type)
@@ -684,7 +688,7 @@ async def resolve(
     count = limit or (
         int(data_source.get("limit") or DEFAULT_LIMIT) if widget.repeat else 1
     )
-    loaded = await _rows(db, tenant, data_source, count)
+    loaded = await _rows(db, tenant, data_source, count, locale)
     if loaded is None:
         return None
     source, rows = loaded
@@ -733,8 +737,13 @@ async def apply_to_sections(
     for section in sections:
         widget = WIDGETS.get(section.section_type)
         if widget is not None and is_connected(section.data_source):
+            # 언어 페이지(T-285)면 그 언어 번역으로
             items = await resolve(
-                db, tenant, section.section_type, section.data_source or {}
+                db,
+                tenant,
+                section.section_type,
+                section.data_source or {},
+                locale=locale_of_key(section.page_key or "home"),
             )
             if items is not None:
                 section = _with_values(section, widget, items)

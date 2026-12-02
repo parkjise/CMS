@@ -58,6 +58,9 @@ from app.schemas.content import (
     ContentTagInput,
     ContentTagMerge,
     ContentTagResponse,
+    ContentTranslationDetail,
+    ContentTranslationRow,
+    ContentTranslationSave,
     ContentTypeCreate,
     ContentTypeDuplicate,
     ContentTypeListResponse,
@@ -75,6 +78,7 @@ from app.services import content_item as item_service
 from app.services import content_preview as preview_service
 from app.services import content_section, section_draft, section_manage
 from app.services import content_taxonomy as taxonomy
+from app.services import content_translation as translation_service
 from app.services import content_type as type_service
 
 router = APIRouter(prefix="/contents", tags=["contents"])
@@ -347,6 +351,78 @@ async def bulk_items(
         db, current_user, tenant_id, body.ids, body.action
     )
     return ApiResponse.ok(ContentItemBulkResult.model_validate(result))
+
+
+# ── 번역 (T-285, CM-08 ②) ─────────────────────────────────────────────────
+
+
+@router.get(
+    "/translations",
+    response_model=ApiResponse[list[ContentTranslationRow]],
+    dependencies=_feature,
+)
+async def list_translations(
+    type_id: UUID,
+    locale: str = Query(max_length=5),
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """한 유형의 원문마다 그 언어 번역 상태 — 없음 · 초안 · 공개 · 갱신 필요."""
+    rows = await translation_service.overview(db, tenant_id, type_id, locale)
+    return ApiResponse.ok([ContentTranslationRow.model_validate(r) for r in rows])
+
+
+@router.get(
+    "/items/{item_id}/translations/{locale}",
+    response_model=ApiResponse[ContentTranslationDetail],
+    dependencies=_feature,
+)
+async def get_translation(
+    item_id: UUID,
+    locale: str,
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """좌우 비교 — 원문 · 번역 · 번역하는 칸 · 원문에서 바뀐 곳."""
+    found = await translation_service.detail(db, tenant_id, item_id, locale)
+    return ApiResponse.ok(ContentTranslationDetail.model_validate(found))
+
+
+@router.put(
+    "/items/{item_id}/translations/{locale}",
+    response_model=ApiResponse[ContentTranslationDetail],
+    dependencies=_feature,
+)
+async def save_translation(
+    item_id: UUID,
+    locale: str,
+    body: ContentTranslationSave,
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+    current_user: User = Depends(get_current_user),
+):
+    """번역 저장(없으면 만들기) — 지금 원문 버전을 본 버전으로. 다국어가 꺼짐 403,
+    켜지 않은 언어 · 원문이 아님 · 번역하지 않는 칸 400."""
+    found = await translation_service.save(
+        db, current_user, tenant_id, item_id, locale, body
+    )
+    return ApiResponse.ok(ContentTranslationDetail.model_validate(found))
+
+
+@router.delete(
+    "/items/{item_id}/translations/{locale}",
+    response_model=ApiResponse[None],
+    dependencies=_feature,
+)
+async def delete_translation(
+    item_id: UUID,
+    locale: str,
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """번역을 휴지통으로 — 홈페이지는 다시 원문."""
+    await translation_service.delete(db, tenant_id, item_id, locale)
+    return ApiResponse.ok(None)
 
 
 @router.post(
@@ -795,9 +871,12 @@ async def list_public_items(
     tag: UUID | None = None,
     body: bool = False,
     draft: str | None = Query(default=None, max_length=64),
+    locale: str | None = Query(default=None, max_length=5),
     db: AsyncSession = Depends(get_db),
 ):
     """콘텐츠 연결 섹션 (T-258) — 공개 콘텐츠만.
+
+    - `locale`: 언어 페이지(T-285) — 그 언어 번역이 있으면 번역, 없으면 원문
 
     - `draft`: 저장 전 미리보기 토큰 — 그 사업체 것이면 초안도 함께 (T-261)
     - 404 코드: 사업체 없음 `NOT_FOUND` · 스위치 꺼짐 `CONTENT_FEATURE_OFF` ·
@@ -824,6 +903,7 @@ async def list_public_items(
         with_body=body,
         include_drafts=include_drafts,
         preview=preview,
+        locale=locale,
     )
     if isinstance(items, str):
         raise HTTPException(

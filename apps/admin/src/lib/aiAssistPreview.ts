@@ -194,6 +194,13 @@ const CONTENT_CLASSIFY: AssistResults['content_classify'] = {
   unchanged: 0,
 }
 
+const CONTENT_TRANSLATE: AssistResults['content_translate'] = {
+  title: 'Parking',
+  summary: 'Free parking for 2 hours in the basement.',
+  body: [{ type: 'p', text: 'Please show your receipt at the front desk.' }],
+  fields: {},
+}
+
 let used = 3
 
 export async function previewAssist<K extends AssistKind>(
@@ -219,7 +226,9 @@ export async function previewAssist<K extends AssistKind>(
                   ? CONTENT_CATEGORY
                   : kind === 'content_classify'
                     ? CONTENT_CLASSIFY
-                    : (kind === 'seo' ? SEO : GEO)[(input as AssistInputs['seo']).tone]
+                    : kind === 'content_translate'
+                      ? CONTENT_TRANSLATE
+                      : (kind === 'seo' ? SEO : GEO)[(input as AssistInputs['seo']).tone]
   ) as AssistResponse<K>['result']
   return { result, usage: { used, limit: 20, remaining: Math.max(20 - used, 0) } }
 }

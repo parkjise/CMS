@@ -52,6 +52,8 @@ export const ADMIN_NAVIGATION = [
       { to: '/admin/contents/types', label: '콘텐츠 유형' },
       { to: '/admin/contents/taxonomy', label: '카테고리 · 태그' },
       { to: '/admin/contents/blocks', label: '공통 블록' },
+      // 다국어 콘텐츠 (T-285) — 다국어 페이지 스위치가 켜졌을 때
+      { to: '/admin/contents/translations', label: '다국어 콘텐츠' },
     ],
   },
   { to: '/admin/sns', icon: Share2, label: 'SNS 설정' },
