@@ -20,6 +20,8 @@ AssistKind = Literal[
     "page_seo",
     "content_polish",
     "content_tags",
+    "content_category",
+    "content_classify",
 ]
 AssistTone = Literal["trust", "friendly", "expert"]
 
@@ -31,6 +33,8 @@ CONTENT_TITLE_MAX = 100
 CONTENT_SUMMARY_MAX = 300
 CONTENT_TEXT_MAX = 3000
 CONTENT_TAGS_MAX = 20
+# AI 분류 제안 (T-281) — 한 번에 묻는 콘텐츠 수
+CLASSIFY_ITEMS_MAX = 30
 
 
 class AssistRequest(BaseModel):
@@ -44,6 +48,10 @@ class AssistRequest(BaseModel):
       공개본(없으면 기본 문안)은 서버가 읽어 바뀐 줄만 모델에 보낸다
     - content_polish: tone, content_type_id (필수), title · summary · text (편집 중)
     - content_tags: content_type_id (필수), title · summary · text, tags (지금 태그)
+    - content_category: content_type_id (필수), title · summary · text,
+      category_id (지금 카테고리) — 그 유형 카테고리 중 맞는 것 · 없으면 새 이름
+    - content_classify: content_type_id (필수), item_ids (비우면 카테고리 없는
+      콘텐츠 최근 30개) — 저장된 콘텐츠마다 카테고리 제안
     """
 
     tone: AssistTone = "trust"
@@ -58,6 +66,8 @@ class AssistRequest(BaseModel):
     summary: str = Field(default="", max_length=CONTENT_SUMMARY_MAX)
     text: str = Field(default="", max_length=CONTENT_TEXT_MAX)
     tags: list[str] = Field(default=[], max_length=CONTENT_TAGS_MAX)
+    category_id: uuid.UUID | None = None
+    item_ids: list[uuid.UUID] = Field(default=[], max_length=CLASSIFY_ITEMS_MAX)
 
 
 class SeoAssistResult(BaseModel):
@@ -147,6 +157,43 @@ class ContentTagsResult(BaseModel):
     tags: list[SuggestedTag]
 
 
+class SuggestedCategory(BaseModel):
+    """제안 카테고리 (T-281, CM-05) — 있는 것이면 id, 새 것이면 만들 이름 · 위치."""
+
+    category_id: uuid.UUID | None = None
+    name: str
+    # 화면에 보일 '상위 › 하위'
+    path: str
+    # 새 카테고리를 만들 위치 (None = 맨 위)
+    parent_id: uuid.UUID | None = None
+    existing: bool
+    # 지금 붙은 카테고리 그대로가 맞다는 뜻
+    current: bool = False
+    reason: str = ""
+
+
+class ContentCategoryResult(BaseModel):
+    """편집 중인 콘텐츠의 카테고리 후보 (T-281) — 맞는 순서, 최대 3개."""
+
+    choices: list[SuggestedCategory]
+
+
+class ClassifyAssignment(BaseModel):
+    item_id: uuid.UUID
+    title: str
+    current_path: str | None = None
+    suggestion: SuggestedCategory
+
+
+class ContentClassifyResult(BaseModel):
+    """저장된 콘텐츠 여러 개의 카테고리 제안 (T-281) — 바꿀 것만, 적용은 관리자가."""
+
+    assignments: list[ClassifyAssignment]
+    # 물어본 콘텐츠 수 · 지금 그대로가 맞다고 본 수
+    asked: int
+    unchanged: int
+
+
 AssistResult = (
     SeoAssistResult
     | PageSeoAssistResult
@@ -156,6 +203,8 @@ AssistResult = (
     | PolicySummaryResult
     | ContentPolishResult
     | ContentTagsResult
+    | ContentCategoryResult
+    | ContentClassifyResult
 )
 
 

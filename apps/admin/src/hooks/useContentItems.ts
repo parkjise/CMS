@@ -162,7 +162,9 @@ export const CONTENT_TAGS_KEY = ['content-tags'] as const
 
 const cleanParams = (filters: ContentItemFilters) =>
   Object.fromEntries(
-    Object.entries(filters).filter(([, value]) => value !== undefined && value !== '' && value !== false)
+    Object.entries(filters).filter(
+      ([, value]) => value !== undefined && value !== '' && value !== false
+    )
   )
 
 export function useContentItems(filters: ContentItemFilters) {
@@ -214,7 +216,10 @@ export function useCreateContentItem() {
 export function useUpdateContentItem() {
   const invalidate = useInvalidateItems()
   return useMutation({
-    mutationFn: async ({ id, ...input }: ContentItemInput & { id: string }): Promise<ContentItem> => {
+    mutationFn: async ({
+      id,
+      ...input
+    }: ContentItemInput & { id: string }): Promise<ContentItem> => {
       const { data } = await api.patch(`/v1/contents/items/${id}`, input)
       return data.data
     },
@@ -335,6 +340,30 @@ export function useCreateContentCategory(typeId: string) {
   })
 }
 
+/** AI 분류 제안 적용 한 줄 (T-281) — 있는 카테고리 id 또는 새 이름 · 위치 */
+export interface CategoryAssignmentInput {
+  item_id: string
+  category_id?: string
+  new_name?: string
+  parent_id?: string | null
+}
+
+/** 새 카테고리 만들기 + 콘텐츠에 붙이기를 한 번에 (하나라도 어긋나면 아무것도 안 바뀜) */
+export function useApplyCategorySuggestions(typeId: string) {
+  const invalidate = useInvalidateTaxonomy()
+  return useMutation({
+    mutationFn: async (
+      assignments: CategoryAssignmentInput[]
+    ): Promise<{ changed: number; created: string[]; skipped: string[] }> => {
+      const { data } = await api.post(`/v1/contents/types/${typeId}/categories/apply`, {
+        assignments,
+      })
+      return data.data
+    },
+    onSuccess: invalidate,
+  })
+}
+
 export function useRenameContentCategory() {
   const invalidate = useInvalidateTaxonomy()
   return useMutation({
@@ -439,7 +468,9 @@ export function useContentUsage(kind: 'types' | 'items', id: string | null | und
 export function useClassifyContentItems() {
   const invalidate = useInvalidateItems()
   return useMutation({
-    mutationFn: async (input: ContentClassifyInput): Promise<{ changed: number; skipped: string[] }> => {
+    mutationFn: async (
+      input: ContentClassifyInput
+    ): Promise<{ changed: number; skipped: string[] }> => {
       const { data } = await api.post('/v1/contents/items/classify', input)
       return data.data
     },
@@ -503,7 +534,8 @@ export function useDiscardContentAutosave() {
     mutationFn: async (id: string) => {
       await api.delete(`/v1/contents/items/${id}/autosave`)
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [...CONTENT_ITEMS_KEY, 'versions'] }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: [...CONTENT_ITEMS_KEY, 'versions'] }),
   })
 }
 

@@ -7,6 +7,7 @@ import type { BoardField, BodyNode } from '@cms/types'
 import { Button, Input, Textarea, toast } from '@cms/ui'
 import { RichTextEditor } from '@/components/boards/RichTextEditor'
 import { ContentPolishAssist, ContentTagAssist } from '@/components/ai/ContentAiAssist'
+import { ContentCategoryAssist } from '@/components/ai/ContentCategoryAssist'
 import { CustomFieldInputs } from '@/components/boards/CustomFieldInputs'
 import { ImageUploadField } from '@/components/content/forms/ImageUploadField'
 import { TagInput } from '@/components/contents/TagInput'
@@ -34,6 +35,7 @@ import {
   useContentItem,
   useContentTags,
   useContentUsage,
+  useCreateContentCategory,
   useCreateContentItem,
   useUpdateContentItem,
 } from '@/hooks/useContentItems'
@@ -170,7 +172,10 @@ export function ContentItemEditPage() {
     <div className="space-y-6 p-6 md:p-8">
       {back}
       {!type.data.is_active && (
-        <p className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800" role="note">
+        <p
+          className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800"
+          role="note"
+        >
           {item.data
             ? '이 유형은 꺼져 있어 홈페이지에 보이지 않아요. 고친 내용은 유형을 다시 켜면 보여요.'
             : '꺼 둔 유형이라 새 콘텐츠를 만들 수 없어요. 콘텐츠 유형 화면에서 먼저 켜 주세요.'}
@@ -202,6 +207,7 @@ function ContentForm({ type, item, onReload }: ContentFormProps) {
   const update = useUpdateContentItem()
   const fields = useMemo(() => asBoardFields(type), [type])
   const categories = flattenCategories(useContentCategories(type.id).data ?? [])
+  const createCategory = useCreateContentCategory(type.id)
   const tagNames = (useContentTags().data ?? []).map((t) => t.name)
   const usage = useContentUsage('items', item?.id).data ?? []
 
@@ -291,7 +297,20 @@ function ContentForm({ type, item, onReload }: ContentFormProps) {
     return () => clearTimeout(timer)
     // currentDraft 는 아래 값들로 만든다
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [item, canEdit, dirty, serverReady, title, summary, body, thumbnail, categoryId, tags, seo, customTick])
+  }, [
+    item,
+    canEdit,
+    dirty,
+    serverReady,
+    title,
+    summary,
+    body,
+    thumbnail,
+    categoryId,
+    tags,
+    seo,
+    customTick,
+  ])
 
   useEffect(() => {
     if (item || !canEdit || !dirty || pendingDraft) return undefined
@@ -310,12 +329,28 @@ function ContentForm({ type, item, onReload }: ContentFormProps) {
       if (writeContentDraft(storageKey, draft)) setAutosavedAt(savedAt)
     }, AUTOSAVE_DELAY_MS)
     return () => clearTimeout(timer)
-  }, [item, canEdit, dirty, pendingDraft, title, summary, body, thumbnail, categoryId, tags, customTick, custom, storageKey])
+  }, [
+    item,
+    canEdit,
+    dirty,
+    pendingDraft,
+    title,
+    summary,
+    body,
+    thumbnail,
+    categoryId,
+    tags,
+    customTick,
+    custom,
+    storageKey,
+  ])
 
-  const touch = <T,>(setter: (value: T) => void) => (value: T) => {
-    setter(value)
-    setDirty(true)
-  }
+  const touch =
+    <T,>(setter: (value: T) => void) =>
+    (value: T) => {
+      setter(value)
+      setDirty(true)
+    }
 
   const restoreDraft = (draft: ContentDraft) => {
     setTitle(draft.title)
@@ -457,33 +492,48 @@ function ContentForm({ type, item, onReload }: ContentFormProps) {
               버전 이력
             </Button>
           )}
-          <Button type="button" variant="secondary" loading={preview.isPending} onClick={() => void openPreview()}>
+          <Button
+            type="button"
+            variant="secondary"
+            loading={preview.isPending}
+            onClick={() => void openPreview()}
+          >
             <Eye className="mr-1 h-4 w-4" aria-hidden="true" />
             미리보기
           </Button>
-        {canEdit && (
-          <div className="flex gap-2">
-            {published ? (
-              <>
-                <Button type="button" variant="secondary" disabled={saving} onClick={() => void save('DRAFT')}>
-                  초안으로 돌리기
-                </Button>
-                <Button type="button" loading={saving} onClick={() => void save('PUBLISHED')}>
-                  저장
-                </Button>
-              </>
-            ) : (
-              <>
-                <Button type="button" variant="secondary" disabled={saving} onClick={() => void save('DRAFT')}>
-                  초안 저장
-                </Button>
-                <Button type="button" loading={saving} onClick={() => void save('PUBLISHED')}>
-                  공개
-                </Button>
-              </>
-            )}
-          </div>
-        )}
+          {canEdit && (
+            <div className="flex gap-2">
+              {published ? (
+                <>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    disabled={saving}
+                    onClick={() => void save('DRAFT')}
+                  >
+                    초안으로 돌리기
+                  </Button>
+                  <Button type="button" loading={saving} onClick={() => void save('PUBLISHED')}>
+                    저장
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    disabled={saving}
+                    onClick={() => void save('DRAFT')}
+                  >
+                    초안 저장
+                  </Button>
+                  <Button type="button" loading={saving} onClick={() => void save('PUBLISHED')}>
+                    공개
+                  </Button>
+                </>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
@@ -494,8 +544,8 @@ function ContentForm({ type, item, onReload }: ContentFormProps) {
         >
           <span>
             {dayjs(pendingServer.saved_at).format('MM.DD HH:mm')}에
-            {pendingServer.author_email ? ` ${pendingServer.author_email} 님이` : ''} 자동저장한, 저장하지 않은
-            내용이 있어요.
+            {pendingServer.author_email ? ` ${pendingServer.author_email} 님이` : ''} 자동저장한,
+            저장하지 않은 내용이 있어요.
           </span>
           <span className="flex gap-2">
             <Button type="button" size="sm" variant="secondary" onClick={discardServerDraft}>
@@ -528,7 +578,10 @@ function ContentForm({ type, item, onReload }: ContentFormProps) {
         </div>
       )}
 
-      <fieldset disabled={!canEdit} className="space-y-5 rounded-lg border border-slate-200 bg-white p-5">
+      <fieldset
+        disabled={!canEdit}
+        className="space-y-5 rounded-lg border border-slate-200 bg-white p-5"
+      >
         {canEdit && (
           <div className="-mb-2 flex flex-wrap justify-end gap-1" aria-label="AI 보조">
             <ContentPolishAssist
@@ -554,11 +607,32 @@ function ContentForm({ type, item, onReload }: ContentFormProps) {
               tags={tags}
               onApply={(names) => {
                 const have = new Set(tags.map((t) => t.replace(/\s+/g, '').toLowerCase()))
-                setTags([
-                  ...tags,
-                  ...names.filter((n) => !have.has(n.replace(/\s+/g, '').toLowerCase())),
-                ].slice(0, 20))
+                setTags(
+                  [
+                    ...tags,
+                    ...names.filter((n) => !have.has(n.replace(/\s+/g, '').toLowerCase())),
+                  ].slice(0, 20)
+                )
                 setDirty(true)
+              }}
+            />
+            <ContentCategoryAssist
+              typeId={type.id}
+              title={title}
+              summary={summary}
+              body={body}
+              categoryId={categoryId}
+              onApply={async (choice) => {
+                if (choice.category_id) {
+                  touch(setCategoryId)(choice.category_id)
+                  return
+                }
+                const created = await createCategory.mutateAsync({
+                  name: choice.name,
+                  parent_id: choice.parent_id,
+                })
+                toast.success(`'${choice.path}' 카테고리를 만들었어요.`)
+                touch(setCategoryId)(created.id)
               }}
             />
           </div>

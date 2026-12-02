@@ -18,8 +18,19 @@ import { CSS } from '@dnd-kit/utilities'
 import { useEffect, useMemo, useState } from 'react'
 import dayjs from 'dayjs'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { Copy, GripVertical, History, Layers, Plus, RotateCcw, Trash2 } from 'lucide-react'
+import {
+  Copy,
+  GripVertical,
+  History,
+  Layers,
+  Plus,
+  RotateCcw,
+  Sparkles,
+  Trash2,
+} from 'lucide-react'
 import { Button, Modal, toast } from '@cms/ui'
+import { ContentClassifyAssist } from '@/components/ai/ContentCategoryAssist'
+import { useAiAssistEnabled } from '@/hooks/useAiAssist'
 import { useCanEdit } from '@/hooks/useCanEdit'
 import {
   type ContentBulkAction,
@@ -40,6 +51,7 @@ import {
   useUpdateContentItem,
 } from '@/hooks/useContentItems'
 import { useContentTypes } from '@/hooks/useContentTypes'
+import { AI_SITE_ASSIST, CLASSIFY_ITEMS_MAX } from '@/lib/aiAssist'
 import { pickErrorMessage } from '@/lib/errorMessages'
 import { UsageList } from '@/components/contents/UsageList'
 import { ContentClassifyDialog } from '@/components/contents/ContentClassifyDialog'
@@ -88,6 +100,8 @@ export function ContentItemsPage() {
   const [page, setPage] = useState(1)
   const [selected, setSelected] = useState<string[]>([])
   const [classifying, setClassifying] = useState(false)
+  const [aiClassifying, setAiClassifying] = useState(false)
+  const aiEnabled = useAiAssistEnabled(AI_SITE_ASSIST)
 
   const types = useContentTypes().data
   const tags = useContentTags(types?.enabled ?? false).data ?? []
@@ -148,7 +162,10 @@ export function ContentItemsPage() {
     return (
       <div className="space-y-6 p-6 md:p-8">
         <h1 className="text-2xl font-bold text-slate-900">콘텐츠 목록</h1>
-        <div className="rounded-md border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600" role="note">
+        <div
+          className="rounded-md border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600"
+          role="note"
+        >
           콘텐츠 관리가 아직 켜져 있지 않아요. 운영사에 사용을 요청해 주세요.
         </div>
       </div>
@@ -177,7 +194,9 @@ export function ContentItemsPage() {
         <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-slate-300 p-8 text-center">
           <Layers className="h-8 w-8 text-slate-300" aria-hidden="true" />
           <p className="font-medium text-slate-900">먼저 콘텐츠 유형을 만들어 주세요</p>
-          <p className="text-sm text-slate-500">서비스 소개 · FAQ · 연혁 같은 시작용 유형이 있어요.</p>
+          <p className="text-sm text-slate-500">
+            서비스 소개 · FAQ · 연혁 같은 시작용 유형이 있어요.
+          </p>
           <Link
             to="/admin/contents/types"
             className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
@@ -187,7 +206,11 @@ export function ContentItemsPage() {
         </div>
       ) : (
         <>
-          <div role="tablist" aria-label="콘텐츠 상태" className="flex gap-1 border-b border-slate-200">
+          <div
+            role="tablist"
+            aria-label="콘텐츠 상태"
+            className="flex gap-1 border-b border-slate-200"
+          >
             {(['all', 'PUBLISHED', 'DRAFT', 'trash'] as const).map((value) => {
               const counts = data?.counts
               const count = !counts
@@ -286,26 +309,73 @@ export function ContentItemsPage() {
             >
               <span className="font-medium text-slate-700">{selected.length}개 고름</span>
               {view === 'trash' ? (
-                <Button type="button" size="sm" variant="secondary" onClick={() => runBulk('restore')}>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => runBulk('restore')}
+                >
                   되살리기
                 </Button>
               ) : (
                 <>
-                  <Button type="button" size="sm" variant="secondary" onClick={() => runBulk('publish')}>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => runBulk('publish')}
+                  >
                     공개
                   </Button>
-                  <Button type="button" size="sm" variant="secondary" onClick={() => runBulk('draft')}>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => runBulk('draft')}
+                  >
                     초안으로
                   </Button>
-                  <Button type="button" size="sm" variant="secondary" onClick={() => setClassifying(true)}>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => setClassifying(true)}
+                  >
                     분류
                   </Button>
+                  {aiEnabled && typeId && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      disabled={selected.length > CLASSIFY_ITEMS_MAX}
+                      title={
+                        selected.length > CLASSIFY_ITEMS_MAX
+                          ? `한 번에 ${CLASSIFY_ITEMS_MAX}개까지 제안받을 수 있어요.`
+                          : undefined
+                      }
+                      onClick={() => setAiClassifying(true)}
+                    >
+                      <Sparkles className="mr-1 h-3.5 w-3.5" aria-hidden />
+                      AI 분류 제안
+                    </Button>
+                  )}
                   <Button type="button" size="sm" variant="danger" onClick={() => runBulk('trash')}>
                     휴지통으로
                   </Button>
                 </>
               )}
             </div>
+          )}
+
+          {aiClassifying && (
+            <ContentClassifyAssist
+              typeId={typeId}
+              typeName={types?.types.find((t) => t.id === typeId)?.name ?? ''}
+              itemIds={selected}
+              onClose={() => setAiClassifying(false)}
+              onDone={() => setSelected([])}
+            />
           )}
 
           {classifying && (
@@ -323,7 +393,10 @@ export function ContentItemsPage() {
           {isLoading ? (
             <ul className="space-y-2">
               {[0, 1, 2].map((i) => (
-                <li key={i} className="h-16 animate-pulse rounded-lg border border-slate-200 bg-white" />
+                <li
+                  key={i}
+                  className="h-16 animate-pulse rounded-lg border border-slate-200 bg-white"
+                />
               ))}
             </ul>
           ) : isError || !data ? (
@@ -377,7 +450,9 @@ export function ContentItemsPage() {
             </nav>
           )}
           {editable && typeId && !ordering && view === 'all' && (
-            <p className="text-xs text-slate-400">검색 · 필터를 지우면 끌어서 순서를 바꿀 수 있어요.</p>
+            <p className="text-xs text-slate-400">
+              검색 · 필터를 지우면 끌어서 순서를 바꿀 수 있어요.
+            </p>
           )}
           {editable && !typeId && view === 'all' && (
             <p className="text-xs text-slate-400">유형을 고르면 끌어서 순서를 바꿀 수 있어요.</p>
@@ -399,7 +474,16 @@ interface ItemListProps {
   onToggleAll: () => void
 }
 
-function ItemList({ items, typeId, sortable, editable, trash, selected, onToggle, onToggleAll }: ItemListProps) {
+function ItemList({
+  items,
+  typeId,
+  sortable,
+  editable,
+  trash,
+  selected,
+  onToggle,
+  onToggleAll,
+}: ItemListProps) {
   const reorder = useReorderContentItems()
   const [order, setOrder] = useState<string[] | null>(null)
   const sensors = useSensors(
@@ -493,7 +577,12 @@ function ItemRow({ item, sortable, editable, trash, checked, onToggle }: ItemRow
       }`}
     >
       {editable && (
-        <input type="checkbox" aria-label={`${item.title} 고르기`} checked={checked} onChange={onToggle} />
+        <input
+          type="checkbox"
+          aria-label={`${item.title} 고르기`}
+          checked={checked}
+          onChange={onToggle}
+        />
       )}
       {sortable && (
         <button
@@ -620,7 +709,12 @@ function ItemRow({ item, sortable, editable, trash, checked, onToggle }: ItemRow
           onClose={() => setHistory(false)}
         />
       )}
-      <Modal open={confirming} onClose={() => setConfirming(false)} title="휴지통으로 옮길까요?" size="sm">
+      <Modal
+        open={confirming}
+        onClose={() => setConfirming(false)}
+        title="휴지통으로 옮길까요?"
+        size="sm"
+      >
         <div className="space-y-4">
           <p className="text-sm text-slate-600">
             <strong className="text-slate-900">{item.title}</strong>을(를) 휴지통으로 옮기면

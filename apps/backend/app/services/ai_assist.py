@@ -40,6 +40,8 @@ from app.schemas.ai_assist import (
     AssistResult,
     AssistUsage,
     BoardAssistResult,
+    ContentCategoryResult,
+    ContentClassifyResult,
     ContentPolishResult,
     ContentTagsResult,
     GeoAssistResult,
@@ -53,6 +55,7 @@ from app.schemas.ai_assist import (
 from app.schemas.board import BoardOperation, BoardPermissions, BoardType, FieldType
 from app.schemas.seo import GEO_DESCRIPTION_MAX, GEO_TOPIC_LENGTH, GEO_TOPICS_MAX
 from app.services import ai as ai_service
+from app.services import ai_content_category as category_ai
 from app.services import board as board_service
 from app.services import board_access, site_policy
 from app.services import board_field as field_service
@@ -82,6 +85,9 @@ ASSIST_FLAGS: dict[str, str] = {
     # 콘텐츠 (T-259) — CONTENT_MANAGE 도 켜져 있어야 한다
     "content_polish": AI_SITE_ASSIST,
     "content_tags": AI_SITE_ASSIST,
+    # AI 분류 제안 (T-281)
+    "content_category": AI_SITE_ASSIST,
+    "content_classify": AI_SITE_ASSIST,
 }
 RESULT_MODELS: dict[str, type[AssistResult]] = {
     "seo": SeoAssistResult,
@@ -92,6 +98,8 @@ RESULT_MODELS: dict[str, type[AssistResult]] = {
     "page_seo": PageSeoAssistResult,
     "content_polish": ContentPolishResult,
     "content_tags": ContentTagsResult,
+    "content_category": ContentCategoryResult,
+    "content_classify": ContentClassifyResult,
 }
 
 META_TITLE_MAX = 60
@@ -194,6 +202,10 @@ class AssistContext:
     # 콘텐츠 태그 (content_tags) — 있는 태그 {비교 이름: 표기}, 지금 붙인 태그
     existing_tags: dict[str, str] = field(default_factory=dict)
     current_tags: set[str] = field(default_factory=set)
+    # 콘텐츠 카테고리 (content_category · content_classify, T-281)
+    categories: category_ai.CategoryCatalog = field(
+        default_factory=category_ai.CategoryCatalog
+    )
 
 
 FEATURE_OFF_MESSAGE = "이 기능은 현재 비활성화되어 있습니다."
@@ -495,6 +507,10 @@ def parse_assist_result(
             return _polish_result(parsed)
         if kind == "content_tags":
             return _tags_result(parsed, ctx)
+        if kind == "content_category":
+            return category_ai.category_result(parsed, ctx.categories)
+        if kind == "content_classify":
+            return category_ai.classify_result(parsed, ctx.categories)
         if kind == "page_seo":
             page_seo = PageSeoAssistResult(
                 seo_title=_text(parsed.get("seo_title"), META_TITLE_MAX),
@@ -880,10 +896,10 @@ async def build_page_seo_context(
     return facts, AssistContext()
 
 
-async def build_content_context(
-    db: AsyncSession, tenant: Tenant, body: AssistRequest, kind: str
-) -> tuple[dict, AssistContext]:
-    """콘텐츠 다듬기 · 태그 — 사업체 정보 + 유형 · 편집 중인 제목 · 요약 · 본문."""
+async def _content_type(
+    db: AsyncSession, tenant: Tenant, body: AssistRequest
+) -> ContentType:
+    """콘텐츠 관리가 켜져 있고, 그 사업체의 살아 있는 유형."""
     if not await feature_service.is_enabled(db, tenant.id, CONTENT_FEATURE):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail=FEATURE_OFF_MESSAGE
@@ -903,15 +919,27 @@ async def build_content_context(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=CONTENT_TYPE_NOT_FOUND
         )
+    return content_type
+
+
+async def _site_name(db: AsyncSession, tenant: Tenant) -> str:
+    site = (await db.execute(select(SiteSetting))).scalar_one_or_none()
+    return (site.site_name if site else None) or tenant.name
+
+
+async def build_content_context(
+    db: AsyncSession, tenant: Tenant, body: AssistRequest, kind: str
+) -> tuple[dict, AssistContext]:
+    """콘텐츠 다듬기 · 태그 · 카테고리 — 사업체 정보 + 유형 · 편집 중인 글."""
+    content_type = await _content_type(db, tenant, body)
     title, summary, text = body.title.strip(), body.summary.strip(), body.text.strip()
     if not title:
         raise _validation_error(CONTENT_TITLE_REQUIRED, "title")
     if kind == "content_polish" and not (summary or text):
         raise _validation_error(CONTENT_EMPTY_MESSAGE, "summary")
-    site = (await db.execute(select(SiteSetting))).scalar_one_or_none()
     facts: dict[str, Any] = {
         "업종": tenant.template_type,
-        "사이트명": (site.site_name if site else None) or tenant.name,
+        "사이트명": await _site_name(db, tenant),
         "콘텐츠 유형": content_type.name,
         "제목": title,
         "요약": summary,
@@ -930,8 +958,42 @@ async def build_content_context(
         ctx.current_tags = {same_name(t) for t in body.tags if t.strip()}
         facts["있는 태그"] = sorted(ctx.existing_tags.values())[:100]
         facts["지금 태그"] = sorted(t.strip() for t in body.tags if t.strip())
+    if kind == "content_category":
+        catalog = await category_ai.load_catalog(db, tenant.id, content_type.id)
+        if body.category_id in catalog.by_id:
+            catalog.current = body.category_id
+        ctx.categories = catalog
+        facts["카테고리 목록"] = catalog.paths()
+        facts["지금 카테고리"] = catalog.path_of(catalog.current)
+        facts["새 카테고리"] = "만들 수 있음" if catalog.can_create else "만들 수 없음"
     facts = {k: v for k, v in facts.items() if v not in (None, "", [], {})}
     return facts, ctx
+
+
+async def build_classify_context(
+    db: AsyncSession, tenant: Tenant, body: AssistRequest
+) -> tuple[dict, AssistContext]:
+    """여러 콘텐츠 분류 (T-281) — 저장된 콘텐츠를 서버가 읽는다(편집 중인 글 아님)."""
+    content_type = await _content_type(db, tenant, body)
+    items = await category_ai.load_items(db, tenant.id, content_type.id, body.item_ids)
+    if not items:
+        if body.item_ids:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=category_ai.ITEMS_NOT_FOUND_MESSAGE,
+            )
+        raise _validation_error(category_ai.NO_ITEMS_MESSAGE, "item_ids")
+    catalog = await category_ai.load_catalog(db, tenant.id, content_type.id)
+    facts: dict[str, Any] = {
+        "업종": tenant.template_type,
+        "사이트명": await _site_name(db, tenant),
+        "콘텐츠 유형": content_type.name,
+        "카테고리 목록": catalog.paths(),
+        "새 카테고리": "만들 수 있음" if catalog.can_create else "만들 수 없음",
+        "콘텐츠": category_ai.item_facts(catalog, items),
+    }
+    facts = {k: v for k, v in facts.items() if v not in (None, "", [], {})}
+    return facts, AssistContext(categories=catalog)
 
 
 async def _prepare(
@@ -957,6 +1019,22 @@ async def _prepare(
                 "titles_count": POST_TITLES,
                 "title_len": POST_TITLE_HINT,
                 "blocks_max": DRAFT_BLOCKS_MAX,
+            },
+        )
+    if kind in ("content_category", "content_classify"):
+        facts, ctx = (
+            await build_content_context(db, tenant, body, kind)
+            if kind == "content_category"
+            else await build_classify_context(db, tenant, body)
+        )
+        return (
+            facts,
+            ctx,
+            {
+                "choices_max": category_ai.CATEGORY_CHOICES,
+                "name_max": category_ai.CATEGORY_NAME_MAX,
+                "new_max": category_ai.NEW_CATEGORIES_MAX,
+                "reason_max": category_ai.REASON_MAX,
             },
         )
     if kind in ("content_polish", "content_tags"):
