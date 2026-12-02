@@ -76,6 +76,9 @@ const item = (id: string, over: Partial<ContentItem> = {}): ContentItem => ({
 let types: ContentTypeList
 let items: ContentItem[]
 let requests: { method: string; url: string; body: unknown; query?: string }[]
+// T-279 — 자동저장은 requests 에 넣지 않는다 (입력 뒤 3초에 나가서 다른 확인을 흔들지 않게)
+let autosaves: unknown[]
+let pendingAutosave: unknown
 
 const record = async (request: Request) => {
   const body =
@@ -104,8 +107,10 @@ beforeEach(() => {
   toastSuccess.mockReset()
   toastError.mockReset()
   localStorage.clear()
-  useAuthStore.setState({ user: { role: 'TENANT_ADMIN' } } as never)
+  useAuthStore.setState({ user: { role: 'TENANT_ADMIN' }, tenantSlug: 'clinic' } as never)
   requests = []
+  autosaves = []
+  pendingAutosave = null
   types = {
     enabled: true,
     types: [TEAM],
@@ -183,6 +188,72 @@ beforeEach(() => {
     http.delete(`${BASE}/v1/contents/items/:id`, async ({ request }) => {
       await record(request)
       return HttpResponse.json({ success: true, data: null })
+    }),
+    http.get(`${BASE}/v1/contents/items/:id/versions`, () =>
+      HttpResponse.json({
+        success: true,
+        data: {
+          versions: [
+            {
+              version: 2,
+              source: 'save',
+              memo: null,
+              author_email: 'owner@example.com',
+              created_at: '2026-12-01T01:00:00Z',
+              is_current: true,
+              is_published: true,
+              changed: ['제목'],
+            },
+            {
+              version: 1,
+              source: 'save',
+              memo: null,
+              author_email: null,
+              created_at: '2026-11-30T01:00:00Z',
+              is_current: false,
+              is_published: false,
+              changed: [],
+            },
+          ],
+          pending_autosave: pendingAutosave,
+        },
+      })
+    ),
+    http.get(`${BASE}/v1/contents/items/:id/versions/:version`, ({ params }) =>
+      HttpResponse.json({
+        success: true,
+        data: {
+          version: Number(params.version),
+          source: 'save',
+          created_at: '2026-11-30T01:00:00Z',
+          author_email: null,
+          diff: [{ key: 'title', label: '제목', before: '김원장 (옛)', after: '김원장' }],
+          can_rollback: true,
+        },
+      })
+    ),
+    http.post(`${BASE}/v1/contents/items/:id/versions/:version/rollback`, async ({ request, params }) => {
+      await record(request)
+      return HttpResponse.json({ success: true, data: items.find((i) => i.id === params.id) })
+    }),
+    http.put(`${BASE}/v1/contents/items/:id/autosave`, async ({ request }) => {
+      autosaves.push(await request.json())
+      return HttpResponse.json({ success: true, data: { version: 3, saved_at: '2026-12-02T03:04:00Z' } })
+    }),
+    http.delete(`${BASE}/v1/contents/items/:id/autosave`, async ({ request }) => {
+      await record(request)
+      return HttpResponse.json({ success: true, data: null })
+    }),
+    http.post(`${BASE}/v1/contents/items/preview`, async ({ request }) => {
+      await record(request)
+      return HttpResponse.json({
+        success: true,
+        data: { token: 'tok123', page_key: 'about', section_label: '의료진' },
+      })
+    }),
+    http.post(`${BASE}/v1/contents/items/classify`, async ({ request }) => {
+      await record(request)
+      return HttpResponse.json({ success: true, data: { changed: 2, skipped: [] } })
     })
   )
 })
@@ -263,6 +334,56 @@ describe('ContentItemsPage', () => {
     types = { ...types, types: [] }
     renderAt('/admin/contents')
     expect(await screen.findByText('먼저 콘텐츠 유형을 만들어 주세요')).toBeInTheDocument()
+  })
+
+  it('본문 · 칸에서 찾은 항목은 어디서 찾았는지 보여 준다 (T-279)', async () => {
+    items = [item('김원장', { matched: ['body', 'fields'] })]
+    renderAt('/admin/contents')
+    expect(await screen.findByText('본문 · 칸에서 찾음')).toBeInTheDocument()
+    expect(screen.getByLabelText('콘텐츠 검색')).toHaveAttribute('placeholder', '제목 · 요약 · 본문 · 칸 검색')
+  })
+
+  it('일괄 분류 — 카테고리 바꾸기 · 태그 더하기 · 빼기 (T-279)', async () => {
+    const user = userEvent.setup()
+    renderAt('/admin/contents')
+    await screen.findByRole('list', { name: '콘텐츠 목록' })
+    await user.click(screen.getByLabelText('이 쪽 모두 고르기'))
+    const bar = screen.getByRole('region', { name: '고른 콘텐츠' })
+    await user.click(within(bar).getByRole('button', { name: '분류' }))
+    const dialog = await screen.findByRole('dialog')
+    await waitFor(() => expect(within(dialog).getByRole('option', { name: '진료부' })).toBeInTheDocument())
+    await user.selectOptions(within(dialog).getByLabelText('바꿀 카테고리'), 'c1')
+    await user.type(within(dialog).getByLabelText('더할 태그'), '추천{Enter}')
+    await user.click(within(dialog).getByLabelText('#원장'))
+    await user.click(within(dialog).getByRole('button', { name: '분류하기' }))
+    await waitFor(() =>
+      expect(requests.find((r) => r.url.endsWith('/classify'))?.body).toEqual({
+        ids: ['김원장', '이실장'],
+        change_category: true,
+        category_id: 'c1',
+        add_tags: ['추천'],
+        remove_tag_ids: ['t1'],
+      })
+    )
+    expect(toastSuccess).toHaveBeenCalledWith('2개를 분류했어요.')
+  })
+
+  it('버전 이력 — 지금과 비교하고 되돌린다 (T-279)', async () => {
+    const user = userEvent.setup()
+    renderAt('/admin/contents')
+    await user.click(await screen.findByRole('button', { name: '김원장 버전 이력' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(await within(dialog).findByText('바뀐 곳: 제목')).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: '지금과 비교' }))
+    const table = await within(dialog).findByRole('table', { name: '버전 비교' })
+    expect(within(table).getByText('김원장 (옛)')).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: '이 버전으로 되돌리기' }))
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('버전 1 내용으로 새로 저장해요')
+    await user.click(within(dialog).getByRole('button', { name: '되돌리기 확인' }))
+    await waitFor(() =>
+      expect(requests.some((r) => r.url === '/api/v1/contents/items/김원장/versions/1/rollback')).toBe(true)
+    )
+    expect(toastSuccess).toHaveBeenCalledWith('버전 1(으)로 되돌렸어요.')
   })
 
   it('보기 전용은 작성 · 고르기 버튼이 없다', async () => {
@@ -459,6 +580,7 @@ describe('ContentItemEditPage', () => {
         thumbnail_url: null,
         category_id: null,
         tags: ['원장'],
+        seo: { title: '', description: '', image: null, noindex: false },
         status: 'DRAFT',
       })
     )
@@ -500,5 +622,91 @@ describe('ContentItemEditPage', () => {
     expect(screen.getByLabelText('제목')).toHaveValue('쓰다 만 제목')
     expect(screen.getByDisplayValue('실장')).toBeInTheDocument()
     expect(screen.getByText('#보관')).toBeInTheDocument()
+  })
+
+  it('서버에 자동저장한 내용이 있으면 불러오거나 버린다 (T-279)', async () => {
+    pendingAutosave = {
+      version: 3,
+      saved_at: '2026-12-02T03:00:00Z',
+      author_email: 'owner@example.com',
+      data: { title: '자동저장 제목', summary: '', body: [], data: { role: '부원장' }, tags: [], seo: {} },
+    }
+    const user = userEvent.setup()
+    renderAt('/admin/contents/김원장')
+    expect(await screen.findByText(/owner@example.com 님이 자동저장한/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '불러오기' }))
+    expect(screen.getByLabelText('제목')).toHaveValue('자동저장 제목')
+    expect(screen.getByDisplayValue('부원장')).toBeInTheDocument()
+    expect(screen.queryByText(/님이 자동저장한/)).not.toBeInTheDocument()
+  })
+
+  it('자동저장을 버리면 서버에 알린다 (T-279)', async () => {
+    pendingAutosave = {
+      version: 3,
+      saved_at: '2026-12-02T03:00:00Z',
+      author_email: null,
+      data: { title: '자동저장 제목' },
+    }
+    const user = userEvent.setup()
+    renderAt('/admin/contents/김원장')
+    await user.click(await screen.findByRole('button', { name: '버리기' }))
+    await waitFor(() =>
+      expect(requests.some((r) => r.method === 'DELETE' && r.url.endsWith('/autosave'))).toBe(true)
+    )
+    expect(screen.getByLabelText('제목')).toHaveValue('김원장')
+  })
+
+  it('저장한 콘텐츠는 고치면 서버에 자동저장한다 — 공개 내용은 그대로 (T-279)', { timeout: 15000 }, async () => {
+    const user = userEvent.setup()
+    renderAt('/admin/contents/김원장')
+    const title = await screen.findByLabelText('제목')
+    await screen.findByRole('button', { name: '버전 이력' })
+    await user.type(title, ' 수정')
+    await waitFor(() => expect(autosaves).toHaveLength(1), { timeout: 6000 })
+    expect(autosaves[0]).toMatchObject({ title: '김원장 수정', data: { role: '대표원장' }, tags: ['원장'] })
+    expect(await screen.findByText(/자동저장 \(공개 내용은 그대로\)/)).toBeInTheDocument()
+    expect(requests.some((r) => r.method === 'PATCH')).toBe(false)
+    expect(localStorage.getItem(`cms-content-draft:${TEAM.id}:김원장`)).toBeNull()
+  })
+
+  it('미리보기 — 고친 내용으로 이 유형이 보이는 페이지를 새 탭에 연다 (T-279)', async () => {
+    const win = { location: { href: '' }, close: vi.fn(), opener: {} }
+    const open = vi.spyOn(window, 'open').mockReturnValue(win as never)
+    const user = userEvent.setup()
+    renderAt('/admin/contents/김원장')
+    const title = await screen.findByLabelText('제목')
+    await user.clear(title)
+    await user.type(title, '고친 제목')
+    await user.click(screen.getByRole('button', { name: '미리보기' }))
+    await waitFor(() => expect(win.location.href).toContain('/clinic/preview?draft=tok123&page=about'))
+    expect(requests.find((r) => r.url.endsWith('/items/preview'))?.body).toMatchObject({
+      type_id: TEAM.id,
+      item_id: '김원장',
+      title: '고친 제목',
+      data: { role: '대표원장' },
+    })
+    open.mockRestore()
+  })
+
+  it('SEO 메타를 함께 저장하고 검색 결과 모양을 보여 준다 (T-279)', async () => {
+    const user = userEvent.setup()
+    renderAt('/admin/contents/김원장')
+    const panel = await screen.findByRole('region', { name: '검색 · 공유 (SEO)' })
+    const snippet = within(panel).getByLabelText('검색 결과 미리보기')
+    expect(within(snippet).getByText('김원장')).toBeInTheDocument()
+    await user.type(within(panel).getByLabelText('검색 제목'), '강남 임플란트 김원장')
+    await user.type(within(panel).getByLabelText('검색 설명'), '20년 경력')
+    await user.click(within(panel).getByLabelText('검색엔진에 싣지 않기'))
+    expect(within(snippet).getByText('강남 임플란트 김원장')).toBeInTheDocument()
+    expect(within(snippet).getByText('검색엔진에 싣지 않아요.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '저장' }))
+    await waitFor(() =>
+      expect((requests.find((r) => r.method === 'PATCH')?.body as Record<string, unknown>).seo).toEqual({
+        title: '강남 임플란트 김원장',
+        description: '20년 경력',
+        image: null,
+        noindex: true,
+      })
+    )
   })
 })

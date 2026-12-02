@@ -304,6 +304,17 @@ describe('ContentList 관리자 안내 · 초안 미리보기', () => {
     expect(screen.getByText('초안 항목').closest('h3')).toHaveTextContent('초안')
   })
 
+  it('콘텐츠 미리보기 — 지금 고치는 항목에 표시를 붙인다 (T-279)', async () => {
+    fetchContentItems.mockResolvedValue([
+      item({ id: 'i3', title: '고친 제목', is_draft: true, is_preview: true, published_at: null }),
+      item({ title: '공개 항목' }),
+    ])
+    const ui = await ContentList({ section: section({ content_type: 't1' }), tenantSlug: 'demo', draftToken: 'tok' })
+    render(ui!)
+    expect(screen.getByText('고친 제목').closest('h3')).toHaveTextContent('고치는 중')
+    expect(screen.queryByText('초안')).not.toBeInTheDocument()
+  })
+
   it('미리보기가 아니면 토큰을 보내지 않는다', async () => {
     fetchContentItems.mockResolvedValue([item({})])
     await renderSection({ content_type: 't1' })

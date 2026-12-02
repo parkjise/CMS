@@ -72,6 +72,29 @@ async def create_page_preview(tenant_id: UUID, page_key: str) -> str:
     return await _store(payload)
 
 
+async def create_content_preview(
+    tenant_id: UUID, page_key: str, content_item: dict
+) -> str:
+    """콘텐츠 미리보기 (T-279, CM-02) — 그 유형 페이지에 고치는 내용을 섞는다."""
+    payload: dict = {
+        "tenant_id": str(tenant_id),
+        "section_id": None,
+        "settings": [],
+        "page_key": page_key,
+        "content_item": content_item,
+    }
+    return await _store(payload)
+
+
+async def preview_item(token: str | None, tenant_id: UUID) -> dict | None:
+    """미리보기 토큰의 고치는 콘텐츠 — 그 사업체 것일 때만."""
+    draft = await load_draft(token) if token else None
+    if not draft or draft["tenant_id"] != str(tenant_id):
+        return None
+    item = draft.get("content_item")
+    return item if isinstance(item, dict) else None
+
+
 async def _store(payload: dict) -> str:
     token = secrets.token_urlsafe(24)
     redis = await get_redis()
