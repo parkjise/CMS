@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import dayjs from 'dayjs'
 import { useForm } from 'react-hook-form'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Eye, History } from 'lucide-react'
 import type { BoardField, BodyNode } from '@cms/types'
 import { Button, Input, Textarea, toast } from '@cms/ui'
 import { RichTextEditor } from '@/components/boards/RichTextEditor'
@@ -12,12 +12,24 @@ import { ImageUploadField } from '@/components/content/forms/ImageUploadField'
 import { TagInput } from '@/components/contents/TagInput'
 import { LeaveGuard } from '@/components/site/LeaveGuard'
 import { UsageList } from '@/components/contents/UsageList'
+import { ContentSeoPanel } from '@/components/contents/ContentSeoPanel'
+import { ContentVersionHistory } from '@/components/contents/ContentVersionHistory'
+import { useAuthStore } from '@/stores/authStore'
+import { buildSectionDraftUrl } from '@/lib/previewUrl'
 import { useCanEdit } from '@/hooks/useCanEdit'
 import {
   type ContentItem,
+  type ContentItemDraft,
   type ContentItemInput,
+  type ContentPendingAutosave,
+  type ContentSeo,
   type ContentStatus,
+  EMPTY_SEO,
   flattenCategories,
+  useAutosaveContentItem,
+  useContentVersions,
+  useDiscardContentAutosave,
+  usePreviewContentItem,
   useContentCategories,
   useContentItem,
   useContentTags,
@@ -43,8 +55,9 @@ import { pickErrorField, pickErrorMessage } from '@/lib/errorMessages'
 
 const TITLE_MAX = 100
 const SUMMARY_MAX = 300
-// 입력을 멈추고 이만큼 지나면 브라우저에 보관한다
+// 입력을 멈추고 이만큼 지나면 보관한다 — 새 콘텐츠는 브라우저, 저장한 콘텐츠는 서버 (T-279)
 const AUTOSAVE_DELAY_MS = 2000
+const SERVER_AUTOSAVE_DELAY_MS = 3000
 
 /** 유형 칸 → 게시판 칸 모양 (입력칸 · 값 검사를 게시글과 함께 쓴다) */
 const asBoardFields = (type: ContentType): BoardField[] =>
@@ -79,6 +92,8 @@ export function ContentItemEditPage() {
   const types = useContentTypes().data
   const typeId = item.data?.type.id ?? params.get('type') ?? ''
   const type = useContentType(typeId || undefined)
+  // 되돌리기 뒤 폼을 새 내용으로 다시 그린다
+  const [reloadKey, setReloadKey] = useState(0)
 
   const back = (
     <Link
@@ -161,7 +176,15 @@ export function ContentItemEditPage() {
             : '꺼 둔 유형이라 새 콘텐츠를 만들 수 없어요. 콘텐츠 유형 화면에서 먼저 켜 주세요.'}
         </p>
       )}
-      <ContentForm key={item.data?.id ?? 'new'} type={type.data} item={item.data} />
+      <ContentForm
+        key={`${item.data?.id ?? 'new'}-${reloadKey}`}
+        type={type.data}
+        item={item.data}
+        onReload={async () => {
+          await item.refetch()
+          setReloadKey((k) => k + 1)
+        }}
+      />
     </div>
   )
 }
@@ -169,9 +192,10 @@ export function ContentItemEditPage() {
 interface ContentFormProps {
   type: ContentType
   item?: ContentItem
+  onReload: () => Promise<void>
 }
 
-function ContentForm({ type, item }: ContentFormProps) {
+function ContentForm({ type, item, onReload }: ContentFormProps) {
   const navigate = useNavigate()
   const canEdit = useCanEdit()
   const create = useCreateContentItem()
@@ -192,6 +216,20 @@ function ContentForm({ type, item }: ContentFormProps) {
   const [errors, setErrors] = useState<{ title?: string; thumbnail?: string }>({})
   const [dirty, setDirty] = useState(false)
   const [autosavedAt, setAutosavedAt] = useState<string>()
+  const [seo, setSeo] = useState<ContentSeo>(item?.seo ?? EMPTY_SEO)
+  const [seoError, setSeoError] = useState<string>()
+  const [showHistory, setShowHistory] = useState(false)
+  const tenantSlug = useAuthStore((s) => s.tenantSlug) ?? ''
+  const preview = usePreviewContentItem()
+  // 서버 자동저장 (T-279) — 저장한 콘텐츠만. 저장한 내용보다 새 자동저장이 있으면 먼저 묻는다
+  const versions = useContentVersions(item?.id)
+  const serverAutosave = useAutosaveContentItem()
+  const discardServer = useDiscardContentAutosave()
+  const [serverDecided, setServerDecided] = useState(false)
+  const [autosaveFailed, setAutosaveFailed] = useState(false)
+  const pendingServer: ContentPendingAutosave | null =
+    item && !serverDecided ? (versions.data?.pending_autosave ?? null) : null
+  const serverReady = Boolean(item) && versions.isFetched && !pendingServer
   const custom = useForm<CustomValues>({
     defaultValues: initialCustomValues(fields, item ? item.data : null),
   })
@@ -200,7 +238,8 @@ function ContentForm({ type, item }: ContentFormProps) {
   const storageKey = contentDraftKey(type.id, item?.id)
   const [pendingDraft, setPendingDraft] = useState<ContentDraft | null>(() => {
     const draft = readContentDraft(storageKey)
-    if (draft && item && dayjs(draft.saved_at).isBefore(item.updated_at)) {
+    // 저장한 콘텐츠는 서버에 자동저장한다 — 예전 브라우저 보관본은 치운다
+    if (draft && item) {
       clearContentDraft(storageKey)
       return null
     }
@@ -222,8 +261,40 @@ function ContentForm({ type, item }: ContentFormProps) {
     return () => subscription.unsubscribe()
   }, [custom])
 
+  const currentDraft = (): ContentItemDraft => ({
+    title: title.trim(),
+    summary: summary.trim(),
+    body,
+    data: toCustomData(fields, custom.getValues()),
+    thumbnail_url: thumbnail || null,
+    category_id: categoryId || null,
+    tags,
+    seo,
+  })
+
   useEffect(() => {
-    if (!canEdit || !dirty || pendingDraft) return undefined
+    if (!item || !canEdit || !dirty || !serverReady) return undefined
+    const timer = setTimeout(() => {
+      serverAutosave.mutate(
+        { id: item.id, draft: currentDraft() },
+        {
+          onSuccess: ({ saved_at }) => {
+            // 내가 쓴 자동저장을 다시 묻지 않게
+            setServerDecided(true)
+            setAutosaveFailed(false)
+            setAutosavedAt(saved_at)
+          },
+          onError: () => setAutosaveFailed(true),
+        }
+      )
+    }, SERVER_AUTOSAVE_DELAY_MS)
+    return () => clearTimeout(timer)
+    // currentDraft 는 아래 값들로 만든다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [item, canEdit, dirty, serverReady, title, summary, body, thumbnail, categoryId, tags, seo, customTick])
+
+  useEffect(() => {
+    if (item || !canEdit || !dirty || pendingDraft) return undefined
     const timer = setTimeout(() => {
       const savedAt = new Date().toISOString()
       const draft: ContentDraft = {
@@ -239,7 +310,7 @@ function ContentForm({ type, item }: ContentFormProps) {
       if (writeContentDraft(storageKey, draft)) setAutosavedAt(savedAt)
     }, AUTOSAVE_DELAY_MS)
     return () => clearTimeout(timer)
-  }, [canEdit, dirty, pendingDraft, title, summary, body, thumbnail, categoryId, tags, customTick, custom, storageKey])
+  }, [item, canEdit, dirty, pendingDraft, title, summary, body, thumbnail, categoryId, tags, customTick, custom, storageKey])
 
   const touch = <T,>(setter: (value: T) => void) => (value: T) => {
     setter(value)
@@ -263,6 +334,50 @@ function ContentForm({ type, item }: ContentFormProps) {
   const discardDraft = () => {
     clearContentDraft(storageKey)
     setPendingDraft(null)
+  }
+
+  const restoreServer = (pending: ContentPendingAutosave) => {
+    const draft = pending.data
+    setTitle(draft.title ?? title)
+    setSummary(draft.summary ?? '')
+    setThumbnail(draft.thumbnail_url ?? '')
+    setCategoryId(draft.category_id ?? '')
+    setTags(draft.tags ?? [])
+    setSeo({ ...EMPTY_SEO, ...(draft.seo ?? {}) })
+    const nextBody = draft.body ?? []
+    setBody(nextBody)
+    setEditorInitial(nextBody)
+    setEditorKey((k) => k + 1)
+    custom.reset(initialCustomValues(fields, draft.data ?? {}))
+    setServerDecided(true)
+    setDirty(true)
+  }
+
+  const discardServerDraft = () => {
+    if (!item) return
+    setServerDecided(true)
+    discardServer.mutate(item.id)
+  }
+
+  const openPreview = async () => {
+    // 팝업 차단을 피하려고 누른 순간 탭을 먼저 연다
+    const win = window.open('', '_blank')
+    if (!win) {
+      toast.error('새 탭이 차단되었습니다. 브라우저에서 팝업을 허용해주세요.')
+      return
+    }
+    try {
+      const { token, page_key } = await preview.mutateAsync({
+        ...currentDraft(),
+        type_id: type.id,
+        ...(item ? { item_id: item.id } : {}),
+      })
+      win.opener = null
+      win.location.href = buildSectionDraftUrl(tenantSlug, token, page_key)
+    } catch (err) {
+      win.close()
+      toast.error(pickErrorMessage(err, '미리보기를 열지 못했어요.'))
+    }
   }
 
   const published = item?.status === 'PUBLISHED'
@@ -293,6 +408,7 @@ function ContentForm({ type, item }: ContentFormProps) {
       thumbnail_url: thumbnail || null,
       category_id: categoryId || null,
       tags,
+      seo,
       status: target,
     }
     try {
@@ -300,6 +416,7 @@ function ContentForm({ type, item }: ContentFormProps) {
         ? await update.mutateAsync({ id: item.id, ...input })
         : await create.mutateAsync({ ...input, type_id: type.id })
       clearContentDraft(storageKey)
+      setSeoError(undefined)
       setDirty(false)
       toast.success(target === 'PUBLISHED' ? '공개했어요.' : '초안으로 저장했어요.')
       if (!item) setSavedPath(`/admin/contents/${saved.id}`)
@@ -310,6 +427,7 @@ function ContentForm({ type, item }: ContentFormProps) {
       if (field?.startsWith('data.')) custom.setError(field.slice(5), { message })
       else if (field === 'title') setErrors({ title: message })
       else if (field === 'thumbnail_url') setErrors({ thumbnail: message })
+      else if (field?.startsWith('seo')) setSeoError(message)
       toast.error(message)
       return false
     }
@@ -325,9 +443,24 @@ function ContentForm({ type, item }: ContentFormProps) {
           <p className="mt-1 text-sm text-slate-500">
             {type.name}
             {item && (published ? ' · 공개 중' : ' · 초안')}
-            {autosavedAt && ` · 이 브라우저에 ${dayjs(autosavedAt).format('HH:mm')} 보관`}
+            {autosavedAt &&
+              (item
+                ? ` · ${dayjs(autosavedAt).format('HH:mm')} 자동저장 (공개 내용은 그대로)`
+                : ` · 이 브라우저에 ${dayjs(autosavedAt).format('HH:mm')} 보관`)}
+            {autosaveFailed && ' · 자동저장 실패 — [저장]으로 저장해 주세요'}
           </p>
         </div>
+        <div className="flex flex-wrap gap-2">
+          {item && (
+            <Button type="button" variant="ghost" onClick={() => setShowHistory(true)}>
+              <History className="mr-1 h-4 w-4" aria-hidden="true" />
+              버전 이력
+            </Button>
+          )}
+          <Button type="button" variant="secondary" loading={preview.isPending} onClick={() => void openPreview()}>
+            <Eye className="mr-1 h-4 w-4" aria-hidden="true" />
+            미리보기
+          </Button>
         {canEdit && (
           <div className="flex gap-2">
             {published ? (
@@ -351,7 +484,29 @@ function ContentForm({ type, item }: ContentFormProps) {
             )}
           </div>
         )}
+        </div>
       </div>
+
+      {pendingServer && (
+        <div
+          className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800"
+          role="note"
+        >
+          <span>
+            {dayjs(pendingServer.saved_at).format('MM.DD HH:mm')}에
+            {pendingServer.author_email ? ` ${pendingServer.author_email} 님이` : ''} 자동저장한, 저장하지 않은
+            내용이 있어요.
+          </span>
+          <span className="flex gap-2">
+            <Button type="button" size="sm" variant="secondary" onClick={discardServerDraft}>
+              버리기
+            </Button>
+            <Button type="button" size="sm" onClick={() => restoreServer(pendingServer)}>
+              불러오기
+            </Button>
+          </span>
+        </div>
+      )}
 
       {pendingDraft && (
         <div
@@ -485,6 +640,33 @@ function ContentForm({ type, item }: ContentFormProps) {
           />
         </div>
       </fieldset>
+
+      <fieldset disabled={!canEdit}>
+        <ContentSeoPanel
+          value={seo}
+          onChange={(next) => {
+            setSeo(next)
+            setSeoError(undefined)
+            setDirty(true)
+          }}
+          fallback={{ title, description: summary, image: thumbnail }}
+          error={seoError}
+        />
+      </fieldset>
+
+      {item && showHistory && (
+        <ContentVersionHistory
+          itemId={item.id}
+          title={item.title}
+          dirty={dirty}
+          canEdit={canEdit}
+          onClose={() => setShowHistory(false)}
+          onRolledBack={() => {
+            setDirty(false)
+            void onReload()
+          }}
+        />
+      )}
 
       {item && (
         <section className="rounded-lg border border-slate-200 bg-white p-5 text-sm">

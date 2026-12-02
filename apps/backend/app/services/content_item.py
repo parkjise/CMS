@@ -13,7 +13,16 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import HTTPException, status
-from sqlalchemy import ColumnElement, func, or_, select
+from sqlalchemy import (
+    ColumnElement,
+    Text,
+    cast,
+    delete,
+    func,
+    literal_column,
+    or_,
+    select,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.content import (
@@ -28,11 +37,17 @@ from app.models.content import (
 from app.models.file import UploadedFile
 from app.models.user import User
 from app.schemas import rich_body
-from app.schemas.content import ContentItemCreate, ContentItemUpdate
+from app.schemas.content import (
+    ContentItemClassify,
+    ContentItemCreate,
+    ContentItemUpdate,
+    ContentSeo,
+)
 from app.services import board_field, content_schema, content_section, content_version
 from app.services import content_taxonomy as taxonomy
 
 COPY_SUFFIX = " (복사본)"
+MAX_TAGS = 20
 
 MSG_NOT_FOUND = "콘텐츠를 찾을 수 없습니다."
 MSG_TYPE_NOT_FOUND = "콘텐츠 유형을 찾을 수 없습니다."
@@ -253,6 +268,27 @@ def _clean_thumbnail(value: str | None) -> str | None:
         raise _invalid(str(e), "thumbnail_url") from e
 
 
+def clean_seo(seo: ContentSeo | None) -> dict[str, Any]:
+    """SEO 메타 (T-279) — 빈 값은 빼고 저장한다. 공유 이미지는 대표 사진과 같은 검사."""
+    if seo is None:
+        return {}
+    result: dict[str, Any] = {}
+    title = seo.title.strip()
+    description = " ".join(seo.description.split())
+    if title:
+        result["title"] = title
+    if description:
+        result["description"] = description
+    if not board_field.is_empty(seo.image):
+        try:
+            result["image"] = str(board_field.clean_value("IMAGE", {}, seo.image))
+        except ValueError as e:
+            raise _invalid(str(e), "seo.image") from e
+    if seo.noindex:
+        result["noindex"] = True
+    return result
+
+
 def _set_status(item: ContentItem, target: str) -> None:
     item.status = target
     if target == STATUS_PUBLISHED and item.published_at is None:
@@ -326,6 +362,7 @@ async def _views(db: AsyncSession, rows: list[ContentItem]) -> list[dict]:
                 "body": r.body or [],
                 "data": r.data or {},
                 "thumbnail_url": r.thumbnail_url,
+                "seo": r.seo or {},
                 "status": r.status,
                 "published_at": r.published_at,
                 "display_order": r.display_order,
@@ -346,6 +383,54 @@ async def get_item_view(db: AsyncSession, tenant_id: UUID, item_id: UUID) -> dic
 def _contains(column: Any, q: str) -> ColumnElement[bool]:
     escaped = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     return column.ilike(f"%{escaped}%", escape="\\")
+
+
+# 본문 검색 (T-279, CM-01) — 서식 글의 글자 · 칸의 글자 값만 (칸 이름 · 서식은 빼고)
+_BODY_TEXT: Any = literal_column("'strict $.**.text'::jsonpath")
+_DATA_TEXT: Any = literal_column("'strict $.** ? (@.type() == \"string\")'::jsonpath")
+
+
+def _body_text(column: Any) -> Any:
+    return cast(func.jsonb_path_query_array(column, _BODY_TEXT), Text)
+
+
+def _data_text(column: Any) -> Any:
+    return cast(func.jsonb_path_query_array(column, _DATA_TEXT), Text)
+
+
+def _strings(value: Any, *, key: str | None = None) -> list[str]:
+    """JSON 안의 글자 값 — key 를 주면 그 이름의 값만 (본문의 text)."""
+    if isinstance(value, str):
+        return [] if key else [value]
+    if isinstance(value, list):
+        return [s for v in value for s in _strings(v, key=key)]
+    if isinstance(value, dict):
+        found: list[str] = []
+        for k, v in value.items():
+            if key and k == key and isinstance(v, str):
+                found.append(v)
+            else:
+                found.extend(_strings(v, key=key))
+        return found
+    return []
+
+
+def _matched(view: dict, q: str) -> list[str]:
+    needle = q.casefold()
+
+    def has(texts: list[str]) -> bool:
+        return any(needle in t.casefold() for t in texts)
+
+    places = []
+    if has([view["title"]]):
+        places.append("title")
+    if has([view["summary"]]):
+        places.append("summary")
+    if has(_strings(view["body"], key="text")):
+        places.append("body")
+    if has(_strings(view["data"])):
+        places.append("fields")
+    return places
 
 
 async def list_items(
@@ -408,7 +493,12 @@ async def list_items(
         )
     if q:
         conditions.append(
-            or_(_contains(ContentItem.title, q), _contains(ContentItem.summary, q))
+            or_(
+                _contains(ContentItem.title, q),
+                _contains(ContentItem.summary, q),
+                _contains(_body_text(ContentItem.body), q),
+                _contains(_data_text(ContentItem.data), q),
+            )
         )
     total = (
         await db.execute(
@@ -431,8 +521,12 @@ async def list_items(
             )
         ).scalars()
     )
+    views = await _views(db, rows)
+    if q:
+        for view in views:
+            view["matched"] = _matched(view, q)
     return {
-        "items": await _views(db, rows),
+        "items": views,
         "total": int(total),
         "page": page,
         "size": size,
@@ -483,6 +577,7 @@ async def create_item(
         body=body.body,
         data=data,
         thumbnail_url=_clean_thumbnail(body.thumbnail_url),
+        seo=clean_seo(body.seo),
         display_order=await _next_order(db, content_type.id),
         created_by=user.id,
         updated_by=user.id,
@@ -526,6 +621,8 @@ async def update_item(
         item.body = body.body
     if "thumbnail_url" in sent:
         item.thumbnail_url = _clean_thumbnail(body.thumbnail_url)
+    if "seo" in sent:
+        item.seo = clean_seo(body.seo)
     item.data = data
     _set_status(item, target)
     item.updated_by = user.id
@@ -577,6 +674,7 @@ async def duplicate_item(
         body=source.body,
         data=dict(source.data or {}),
         thumbnail_url=source.thumbnail_url,
+        seo=dict(source.seo or {}),
         status=STATUS_DRAFT,
         display_order=await _next_order(db, source.type_id),
         created_by=user.id,
@@ -648,6 +746,75 @@ async def bulk_update(
             item.deleted_at = None
         item.updated_by = user.id
         changed += 1
+    await db.commit()
+    await content_section.purge(db, tenant_id)
+    return {"changed": changed, "skipped": skipped}
+
+
+async def classify_items(
+    db: AsyncSession, user: User, tenant_id: UUID, body: ContentItemClassify
+) -> dict:
+    """일괄 분류 (T-279, CM-01) — 카테고리 바꾸기 · 태그 더하기 · 빼기.
+
+    카테고리는 그 유형 것이어야 한다 — 다른 유형 항목은 건너뛴다(skipped).
+    태그가 20개를 넘게 되는 항목도 건너뛴다. 바뀐 항목만 새 버전.
+    """
+    rows = list(
+        (
+            await db.execute(
+                select(ContentItem).where(
+                    ContentItem.tenant_id == tenant_id,
+                    ContentItem.id.in_(body.ids),
+                    ContentItem.deleted_at.is_(None),
+                )
+            )
+        ).scalars()
+    )
+    category_type: UUID | None = None
+    if body.change_category and body.category_id is not None:
+        category_type = (
+            await db.execute(
+                select(ContentCategory.type_id).where(
+                    ContentCategory.tenant_id == tenant_id,
+                    ContentCategory.id == body.category_id,
+                    ContentCategory.deleted_at.is_(None),
+                )
+            )
+        ).scalar_one_or_none()
+        if category_type is None:
+            raise _invalid(taxonomy.MSG_CATEGORY_NOT_FOUND, "category_id")
+    added = await taxonomy.resolve_tags(db, tenant_id, body.add_tags)
+    removed = set(body.remove_tag_ids)
+    current_tags = await taxonomy.item_tags(db, [r.id for r in rows])
+    changed = 0
+    skipped: list[UUID] = []
+    for item in rows:
+        if category_type is not None and item.type_id != category_type:
+            skipped.append(item.id)
+            continue
+        before = [t["id"] for t in current_tags[item.id]]
+        after = [t for t in before if t not in removed]
+        after += [t.id for t in added if t.id not in after]
+        if len(after) > MAX_TAGS:
+            skipped.append(item.id)
+            continue
+        touched = False
+        if body.change_category and item.category_id != body.category_id:
+            item.category_id = body.category_id
+            touched = True
+        if after != before:
+            await db.execute(
+                delete(ContentItemTag).where(ContentItemTag.item_id == item.id)
+            )
+            for tag_id in after:
+                db.add(
+                    ContentItemTag(tenant_id=tenant_id, item_id=item.id, tag_id=tag_id)
+                )
+            touched = True
+        if touched:
+            item.updated_by = user.id
+            await content_version.record(db, item, author_id=user.id)
+            changed += 1
     await db.commit()
     await content_section.purge(db, tenant_id)
     return {"changed": changed, "skipped": skipped}

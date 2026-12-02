@@ -14,4 +14,6 @@ export interface PublicContentItem {
   published_at: string | null
   /** 저장 전 미리보기에서만 true (T-261) */
   is_draft?: boolean
+  /** 콘텐츠 미리보기에서 지금 고치는 항목 (T-279) */
+  is_preview?: boolean
 }

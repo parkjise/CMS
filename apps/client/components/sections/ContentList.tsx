@@ -28,9 +28,13 @@ const linkOf = (item: PublicContentItem): string | null => {
   return link ? fieldValueHref(link) : null
 }
 
-/** 저장 전 미리보기에서만 — 아직 공개하지 않은 콘텐츠 (T-261) */
+/** 저장 전 미리보기에서만 — 아직 공개하지 않은 콘텐츠 (T-261) · 지금 고치는 콘텐츠 (T-279) */
 const DraftMark = ({ item }: { item: PublicContentItem }) =>
-  item.is_draft ? (
+  item.is_preview ? (
+    <span className="ml-2 inline-block rounded bg-indigo-100 px-1.5 py-0.5 align-middle text-xs font-medium text-indigo-800">
+      고치는 중
+    </span>
+  ) : item.is_draft ? (
     <span className="ml-2 inline-block rounded bg-amber-100 px-1.5 py-0.5 align-middle text-xs font-medium text-amber-800">
       초안
     </span>

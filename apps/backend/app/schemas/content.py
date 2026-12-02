@@ -310,6 +310,22 @@ class ContentItemTypeRef(BaseModel):
     name: str
 
 
+SEO_TITLE_MAX = 60
+SEO_DESCRIPTION_MAX = 160
+
+
+class ContentSeo(BaseModel):
+    """SEO 메타 (T-279, CM-02) — 비우면 콘텐츠 제목 · 요약 · 대표 사진을 쓴다."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    title: str = Field(default="", max_length=SEO_TITLE_MAX)
+    description: str = Field(default="", max_length=SEO_DESCRIPTION_MAX)
+    image: str | None = Field(default=None, max_length=500)
+    # 검색엔진에 싣지 않기
+    noindex: bool = False
+
+
 class ContentItemResponse(BaseModel):
     id: uuid.UUID
     type: ContentItemTypeRef
@@ -320,6 +336,7 @@ class ContentItemResponse(BaseModel):
     body: list[dict[str, Any]]
     data: dict[str, Any]
     thumbnail_url: str | None
+    seo: ContentSeo = ContentSeo()
     status: str
     published_at: datetime | None
     display_order: int
@@ -327,6 +344,8 @@ class ContentItemResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
     deleted_at: datetime | None = None
+    # 검색어가 걸린 곳 (T-279) — title · summary · body · fields, 검색할 때만
+    matched: list[str] = []
 
 
 class ContentItemCounts(BaseModel):
@@ -358,6 +377,7 @@ class ContentItemCreate(BaseModel):
     category_id: uuid.UUID | None = None
     # 태그 이름 — 없는 이름은 새로 만든다 (같은 이름은 띄어쓰기 · 대소문자 무시)
     tags: list[TagName] = Field(default=[], max_length=MAX_ITEM_TAGS)
+    seo: ContentSeo | None = None
     status: ItemStatus = "DRAFT"
 
 
@@ -373,6 +393,7 @@ class ContentItemUpdate(BaseModel):
     thumbnail_url: str | None = Field(default=None, max_length=500)
     category_id: uuid.UUID | None = None
     tags: list[TagName] | None = Field(default=None, max_length=MAX_ITEM_TAGS)
+    seo: ContentSeo | None = None
     status: ItemStatus | None = None
 
 
@@ -387,6 +408,103 @@ class ContentItemBulkResult(BaseModel):
     changed: int
     # 공개하려 했지만 필수 칸이 비어 그대로 둔 항목
     skipped: list[uuid.UUID] = []
+
+
+class ContentItemClassify(BaseModel):
+    """일괄 분류 (T-279, CM-01) — 카테고리 바꾸기 · 태그 더하기 · 빼기."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    ids: list[uuid.UUID] = Field(min_length=1, max_length=200)
+    # True 면 category_id 로 바꾼다 (None = 카테고리 없음)
+    change_category: bool = False
+    category_id: uuid.UUID | None = None
+    add_tags: list[TagName] = Field(default=[], max_length=MAX_ITEM_TAGS)
+    remove_tag_ids: list[uuid.UUID] = Field(default=[], max_length=MAX_ITEM_TAGS)
+
+
+class ContentItemClassifyResult(BaseModel):
+    changed: int
+    # 카테고리가 다른 유형 것이거나 태그가 20개를 넘어 그대로 둔 항목
+    skipped: list[uuid.UUID] = []
+
+
+class ContentItemDraft(BaseModel):
+    """편집 중인 내용 — 서버 자동저장 · 미리보기 (T-279, CM-02).
+
+    저장 전이라 필수 칸은 보지 않는다. 칸 값은 저장할 때 다시 검사한다.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    title: str = Field(default="", max_length=ITEM_TITLE_MAX)
+    summary: str = Field(default="", max_length=ITEM_SUMMARY_MAX)
+    body: PostBody = []
+    data: dict[str, Any] = {}
+    thumbnail_url: str | None = Field(default=None, max_length=500)
+    category_id: uuid.UUID | None = None
+    tags: list[TagName] = Field(default=[], max_length=MAX_ITEM_TAGS)
+    seo: ContentSeo | None = None
+
+
+class ContentItemPreview(ContentItemDraft):
+    type_id: uuid.UUID
+    # 저장한 콘텐츠면 그 자리에, 새 콘텐츠면 맨 앞에 보인다
+    item_id: uuid.UUID | None = None
+
+
+class ContentItemPreviewResponse(BaseModel):
+    token: str
+    page_key: str
+    section_label: str | None = None
+
+
+class ContentAutosaveResponse(BaseModel):
+    version: int
+    saved_at: datetime
+
+
+class ContentPendingAutosave(BaseModel):
+    """저장한 내용보다 새 자동저장 — 편집기를 열 때 불러올지 묻는다."""
+
+    version: int
+    saved_at: datetime
+    author_email: str | None = None
+    data: dict[str, Any]
+
+
+class ContentItemVersionSummary(BaseModel):
+    version: int
+    source: str
+    memo: str | None = None
+    author_email: str | None = None
+    created_at: datetime
+    is_current: bool
+    is_published: bool
+    # 앞 버전과 달라진 곳 이름 (제목 · 본문 · 칸 이름 …)
+    changed: list[str] = []
+
+
+class ContentItemVersionList(BaseModel):
+    versions: list[ContentItemVersionSummary]
+    pending_autosave: ContentPendingAutosave | None = None
+
+
+class ContentVersionDiff(BaseModel):
+    key: str
+    label: str
+    before: str
+    after: str
+
+
+class ContentItemVersionDetail(BaseModel):
+    version: int
+    source: str
+    created_at: datetime
+    author_email: str | None = None
+    # 이 버전 → 지금 내용 (before = 이 버전, after = 지금)
+    diff: list[ContentVersionDiff]
+    can_rollback: bool
 
 
 class ContentItemOrderUpdate(BaseModel):
@@ -484,6 +602,8 @@ class PublicContentItem(BaseModel):
     published_at: datetime | None
     # 저장 전 미리보기에서만 true (T-261)
     is_draft: bool = False
+    # 콘텐츠 미리보기에서 지금 고치는 항목 (T-279)
+    is_preview: bool = False
 
 
 # ── 공통 블록 (T-260, CM-04) ──────────────────────────────────────────────

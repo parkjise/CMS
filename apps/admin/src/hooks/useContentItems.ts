@@ -21,6 +21,8 @@ export interface ContentItem {
   body: BodyNode[]
   data: Record<string, unknown>
   thumbnail_url: string | null
+  /** SEO 메타 (T-279) — 비우면 제목 · 요약 · 대표 사진 */
+  seo?: ContentSeo
   status: ContentStatus
   published_at: string | null
   display_order: number
@@ -28,7 +30,20 @@ export interface ContentItem {
   created_at: string
   updated_at: string
   deleted_at: string | null
+  /** 검색어가 걸린 곳 (T-279) — 검색할 때만 */
+  matched?: ContentMatch[]
 }
+
+export interface ContentSeo {
+  title: string
+  description: string
+  image: string | null
+  noindex: boolean
+}
+
+export type ContentMatch = 'title' | 'summary' | 'body' | 'fields'
+
+export const EMPTY_SEO: ContentSeo = { title: '', description: '', image: null, noindex: false }
 
 export interface ContentItemCounts {
   all: number
@@ -67,7 +82,62 @@ export interface ContentItemInput {
   category_id?: string | null
   /** 태그 이름 — 없는 이름은 서버가 만든다 */
   tags?: string[]
+  seo?: ContentSeo
   status?: ContentStatus
+}
+
+/** 편집 중인 내용 — 서버 자동저장 · 미리보기 (T-279) */
+export interface ContentItemDraft {
+  title: string
+  summary: string
+  body: BodyNode[]
+  data: Record<string, unknown>
+  thumbnail_url: string | null
+  category_id: string | null
+  tags: string[]
+  seo: ContentSeo
+}
+
+export type ContentVersionSource = 'migration' | 'save' | 'autosave' | 'publish' | 'rollback'
+
+export interface ContentVersionSummary {
+  version: number
+  source: ContentVersionSource
+  memo: string | null
+  author_email: string | null
+  created_at: string
+  is_current: boolean
+  is_published: boolean
+  changed: string[]
+}
+
+export interface ContentPendingAutosave {
+  version: number
+  saved_at: string
+  author_email: string | null
+  data: Partial<ContentItemDraft>
+}
+
+export interface ContentVersionList {
+  versions: ContentVersionSummary[]
+  pending_autosave: ContentPendingAutosave | null
+}
+
+export interface ContentVersionDetail {
+  version: number
+  source: ContentVersionSource
+  created_at: string
+  author_email: string | null
+  diff: { key: string; label: string; before: string; after: string }[]
+  can_rollback: boolean
+}
+
+export interface ContentClassifyInput {
+  ids: string[]
+  change_category: boolean
+  category_id: string | null
+  add_tags: string[]
+  remove_tag_ids: string[]
 }
 
 export type ContentBulkAction = 'publish' | 'draft' | 'trash' | 'restore'
@@ -362,5 +432,89 @@ export function useContentUsage(kind: 'types' | 'items', id: string | null | und
     },
     staleTime: 0,
     meta: { suppressGlobalError: true },
+  })
+}
+
+/** 일괄 분류 (T-279, CM-01) — 카테고리 바꾸기 · 태그 더하기 · 빼기 */
+export function useClassifyContentItems() {
+  const invalidate = useInvalidateItems()
+  return useMutation({
+    mutationFn: async (input: ContentClassifyInput): Promise<{ changed: number; skipped: string[] }> => {
+      const { data } = await api.post('/v1/contents/items/classify', input)
+      return data.data
+    },
+    onSuccess: invalidate,
+  })
+}
+
+/** 버전 이력 (T-279) — 최근부터, 불러올 자동저장 */
+export function useContentVersions(id: string | null | undefined) {
+  return useQuery({
+    queryKey: [...CONTENT_ITEMS_KEY, 'versions', id],
+    enabled: Boolean(id),
+    queryFn: async (): Promise<ContentVersionList> => {
+      const { data } = await api.get(`/v1/contents/items/${id}/versions`)
+      return data.data
+    },
+  })
+}
+
+export function useContentVersion(id: string, version: number | null) {
+  return useQuery({
+    queryKey: [...CONTENT_ITEMS_KEY, 'version', id, version],
+    enabled: version !== null,
+    queryFn: async (): Promise<ContentVersionDetail> => {
+      const { data } = await api.get(`/v1/contents/items/${id}/versions/${version}`)
+      return data.data
+    },
+  })
+}
+
+export function useRollbackContentItem() {
+  const invalidate = useInvalidateItems()
+  return useMutation({
+    mutationFn: async ({ id, version }: { id: string; version: number }): Promise<ContentItem> => {
+      const { data } = await api.post(`/v1/contents/items/${id}/versions/${version}/rollback`)
+      return data.data
+    },
+    onSuccess: invalidate,
+  })
+}
+
+/** 서버 자동저장 (T-279) — 공개 내용은 그대로 */
+export function useAutosaveContentItem() {
+  return useMutation({
+    mutationFn: async ({
+      id,
+      draft,
+    }: {
+      id: string
+      draft: ContentItemDraft
+    }): Promise<{ version: number; saved_at: string }> => {
+      const { data } = await api.put(`/v1/contents/items/${id}/autosave`, draft)
+      return data.data
+    },
+  })
+}
+
+export function useDiscardContentAutosave() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      await api.delete(`/v1/contents/items/${id}/autosave`)
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: [...CONTENT_ITEMS_KEY, 'versions'] }),
+  })
+}
+
+/** 저장 전 미리보기 (T-279) — 이 유형을 보여 주는 페이지 */
+export function usePreviewContentItem() {
+  return useMutation({
+    mutationFn: async (
+      input: ContentItemDraft & { type_id: string; item_id?: string }
+    ): Promise<{ token: string; page_key: string; section_label: string | null }> => {
+      const { data } = await api.post('/v1/contents/items/preview', input)
+      return data.data
+    },
   })
 }

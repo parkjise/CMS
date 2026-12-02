@@ -18,11 +18,12 @@ import { CSS } from '@dnd-kit/utilities'
 import { useEffect, useMemo, useState } from 'react'
 import dayjs from 'dayjs'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { Copy, GripVertical, Layers, Plus, RotateCcw, Trash2 } from 'lucide-react'
+import { Copy, GripVertical, History, Layers, Plus, RotateCcw, Trash2 } from 'lucide-react'
 import { Button, Modal, toast } from '@cms/ui'
 import { useCanEdit } from '@/hooks/useCanEdit'
 import {
   type ContentBulkAction,
+  type ContentMatch,
   type ContentItem,
   type ContentItemFilters,
   type ContentStatus,
@@ -41,6 +42,8 @@ import {
 import { useContentTypes } from '@/hooks/useContentTypes'
 import { pickErrorMessage } from '@/lib/errorMessages'
 import { UsageList } from '@/components/contents/UsageList'
+import { ContentClassifyDialog } from '@/components/contents/ContentClassifyDialog'
+import { ContentVersionHistory } from '@/components/contents/ContentVersionHistory'
 
 const PAGE_SIZE = 20
 // 끌어서 순서를 바꿀 때는 한 유형의 항목을 한 화면에 모두 불러온다
@@ -55,6 +58,13 @@ const VIEW_LABELS: Record<View, string> = {
   PUBLISHED: '공개',
   DRAFT: '초안',
   trash: '휴지통',
+}
+
+const MATCH_LABEL: Record<ContentMatch, string> = {
+  title: '제목',
+  summary: '요약',
+  body: '본문',
+  fields: '칸',
 }
 
 const BULK_DONE: Record<ContentBulkAction, string> = {
@@ -77,6 +87,7 @@ export function ContentItemsPage() {
   const [tagId, setTagId] = useState('')
   const [page, setPage] = useState(1)
   const [selected, setSelected] = useState<string[]>([])
+  const [classifying, setClassifying] = useState(false)
 
   const types = useContentTypes().data
   const tags = useContentTags(types?.enabled ?? false).data ?? []
@@ -211,7 +222,7 @@ export function ContentItemsPage() {
             <input
               type="search"
               aria-label="콘텐츠 검색"
-              placeholder="제목 · 요약 검색"
+              placeholder="제목 · 요약 · 본문 · 칸 검색"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               className="h-10 w-full rounded-lg border border-slate-300 px-3 text-sm sm:w-auto sm:min-w-0 sm:max-w-xs sm:flex-1"
@@ -286,12 +297,27 @@ export function ContentItemsPage() {
                   <Button type="button" size="sm" variant="secondary" onClick={() => runBulk('draft')}>
                     초안으로
                   </Button>
+                  <Button type="button" size="sm" variant="secondary" onClick={() => setClassifying(true)}>
+                    분류
+                  </Button>
                   <Button type="button" size="sm" variant="danger" onClick={() => runBulk('trash')}>
                     휴지통으로
                   </Button>
                 </>
               )}
             </div>
+          )}
+
+          {classifying && (
+            <ContentClassifyDialog
+              items={items.filter((i) => selected.includes(i.id))}
+              tagSuggestions={tags.map((t) => t.name)}
+              onClose={() => setClassifying(false)}
+              onDone={() => {
+                setClassifying(false)
+                setSelected([])
+              }}
+            />
           )}
 
           {isLoading ? (
@@ -447,6 +473,7 @@ function ItemRow({ item, sortable, editable, trash, checked, onToggle }: ItemRow
   const duplicate = useDuplicateContentItem()
   const remove = useDeleteContentItem()
   const [confirming, setConfirming] = useState(false)
+  const [history, setHistory] = useState(false)
   const usage = useContentUsage('items', confirming ? item.id : null).data ?? []
   const restore = useRestoreContentItem()
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -508,6 +535,11 @@ function ItemRow({ item, sortable, editable, trash, checked, onToggle }: ItemRow
           {item.tags.length > 0 && ` · ${item.tags.map((t) => `#${t.name}`).join(' ')}`} · 수정{' '}
           {dayjs(item.updated_at).format('YYYY.MM.DD')}
         </p>
+        {item.matched && item.matched.length > 0 && (
+          <p className="mt-0.5 text-xs text-indigo-600">
+            {item.matched.map((m) => MATCH_LABEL[m]).join(' · ')}에서 찾음
+          </p>
+        )}
       </div>
       {editable && (
         <div className="flex items-center gap-1">
@@ -550,6 +582,14 @@ function ItemRow({ item, sortable, editable, trash, checked, onToggle }: ItemRow
               <button
                 type="button"
                 className="rounded p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                aria-label={`${item.title} 버전 이력`}
+                onClick={() => setHistory(true)}
+              >
+                <History className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                className="rounded p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
                 aria-label={`${item.title} 복제`}
                 onClick={() =>
                   duplicate.mutate(item.id, {
@@ -571,6 +611,14 @@ function ItemRow({ item, sortable, editable, trash, checked, onToggle }: ItemRow
             </>
           )}
         </div>
+      )}
+      {history && (
+        <ContentVersionHistory
+          itemId={item.id}
+          title={item.title}
+          canEdit={editable}
+          onClose={() => setHistory(false)}
+        />
       )}
       <Modal open={confirming} onClose={() => setConfirming(false)} title="휴지통으로 옮길까요?" size="sm">
         <div className="space-y-4">

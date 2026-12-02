@@ -20,6 +20,8 @@ from app.models.content import (
 )
 
 SOURCE_SAVE = "save"
+SOURCE_AUTOSAVE = "autosave"
+SOURCE_ROLLBACK = "rollback"
 
 
 async def snapshot(db: AsyncSession, item: ContentItem) -> dict[str, Any]:
@@ -39,6 +41,8 @@ async def snapshot(db: AsyncSession, item: ContentItem) -> dict[str, Any]:
         "thumbnail_url": item.thumbnail_url,
         "category_id": str(item.category_id) if item.category_id else None,
         "tag_ids": tag_ids,
+        # SEO 는 넣었을 때만 (T-279) — 기존 버전과 모양이 같아 헛버전이 생기지 않게
+        **({"seo": item.seo} if item.seo else {}),
     }
 
 
@@ -48,6 +52,7 @@ async def record(
     *,
     author_id: UUID | None = None,
     source: str = SOURCE_SAVE,
+    memo: str | None = None,
 ) -> ContentVersion | None:
     """내용이 바뀌었으면 새 버전 (commit 은 부른 쪽). 공개본 포인터도 맞춘다."""
     await db.flush()
@@ -59,19 +64,13 @@ async def record(
     )
     created: ContentVersion | None = None
     if current is None or current.data != data:
-        last = (
-            await db.execute(
-                select(func.max(ContentVersion.version)).where(
-                    ContentVersion.item_id == item.id
-                )
-            )
-        ).scalar_one_or_none()
         created = ContentVersion(
             tenant_id=item.tenant_id,
             item_id=item.id,
-            version=(last or 0) + 1,
+            version=await next_number(db, item.id),
             data=data,
             source=source,
+            memo=memo,
             author_id=author_id,
         )
         db.add(created)
@@ -81,6 +80,17 @@ async def record(
         item.current_version_id if item.status == STATUS_PUBLISHED else None
     )
     return created
+
+
+async def next_number(db: AsyncSession, item_id: UUID) -> int:
+    last = (
+        await db.execute(
+            select(func.max(ContentVersion.version)).where(
+                ContentVersion.item_id == item_id
+            )
+        )
+    ).scalar_one_or_none()
+    return (last or 0) + 1
 
 
 async def list_versions(

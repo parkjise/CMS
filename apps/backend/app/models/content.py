@@ -8,7 +8,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, true
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, text, true
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -113,6 +113,10 @@ class ContentItem(Base, TimestampMixin, SoftDeleteMixin):
     )
     data: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
     thumbnail_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    # SEO 메타 (T-279, CM-02) — {title, description, image, noindex}, 빈 값은 키 없음
+    seo: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb")
+    )
     status: Mapped[str] = mapped_column(
         String(10), nullable=False, default=STATUS_DRAFT
     )

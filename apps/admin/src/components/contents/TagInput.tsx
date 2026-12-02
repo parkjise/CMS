@@ -13,10 +13,12 @@ interface TagInputProps {
   /** 이미 있는 태그 이름 — 입력 추천 */
   suggestions: string[]
   disabled?: boolean
+  /** 칸 이름 — 기본 '태그' */
+  label?: string
 }
 
 /** 태그 — Enter · 쉼표로 더하고, 없는 이름은 저장할 때 서버가 만든다 (CM-05) */
-export function TagInput({ value, onChange, suggestions, disabled }: TagInputProps) {
+export function TagInput({ value, onChange, suggestions, disabled, label = '태그' }: TagInputProps) {
   const listId = useId()
   const [text, setText] = useState('')
 
@@ -33,7 +35,7 @@ export function TagInput({ value, onChange, suggestions, disabled }: TagInputPro
   return (
     <div>
       <label htmlFor={`${listId}-input`} className="mb-1 block text-sm font-medium text-slate-700">
-        태그
+        {label}
       </label>
       <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-slate-300 bg-white p-2">
         {value.map((tag) => (

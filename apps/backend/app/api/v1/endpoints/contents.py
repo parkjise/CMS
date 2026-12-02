@@ -20,6 +20,7 @@ from app.core.deps import (
 from app.models.user import User
 from app.schemas.common import ApiResponse
 from app.schemas.content import (
+    ContentAutosaveResponse,
     ContentBlockAddSection,
     ContentBlockCreate,
     ContentBlockRename,
@@ -34,11 +35,18 @@ from app.schemas.content import (
     ContentFileResponse,
     ContentItemBulk,
     ContentItemBulkResult,
+    ContentItemClassify,
+    ContentItemClassifyResult,
     ContentItemCreate,
+    ContentItemDraft,
     ContentItemListResponse,
     ContentItemOrderUpdate,
+    ContentItemPreview,
+    ContentItemPreviewResponse,
     ContentItemResponse,
     ContentItemUpdate,
+    ContentItemVersionDetail,
+    ContentItemVersionList,
     ContentSchemaListResponse,
     ContentTagInput,
     ContentTagMerge,
@@ -55,7 +63,9 @@ from app.schemas.content import (
 from app.services import board as board_service
 from app.services import board_attachment as attachment_service
 from app.services import content_block as block_service
+from app.services import content_history as history_service
 from app.services import content_item as item_service
+from app.services import content_preview as preview_service
 from app.services import content_section, section_draft, section_manage
 from app.services import content_taxonomy as taxonomy
 from app.services import content_type as type_service
@@ -330,6 +340,117 @@ async def bulk_items(
         db, current_user, tenant_id, body.ids, body.action
     )
     return ApiResponse.ok(ContentItemBulkResult.model_validate(result))
+
+
+@router.post(
+    "/items/classify",
+    response_model=ApiResponse[ContentItemClassifyResult],
+    dependencies=_feature,
+)
+async def classify_items(
+    body: ContentItemClassify,
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+    current_user: User = Depends(get_current_user),
+):
+    """일괄 분류 (T-279) — 카테고리 · 태그 더하기 · 빼기, 안 맞는 항목은 skipped."""
+    result = await item_service.classify_items(db, current_user, tenant_id, body)
+    return ApiResponse.ok(ContentItemClassifyResult.model_validate(result))
+
+
+@router.post(
+    "/items/preview",
+    response_model=ApiResponse[ContentItemPreviewResponse],
+    dependencies=_feature,
+)
+async def preview_item(
+    body: ContentItemPreview,
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """저장 전 미리보기 (T-279) — 이 유형을 보여 주는 페이지, 섹션이 없으면 409."""
+    result = await preview_service.create_preview(db, tenant_id, body)
+    return ApiResponse.ok(ContentItemPreviewResponse.model_validate(result))
+
+
+@router.get(
+    "/items/{item_id}/versions",
+    response_model=ApiResponse[ContentItemVersionList],
+    dependencies=_feature,
+)
+async def list_item_versions(
+    item_id: UUID,
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """버전 이력 (T-279) — 최근부터, 앞 버전과 달라진 곳 · 불러올 자동저장."""
+    result = await history_service.list_history(db, tenant_id, item_id)
+    return ApiResponse.ok(ContentItemVersionList.model_validate(result))
+
+
+@router.get(
+    "/items/{item_id}/versions/{version}",
+    response_model=ApiResponse[ContentItemVersionDetail],
+    dependencies=_feature,
+)
+async def get_item_version(
+    item_id: UUID,
+    version: int,
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """그 버전과 지금 내용 비교 (T-279)."""
+    result = await history_service.version_detail(db, tenant_id, item_id, version)
+    return ApiResponse.ok(ContentItemVersionDetail.model_validate(result))
+
+
+@router.post(
+    "/items/{item_id}/versions/{version}/rollback",
+    response_model=ApiResponse[ContentItemResponse],
+    dependencies=_feature,
+)
+async def rollback_item(
+    item_id: UUID,
+    version: int,
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+    current_user: User = Depends(get_current_user),
+):
+    """그 버전으로 되돌리기 (T-279) — 새 버전으로 저장, 자동저장 버전은 400."""
+    view = await history_service.rollback(db, current_user, tenant_id, item_id, version)
+    return ApiResponse.ok(ContentItemResponse.model_validate(view))
+
+
+@router.put(
+    "/items/{item_id}/autosave",
+    response_model=ApiResponse[ContentAutosaveResponse],
+    dependencies=_feature,
+)
+async def autosave_item(
+    item_id: UUID,
+    body: ContentItemDraft,
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+    current_user: User = Depends(get_current_user),
+):
+    """서버 자동저장 (T-279) — 공개 내용은 그대로, 자동저장 버전만."""
+    result = await history_service.autosave(db, current_user, tenant_id, item_id, body)
+    return ApiResponse.ok(ContentAutosaveResponse.model_validate(result))
+
+
+@router.delete(
+    "/items/{item_id}/autosave",
+    response_model=ApiResponse[None],
+    dependencies=_feature,
+)
+async def discard_autosave(
+    item_id: UUID,
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """자동저장 버리기 (T-279) — 이력에는 남고 다시 묻지 않는다."""
+    await history_service.discard_autosave(db, tenant_id, item_id)
+    return ApiResponse.ok(None)
 
 
 @router.patch("/items/order", response_model=ApiResponse[None], dependencies=_feature)
@@ -662,6 +783,9 @@ async def list_public_items(
             status_code=status.HTTP_404_NOT_FOUND, detail=MSG_PUBLIC_NOT_FOUND
         )
     include_drafts = await section_draft.draft_tenant_id(draft) == str(tenant.id)
+    preview = (
+        await section_draft.preview_item(draft, tenant.id) if include_drafts else None
+    )
     items = await content_section.public_items(
         db,
         tenant,
@@ -672,6 +796,7 @@ async def list_public_items(
         tag_id=tag,
         with_body=body,
         include_drafts=include_drafts,
+        preview=preview,
     )
     if isinstance(items, str):
         raise HTTPException(

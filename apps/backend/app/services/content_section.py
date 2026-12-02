@@ -12,7 +12,7 @@
 
 import re
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -352,10 +352,13 @@ async def public_items(
     tag_id: UUID | None,
     with_body: bool,
     include_drafts: bool = False,
+    preview: dict | None = None,
 ) -> list[dict] | str:
     """공개 콘텐츠 — 못 보여 주면 이유(`UNAVAILABLE_*`).
 
     include_drafts: 저장 전 미리보기 — 초안도 함께, 항목마다 `is_draft`.
+    preview: 콘텐츠 미리보기(T-279) — 고치는 내용. 저장한 콘텐츠면 그 자리에,
+        목록에 없거나 새 콘텐츠면 맨 앞에 `is_preview` 로.
     """
     if not await feature_service.is_enabled(db, tenant.id, FEATURE_KEY):
         return UNAVAILABLE_FEATURE_OFF
@@ -425,17 +428,22 @@ async def public_items(
         ).scalars()
     )
     ref_keys = [f.field_key for f in fields if f.field_type == content_schema.REFERENCE]
+    if preview is not None and preview.get("type_id") != str(type_id):
+        preview = None
+    datas = [item.data or {} for item in items]
+    if preview is not None:
+        datas.append(preview.get("data") or {})
     wanted = {
         i
-        for item in items
+        for data in datas
         for key in ref_keys
-        for i in ((item.data or {}).get(key) or [])
+        for i in (data.get(key) or [])
         if isinstance(i, str)
     }
     refs = await content_schema.public_references(
         db, tenant.id, wanted, include_drafts=include_drafts
     )
-    return [
+    result = [
         {
             "id": item.id,
             "title": item.title,
@@ -448,3 +456,33 @@ async def public_items(
         }
         for item in items
     ]
+    if preview is not None:
+        result = _with_preview(result, preview, fields, refs, with_body, limit)
+    return result
+
+
+def _with_preview(
+    result: list[dict],
+    preview: dict,
+    fields: list[ContentTypeField],
+    refs: dict,
+    with_body: bool,
+    limit: int,
+) -> list[dict]:
+    item_id = preview.get("item_id")
+    view = {
+        "id": UUID(item_id) if item_id else uuid4(),
+        "title": preview.get("title") or "",
+        "summary": preview.get("summary") or "",
+        "thumbnail": preview.get("thumbnail_url"),
+        "body": (preview.get("body") or []) if with_body else None,
+        "fields": _public_fields(fields, preview.get("data") or {}, refs),
+        "published_at": None,
+        "is_draft": True,
+        "is_preview": True,
+    }
+    for index, row in enumerate(result):
+        if item_id and str(row["id"]) == item_id:
+            view["published_at"] = row["published_at"]
+            return [*result[:index], view, *result[index + 1 :]]
+    return [view, *result][:limit]
