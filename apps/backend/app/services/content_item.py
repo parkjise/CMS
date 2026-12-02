@@ -373,6 +373,8 @@ async def _views(db: AsyncSession, rows: list[ContentItem]) -> list[dict]:
                 "seo": r.seo or {},
                 "status": r.status,
                 "published_at": r.published_at,
+                # 공개 중인데 공개본과 다른 새 초안 (T-287)
+                "has_draft": content_version.has_draft(r),
                 "display_order": r.display_order,
                 "tags": tags[r.id],
                 "created_at": r.created_at,
@@ -618,9 +620,11 @@ async def update_item(
     """보낸 값만 — 공개 상태로 남거나 바뀌면 필수 칸을 검사한다."""
     item = await _get(db, tenant_id, item_id)
     sent = body.model_fields_set
-    if STATUS_PUBLISHED in (item.status, body.status or item.status):
-        # 공개 중인 콘텐츠를 바꾸거나 공개 · 공개 취소 — 승인 흐름이면 발행자 · 관리자만
+    # 공개 · 공개 취소는 발행 권한(승인 흐름이면 발행자 · 관리자) — 공개 중인 콘텐츠를
+    # 발행 권한 없이 고치면 새 초안으로만(공개본 그대로, T-287)
+    if (body.status or item.status) != item.status:
         await team.ensure_can_publish(db, user)
+    publish = await team.can_publish(db, user)
     fields = await _fields(db, item.type_id)
     data = _merge_data(fields, item.data or {}, body.data or {})
     await _resolve_files(db, tenant_id, fields, data)
@@ -647,7 +651,23 @@ async def update_item(
     if body.tags is not None:
         tags = await taxonomy.resolve_tags(db, tenant_id, body.tags)
         await taxonomy.set_item_tags(db, tenant_id, item.id, tags)
-    await content_version.record(db, item, author_id=user.id)
+    await content_version.record(db, item, author_id=user.id, publish=publish)
+    await db.commit()
+    await content_section.purge(db, tenant_id)
+    return await get_item_view(db, tenant_id, item.id)
+
+
+async def publish_draft(
+    db: AsyncSession, user: User, tenant_id: UUID, item_id: UUID
+) -> dict:
+    """새 초안을 공개본으로 (T-287) — 발행 권한(승인 흐름이면 발행자 · 관리자)."""
+    await team.ensure_can_publish(db, user)
+    item = await _get(db, tenant_id, item_id)
+    if item.status != STATUS_PUBLISHED:
+        _check_required(await _fields(db, item.type_id), item.data or {})
+        _set_status(item, STATUS_PUBLISHED)
+    item.published_version_id = item.current_version_id
+    item.updated_by = user.id
     await db.commit()
     await content_section.purge(db, tenant_id)
     return await get_item_view(db, tenant_id, item.id)

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { ContentReviewBar } from '@/components/contents/ReviewBar'
 import { PUBLISH_LOCKED_MESSAGE, usePermissions } from '@/hooks/usePermissions'
 import dayjs from 'dayjs'
 import { useForm } from 'react-hook-form'
@@ -506,20 +507,16 @@ function ContentForm({ type, item, onReload }: ContentFormProps) {
           </Button>
           {canEdit && !canPublish && (
             <div className="flex items-center gap-2">
-              {published ? (
-                <span className="text-xs text-slate-500" role="note">
-                  공개 중인 콘텐츠는 발행자 · 관리자만 고칠 수 있어요.
-                </span>
-              ) : (
-                <>
-                  <span className="text-xs text-slate-500" title={PUBLISH_LOCKED_MESSAGE}>
-                    공개는 발행자 · 관리자만
-                  </span>
-                  <Button type="button" loading={saving} onClick={() => void save('DRAFT')}>
-                    초안 저장
-                  </Button>
-                </>
-              )}
+              <span className="text-xs text-slate-500" title={PUBLISH_LOCKED_MESSAGE}>
+                {published ? '공개본은 그대로 — 새 초안으로 저장해요' : '공개는 발행자 · 관리자만'}
+              </span>
+              <Button
+                type="button"
+                loading={saving}
+                onClick={() => void save(published ? 'PUBLISHED' : 'DRAFT')}
+              >
+                {published ? '새 초안 저장' : '초안 저장'}
+              </Button>
             </div>
           )}
           {canEdit && canPublish && (
@@ -557,6 +554,14 @@ function ContentForm({ type, item, onReload }: ContentFormProps) {
           )}
         </div>
       </div>
+
+      {item && (
+        <ContentReviewBar
+          itemId={item.id}
+          hasDraft={Boolean(item.has_draft)}
+          isDraft={item.status === 'DRAFT'}
+        />
+      )}
 
       {pendingServer && (
         <div

@@ -8,7 +8,7 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, text, true
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, text, true
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -289,6 +289,56 @@ class ContentTypeSchema(Base, TimestampMixin):
     changes: Mapped[list[dict[str, Any]]] = mapped_column(
         JSONB, nullable=False, default=list
     )
+    author_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+
+
+class ReviewRequest(Base, TimestampMixin):
+    """검토 요청 (T-287, CM-07 ②) — 콘텐츠 · 페이지의 새 초안을 공개하기 전 검토."""
+
+    __tablename__ = "review_requests"
+
+    id: Mapped[uuid.UUID] = _id()
+    tenant_id: Mapped[uuid.UUID] = _tenant()
+    # content_item · page
+    target_kind: Mapped[str] = mapped_column(String(20), nullable=False)
+    # 콘텐츠 id 또는 페이지 주소
+    target_key: Mapped[str] = mapped_column(String(200), nullable=False)
+    target_label: Mapped[str] = mapped_column(String(200), nullable=False)
+    version_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("content_versions.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    # pending · approved · rejected · published · cancelled
+    status: Mapped[str] = mapped_column(String(20), nullable=False)
+    memo: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    requested_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    decided_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    decided_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
+
+class ReviewEvent(Base, TimestampMixin):
+    """검토 이력 — 요청 · 의견 · 승인 · 반려 · 발행 · 취소."""
+
+    __tablename__ = "review_events"
+
+    id: Mapped[uuid.UUID] = _id()
+    tenant_id: Mapped[uuid.UUID] = _tenant()
+    request_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("review_requests.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    action: Mapped[str] = mapped_column(String(20), nullable=False)
+    body: Mapped[str | None] = mapped_column(Text, nullable=True)
     author_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )

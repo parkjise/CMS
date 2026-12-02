@@ -11,6 +11,7 @@
 """
 
 import re
+from types import SimpleNamespace
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -26,12 +27,13 @@ from app.models.content import (
     ContentTag,
     ContentType,
     ContentTypeField,
+    ContentVersion,
 )
 from app.models.page import Page
 from app.models.section import Section, SectionSetting
 from app.models.tenant import Tenant
 from app.schemas.section import SectionSettingUpdate
-from app.services import board_field, content_schema, site_cache
+from app.services import board_field, content_schema, content_version, site_cache
 from app.services import feature as feature_service
 
 CONTENT_LIST = "CONTENT_LIST"
@@ -441,6 +443,9 @@ async def public_items(
     )
     if locale and locale != "ko" and items:
         items = await _translated(db, tenant.id, items, locale, statuses)
+    if not include_drafts:
+        # 공개본 · 새 초안 분리 (T-287) — 새 초안이 있으면 공개본 내용으로
+        items = await _published(db, items)
     fields = list(
         (
             await db.execute(
@@ -535,3 +540,44 @@ async def _translated(
     ).scalars()
     by_source = {row.source_item_id: row for row in rows}
     return [by_source.get(item.id, item) for item in items]
+
+
+async def _published(db: AsyncSession, items: list[Any]) -> list[Any]:
+    """새 초안이 있는 공개 콘텐츠는 공개본 스냅샷으로 — ORM 행은 건드리지 않는다."""
+    waiting = [i for i in items if content_version.has_draft(i)]
+    if not waiting:
+        return items
+    versions = {
+        v.id: v
+        for v in (
+            await db.execute(
+                select(ContentVersion).where(
+                    ContentVersion.id.in_([i.published_version_id for i in waiting])
+                )
+            )
+        ).scalars()
+    }
+    shown: list[Any] = []
+    for item in items:
+        version = (
+            versions.get(item.published_version_id)
+            if content_version.has_draft(item)
+            else None
+        )
+        if version is None:
+            shown.append(item)
+            continue
+        snap = version.data or {}
+        shown.append(
+            SimpleNamespace(
+                id=item.id,
+                title=snap.get("title") or item.title,
+                summary=snap.get("summary") or "",
+                body=snap.get("body") or [],
+                data=snap.get("data") or {},
+                thumbnail_url=snap.get("thumbnail_url"),
+                published_at=item.published_at,
+                status=item.status,
+            )
+        )
+    return shown

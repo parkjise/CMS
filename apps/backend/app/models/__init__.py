@@ -24,6 +24,8 @@ from app.models.content import (
     ContentTypeField,
     ContentTypeSchema,
     ContentVersion,
+    ReviewEvent,
+    ReviewRequest,
 )
 from app.models.domain import TenantDomain
 from app.models.feature import Feature, FeatureDeployment, TenantFeature
@@ -62,6 +64,8 @@ __all__ = [
     "ContentTypeField",
     "ContentTypeSchema",
     "ContentBlockVersion",
+    "ReviewEvent",
+    "ReviewRequest",
     "AdminUserPreference",
     "BoardPostAttachment",
     "BoardPostVersion",

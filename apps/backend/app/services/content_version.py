@@ -53,8 +53,13 @@ async def record(
     author_id: UUID | None = None,
     source: str = SOURCE_SAVE,
     memo: str | None = None,
+    publish: bool = True,
 ) -> ContentVersion | None:
-    """내용이 바뀌었으면 새 버전 (commit 은 부른 쪽). 공개본 포인터도 맞춘다."""
+    """내용이 바뀌었으면 새 버전 (commit 은 부른 쪽). 공개본 포인터도 맞춘다.
+
+    publish=False (T-287): 공개 중인 콘텐츠의 새 초안 — 공개본은 그대로 두고 지금 버전만
+    옮긴다(홈페이지는 공개본, 발행 · 승인 뒤 바뀜).
+    """
     await db.flush()
     data = await snapshot(db, item)
     current = (
@@ -76,10 +81,20 @@ async def record(
         db.add(created)
         await db.flush()
         item.current_version_id = created.id
-    item.published_version_id = (
-        item.current_version_id if item.status == STATUS_PUBLISHED else None
-    )
+    if item.status != STATUS_PUBLISHED:
+        item.published_version_id = None
+    elif publish or item.published_version_id is None:
+        item.published_version_id = item.current_version_id
     return created
+
+
+def has_draft(item: ContentItem) -> bool:
+    """공개 중인데 공개본과 다른 새 초안이 있는지 (T-287)."""
+    return (
+        item.status == STATUS_PUBLISHED
+        and item.published_version_id is not None
+        and item.current_version_id != item.published_version_id
+    )
 
 
 async def next_number(db: AsyncSession, item_id: UUID) -> int:

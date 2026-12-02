@@ -25,6 +25,8 @@ export interface ContentItem {
   seo?: ContentSeo
   status: ContentStatus
   published_at: string | null
+  /** 공개 중인데 공개본과 다른 새 초안 (T-287) */
+  has_draft?: boolean
   display_order: number
   tags: ContentTagRef[]
   created_at: string

@@ -429,9 +429,8 @@ async def rollback(
 ) -> dict:
     """그 버전 내용으로 다시 저장 — 공개 상태면 바로 홈페이지에 나온다."""
     item = await content_item.get_item(db, tenant_id, item_id)
-    if item.status == content_item.STATUS_PUBLISHED:
-        # 공개 중이면 되돌린 내용이 바로 나온다 — 승인 흐름이면 발행자 · 관리자만
-        await team.ensure_can_publish(db, user)
+    # 공개 중이면 발행 권한이 있을 때만 바로 공개, 아니면 새 초안으로 (T-287)
+    publish = await team.can_publish(db, user)
     version, _ = await _version(db, item, number)
     if version.source == content_version.SOURCE_AUTOSAVE:
         raise _invalid(MSG_ROLLBACK_AUTOSAVE)
@@ -498,6 +497,7 @@ async def rollback(
         author_id=user.id,
         source=content_version.SOURCE_ROLLBACK,
         memo=memo[:200],
+        publish=publish,
     )
     if created is None:
         # 맞지 않는 칸을 비우고 나니 지금 내용과 같다
@@ -509,3 +509,25 @@ async def rollback(
     await db.commit()
     await content_section.purge(db, tenant_id)
     return await content_item.get_item_view(db, tenant_id, item.id)
+
+
+async def draft_diff(db: AsyncSession, item: ContentItem) -> list[dict]:
+    """공개본 → 지금(새 초안) 달라진 곳 (T-287) — 공개한 적 없으면 빈 내용과 비교."""
+    now = await content_version.snapshot(db, item)
+    published = (
+        await db.get(ContentVersion, item.published_version_id)
+        if item.published_version_id
+        else None
+    )
+    old = _comparable(published, now) if published else {}
+    fields = await _field_map(db, item.type_id)
+    names = await _Names.load(db, [old, now])
+    return [
+        {
+            "key": key,
+            "label": _label(key, fields),
+            "before": _text(key, old, fields, names),
+            "after": _text(key, now, fields, names),
+        }
+        for key in _keys(old, now)
+    ]
