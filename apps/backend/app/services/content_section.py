@@ -211,6 +211,23 @@ async def _connected_sections(
         .order_by(Section.page_key, Section.display_order, Section.id)
     )
     sections = list(result.scalars().unique())
+    # 데이터 연결 탭으로 이 유형을 연결한 위젯 (T-283, PM-05) — 필터는 data_source 에
+    connected = list(
+        (
+            await db.execute(
+                select(Section)
+                .where(
+                    Section.tenant_id == tenant_id,
+                    Section.deleted_at.is_(None),
+                    Section.data_source["mode"].astext == "content",
+                    Section.data_source["source"]["kind"].astext == "content_type",
+                    Section.data_source["source"]["id"].astext == str(type_id),
+                )
+                .order_by(Section.page_key, Section.display_order, Section.id)
+            )
+        ).scalars()
+    )
+    sections += [c for c in connected if c not in sections]
     if not sections:
         return []
     rows = await db.execute(
@@ -223,6 +240,10 @@ async def _connected_sections(
     values: dict[UUID, dict[str, str]] = {s.id: {} for s in sections}
     for section_id, key, value in rows.all():
         values[section_id][key] = value or ""
+    for section in connected:
+        filters = section.data_source or {}
+        for key in (CATEGORY_FIELD, TAG_FIELD):
+            values[section.id][key] = str(filters.get(key) or "")
     return [(s, values[s.id]) for s in sections]
 
 

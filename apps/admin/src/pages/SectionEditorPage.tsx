@@ -15,6 +15,7 @@ import { SAVED_DRAFT } from '@/lib/publishStatus'
 import { useAuthStore } from '@/stores/authStore'
 import { sampleKeys } from '@/lib/sampleContent'
 import { SectionBlockBar } from '@/components/contents/SectionBlockBar'
+import { useSharedBlockConfirm } from '@/components/contents/SharedBlockConfirm'
 import { adminPagePath } from '@/lib/pageKey'
 import { usePages } from '@/hooks/usePages'
 import { PublishControls } from '@/components/pages/PublishControls'
@@ -27,6 +28,10 @@ export function SectionEditorPage() {
   const [subTab, setSubTab] = useState<SubTab>('desktop')
 
   const sectionQuery = useSection(sectionId)
+  const shared = useSharedBlockConfirm({
+    id: sectionId ?? '',
+    block_id: sectionQuery.data?.block_id,
+  })
   const pagesQuery = usePages()
   const updateMutation = useUpdateSection(sectionId ?? '')
   const previewMutation = usePreviewSection(sectionId ?? '')
@@ -50,7 +55,7 @@ export function SectionEditorPage() {
       },
       isPreviewing: previewMutation.isPending,
     }),
-    [previewMutation.isPending],
+    [previewMutation.isPending]
   )
 
   const handlePreview = async (settings: SettingUpdate[], win: Window | null) => {
@@ -77,6 +82,8 @@ export function SectionEditorPage() {
       await handlePreview(preserveRichText(original, settings), intent.win)
       return
     }
+    // 공통 블록을 다른 곳에서도 쓰면 "N곳에 영향" 확인 (T-283)
+    if (!(await shared.confirm())) return
     try {
       await updateMutation.mutateAsync({ settings: preserveRichText(original, settings) })
       toast.success(SAVED_DRAFT)
@@ -86,9 +93,7 @@ export function SectionEditorPage() {
   }
 
   if (!sectionId) {
-    return (
-      <div className="p-8 text-sm text-rose-600">잘못된 접근입니다.</div>
-    )
+    return <div className="p-8 text-sm text-rose-600">잘못된 접근입니다.</div>
   }
 
   if (sectionQuery.isLoading) {
@@ -154,6 +159,7 @@ export function SectionEditorPage() {
       </div>
 
       <SectionBlockBar section={section} />
+      {shared.dialog}
 
       {samples.length > 0 && (
         <div
@@ -164,8 +170,8 @@ export function SectionEditorPage() {
             샘플 문구예요 — 내 내용으로 바꿔주세요 ({samples.length}개 남음)
           </p>
           <p className="mt-1 text-amber-700">
-            템플릿 샘플이 그대로 남아 있는 항목: {samples.join(', ')}. 저장하면
-            샘플 표시가 사라집니다.
+            템플릿 샘플이 그대로 남아 있는 항목: {samples.join(', ')}. 저장하면 샘플 표시가
+            사라집니다.
           </p>
         </div>
       )}
@@ -189,22 +195,18 @@ export function SectionEditorPage() {
 
       <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm md:p-6">
         <ReadOnlyFieldset>
-        <SectionPreviewContext.Provider value={previewActions}>
-        {subTab === 'desktop' ? (
-          <Form
-            section={section}
-            isSaving={updateMutation.isPending}
-            onSubmit={handleSubmit}
-          />
-        ) : (
-          // 휴대폰에서 숨기기 · 휴대폰용 배경 이미지 (T-037-D)
-          <MobileSettingsForm
-            section={section}
-            isSaving={updateMutation.isPending}
-            onSubmit={handleSubmit}
-          />
-        )}
-        </SectionPreviewContext.Provider>
+          <SectionPreviewContext.Provider value={previewActions}>
+            {subTab === 'desktop' ? (
+              <Form section={section} isSaving={updateMutation.isPending} onSubmit={handleSubmit} />
+            ) : (
+              // 휴대폰에서 숨기기 · 휴대폰용 배경 이미지 (T-037-D)
+              <MobileSettingsForm
+                section={section}
+                isSaving={updateMutation.isPending}
+                onSubmit={handleSubmit}
+              />
+            )}
+          </SectionPreviewContext.Provider>
         </ReadOnlyFieldset>
       </div>
     </div>

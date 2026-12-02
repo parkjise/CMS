@@ -200,4 +200,19 @@ async def _usage_sections(
         )
         .order_by(Section.page_key, Section.display_order, Section.id)
     )
-    return list(result.scalars().unique())
+    sections = list(result.scalars().unique())
+    # 데이터 연결 탭으로 이 게시판을 연결한 위젯 (T-283, PM-05)
+    connected = (
+        await db.execute(
+            select(Section)
+            .where(
+                Section.tenant_id == tenant_id,
+                Section.deleted_at.is_(None),
+                Section.data_source["mode"].astext == "content",
+                Section.data_source["source"]["kind"].astext == "board",
+                Section.data_source["source"]["id"].astext == str(board_id),
+            )
+            .order_by(Section.page_key, Section.display_order, Section.id)
+        )
+    ).scalars()
+    return sections + [c for c in connected if c not in sections]

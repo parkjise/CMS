@@ -14,7 +14,7 @@ export interface SectionUpdatePayload {
   settings?: SettingUpdate[]
 }
 
-const sectionQueryKey = (id: string) => ['section', id] as const
+export const sectionQueryKey = (id: string) => ['section', id] as const
 
 export function useSection(sectionId: string | undefined) {
   return useQuery({
