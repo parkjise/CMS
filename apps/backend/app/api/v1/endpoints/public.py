@@ -38,8 +38,8 @@ from app.schemas.site import (
     PublicSiteSettingsResponse,
 )
 from app.services import board as board_service
+from app.services import data_binding, member_features, page_version, section_draft
 from app.services import domain as domain_service
-from app.services import member_features, page_version, section_draft
 from app.services import page as page_service
 from app.services import seo as seo_service
 from app.services import site_policy as policy_service
@@ -151,6 +151,8 @@ async def _build_site_data(
     await set_rls_context(db, tid)
 
     sections = await (_draft_sections(db) if draft else _published_sections(db, tid))
+    # 데이터 연결한 위젯은 연결 결과로 (T-282, PM-05)
+    sections = await data_binding.apply_to_sections(db, tenant, sections)
 
     seo_result = await db.execute(select(SeoSetting))
     seo = seo_result.scalar_one_or_none()
@@ -285,8 +287,9 @@ async def get_site_sections(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
 
     await set_rls_context(db, tenant.id)
-    # 공개 화면과 같게 발행본 (T-275)
-    return ApiResponse.ok(await _published_sections(db, tenant.id))
+    # 공개 화면과 같게 발행본 (T-275) · 데이터 연결 결과 (T-282)
+    sections = await _published_sections(db, tenant.id)
+    return ApiResponse.ok(await data_binding.apply_to_sections(db, tenant, sections))
 
 
 class PublicTemplateRef(BaseModel):

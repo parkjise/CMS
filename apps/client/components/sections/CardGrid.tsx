@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- 고객이 올린 사진 */
 import { EditableText } from '@/components/edit/EditableText'
+import { connectedEmptyText, isConnected } from '@/lib/dataSource'
 import { isSafeHref } from '@/lib/richText'
 import { getJson, getString, getValueType } from '@/lib/sectionSettings'
 import type { SectionProps } from './types'
@@ -20,8 +21,14 @@ interface Card {
  */
 export function CardGrid({ section }: SectionProps) {
   const title = getString(section.settings, 'section_title')
-  const cards = getJson<Card[]>(section.settings, 'cards', []).filter((c) => c && typeof c === 'object')
-  const mark = (i: number, key: string) => ({ 'data-field': `cards.${i}.${key}`, 'data-section-id': section.id })
+  const cards = getJson<Card[]>(section.settings, 'cards', []).filter(
+    (c) => c && typeof c === 'object'
+  )
+  // 데이터 연결한 카드는 캔버스에서 고치지 않는다 — 원본(콘텐츠 · 게시판)에서 (T-282)
+  const connected = isConnected(section)
+  const emptyText = connectedEmptyText(section)
+  const mark = (i: number, key: string) =>
+    connected ? {} : { 'data-field': `cards.${i}.${key}`, 'data-section-id': section.id }
 
   return (
     <section
@@ -42,6 +49,9 @@ export function CardGrid({ section }: SectionProps) {
             className="text-2xl font-bold text-[color:var(--color-text-primary)] md:text-3xl"
           />
         )}
+        {cards.length === 0 && emptyText && (
+          <p className="mt-10 text-center text-[color:var(--color-text-muted)]">{emptyText}</p>
+        )}
         {cards.length > 0 && (
           <ul data-style-grid className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {cards.map((card, i) => {
@@ -59,7 +69,10 @@ export function CardGrid({ section }: SectionProps) {
                   )}
                   <div className="p-5">
                     {card.title && (
-                      <h3 {...mark(i, 'title')} className="text-lg font-semibold text-[color:var(--color-text-primary)]">
+                      <h3
+                        {...mark(i, 'title')}
+                        className="text-lg font-semibold text-[color:var(--color-text-primary)]"
+                      >
                         {card.title}
                       </h3>
                     )}
@@ -79,7 +92,10 @@ export function CardGrid({ section }: SectionProps) {
               return (
                 <li key={i}>
                   {href ? (
-                    <a href={href} className={`${box} transition hover:shadow-[var(--shadow-card)]`}>
+                    <a
+                      href={href}
+                      className={`${box} transition hover:shadow-[var(--shadow-card)]`}
+                    >
                       {inner}
                     </a>
                   ) : (

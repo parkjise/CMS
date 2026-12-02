@@ -82,7 +82,36 @@ async def desired(db: AsyncSession, tenant_id: UUID) -> set[Key]:
         target = _target(block.section_type, values)  # type: ignore[arg-type]
         if target:
             keys.add((SOURCE_BLOCK, block.id, *target))
+    # 데이터 연결한 위젯 (T-282, PM-05) — data_source 의 원본
+    connected = (
+        await db.execute(
+            select(Section.id, Section.data_source).where(
+                Section.tenant_id == tenant_id,
+                Section.deleted_at.is_(None),
+                Section.data_source.is_not(None),
+            )
+        )
+    ).all()
+    for section_id, data_source in connected:
+        target = _data_source_target(data_source)
+        if target:
+            keys.add((SOURCE_SECTION, section_id, *target))
     return keys
+
+
+_DATA_TARGETS = {"content_type": TARGET_CONTENT_TYPE, "board": TARGET_BOARD}
+
+
+def _data_source_target(data_source: object) -> tuple[str, UUID] | None:
+    """직접 입력으로 돌린 위젯은 참조가 아니다."""
+    if not isinstance(data_source, dict) or data_source.get("mode") != "content":
+        return None
+    source = data_source.get("source")
+    if not isinstance(source, dict):
+        return None
+    kind = _DATA_TARGETS.get(str(source.get("kind")))
+    value = str(source.get("id") or "")
+    return (kind, UUID(value)) if kind and _UUID.match(value) else None
 
 
 async def sync(db: AsyncSession, tenant_id: UUID) -> tuple[int, int]:

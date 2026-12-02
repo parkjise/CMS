@@ -13,6 +13,7 @@ import { type SettingUpdate, useSection, useUpdateSection } from '@/hooks/useSec
 import { useDesignSession } from '@/hooks/useDesignSession'
 import { fieldValueOf } from '@/lib/designOps'
 import { useTemplates } from '@/hooks/useTemplates'
+import { DataConnectionPanel } from '@/components/design/DataConnectionPanel'
 import { StyleControls } from '@/components/design/StyleControls'
 import { fieldLabel } from '@/lib/fieldLabels'
 import { adminPagePath, pagePath } from '@/lib/pageKey'
@@ -32,7 +33,7 @@ const TABS: { key: InspectorTab; label: string }[] = [
 /**
  * 디자인 편집기 우측 속성 패널 (T-269, PM-03) — [콘텐츠] [디자인] [데이터 연결] 탭.
  * 콘텐츠는 기존 섹션 폼(저장하면 캔버스를 다시 그린다), 디자인은 PM-04(V3-08),
- * 데이터 연결은 PM-05(V3-18)에서 채운다.
+ * 데이터 연결은 PM-05 패널(T-282).
  */
 export function InspectorPanel({ page, sections }: InspectorPanelProps) {
   const tab = useDesignStore((s) => s.tab)
@@ -40,12 +41,18 @@ export function InspectorPanel({ page, sections }: InspectorPanelProps) {
   const selection = useDesignStore((s) => s.selection)
   const section = sections.find((s) => s.id === selection.sectionId)
   const templates = useTemplates()
-  const current = templates.data?.templates.find((t) => t.id === templates.data?.current_template_id)
+  const current = templates.data?.templates.find(
+    (t) => t.id === templates.data?.current_template_id
+  )
   const isCodeTemplate = current?.renderer === 'code'
 
   return (
     <aside aria-label="속성" className="flex h-full flex-col">
-      <div role="tablist" aria-label="속성" className="flex shrink-0 border-b border-slate-200 px-2">
+      <div
+        role="tablist"
+        aria-label="속성"
+        className="flex shrink-0 border-b border-slate-200 px-2"
+      >
         {TABS.map(({ key, label }) => (
           <button
             key={key}
@@ -73,13 +80,20 @@ export function InspectorPanel({ page, sections }: InspectorPanelProps) {
       >
         {tab === 'content' &&
           (section ? (
-            <SectionContent key={section.id} section={section} field={selection.field} pageId={page.id} />
+            <SectionContent
+              key={section.id}
+              section={section}
+              field={selection.field}
+              pageId={page.id}
+            />
           ) : (
             <PageSummary page={page} count={sections.length} />
           ))}
         {tab === 'design' &&
           (!section ? (
-            <Notice>섹션을 고르면 여백 · 배경 · 정렬 · 글자 같은 디자인을 기기별로 바꿀 수 있어요.</Notice>
+            <Notice>
+              섹션을 고르면 여백 · 배경 · 정렬 · 글자 같은 디자인을 기기별로 바꿀 수 있어요.
+            </Notice>
           ) : (
             <div className="space-y-4">
               <StyleControls
@@ -90,19 +104,23 @@ export function InspectorPanel({ page, sections }: InspectorPanelProps) {
               />
             </div>
           ))}
-        {tab === 'data' && (
-          <Notice>
-            콘텐츠 연결 · 필드 매핑이 이 탭에 열릴 예정이에요. 지금은 콘텐츠 연결 · 게시판 연결
-            섹션의 [콘텐츠] 탭에서 연결을 고를 수 있어요.
-          </Notice>
-        )}
+        {tab === 'data' &&
+          (!section ? (
+            <Notice>
+              섹션을 고르면 직접 입력 대신 콘텐츠 · 게시판 데이터로 채우고 칸을 이어 줄 수 있어요.
+            </Notice>
+          ) : (
+            <DataConnectionPanel key={section.id} pageId={page.id} section={section} />
+          ))}
       </div>
     </aside>
   )
 }
 
 function Notice({ children }: { children: ReactNode }) {
-  return <p className="rounded-lg bg-slate-50 p-4 text-sm leading-relaxed text-slate-600">{children}</p>
+  return (
+    <p className="rounded-lg bg-slate-50 p-4 text-sm leading-relaxed text-slate-600">{children}</p>
+  )
 }
 
 function PageSummary({ page, count }: { page: Page; count: number }) {
@@ -159,7 +177,7 @@ function SectionContent({ section, field, pageId }: SectionContentProps) {
     if (!field || !sectionQuery.data) return
     const key = escapeCss(field)
     const input = formRef.current?.querySelector<HTMLElement>(
-      `[name="${key}"], #${key}, [data-field="${key}"]`,
+      `[name="${key}"], #${key}, [data-field="${key}"]`
     )
     input?.scrollIntoView?.({ block: 'center' })
     input?.focus({ preventScroll: true })
@@ -182,15 +200,20 @@ function SectionContent({ section, field, pageId }: SectionContentProps) {
           kind: 'fields',
           sectionId: section.id,
           label: `${section.label} 폼 저장`,
-          before: Object.fromEntries(payload.map((s) => [s.field_key, fieldValueOf(original, s.field_key)])),
+          before: Object.fromEntries(
+            payload.map((s) => [s.field_key, fieldValueOf(original, s.field_key)])
+          ),
           after: Object.fromEntries(
             payload.map((s) => [
               s.field_key,
-              { value: s.field_value ?? '', format: s.value_type === 'RICH_TEXT' ? 'rich' : 'plain' },
-            ]),
+              {
+                value: s.field_value ?? '',
+                format: s.value_type === 'RICH_TEXT' ? 'rich' : 'plain',
+              },
+            ])
           ),
         },
-        { persisted: true },
+        { persisted: true }
       )
       await queryClient.invalidateQueries({ queryKey: pageDraftKey(pageId) })
       reloadCanvas()
