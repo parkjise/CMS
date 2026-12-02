@@ -258,6 +258,9 @@ FEATURES = [
     # 콘텐츠 관리 (콘텐츠 관리 기획서, T-253) — 처음엔 꺼 둔다
     {"key": "CONTENT_MANAGE", "name": "콘텐츠 관리", "category": "CONTENT",
      "menu_position": 16, "default_enabled": False},
+    # 다국어 페이지 (T-284, CM-08) — 처음엔 꺼 둔다
+    {"key": "SITE_LANGUAGES", "name": "다국어 페이지", "category": "CONTENT",
+     "menu_position": 17, "default_enabled": False},
     {"key": "NAVER_ANALYTICS", "name": "네이버 애널리틱스", "category": "ANALYTICS",
      "menu_position": 50, "default_enabled": False, "is_active": False},
 ]

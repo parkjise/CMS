@@ -44,7 +44,7 @@ import { NoticeBoard } from './components/board/NoticeBoard'
 import { NoticeBoardLive } from './components/board/NoticeBoardLive'
 import { ReserveForm } from './components/board/ReserveForm'
 import type { SearchTarget } from './components/board/BoardToolbar'
-import { customPages, memberEnabled, pageHidden } from '@/lib/publicSite.types'
+import { customPages, memberEnabled, pageHidden, routePages } from '@/lib/publicSite.types'
 import type { PublicBoard, TemplatePage } from '@cms/types'
 import type { PublicSection } from '@/lib/publicSite.types'
 import { MEMBER_PAGES } from '../memberPages'
@@ -149,7 +149,7 @@ export default function HospitalATemplate({
       }),
     ),
   ]
-  const customPage = customPages(site).find((p) => p.page_key === pageKey)
+  const customPage = routePages(site).find((p) => p.page_key === pageKey)
   // 상단 경로의 가운데 칸 — 묶음 페이지 이름 (없으면 '페이지')
   const groupTitle = customPage?.parent_key
     ? pages.find((p) => p.key === customPage.parent_key)?.title

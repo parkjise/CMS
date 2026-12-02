@@ -11,6 +11,7 @@ import { buildLocalBusinessJsonLd, serializeJsonLd } from '@/lib/jsonLd'
 import { countSampleSettings } from '@/lib/sampleCount'
 import { customPages, memberEnabled } from '@/lib/publicSite.types'
 import { themeHomeSections } from '@/lib/themeSections'
+import { hreflangOf, languageLinks, siteOrigin } from '@/lib/siteLocale'
 import { usesCodeTemplate } from '@/templates/manifests'
 import { TemplateSwitching } from '@/templates/shared/TemplateSwitching'
 
@@ -19,10 +20,15 @@ interface Props {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const site = await fetchPublicSite((await params).tenant_slug)
+  const { tenant_slug } = await params
+  const site = await fetchPublicSite(tenant_slug)
   // 전환 안내 화면은 검색엔진 색인 제외 (T-037-F)
   if (!site) return {}
-  return usesCodeTemplate(site) ? { robots: { index: false, follow: false } } : canonicalMeta(site)
+  if (usesCodeTemplate(site)) return { robots: { index: false, follow: false } }
+  const canonical = canonicalMeta(site)
+  // 언어 홈 (T-284) — hreflang
+  const languages = hreflangOf({ site, key: 'home' }, siteOrigin(site, tenant_slug))
+  return languages ? { alternates: { ...canonical.alternates, languages } } : canonical
 }
 
 export default async function TenantHomePage({ params }: Props) {
@@ -55,19 +61,38 @@ export default async function TenantHomePage({ params }: Props) {
       />
 
       <EditToolbar sampleCount={sampleCount} />
-      <Navbar tenantName={site.tenant.name} logoUrl={site.site_settings?.logo_url} menuItems={site.site_settings?.menu_items} menuTree={site.site_settings?.menu_tree} sections={activeSections} tenantSlug={memberEnabled(site) ? site.tenant.slug : undefined} site={{ slug: tenant_slug, boards: site.boards, pages: customPages(site) }} />
+      <Navbar
+        tenantName={site.tenant.name}
+        logoUrl={site.site_settings?.logo_url}
+        menuItems={site.site_settings?.menu_items}
+        menuTree={site.site_settings?.menu_tree}
+        sections={activeSections}
+        tenantSlug={memberEnabled(site) ? site.tenant.slug : undefined}
+        site={{ slug: tenant_slug, boards: site.boards, pages: customPages(site) }}
+        languages={languageLinks({ site, key: 'home' }, `/${tenant_slug}`)}
+      />
 
       <main className="flex-1">
         {activeSections.length === 0 ? (
           <EmptySectionsPlaceholder />
         ) : (
           activeSections.map((section) => (
-            <SectionRenderer key={section.id} section={section} tenantSlug={tenant_slug} boards={site.boards} />
+            <SectionRenderer
+              key={section.id}
+              section={section}
+              tenantSlug={tenant_slug}
+              boards={site.boards}
+            />
           ))
         )}
       </main>
 
-      <Footer tenantName={site.tenant.name} sns={site.sns_settings} info={site.site_settings} policyBase={`/${tenant_slug}`} />
+      <Footer
+        tenantName={site.tenant.name}
+        sns={site.sns_settings}
+        info={site.site_settings}
+        policyBase={`/${tenant_slug}`}
+      />
 
       <FloatingButtons
         tenantSlug={tenant_slug}

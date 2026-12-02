@@ -22,6 +22,7 @@ import { Copy, FileText, GripVertical, Lock, Plus, RotateCcw, Trash2 } from 'luc
 import { Button, Modal, toast } from '@cms/ui'
 import { AddPageModal } from '@/components/pages/AddPageModal'
 import { PageViewButtons } from '@/components/pages/PageViewButtons'
+import { SiteLanguagesButton } from '@/components/pages/SiteLanguages'
 import { useCanEdit } from '@/hooks/useCanEdit'
 import {
   type Page,
@@ -32,6 +33,13 @@ import {
   useReorderPages,
   useRestorePage,
 } from '@/hooks/usePages'
+import {
+  DEFAULT_LOCALE,
+  LOCALE_LABELS,
+  localeOf,
+  useCreateTranslation,
+  useSiteLocales,
+} from '@/hooks/useSiteLocales'
 import { pickErrorMessage } from '@/lib/errorMessages'
 import { adminPagePath, pagePath, treeOrder } from '@/lib/pageKey'
 
@@ -65,13 +73,28 @@ export function PagesPage() {
   const [adding, setAdding] = useState(false)
   const [copyFrom, setCopyFrom] = useState<Page | null>(null)
   const [deleting, setDeleting] = useState<Page | null>(null)
+  const siteLocales = useSiteLocales().data
+  const [locale, setLocale] = useState(DEFAULT_LOCALE)
 
   // 트리 순서 — 상위 바로 아래에 하위 (T-267)
   const pages = useMemo(() => treeOrder(data?.pages ?? []), [data])
+  // 언어 탭 (T-284) — 켠 언어 · 언어 페이지가 남은 언어
+  const localeTabs = useMemo(() => {
+    const on = (siteLocales?.locales ?? []).filter((l) => l.is_on).map((l) => l.code)
+    const present = pages.map(localeOf)
+    const codes = Object.keys(LOCALE_LABELS).filter(
+      (c) => c === DEFAULT_LOCALE || on.includes(c) || present.includes(c)
+    )
+    return codes.length > 1 ? codes : []
+  }, [siteLocales, pages])
+  const onLocales = (siteLocales?.enabled ? siteLocales.locales : [])
+    .filter((l) => l.is_on && !l.is_default)
+    .map((l) => l.code)
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
     return pages.filter(
       (p) =>
+        (localeTabs.length === 0 || localeOf(p) === locale) &&
         (!q || p.title.toLowerCase().includes(q) || p.page_key.includes(q)) &&
         (origin === 'all' || p.origin === origin) &&
         (status === 'all' ||
@@ -79,8 +102,9 @@ export function PagesPage() {
             ? p.publish_status === 'changed'
             : (status === 'public') === p.is_public))
     )
-  }, [pages, query, origin, status])
-  const filtering = filtered.length !== pages.length
+  }, [pages, query, origin, status, locale, localeTabs])
+  const inLocale = pages.filter((p) => localeTabs.length === 0 || localeOf(p) === locale)
+  const filtering = filtered.length !== inLocale.length
   const enabled = data?.enabled ?? false
   const editable = enabled && canEdit
   const customCount = pages.filter((p) => p.origin === 'CUSTOM').length
@@ -100,7 +124,10 @@ export function PagesPage() {
             {enabled && ' 필요한 페이지를 직접 추가할 수 있어요.'}
           </p>
         </div>
-        {editable && data && <AddBar limits={data.limits} onAdd={() => openAdd(null)} />}
+        <div className="flex flex-col items-start gap-2 sm:items-end">
+          {editable && data && <AddBar limits={data.limits} onAdd={() => openAdd(null)} />}
+          {siteLocales?.enabled && <SiteLanguagesButton locales={siteLocales} canEdit={canEdit} />}
+        </div>
       </div>
 
       {enabled && (
@@ -150,6 +177,26 @@ export function PagesPage() {
         <TrashList pages={data.trash} canRestore={editable} />
       ) : (
         <>
+          {localeTabs.length > 0 && (
+            <div role="tablist" aria-label="언어" className="flex flex-wrap gap-1">
+              {localeTabs.map((code) => (
+                <button
+                  key={code}
+                  type="button"
+                  role="tab"
+                  aria-selected={locale === code}
+                  onClick={() => setLocale(code)}
+                  className={`rounded-full px-3 py-1 text-sm ${
+                    locale === code
+                      ? 'bg-slate-900 text-white'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  }`}
+                >
+                  {LOCALE_LABELS[code]} {pages.filter((p) => localeOf(p) === code).length}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="flex flex-wrap gap-2">
             <input
               type="search"
@@ -184,6 +231,8 @@ export function PagesPage() {
 
           <PageList
             pages={filtered}
+            allPages={pages}
+            translatable={editable ? onLocales : []}
             sortable={editable && !filtering}
             onOpen={(page) => navigate(adminPagePath(page.page_key))}
             onCopy={editable && data.limits.can_create ? (page) => openAdd(page) : undefined}
@@ -268,13 +317,25 @@ function EmptyCustom({ canCreate, onAdd }: { canCreate: boolean; onAdd: () => vo
 
 interface PageListProps {
   pages: Page[]
+  /** 순서 저장은 모든 페이지(다른 언어 포함)를 함께 보낸다 (T-284) */
+  allPages: Page[]
+  /** 언어 버전을 만들 수 있는 언어 (T-284) */
+  translatable: string[]
   sortable: boolean
   onOpen: (page: Page) => void
   onCopy?: (page: Page) => void
   onDelete?: (page: Page) => void
 }
 
-function PageList({ pages, sortable, onOpen, onCopy, onDelete }: PageListProps) {
+function PageList({
+  pages,
+  allPages,
+  translatable,
+  sortable,
+  onOpen,
+  onCopy,
+  onDelete,
+}: PageListProps) {
   const reorder = useReorderPages()
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
@@ -288,7 +349,9 @@ function PageList({ pages, sortable, onOpen, onCopy, onDelete }: PageListProps) 
     const target = pages.find((p) => p.id === over.id)
     if (!moving || !target) return
     if ((moving.parent_key ?? '') !== (target.parent_key ?? '')) {
-      toast.error('같은 상위 페이지 안에서만 순서를 바꿀 수 있어요. 다른 상위로는 설정에서 옮겨 주세요.')
+      toast.error(
+        '같은 상위 페이지 안에서만 순서를 바꿀 수 있어요. 다른 상위로는 설정에서 옮겨 주세요.'
+      )
       return
     }
     const siblings = pages.filter((p) => (p.parent_key ?? '') === (moving.parent_key ?? ''))
@@ -300,7 +363,7 @@ function PageList({ pages, sortable, onOpen, onCopy, onDelete }: PageListProps) 
     // 형제 자리에 새 순서를 넣고 트리 순서 전체를 보낸다
     const order = new Map(moved.map((p, i) => [p.id, i]))
     const next = treeOrder(
-      pages.map((p) => (order.has(p.id) ? { ...p, display_order: order.get(p.id) ?? 0 } : p))
+      allPages.map((p) => (order.has(p.id) ? { ...p, display_order: order.get(p.id) ?? 0 } : p))
     )
     reorder.mutate(
       next.map((p) => p.id),
@@ -316,6 +379,8 @@ function PageList({ pages, sortable, onOpen, onCopy, onDelete }: PageListProps) 
             <PageRow
               key={page.id}
               page={page}
+              versions={localeOf(page) === DEFAULT_LOCALE ? versionsOf(page, allPages) : {}}
+              translatable={localeOf(page) === DEFAULT_LOCALE ? translatable : []}
               sortable={sortable && page.page_key !== 'home'}
               onOpen={onOpen}
               onCopy={onCopy}
@@ -328,15 +393,41 @@ function PageList({ pages, sortable, onOpen, onCopy, onDelete }: PageListProps) 
   )
 }
 
+/** 원문 페이지의 언어 버전 — 홈은 언어 홈(/en) */
+const versionsOf = (page: Page, all: Page[]): Record<string, Page> =>
+  Object.fromEntries(
+    all
+      .filter((p) =>
+        page.page_key === 'home'
+          ? localeOf(p) !== DEFAULT_LOCALE && p.page_key === p.locale
+          : p.source_page_id === page.id
+      )
+      .map((p) => [localeOf(p), p])
+  )
+
 interface PageRowProps {
   page: Page
+  versions: Record<string, Page>
+  translatable: string[]
   sortable: boolean
   onOpen: (page: Page) => void
   onCopy?: (page: Page) => void
   onDelete?: (page: Page) => void
 }
 
-function PageRow({ page, sortable, onOpen, onCopy, onDelete }: PageRowProps) {
+function PageRow({
+  page,
+  versions,
+  translatable,
+  sortable,
+  onOpen,
+  onCopy,
+  onDelete,
+}: PageRowProps) {
+  const translate = useCreateTranslation()
+  const codes = [...new Set([...Object.keys(versions), ...translatable])].filter(
+    (c) => c !== DEFAULT_LOCALE
+  )
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: page.id,
     disabled: !sortable,
@@ -398,6 +489,51 @@ function PageRow({ page, sortable, onOpen, onCopy, onDelete }: PageRowProps) {
           {page.updated_by_email && ` (${page.updated_by_email})`}
           {page.origin === 'CUSTOM' && (page.show_in_menu ? ' · 메뉴 표시' : ' · 메뉴에 없음')}
         </p>
+        {codes.length > 0 && (
+          <ul className="mt-1.5 flex flex-wrap gap-1.5" aria-label={`${page.title} 언어 버전`}>
+            {codes.map((code) => {
+              const version = versions[code]
+              return (
+                <li key={code}>
+                  {version ? (
+                    <Link
+                      to={adminPagePath(version.page_key)}
+                      className={`rounded px-1.5 py-0.5 text-[11px] ${
+                        version.is_public
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : 'bg-slate-100 text-slate-600'
+                      }`}
+                    >
+                      {LOCALE_LABELS[code]}
+                      {version.is_public ? '' : ' (숨김)'}
+                    </Link>
+                  ) : page.page_key === 'home' ? null : (
+                    <button
+                      type="button"
+                      disabled={translate.isPending}
+                      onClick={() =>
+                        translate.mutate(
+                          { pageId: page.id, locale: code },
+                          {
+                            onSuccess: (created) =>
+                              toast.success(
+                                `${LOCALE_LABELS[code]} 버전을 숨김으로 만들었어요: ${pagePath(created.page_key)}`
+                              ),
+                            onError: (err) =>
+                              toast.error(pickErrorMessage(err, '언어 버전을 만들지 못했어요.')),
+                          }
+                        )
+                      }
+                      className="rounded border border-dashed border-slate-300 px-1.5 py-0.5 text-[11px] text-slate-500 hover:border-blue-400 hover:text-blue-700"
+                    >
+                      + {LOCALE_LABELS[code]}
+                    </button>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        )}
       </div>
       <div className="flex items-center gap-1">
         <Button type="button" size="sm" variant="secondary" onClick={() => onOpen(page)}>

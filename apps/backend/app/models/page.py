@@ -41,6 +41,14 @@ class Page(Base, TimestampMixin, SoftDeleteMixin):
     noindex: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     # 고급 — 대표 주소 (T-268, 원본 PM-02). 비면 사이트 대표 주소 + 페이지 경로
     canonical_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    # 언어 (T-284, CM-08) — 기본 언어 ko 는 지금 주소, 다른 언어는 page_key 가 {lang}/…
+    locale: Mapped[str] = mapped_column(
+        String(5), nullable=False, default="ko", server_default="ko"
+    )
+    # 원문 페이지 — 같은 페이지의 언어 버전끼리 (hreflang)
+    source_page_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("pages.id", ondelete="SET NULL"), nullable=True
+    )
     # 목록의 수정자 (T-267, 원본 PM-01)
     updated_by: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True

@@ -139,6 +139,18 @@ export interface PublicPage {
   noindex: boolean
   /** 페이지 대표 주소 (T-268) — 비면 사이트 대표 주소 + 경로 */
   canonical_url?: string | null
+  /** 언어 (T-284) — 같은 원문(원문은 자기 id)끼리 언어 버전 */
+  id?: string | null
+  locale?: string
+  source_page_id?: string | null
+}
+
+/** 홈페이지 언어 바꾸기 (T-284) — 언어 홈이 공개된 언어만, 기본 언어 먼저 */
+export interface PublicLocale {
+  code: string
+  label: string
+  /** 그 언어 홈 — 기본 언어는 home */
+  home_key: string
 }
 
 export interface PublicSite {
@@ -156,6 +168,8 @@ export interface PublicSite {
   notice_board?: PublicBoard | null
   /** 페이지 (T-239) — 이전 백엔드 응답 · 캐시에는 없다 */
   pages?: PublicPage[]
+  /** 사이트 언어 (T-284) — 하나뿐이면 빈 목록 */
+  locales?: PublicLocale[]
 }
 
 /** 페이지 설정 — 없으면 null (템플릿 기본 페이지는 공개로 본다) */
@@ -176,7 +190,14 @@ export const withPreviewPage = (site: PublicSite, key: string): PublicSite => ({
 })
 
 /** 직접 만든 공개 페이지 (T-239) */
+/** 직접 만든 공개 페이지 — 기본 언어만 (메뉴 · 템플릿 목록). 언어 버전은 routePages (T-284) */
 export const customPages = (site: PublicSite): PublicPage[] =>
+  (site.pages ?? []).filter(
+    (p) => p.origin === 'CUSTOM' && p.is_public && (p.locale ?? 'ko') === 'ko'
+  )
+
+/** 주소로 찾는 공개 페이지 — 언어 버전(/{lang}/…)까지 (T-284) */
+export const routePages = (site: PublicSite): PublicPage[] =>
   (site.pages ?? []).filter((p) => p.origin === 'CUSTOM' && p.is_public)
 
 /** 회원 메뉴 · 화면을 보여줄지 — 응답에 없으면(이전 버전 캐시 등) 숨긴다 */

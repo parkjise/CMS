@@ -19,6 +19,8 @@ from app.schemas.site import (
     SiteSettingsResponse,
     SiteSettingsUpdate,
 )
+from app.schemas.site_locale import SiteLocalesUpdate, SiteLocalesView
+from app.services import site_locale
 from app.services import site_policy as policy_service
 from app.services import site_settings as site_settings_service
 
@@ -49,6 +51,31 @@ async def update_site_settings(
 
 
 # ── 상단 메뉴 (T-036-B) ────────────────────────────────────────────────
+
+
+@router.get("/locales", response_model=ApiResponse[SiteLocalesView])
+async def get_locales(
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """사이트 언어 (T-284, CM-08) — 언어마다 켰는지 · 언어 홈 · 페이지 수."""
+    return ApiResponse.ok(
+        SiteLocalesView.model_validate(await site_locale.view(db, tenant_id))
+    )
+
+
+@router.put("/locales", response_model=ApiResponse[SiteLocalesView])
+async def update_locales(
+    body: SiteLocalesUpdate,
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """켤 언어 — 새로 켠 언어는 언어 홈(숨김)을 만든다. 스위치가 꺼져 있으면 403,
+    기본 언어 페이지가 언어 주소(/en …)를 쓰고 있으면 409."""
+    view = await site_locale.update(db, tenant_id, body.locales, current_user.id)
+    return ApiResponse.ok(SiteLocalesView.model_validate(view))
 
 
 @router.get("/menu", response_model=ApiResponse[MenuResponse])

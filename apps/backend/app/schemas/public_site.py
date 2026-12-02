@@ -116,6 +116,10 @@ class PublicPageResponse(BaseModel):
     noindex: bool = False
     # 페이지 대표 주소 (T-268) — 비면 사이트 대표 주소 + 경로
     canonical_url: str | None = None
+    # 언어 (T-284) — 같은 source_page_id(원문은 자기 id)끼리 hreflang
+    id: uuid.UUID | None = None
+    locale: str = "ko"
+    source_page_id: uuid.UUID | None = None
 
     model_config = {"from_attributes": True}
 
@@ -142,6 +146,15 @@ class PublicMemberFlags(BaseModel):
     social_login: bool = False
 
 
+class PublicLocale(BaseModel):
+    """홈페이지 언어 바꾸기 (T-284) — 언어 홈이 공개된 언어만, 기본 언어 먼저."""
+
+    code: str
+    label: str
+    # 그 언어 홈 주소 — 기본 언어는 home
+    home_key: str
+
+
 class PublicSiteResponse(BaseModel):
     tenant: PublicTenantResponse
     sections: list[PublicSectionResponse]
@@ -157,5 +170,7 @@ class PublicSiteResponse(BaseModel):
     notice_board: PublicBoardResponse | None = None
     # 페이지 (T-239) — 직접 만든 공개 페이지 · 템플릿 페이지 숨김 · 페이지별 SEO
     pages: list[PublicPageResponse] = []
+    # 사이트 언어 (T-284) — 하나뿐이면 언어 바꾸기를 그리지 않는다
+    locales: list[PublicLocale] = []
     # 이전 주소 → 지금 주소 (T-242) — 홈페이지가 301 로 보낸다
     page_redirects: dict[str, str] = {}

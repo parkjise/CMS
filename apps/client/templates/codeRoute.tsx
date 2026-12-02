@@ -23,7 +23,7 @@ import { fetchSitePolicy } from '@/lib/fetchSitePolicy'
 import { type PolicyKind, type SitePolicy, isPolicyKind, policyVersionParam } from '@/lib/sitePolicy'
 import { fetchPublicSite } from '@/lib/publicSite'
 import {
-  customPages,
+  routePages,
   memberEnabled,
   pageHidden,
   pageOf,
@@ -122,7 +122,7 @@ async function resolve(entry: CodeTemplateEntry, params: CodeRouteParams): Promi
     const site = await fetchPublicSite(params.tenant_slug)
     if (!site) return null
     const fullKey = path.map((s) => decodeURIComponent(s)).join('/')
-    const nested = customPages(site).find((p) => p.page_key === fullKey)
+    const nested = routePages(site).find((p) => p.page_key === fullKey)
     if (!nested) return null
     if (!usesTemplate(entry, site)) return SWITCHING
     return { site, pageKey: nested.page_key, pageTitle: nested.title }
@@ -135,7 +135,7 @@ async function resolve(entry: CodeTemplateEntry, params: CodeRouteParams): Promi
   const site = await fetchPublicSite(params.tenant_slug)
   if (!site) return null
   // 없는 주소는 템플릿 전환 안내가 아니라 404 — 직접 만든 페이지인지 먼저 본다
-  const custom = page ? null : customPages(site).find((p) => p.page_key === pageKey)
+  const custom = page ? null : routePages(site).find((p) => p.page_key === pageKey)
   if (!page && !custom) return null
   if (!usesTemplate(entry, site)) return SWITCHING
 

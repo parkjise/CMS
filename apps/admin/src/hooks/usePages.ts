@@ -29,6 +29,9 @@ export interface Page {
   updated_by_email: string | null
   /** 발행 상태 — 발행됨 · 발행 뒤 바뀜 · 발행 취소 · 기록 없음 */
   publish_status: 'published' | 'changed' | 'unpublished' | 'none'
+  /** 언어 (T-284) — 기본 언어 ko, 언어 버전은 원문 id */
+  locale?: string
+  source_page_id?: string | null
 }
 
 export interface PageLimits {
@@ -53,6 +56,8 @@ export interface PageInput {
   page_key?: string
   /** 추천 구성으로 만들기 (T-247) — usePageRecipes 의 key */
   recipe?: string
+  /** 언어 (T-284) — 기본 언어가 아니면 그 언어 홈 아래 */
+  locale?: string
   /** "" = 맨 위로 */
   parent_key?: string
   show_in_menu?: boolean

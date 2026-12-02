@@ -7,6 +7,7 @@ import {
   useDuplicatePage,
   usePageRecipes,
 } from '@/hooks/usePages'
+import { localeOf, useSiteLocales } from '@/hooks/useSiteLocales'
 import { pickErrorMessage } from '@/lib/errorMessages'
 import {
   canonicalError,
@@ -55,6 +56,12 @@ export function AddPageModal({ open, pages, copyFrom, onClose, onCreated }: AddP
   const [title, setTitle] = useState('')
   const [key, setKey] = useState('')
   const [parent, setParent] = useState('')
+  // 언어 (T-284) — 기본 언어가 아니면 그 언어 홈 아래
+  const [language, setLanguage] = useState('ko')
+  const siteLocales = useSiteLocales().data
+  const languageOptions = siteLocales?.enabled
+    ? siteLocales.locales.filter((l) => l.is_on).map((l) => ({ code: l.code, label: l.label }))
+    : []
   const [start, setStart] = useState<Start>('blank')
   const [sourceId, setSourceId] = useState('')
   const [recipeKey, setRecipeKey] = useState('')
@@ -68,7 +75,9 @@ export function AddPageModal({ open, pages, copyFrom, onClose, onCreated }: AddP
   const [advanced, setAdvanced] = useState<PageAdvancedValues>(EMPTY_ADVANCED)
   // 복제는 원본과 같은 상위 아래 형제로 (서버와 같다, T-267)
   const copySource = start === 'copy' ? pages.find((p) => p.id === sourceId) : undefined
-  const parentKey = copySource ? (copySource.parent_key ?? '') : parent
+  const parentKey = copySource
+    ? (copySource.parent_key ?? '')
+    : parent || (language !== 'ko' ? language : '')
   const keyProblem = usePageKeyProblem(key, undefined, parentKey)
 
   useEffect(() => {
@@ -142,6 +151,7 @@ export function AddPageModal({ open, pages, copyFrom, onClose, onCreated }: AddP
           page_key: key,
           parent_key: parent || undefined,
           recipe: start === 'recipe' ? recipe?.key : undefined,
+          locale: language !== 'ko' ? language : undefined,
         },
         done
       )
@@ -278,8 +288,12 @@ export function AddPageModal({ open, pages, copyFrom, onClose, onCreated }: AddP
                 onChange={(e) => setParent(e.target.value)}
                 className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm"
               >
-                <option value="">없음 (맨 위)</option>
-                {parentOptions(pages).map((p) => (
+                <option value="">
+                  {language === 'ko' ? '없음 (맨 위)' : '없음 (언어 홈 아래)'}
+                </option>
+                {parentOptions(
+                  pages.filter((p) => localeOf(p) === language && p.page_key !== language)
+                ).map((p) => (
                   <option key={p.id} value={p.page_key}>
                     {`${'\u00a0\u00a0'.repeat(p.depth)}${p.depth ? '└ ' : ''}${p.title}`}
                   </option>
@@ -300,7 +314,15 @@ export function AddPageModal({ open, pages, copyFrom, onClose, onCreated }: AddP
             checked={isPublic}
             onChange={(e) => setIsPublic(e.target.checked)}
           />
-          <PageLanguageField id={`${ID}-language`} />
+          <PageLanguageField
+            id={`${ID}-language`}
+            value={language}
+            options={start === 'copy' ? undefined : languageOptions}
+            onChange={(code) => {
+              setLanguage(code)
+              setParent('')
+            }}
+          />
         </div>
 
         <div

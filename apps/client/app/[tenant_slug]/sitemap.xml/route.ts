@@ -1,7 +1,7 @@
 import type { PublicSitemapPost } from '@cms/types'
 import { NOTICE_BOARD, boardPageKey, fetchSitemapPosts } from '@/lib/publicPosts'
 import { fetchPublicSite } from '@/lib/publicSite'
-import { customPages, pageOf, type PublicSite } from '@/lib/publicSite.types'
+import { customPages, pageOf, type PublicSite, routePages } from '@/lib/publicSite.types'
 import { CUSTOM_HOST_HEADER } from '@/lib/siteHost'
 import { CODE_TEMPLATE_MANIFESTS, codeTemplateKey } from '@/templates/manifests'
 
@@ -37,7 +37,7 @@ function buildSitemap(urls: Array<{ loc: string; lastmod: string }>): string {
   const items = urls
     .map(
       (u) =>
-        `  <url>\n    <loc>${escapeXml(u.loc)}</loc>\n    <lastmod>${u.lastmod}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>1.0</priority>\n  </url>`,
+        `  <url>\n    <loc>${escapeXml(u.loc)}</loc>\n    <lastmod>${u.lastmod}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>1.0</priority>\n  </url>`
     )
     .join('\n')
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${items}\n</urlset>\n`
@@ -50,7 +50,9 @@ function sitePaths(site: PublicSite, posts: PublicSitemapPost[]): SitemapUrl[] {
   // 메뉴에서 숨긴 곳은 아직 준비 중일 수 있어 알리지 않는다. 주소로는 그대로 열린다
   // 메뉴 트리(T-223)에서 숨긴 연결 대상도 같은 뜻
   const hidden = new Set([
-    ...(site.site_settings?.menu_items ?? []).filter((item) => item.visible === false).map((item) => item.key),
+    ...(site.site_settings?.menu_items ?? [])
+      .filter((item) => item.visible === false)
+      .map((item) => item.key),
     ...(site.site_settings?.menu_hidden ?? []),
   ])
   const now = new Date().toISOString()
@@ -63,12 +65,19 @@ function sitePaths(site: PublicSite, posts: PublicSitemapPost[]): SitemapUrl[] {
     ...(manifest?.pages ?? []).map((page) => page.key),
     // 직접 만든 공개 페이지 — 코드형 · 테마형 모두 (T-239 · T-240)
     ...customPages(site).map((page) => page.page_key),
+    // 언어 버전 · 언어 홈 (T-284) — /{lang}, /{lang}/…
+    ...routePages(site)
+      .filter((page) => (page.locale ?? 'ko') !== 'ko')
+      .map((page) => page.page_key),
   ]
     .filter((key) => key !== 'home' && !hidden.has(key) && !unlisted(key))
     .map((key) => ({ path: `/${key}`, lastmod: now }))
   // 검색 노출을 끈 게시판은 글까지 뺀다 (T-146)
   const boards = (site.boards ?? []).filter(
-    (board) => !hidden.has(`board:${board.id}`) && board.seo_index !== false && board.read_access !== 'MEMBER',
+    (board) =>
+      !hidden.has(`board:${board.id}`) &&
+      board.seo_index !== false &&
+      board.read_access !== 'MEMBER'
   )
   const newest = new Map<string, string>()
   const postUrls = posts.flatMap((post) => {
@@ -96,10 +105,7 @@ function sitePaths(site: PublicSite, posts: PublicSitemapPost[]): SitemapUrl[] {
   ]
 }
 
-export async function GET(
-  request: Request,
-  { params }: Context,
-): Promise<Response> {
+export async function GET(request: Request, { params }: Context): Promise<Response> {
   const { tenant_slug } = await params
   const site = await fetchPublicSite(tenant_slug)
   if (!site) {

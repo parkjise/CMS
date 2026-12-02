@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { notFound } from 'next/navigation'
 import { fetchPublicSite, fetchSectionDraft, fetchTemplatePreview } from '@/lib/publicSite'
-import { customPages, type PublicPage, type PublicSite, withPreviewPage } from '@/lib/publicSite.types'
+import { type PublicPage, type PublicSite, routePages, withPreviewPage } from '@/lib/publicSite.types'
 import { boardPageKey } from '@/lib/publicPosts'
 import { buildCssVarBody } from '@/lib/theme'
 import { hiddenInThemeCount, themeHomeSections, themePageSections } from '@/lib/themeSections'
@@ -158,7 +158,7 @@ async function SectionDraftPreview({ tenantSlug, token, pageKey, detailId, query
   const key = pageKey ?? 'home'
   // 미리보는 페이지는 숨김이어도 보인다 (T-244) — 직접 만든 페이지도 함께
   const site = withPreviewPage(draftSite, key)
-  const custom = customPages(site).find((pg) => pg.page_key === key)
+  const custom = routePages(site).find((pg) => pg.page_key === key)
   const codeTemplate = site.template?.code ? findCodeTemplate(site.template.code) : undefined
   if (codeTemplate) {
     const board = site.boards?.find((b) => boardPageKey(b.slug) === key)

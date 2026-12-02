@@ -57,6 +57,9 @@ class PageResponse(BaseModel):
     updated_by_email: str | None = None
     # 발행 상태 (T-267) — published · changed(발행 뒤 바뀜) · unpublished · none
     publish_status: str = "none"
+    # 언어 (T-284) — 원문 페이지면 source_page_id 없음
+    locale: str = "ko"
+    source_page_id: uuid.UUID | None = None
 
 
 class PageLimits(BaseModel):
@@ -106,6 +109,8 @@ class PageCreate(_PageFields):
     page_key: str = Field(..., max_length=50)
     # 추천 구성 (T-247) — GET /pages/recipes 의 key, 없으면 빈 페이지
     recipe: str | None = Field(default=None, max_length=50)
+    # 언어 (T-284) — 기본 언어가 아니면 그 언어 홈 아래 /{lang}/… 로
+    locale: str | None = Field(default=None, max_length=5)
 
     @field_validator("title")
     @classmethod

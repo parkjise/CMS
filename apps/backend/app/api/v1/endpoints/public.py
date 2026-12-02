@@ -21,6 +21,7 @@ from app.schemas.board import PublicBoardResponse
 from app.schemas.common import ApiResponse
 from app.schemas.public_site import (
     PublicDomainResponse,
+    PublicLocale,
     PublicMemberFlags,
     PublicPageResponse,
     PublicSectionResponse,
@@ -209,6 +210,10 @@ async def _build_site_data(
             for p in await page_service.public_pages(db, tid, preview_key=preview_key)
         ],
         page_redirects=await page_service.public_redirects(db, tid),
+        locales=[
+            PublicLocale.model_validate(item)
+            for item in await page_service.public_locale_links(db, tid)
+        ],
     )
 
 

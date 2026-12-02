@@ -25,12 +25,13 @@ from sqlalchemy.orm import selectinload
 from app.data.template_samples import template_pages
 from app.models.page import Page, PagePublication, PageRedirect, PageVersion
 from app.models.section import Section, SectionSetting
+from app.models.site import SiteSetting
 from app.models.template import Template
 from app.models.tenant import Tenant
 from app.models.user import User
 from app.schemas.page import PageCreate, PageDuplicate, PageUpdate
 from app.services import feature as feature_service
-from app.services import page_check, page_version, section_manage, site_cache
+from app.services import locales, page_check, page_version, section_manage, site_cache
 from app.services import site_settings as site_settings_service
 from app.services import template as template_service
 
@@ -94,6 +95,14 @@ MSG_PATH_TOO_LONG = (
 )
 MSG_PARENT_TRASHED = "상위 페이지가 휴지통에 있어요. 상위 페이지를 먼저 복구해 주세요."
 MSG_ORDER_MISMATCH = "페이지 목록이 바뀌었습니다. 화면을 새로 고쳐 주세요."
+MSG_KEY_LOCALE = "언어 주소(en · ja · zh)로 쓰는 이름이에요. 다른 주소를 입력해 주세요."
+MSG_PARENT_LOCALE = "다른 언어 페이지 아래로는 옮길 수 없어요."
+MSG_LOCALE_UNKNOWN = "지원하지 않는 언어예요."
+MSG_LOCALES_OFF = "다국어 페이지 기능이 꺼져 있어요. 운영사에 사용을 요청해 주세요."
+MSG_LOCALE_DISABLED = "사이트 언어에서 먼저 켜 주세요."
+MSG_LOCALE_ROOT = (
+    "언어 홈은 주소 · 상위 페이지를 바꾸거나 지울 수 없어요. 사이트 언어에서 끄세요."
+)
 
 
 def _now() -> datetime:
@@ -219,6 +228,8 @@ async def get_limits(db: AsyncSession, tenant_id: UUID) -> dict:
                 Page.tenant_id == tenant_id,
                 Page.origin == ORIGIN_CUSTOM,
                 Page.deleted_at.is_(None),
+                # 언어 버전(T-284)은 같은 페이지의 번역이라 세지 않는다
+                Page.locale == locales.DEFAULT_LOCALE,
             )
         )
     ).scalar_one()
@@ -259,6 +270,27 @@ async def _ensure_can_create(db: AsyncSession, tenant_id: UUID, count: int = 1) 
         )
 
 
+def is_locale_root(page: Page) -> bool:
+    """언어 홈 (T-284) — page_key 가 언어 코드 그 자체 (/{slug}/en)."""
+    return page.locale != locales.DEFAULT_LOCALE and page.page_key == page.locale
+
+
+async def ensure_locale_on(db: AsyncSession, tenant_id: UUID, locale: str) -> None:
+    """다국어 스위치 · 켠 언어 — 아니면 400/403."""
+    if locale not in locales.LOCALES:
+        raise _invalid(MSG_LOCALE_UNKNOWN, "locale")
+    if not await feature_service.is_enabled(db, tenant_id, locales.FEATURE_KEY):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={"code": "FORBIDDEN", "message": MSG_LOCALES_OFF},
+        )
+    setting = (
+        await db.execute(select(SiteSetting).where(SiteSetting.tenant_id == tenant_id))
+    ).scalar_one_or_none()
+    if locale not in locales.ordered(setting.locales if setting else None):
+        raise _invalid(MSG_LOCALE_DISABLED, "locale")
+
+
 def key_format_ok(key: str) -> bool:
     return (
         KEY_MIN_LENGTH <= len(key) <= KEY_MAX_LENGTH
@@ -292,6 +324,9 @@ async def key_problem(
     reserved = RESERVED_KEY_REASONS.get(key) if PATH_SEP not in key else None
     if reserved:
         return reserved, False
+    # 언어 주소 (T-284, G-4) — /{slug}/en/… 는 그 언어 페이지가 쓴다
+    if PATH_SEP not in key and key in locales.other_locales():
+        return MSG_KEY_LOCALE, False
     if key in {p["key"] for p in await current_template_pages(db, tenant_id)}:
         return MSG_KEY_TEMPLATE, False
     conditions = [Page.tenant_id == tenant_id, Page.page_key == key]
@@ -409,6 +444,8 @@ def _view(
             "canonical_url",
             "updated_at",
             "deleted_at",
+            "locale",
+            "source_page_id",
         )
     }
     data["section_count"] = counts.get(page.page_key, 0)
@@ -792,9 +829,16 @@ async def _get(
 
 
 async def _check_parent(
-    db: AsyncSession, tenant_id: UUID, parent_key: str, page: Page | None
+    db: AsyncSession,
+    tenant_id: UUID,
+    parent_key: str,
+    page: Page | None,
+    locale: str | None = None,
 ) -> Page:
-    """여러 단계 트리 — 홈 · 휴지통 · 자기 자신 · 자기 하위는 상위가 될 수 없다."""
+    """여러 단계 트리 — 홈 · 휴지통 · 자기 자신 · 자기 하위는 상위가 될 수 없다.
+
+    언어(T-284): 같은 언어 페이지 아래로만 — 언어 페이지는 그 언어 홈 아래에 있다.
+    """
     if page is not None and parent_key == page.page_key:
         raise _invalid(MSG_PARENT_SELF, "parent_key")
     if page is not None and parent_key.startswith(page.page_key + PATH_SEP):
@@ -810,6 +854,9 @@ async def _check_parent(
     ).scalar_one_or_none()
     if parent is None or parent.page_key == HOME_PAGE:
         raise _invalid(MSG_PARENT_MISSING, "parent_key")
+    wanted = locale or (page.locale if page is not None else locales.DEFAULT_LOCALE)
+    if parent.locale != wanted:
+        raise _invalid(MSG_PARENT_LOCALE, "parent_key")
     return parent
 
 
@@ -858,9 +905,15 @@ async def create_page(
     """빈 페이지, 또는 추천 구성(recipe) 섹션과 함께 — 그 밖은 T-241 섹션 라이브러리."""
     await sync_template_pages(db, tenant_id)
     await _ensure_can_create(db, tenant_id)
-    if data.parent_key and data.parent_key != HOME_PAGE:
-        await _check_parent(db, tenant_id, data.parent_key, None)
-    key = compose_key(data.parent_key, data.page_key)
+    locale = data.locale or locales.DEFAULT_LOCALE
+    parent_key = data.parent_key
+    if locale != locales.DEFAULT_LOCALE:
+        # 언어 페이지 (T-284) — 그 언어 홈 아래, 언어를 켰을 때만
+        await ensure_locale_on(db, tenant_id, locale)
+        parent_key = parent_key or locale
+    if parent_key and parent_key != HOME_PAGE:
+        await _check_parent(db, tenant_id, parent_key, None, locale)
+    key = compose_key(parent_key, data.page_key)
     await _ensure_key(db, tenant_id, key)
     recipe = None
     if data.recipe:
@@ -874,13 +927,10 @@ async def create_page(
         page_key=key,
         title=data.title,
         origin=ORIGIN_CUSTOM,
-        parent_key=(
-            data.parent_key
-            if data.parent_key and data.parent_key != HOME_PAGE
-            else None
-        ),
+        parent_key=(parent_key if parent_key and parent_key != HOME_PAGE else None),
         display_order=await _next_order(db, tenant_id),
         updated_by=user_id,
+        locale=locale,
     )
     _apply_common(page, data)
     db.add(page)
@@ -1004,6 +1054,11 @@ async def update_page(
         raise _invalid(MSG_TEMPLATE_FIELD, "page_key" if new_slug else "parent_key")
     if page.page_key == HOME_PAGE and data.is_public is False:
         raise _invalid(MSG_HOME_HIDDEN, "is_public")
+    if is_locale_root(page) and (new_slug or parent_changed):
+        raise _invalid(MSG_LOCALE_ROOT, "page_key" if new_slug else "parent_key")
+    if parent_changed and page.locale != locales.DEFAULT_LOCALE and not new_parent:
+        # 언어 페이지는 그 언어 홈 밖(기본 언어 주소)으로 나갈 수 없다
+        raise _invalid(MSG_PARENT_LOCALE, "parent_key")
     if parent_changed and new_parent:
         await _check_parent(db, tenant_id, new_parent, page)
     new_key = None
@@ -1025,6 +1080,56 @@ async def update_page(
     await _commit(db)
     await site_cache.purge_site(db, tenant_id)
     return await get_page_view(db, tenant_id, page.id)
+
+
+async def copy_sections(
+    db: AsyncSession, tenant_id: UUID, from_key: str, to_key: str
+) -> None:
+    """한 페이지의 섹션 · 값을 다른 주소로 복사 (복제 T-268 · 언어 버전 T-284).
+
+    커밋은 부르는 쪽이 한다.
+    """
+    sections = (
+        await db.execute(
+            select(Section)
+            .where(
+                Section.tenant_id == tenant_id,
+                Section.page_key == from_key,
+                Section.deleted_at.is_(None),
+            )
+            .order_by(Section.display_order)
+        )
+    ).scalars()
+    for section in list(sections):
+        copy = Section(
+            tenant_id=tenant_id,
+            section_type=section.section_type,
+            label=section.label,
+            display_order=section.display_order,
+            page_key=to_key,
+            is_active=section.is_active,
+            style=dict(section.style or {}),
+            data_source=section.data_source,
+            schema_version=section.schema_version,
+        )
+        db.add(copy)
+        await db.flush()
+        settings = (
+            await db.execute(
+                select(SectionSetting).where(SectionSetting.section_id == section.id)
+            )
+        ).scalars()
+        for setting in settings:
+            db.add(
+                SectionSetting(
+                    tenant_id=tenant_id,
+                    section_id=copy.id,
+                    field_key=setting.field_key,
+                    field_value=setting.field_value,
+                    value_type=setting.value_type,
+                    is_sample=setting.is_sample,
+                )
+            )
 
 
 async def duplicate_page(
@@ -1063,47 +1168,7 @@ async def duplicate_page(
     _apply_common(page, data)
     db.add(page)
     await _drop_redirect_from(db, tenant_id, key)
-    sections = (
-        await db.execute(
-            select(Section)
-            .where(
-                Section.tenant_id == tenant_id,
-                Section.page_key == source.page_key,
-                Section.deleted_at.is_(None),
-            )
-            .order_by(Section.display_order)
-        )
-    ).scalars()
-    for section in list(sections):
-        copy = Section(
-            tenant_id=tenant_id,
-            section_type=section.section_type,
-            label=section.label,
-            display_order=section.display_order,
-            page_key=key,
-            is_active=section.is_active,
-            style=dict(section.style or {}),
-            data_source=section.data_source,
-            schema_version=section.schema_version,
-        )
-        db.add(copy)
-        await db.flush()
-        settings = (
-            await db.execute(
-                select(SectionSetting).where(SectionSetting.section_id == section.id)
-            )
-        ).scalars()
-        for setting in settings:
-            db.add(
-                SectionSetting(
-                    tenant_id=tenant_id,
-                    section_id=copy.id,
-                    field_key=setting.field_key,
-                    field_value=setting.field_value,
-                    value_type=setting.value_type,
-                    is_sample=setting.is_sample,
-                )
-            )
+    await copy_sections(db, tenant_id, source.page_key, key)
     await _commit(db)
     # 복제본은 원본처럼 바로 공개 (T-275)
     await page_version.publish_isolated(
@@ -1137,6 +1202,8 @@ async def delete_page(
             status_code=status.HTTP_403_FORBIDDEN,
             detail={"code": "FORBIDDEN", "message": MSG_TEMPLATE_LOCKED},
         )
+    if is_locale_root(page):
+        raise _conflict(MSG_LOCALE_ROOT)
     now = _now()
     targets = [page, *await _descendants(db, page)]
     for target in targets:
@@ -1229,19 +1296,30 @@ async def public_pages(
     """
     custom_on = await feature_service.is_enabled(db, tenant_id, FEATURE_KEY)
     rows = await _all_rows(db, tenant_id)
-    return [
-        row
-        for row in rows
-        if row.deleted_at is None
-        and (
-            row.origin == ORIGIN_TEMPLATE
-            or (
-                custom_on
-                and row.origin == ORIGIN_CUSTOM
-                and (row.is_public or row.page_key == preview_key)
-            )
-        )
-    ]
+    # 언어 페이지 (T-284) — 다국어 스위치가 켜지고 그 언어를 켰을 때만
+    shown_locales = await public_locales(db, tenant_id)
+
+    def visible(row: Page) -> bool:
+        if row.deleted_at is not None:
+            return False
+        shown = row.is_public or row.page_key == preview_key
+        if row.locale != locales.DEFAULT_LOCALE:
+            return row.locale in shown_locales and shown
+        if row.origin == ORIGIN_TEMPLATE:
+            return True
+        return custom_on and row.origin == ORIGIN_CUSTOM and shown
+
+    return [row for row in rows if visible(row)]
+
+
+async def public_locales(db: AsyncSession, tenant_id: UUID) -> list[str]:
+    """홈페이지에 보이는 언어 — 기본 언어 + (스위치가 켜졌으면) 켠 언어."""
+    if not await feature_service.is_enabled(db, tenant_id, locales.FEATURE_KEY):
+        return [locales.DEFAULT_LOCALE]
+    setting = (
+        await db.execute(select(SiteSetting).where(SiteSetting.tenant_id == tenant_id))
+    ).scalar_one_or_none()
+    return locales.ordered(setting.locales if setting else None)
 
 
 async def preview_key(db: AsyncSession, tenant_id: UUID, page_id: UUID) -> str:
@@ -1375,3 +1453,36 @@ async def template_conflicts(
         )
     )
     return list(rows.scalars())
+
+
+async def public_locale_links(db: AsyncSession, tenant_id: UUID) -> list[dict]:
+    """홈페이지 언어 바꾸기 — 기본 언어 + 언어 홈이 공개된 켠 언어 (T-284)."""
+    shown = await public_locales(db, tenant_id)
+    if len(shown) < 2:
+        return []
+    homes = {
+        row.page_key
+        for row in (
+            await db.execute(
+                select(Page).where(
+                    Page.tenant_id == tenant_id,
+                    Page.deleted_at.is_(None),
+                    Page.is_public.is_(True),
+                    Page.page_key.in_(shown),
+                    Page.locale == Page.page_key,
+                )
+            )
+        ).scalars()
+    }
+    links = [
+        {"code": code, "label": locales.LOCALES[code], "home_key": code}
+        for code in shown
+        if code in homes
+    ]
+    if not links:
+        return []
+    default = locales.DEFAULT_LOCALE
+    return [
+        {"code": default, "label": locales.LOCALES[default], "home_key": HOME_PAGE},
+        *links,
+    ]
