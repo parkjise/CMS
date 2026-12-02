@@ -182,14 +182,22 @@ def _check_parent(
         raise _invalid(MSG_HAS_CHILDREN, "parent_id")
 
 
-async def create_category(
+async def categories_of(
+    db: AsyncSession, tenant_id: UUID, type_id: UUID
+) -> list[ContentCategory]:
+    """그 유형의 살아 있는 카테고리 — 순서대로 (AI 분류 제안 · 적용, T-281)."""
+    return await _categories(db, tenant_id, type_id)
+
+
+async def add_category(
     db: AsyncSession,
+    rows: list[ContentCategory],
     tenant_id: UUID,
     type_id: UUID,
     name: str,
     parent_id: UUID | None,
 ) -> ContentCategory:
-    rows = await _categories(db, tenant_id, type_id)
+    """규칙(개수 · 이름 · 두 단계)을 지켜 더한다 — 커밋은 부른 쪽이, rows 에도."""
     if len(rows) >= MAX_CATEGORIES:
         raise _invalid(MSG_TOO_MANY_CATEGORIES, "name")
     _ensure_unique_name(rows, name)
@@ -203,6 +211,20 @@ async def create_category(
         display_order=max(siblings, default=-1) + 1,
     )
     db.add(row)
+    await db.flush()
+    rows.append(row)
+    return row
+
+
+async def create_category(
+    db: AsyncSession,
+    tenant_id: UUID,
+    type_id: UUID,
+    name: str,
+    parent_id: UUID | None,
+) -> ContentCategory:
+    rows = await _categories(db, tenant_id, type_id)
+    row = await add_category(db, rows, tenant_id, type_id, name, parent_id)
     await db.commit()
     await db.refresh(row)
     return row

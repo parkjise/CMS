@@ -116,6 +116,7 @@ def build_copy_messages(
 # - assist-v1 page_seo (2026-11): 페이지 하나의 검색 제목 · 설명 (T-248)
 # - assist-v1 board (2026-11): 카테고리에 '전체' 넣지 않기 (T-252)
 # - assist-v1 content_polish · content_tags (2026-11): 콘텐츠 문장 · 태그 (T-259)
+# - assist-v1 content_category · content_classify (2026-12): AI 분류 제안 (T-281)
 
 ASSIST_PROMPT_VERSION = "assist-v1"
 
@@ -220,6 +221,28 @@ _ASSIST_FORMATS["content_tags"] = (
     "- # 기호 없이 짧은 명사로"
 )
 
+_CATEGORY_RULES = (
+    "- '카테고리 목록'에 있는 이름을 먼저 그대로 쓴다(하위는 '상위 › 하위'). 맞는 것이 "
+    "하나도 없을 때만 새 이름을 {name_max}자 이내로 만들고, 있는 맨 위 카테고리 아래에 "
+    "두려면 '상위 › 새 이름'\n"
+    "- '새 카테고리'가 '만들 수 없음'이면 목록에서만 고른다\n"
+    "- reason 은 고른 까닭 한 줄, {reason_max}자 이내"
+)
+
+_ASSIST_FORMATS["content_category"] = (
+    '{{"choices": [{{"category": "카테고리 이름", "reason": "고른 까닭"}}]}}\n'
+    "- 이 콘텐츠에 맞는 순서로 최대 {choices_max}개. '지금 카테고리'가 가장 맞으면 "
+    "그것을 첫째로\n" + _CATEGORY_RULES
+)
+
+_ASSIST_FORMATS["content_classify"] = (
+    '{{"assignments": [{{"no": 콘텐츠 번호, "category": "카테고리 이름",'
+    ' "reason": "고른 까닭"}}]}}\n'
+    "- '콘텐츠'의 번호(no)마다 하나씩. '지금 카테고리'가 맞으면 그 이름 그대로\n"
+    "- 여러 콘텐츠에 같은 새 카테고리를 쓰면 같은 이름으로, 새 카테고리는 꼭 필요한 "
+    "만큼만(최대 {new_max}개)\n" + _CATEGORY_RULES
+)
+
 _ASSIST_TARGETS = {
     "seo": "검색엔진 노출 문구(SEO)",
     "geo": "AI 답변용 기업 소개(GEO)",
@@ -230,6 +253,8 @@ _ASSIST_TARGETS = {
     "page_seo": "홈페이지 한 페이지의 검색엔진 노출 문구(SEO)",
     "content_polish": "홈페이지 콘텐츠(서비스 · FAQ · 연혁 등)의 요약 · 본문 다듬기",
     "content_tags": "홈페이지 콘텐츠의 태그",
+    "content_category": "홈페이지 콘텐츠 하나의 카테고리 고르기",
+    "content_classify": "홈페이지 콘텐츠 여러 개의 카테고리 분류",
 }
 
 

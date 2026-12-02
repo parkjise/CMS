@@ -19,6 +19,8 @@ export type AssistKind =
   | 'page_seo'
   | 'content_polish'
   | 'content_tags'
+  | 'content_category'
+  | 'content_classify'
 
 export type AssistTone = 'trust' | 'friendly' | 'expert'
 
@@ -59,6 +61,30 @@ export interface PostDraftSuggestion {
   body: DraftBlock[]
 }
 
+/** AI 분류 제안 (T-281, CM-05) — 있는 카테고리면 id, 새 것이면 만들 이름 · 위치 */
+export interface SuggestedCategory {
+  category_id: string | null
+  name: string
+  /** '상위 › 하위' */
+  path: string
+  /** 새 카테고리를 만들 위치 (null = 맨 위) */
+  parent_id: string | null
+  existing: boolean
+  /** 지금 붙은 카테고리가 맞다는 뜻 */
+  current: boolean
+  reason: string
+}
+
+export interface ClassifyAssignment {
+  item_id: string
+  title: string
+  current_path: string | null
+  suggestion: SuggestedCategory
+}
+
+/** 한 번에 묻는 콘텐츠 수 (서버와 같게) */
+export const CLASSIFY_ITEMS_MAX = 30
+
 /** kind 마다 서버가 돌려줄 값 — 글자 수 · 개수는 서버가 저장 규칙대로 잘라 준다 */
 export interface AssistResults {
   seo: { meta_title: string; meta_description: string; keywords: string[] }
@@ -73,6 +99,10 @@ export interface AssistResults {
   content_polish: { summary: string; body: DraftBlock[] }
   /** 콘텐츠 태그 추천 (T-259) — 있는 태그가 먼저, existing 이면 그 이름 그대로 */
   content_tags: { tags: { name: string; existing: boolean }[] }
+  /** 편집 중인 콘텐츠 하나 — 맞는 순서 최대 3개 (T-281) */
+  content_category: { choices: SuggestedCategory[] }
+  /** 저장된 콘텐츠 여러 개 — 바꿀 것만, asked 중 unchanged 는 지금 그대로 (T-281) */
+  content_classify: { assignments: ClassifyAssignment[]; asked: number; unchanged: number }
 }
 
 /** kind 마다 화면이 보내는 값 — 나머지(사이트 정보 · 업종 · 있는 게시판)는 서버가 직접 읽는다 */
@@ -103,6 +133,16 @@ export interface AssistInputs {
     /** 지금 붙인 태그 — 추천에서 뺀다 */
     tags: string[]
   }
+  /** 그 유형 카테고리 목록은 서버가 읽는다 */
+  content_category: {
+    content_type_id: string
+    title: string
+    summary: string
+    text: string
+    category_id: string | null
+  }
+  /** item_ids 를 비우면 카테고리 없는 콘텐츠 최근 30개 */
+  content_classify: { content_type_id: string; item_ids: string[] }
 }
 
 export const PURPOSE_MAX = 200

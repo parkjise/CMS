@@ -1,7 +1,17 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { ArrowDown, ArrowUp, IndentDecrease, IndentIncrease, Pencil, Trash2 } from 'lucide-react'
+import {
+  ArrowDown,
+  ArrowUp,
+  IndentDecrease,
+  IndentIncrease,
+  Pencil,
+  Sparkles,
+  Trash2,
+} from 'lucide-react'
 import { Button, Input, Modal, toast } from '@cms/ui'
+import { ContentClassifyAssist } from '@/components/ai/ContentCategoryAssist'
+import { useAiAssistEnabled } from '@/hooks/useAiAssist'
 import { useCanEdit } from '@/hooks/useCanEdit'
 import {
   type ContentCategoryNode,
@@ -18,6 +28,7 @@ import {
   useSaveContentCategoryTree,
 } from '@/hooks/useContentItems'
 import { useContentTypes } from '@/hooks/useContentTypes'
+import { AI_SITE_ASSIST } from '@/lib/aiAssist'
 import { pickErrorMessage } from '@/lib/errorMessages'
 
 const NAME_MAX = 30
@@ -37,7 +48,10 @@ export function ContentTaxonomyPage() {
         </p>
       </div>
       {types && !types.enabled ? (
-        <div className="rounded-md border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600" role="note">
+        <div
+          className="rounded-md border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600"
+          role="note"
+        >
           콘텐츠 관리가 아직 켜져 있지 않아요. 운영사에 사용을 요청해 주세요.
         </div>
       ) : (
@@ -88,6 +102,9 @@ function CategorySection({ editable }: { editable: boolean }) {
   const [parentId, setParentId] = useState('')
   const [renaming, setRenaming] = useState<FlatCategory | null>(null)
   const [deleting, setDeleting] = useState<FlatCategory | null>(null)
+  const aiEnabled = useAiAssistEnabled(AI_SITE_ASSIST)
+  const [classifying, setClassifying] = useState(false)
+  const typeName = types.find((t) => t.id === typeId)?.name ?? ''
 
   useEffect(() => setList(flatten(tree ?? [])), [tree])
 
@@ -115,11 +132,7 @@ function CategorySection({ editable }: { editable: boolean }) {
     const swap = index + delta
     if (swap < 0 || swap >= siblings.length) return
     ;[siblings[index], siblings[swap]] = [siblings[swap], siblings[index]]
-    commit(
-      groupsOf(list).flatMap((g) =>
-        g[0].id === target.parent_id ? [g[0], ...siblings] : g
-      )
-    )
+    commit(groupsOf(list).flatMap((g) => (g[0].id === target.parent_id ? [g[0], ...siblings] : g)))
   }
 
   /** 바로 위 맨 위 카테고리의 하위로 — 하위가 있는 카테고리는 못 내린다 */
@@ -162,24 +175,43 @@ function CategorySection({ editable }: { editable: boolean }) {
     <section className="space-y-4 rounded-lg border border-slate-200 bg-white p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-semibold text-slate-900">카테고리</h2>
-        <select
-          aria-label="카테고리 유형"
-          value={typeId}
-          onChange={(e) =>
-            setParams((p) => {
-              p.set('type', e.target.value)
-              return p
-            })
-          }
-          className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm"
-        >
-          {types.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.name}
-            </option>
-          ))}
-        </select>
+        <span className="flex flex-wrap items-center gap-2">
+          {editable && aiEnabled && typeId && (
+            <button
+              type="button"
+              className="inline-flex items-center gap-1 rounded px-2 py-1 text-sm font-medium text-violet-700 hover:bg-violet-50"
+              onClick={() => setClassifying(true)}
+            >
+              <Sparkles className="h-4 w-4" aria-hidden />
+              AI 분류 제안
+            </button>
+          )}
+          <select
+            aria-label="카테고리 유형"
+            value={typeId}
+            onChange={(e) =>
+              setParams((p) => {
+                p.set('type', e.target.value)
+                return p
+              })
+            }
+            className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm"
+          >
+            {types.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name}
+              </option>
+            ))}
+          </select>
+        </span>
       </div>
+      {classifying && (
+        <ContentClassifyAssist
+          typeId={typeId}
+          typeName={typeName}
+          onClose={() => setClassifying(false)}
+        />
+      )}
 
       {types.length === 0 ? (
         <p className="text-sm text-slate-500">콘텐츠 유형을 먼저 만들어 주세요.</p>
@@ -211,7 +243,11 @@ function CategorySection({ editable }: { editable: boolean }) {
                 </span>
                 {editable && (
                   <span className="flex items-center">
-                    <IconButton label={`${c.name} 위로`} disabled={pos === 0} onClick={() => move(c, -1)}>
+                    <IconButton
+                      label={`${c.name} 위로`}
+                      disabled={pos === 0}
+                      onClick={() => move(c, -1)}
+                    >
                       <ArrowUp className="h-4 w-4" />
                     </IconButton>
                     <IconButton
@@ -405,7 +441,8 @@ function DeleteCategoryDialog({
                       )
                       onClose()
                     },
-                    onError: (err) => toast.error(pickErrorMessage(err, '카테고리를 지우지 못했어요.')),
+                    onError: (err) =>
+                      toast.error(pickErrorMessage(err, '카테고리를 지우지 못했어요.')),
                   }
                 )
               }
@@ -636,7 +673,10 @@ function MergeTagsDialog({
             disabled={!target}
             onClick={() =>
               merge.mutate(
-                { source_ids: tags.filter((t) => t.id !== targetId).map((t) => t.id), target_id: targetId },
+                {
+                  source_ids: tags.filter((t) => t.id !== targetId).map((t) => t.id),
+                  target_id: targetId,
+                },
                 {
                   onSuccess: () => {
                     toast.success(`#${target?.name} 으로 합쳤어요.`)
@@ -677,7 +717,12 @@ function NameDialog({
   return (
     <Modal open={initial !== null} onClose={onClose} title={title} size="sm">
       <div className="space-y-4">
-        <Input label="이름" value={name} maxLength={NAME_MAX} onChange={(e) => setName(e.target.value)} />
+        <Input
+          label="이름"
+          value={name}
+          maxLength={NAME_MAX}
+          onChange={(e) => setName(e.target.value)}
+        />
         <div className="flex justify-end gap-2">
           <Button type="button" variant="secondary" onClick={onClose}>
             취소

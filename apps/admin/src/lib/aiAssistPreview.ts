@@ -175,6 +175,25 @@ const CONTENT_TAGS: AssistResults['content_tags'] = {
   ],
 }
 
+const CONTENT_CATEGORY: AssistResults['content_category'] = {
+  choices: [
+    {
+      category_id: null,
+      name: '이용 안내',
+      path: '이용 안내',
+      parent_id: null,
+      existing: false,
+      current: false,
+      reason: '주차 · 시간 같은 이용 방법을 알려 주는 글이에요.',
+    },
+  ],
+}
+const CONTENT_CLASSIFY: AssistResults['content_classify'] = {
+  assignments: [],
+  asked: 0,
+  unchanged: 0,
+}
+
 let used = 3
 
 export async function previewAssist<K extends AssistKind>(
@@ -196,7 +215,11 @@ export async function previewAssist<K extends AssistKind>(
               ? CONTENT_POLISH
               : kind === 'content_tags'
                 ? CONTENT_TAGS
-            : (kind === 'seo' ? SEO : GEO)[(input as AssistInputs['seo']).tone]
+                : kind === 'content_category'
+                  ? CONTENT_CATEGORY
+                  : kind === 'content_classify'
+                    ? CONTENT_CLASSIFY
+                    : (kind === 'seo' ? SEO : GEO)[(input as AssistInputs['seo']).tone]
   ) as AssistResponse<K>['result']
   return { result, usage: { used, limit: 20, remaining: Math.max(20 - used, 0) } }
 }

@@ -431,6 +431,37 @@ class ContentItemClassifyResult(BaseModel):
     skipped: list[uuid.UUID] = []
 
 
+class CategoryAssignment(BaseModel):
+    """AI 분류 제안 적용 한 줄 (T-281) — 있는 카테고리 id 또는 새 이름 · 위치."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    item_id: uuid.UUID
+    category_id: uuid.UUID | None = None
+    new_name: CategoryName | None = None
+    parent_id: uuid.UUID | None = None
+
+    @model_validator(mode="after")
+    def _one_target(self) -> "CategoryAssignment":
+        if (self.category_id is None) == (self.new_name is None):
+            raise ValueError("category_id 와 new_name 중 하나만 보내 주세요.")
+        return self
+
+
+class ContentCategoryApply(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    assignments: list[CategoryAssignment] = Field(min_length=1, max_length=100)
+
+
+class ContentCategoryApplyResult(BaseModel):
+    changed: int
+    # 새로 만든 카테고리 이름 (같은 이름이 이미 있으면 그것을 씀)
+    created: list[str] = []
+    # 휴지통 · 다른 유형이라 건너뛴 콘텐츠
+    skipped: list[uuid.UUID] = []
+
+
 class ContentItemDraft(BaseModel):
     """편집 중인 내용 — 서버 자동저장 · 미리보기 (T-279, CM-02).
 

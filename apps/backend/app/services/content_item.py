@@ -38,6 +38,7 @@ from app.models.file import UploadedFile
 from app.models.user import User
 from app.schemas import rich_body
 from app.schemas.content import (
+    ContentCategoryApply,
     ContentItemClassify,
     ContentItemCreate,
     ContentItemUpdate,
@@ -818,6 +819,70 @@ async def classify_items(
     await db.commit()
     await content_section.purge(db, tenant_id)
     return {"changed": changed, "skipped": skipped}
+
+
+async def apply_category_suggestions(
+    db: AsyncSession,
+    user: User,
+    tenant_id: UUID,
+    type_id: UUID,
+    body: ContentCategoryApply,
+) -> dict:
+    """AI 분류 제안 적용 (T-281, CM-05) — 새 카테고리를 만들고 콘텐츠에 붙인다.
+
+    한 번에 전부(하나라도 규칙에 어긋나면 아무것도 안 바뀜). 새 이름이 이미 있으면
+    그것을 쓴다(같은 이름 여러 줄도 한 번만 만든다). 그 유형 · 휴지통 밖 콘텐츠만,
+    바뀐 것만 새 버전.
+    """
+    rows = await taxonomy.categories_of(db, tenant_id, type_id)
+    by_id = {r.id: r for r in rows}
+    created: list[str] = []
+    targets: dict[UUID, UUID] = {}
+    for line in body.assignments:
+        if line.category_id is not None:
+            if line.category_id not in by_id:
+                raise _invalid(taxonomy.MSG_CATEGORY_NOT_FOUND, "category_id")
+            targets[line.item_id] = line.category_id
+            continue
+        name = (line.new_name or "").strip()
+        same = next(
+            (r for r in rows if taxonomy.same_name(r.name) == taxonomy.same_name(name)),
+            None,
+        )
+        if same is None:
+            same = await taxonomy.add_category(
+                db, rows, tenant_id, type_id, name, line.parent_id
+            )
+            by_id[same.id] = same
+            created.append(same.name)
+        targets[line.item_id] = same.id
+    items = {
+        r.id: r
+        for r in (
+            await db.execute(
+                select(ContentItem).where(
+                    ContentItem.tenant_id == tenant_id,
+                    ContentItem.type_id == type_id,
+                    ContentItem.id.in_(list(targets)),
+                    ContentItem.deleted_at.is_(None),
+                )
+            )
+        ).scalars()
+    }
+    changed = 0
+    skipped = [item_id for item_id in targets if item_id not in items]
+    for item_id, category_id in targets.items():
+        item = items.get(item_id)
+        if item is None or item.category_id == category_id:
+            continue
+        item.category_id = category_id
+        item.updated_by = user.id
+        await content_version.record(db, item, author_id=user.id)
+        changed += 1
+    await db.commit()
+    if changed or created:
+        await content_section.purge(db, tenant_id)
+    return {"changed": changed, "created": created, "skipped": skipped}
 
 
 async def reorder_items(

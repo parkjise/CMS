@@ -31,6 +31,8 @@ from app.schemas.content import (
     ContentBlockSettingsUpdate,
     ContentBlockUnlink,
     ContentBlockVersionResponse,
+    ContentCategoryApply,
+    ContentCategoryApplyResult,
     ContentCategoryCreate,
     ContentCategoryResponse,
     ContentCategoryTreeUpdate,
@@ -587,6 +589,26 @@ async def create_category(
             display_order=row.display_order,
         )
     )
+
+
+@router.post(
+    "/types/{type_id}/categories/apply",
+    response_model=ApiResponse[ContentCategoryApplyResult],
+    dependencies=_feature,
+)
+async def apply_category_suggestions(
+    type_id: UUID,
+    body: ContentCategoryApply,
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+    current_user: User = Depends(get_current_user),
+):
+    """AI 분류 제안 적용 (T-281) — 새 카테고리 만들기 + 콘텐츠에 붙이기를 한 번에."""
+    await type_service.get_type(db, tenant_id, type_id)
+    result = await item_service.apply_category_suggestions(
+        db, current_user, tenant_id, type_id, body
+    )
+    return ApiResponse.ok(ContentCategoryApplyResult.model_validate(result))
 
 
 @router.put(
