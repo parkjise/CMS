@@ -9,10 +9,12 @@ import { Intro } from './Intro'
 import { MapLoader } from './MapLoader'
 import { Services } from './Services'
 import { CardGrid } from './CardGrid'
+import { CardGridWithPosts } from './CardGridWithPosts'
 import { CtaWidget } from './CtaWidget'
 import { FaqWidget } from './FaqWidget'
 import { TextWidget } from './TextWidget'
 import type { SectionProps } from './types'
+import { hasPostLinks } from '@/lib/dataSource'
 import { isThemeRenderable } from '@/lib/themeSections'
 import { isMobileHidden } from '@/lib/mobileSettings'
 import { sectionStyleCss } from '@/lib/widgetStyle'
@@ -46,7 +48,12 @@ function SectionInner({ section, tenantSlug, boards, draftToken }: SectionRender
     case 'TEXT':
       return <TextWidget section={section} tenantSlug={tenantSlug} />
     case 'CARD_GRID':
-      return <CardGrid section={section} tenantSlug={tenantSlug} />
+      // 게시판에 연결한 카드의 글 주소는 사이트 주소 규칙으로 (T-282)
+      return hasPostLinks(section, 'cards') ? (
+        <CardGridWithPosts section={section} tenantSlug={tenantSlug} />
+      ) : (
+        <CardGrid section={section} tenantSlug={tenantSlug} />
+      )
     case 'CTA':
       return <CtaWidget section={section} tenantSlug={tenantSlug} />
     case 'FAQ':
@@ -79,7 +86,12 @@ export function SectionRenderer({ section, tenantSlug, boards, draftToken }: Sec
         label={section.label}
         mobileHidden={isMobileHidden(section)}
       />
-      <SectionInner section={section} tenantSlug={tenantSlug} boards={boards} draftToken={draftToken} />
+      <SectionInner
+        section={section}
+        tenantSlug={tenantSlug}
+        boards={boards}
+        draftToken={draftToken}
+      />
     </div>
   )
 }

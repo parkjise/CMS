@@ -1,4 +1,5 @@
 import { EditableText } from '@/components/edit/EditableText'
+import { connectedEmptyText, isConnected } from '@/lib/dataSource'
 import { getJson, getString, getValueType } from '@/lib/sectionSettings'
 import type { DeviceStyle } from '@/lib/widgetStyle'
 import type { SectionProps } from './types'
@@ -15,11 +16,15 @@ interface FaqItem {
 export function FaqWidget({ section }: SectionProps) {
   const title = getString(section.settings, 'section_title')
   const items = getJson<FaqItem[]>(section.settings, 'faq_items', []).filter(
-    (q) => q && typeof q === 'object' && (q.question || q.answer),
+    (q) => q && typeof q === 'object' && (q.question || q.answer)
   )
   const pc = ((section.style ?? {}).pc ?? {}) as DeviceStyle
   const group = pc.faqSingle ? `faq-${section.id}` : undefined
-  const mark = (i: number, key: string) => ({ 'data-field': `faq_items.${i}.${key}`, 'data-section-id': section.id })
+  // 데이터 연결한 질문은 캔버스에서 고치지 않는다 (T-282)
+  const connected = isConnected(section)
+  const emptyText = connectedEmptyText(section)
+  const mark = (i: number, key: string) =>
+    connected ? {} : { 'data-field': `faq_items.${i}.${key}`, 'data-section-id': section.id }
 
   return (
     <section
@@ -40,9 +45,17 @@ export function FaqWidget({ section }: SectionProps) {
             className="text-2xl font-bold text-[color:var(--color-text-primary)] md:text-3xl"
           />
         )}
+        {items.length === 0 && emptyText && (
+          <p className="mt-8 text-center text-[color:var(--color-text-muted)]">{emptyText}</p>
+        )}
         <div className="mt-8 divide-y divide-[color:var(--color-border)] border-y border-[color:var(--color-border)]">
           {items.map((item, i) => (
-            <details key={i} name={group} open={pc.faqFirstOpen === true && i === 0} className="group py-4">
+            <details
+              key={i}
+              name={group}
+              open={pc.faqFirstOpen === true && i === 0}
+              className="group py-4"
+            >
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-left font-medium text-[color:var(--color-text-primary)]">
                 <span {...mark(i, 'question')}>{item.question}</span>
                 <span aria-hidden className="text-xl leading-none transition group-open:rotate-45">

@@ -1,0 +1,816 @@
+"""데이터 연결 (T-282, 계획서 V3-18 · 원본 PM-05 콘텐츠 연결 패널).
+
+위젯(섹션) 하나를 '직접 입력' 대신 콘텐츠 유형 · 게시판의 실제 데이터로 그린다.
+저장은 `sections.data_source`(T-266 에서 자리만 만든 JSON):
+
+    {"mode": "content" | "manual",
+     "source": {"kind": "content_type" | "board", "id": "<uuid>"},
+     "category_id": "<uuid>" | None, "tag_id": "<uuid>" | None,   # 필터
+     "sort": "...", "limit": 1~24, "empty_text": "...",
+     "mapping": {"<위젯 자리>": "<데이터 칸>"}}
+
+- 직접 입력으로 돌려도 연결 설정은 남긴다(mode 만 manual) — 위젯 값(section_settings)은
+  연결하는 동안에도 그대로라, 되돌리면 예전 값이 그대로 보인다.
+- 필드 매핑은 자리의 종류(글자 · 사진 · 링크)에 맞는 칸만. 처음엔 이름으로 추천한다.
+- 홈페이지(발행본 · 초안 캔버스 모두)는 서버가 연결 결과를 위젯 칸 값으로 바꿔
+  내보낸다 — 위젯 컴포넌트는 그대로 그린다. 원본이 없거나 꺼져 있으면 직접 입력 값.
+- 공개 데이터만: 콘텐츠는 공개(PUBLISHED), 게시판은 운영 중 · 누구나 읽기 · 비밀글 제외.
+"""
+
+import json
+import re
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from typing import Any
+from uuid import UUID
+
+from fastapi import HTTPException, status
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.board import Board, BoardCategory
+from app.models.content import (
+    ContentBlock,
+    ContentCategory,
+    ContentTag,
+    ContentType,
+    ContentTypeField,
+)
+from app.models.section import Section
+from app.models.tenant import Tenant
+from app.schemas.public_site import PublicSectionResponse, PublicSettingItem
+from app.services import board as board_service
+from app.services import board_field as field_service
+from app.services import content_section
+from app.services import feature as feature_service
+from app.services.ai_content_category import body_text
+from app.services.content_taxonomy import same_name
+
+MODE_CONTENT = "content"
+MODE_MANUAL = "manual"
+SOURCE_CONTENT = "content_type"
+SOURCE_BOARD = "board"
+
+KIND_TEXT = "text"
+KIND_IMAGE = "image"
+KIND_LINK = "link"
+# 자리 종류 → 넣을 수 있는 칸 종류 (주소는 글자 자리에도)
+ACCEPTS: dict[str, frozenset[str]] = {
+    KIND_TEXT: frozenset({KIND_TEXT, KIND_LINK}),
+    KIND_IMAGE: frozenset({KIND_IMAGE}),
+    KIND_LINK: frozenset({KIND_LINK}),
+}
+KIND_LABELS = {KIND_TEXT: "글자", KIND_IMAGE: "사진", KIND_LINK: "링크"}
+
+LIMIT_MIN = 1
+LIMIT_MAX = content_section.COUNT_MAX
+DEFAULT_LIMIT = content_section.DEFAULT_COUNT
+EMPTY_TEXT_MAX = content_section.EMPTY_TEXT_MAX
+PREVIEW_COUNT = 3
+TEXT_MAX = 2000
+CONTENT_SORTS = ("order", "latest", "title")
+BOARD_SORTS = ("latest", "oldest", "board")
+# 게시판 글 주소 — 홈페이지가 그 사이트 주소 규칙으로 바꾼다
+POST_LINK_PREFIX = "post:"
+POST_URL_FIELD = "url"
+MSG_POST_URL = "글 주소는 링크 자리에만 넣을 수 있어요."
+
+MSG_UNSUPPORTED = "이 위젯은 데이터 연결을 쓸 수 없어요."
+MSG_MODE = "데이터 입력 방식을 다시 골라 주세요."
+MSG_SOURCE = "연결할 데이터를 골라 주세요."
+MSG_SOURCE_MISSING = "연결할 데이터를 찾을 수 없어요. 다시 골라 주세요."
+MSG_SOURCE_INACTIVE = "꺼 두거나 운영을 멈춘 데이터예요. 켠 뒤 연결해 주세요."
+MSG_BOARD_MEMBER = "회원만 읽는 게시판은 홈페이지 위젯에 연결할 수 없어요."
+MSG_CONTENT_OFF = "콘텐츠 관리가 켜져 있지 않아요."
+MSG_CATEGORY = "고른 데이터의 카테고리가 아닙니다. 다시 골라 주세요."
+MSG_TAG = "태그를 찾을 수 없습니다. 다시 골라 주세요."
+MSG_SORT = "정렬을 다시 골라 주세요."
+MSG_LIMIT = f"개수는 {LIMIT_MIN}~{LIMIT_MAX}개로 정해 주세요."
+MSG_EMPTY_TEXT = f"빈 결과 문구는 {EMPTY_TEXT_MAX}자 이하로 적어 주세요."
+MSG_SLOT = "이 위젯에 없는 자리예요. 화면을 새로 고쳐 주세요."
+MSG_FIELD = "연결할 데이터에 없는 칸이에요. 다시 골라 주세요."
+MSG_REQUIRED = "'{label}' 자리에 넣을 칸을 골라 주세요."
+
+_UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+
+
+@dataclass(frozen=True)
+class Slot:
+    key: str
+    label: str
+    kind: str
+    required: bool = False
+
+
+@dataclass(frozen=True)
+class Widget:
+    """setting_key 가 있으면 반복(항목마다 한 줄 — JSON 목록), 없으면 첫 항목 하나."""
+
+    label: str
+    slots: tuple[Slot, ...]
+    setting_key: str | None = None
+
+    @property
+    def repeat(self) -> bool:
+        return self.setting_key is not None
+
+
+WIDGETS: dict[str, Widget] = {
+    "CARD_GRID": Widget(
+        "카드 그리드",
+        (
+            Slot("title", "카드 제목", KIND_TEXT, required=True),
+            Slot("description", "설명", KIND_TEXT),
+            Slot("image_url", "사진", KIND_IMAGE),
+            Slot("image_alt", "사진 설명", KIND_TEXT),
+            Slot("link_url", "링크", KIND_LINK),
+        ),
+        setting_key="cards",
+    ),
+    "FAQ": Widget(
+        "자주 묻는 질문",
+        (
+            Slot("question", "질문", KIND_TEXT, required=True),
+            Slot("answer", "답변", KIND_TEXT, required=True),
+        ),
+        setting_key="faq_items",
+    ),
+    "TEXT": Widget(
+        "텍스트",
+        (
+            Slot("section_title", "제목", KIND_TEXT),
+            Slot("body", "본문", KIND_TEXT, required=True),
+        ),
+    ),
+}
+
+# 처음 추천 — 자리마다 먼저 볼 기본 칸 (이름이 같은 칸이 있으면 그것을 먼저)
+_DEFAULTS: dict[str, tuple[str, ...]] = {
+    "title": ("title",),
+    "question": ("title",),
+    "section_title": ("title",),
+    "description": ("summary",),
+    "answer": ("body", "summary"),
+    "body": ("body", "summary"),
+    "image_url": ("thumbnail",),
+    "image_alt": ("title",),
+    "link_url": ("url",),
+}
+
+
+# ───────────────────────── 데이터 칸 ─────────────────────────
+
+
+@dataclass(frozen=True)
+class SourceField:
+    key: str
+    label: str
+    kind: str | None  # None = 위젯 자리에 넣을 수 없음
+    reason: str | None = None
+
+
+_CONTENT_BUILTINS = (
+    SourceField("title", "제목", KIND_TEXT),
+    SourceField("summary", "요약", KIND_TEXT),
+    SourceField("body", "본문", KIND_TEXT),
+    SourceField("thumbnail", "대표 사진", KIND_IMAGE),
+    SourceField("published_at", "공개일", KIND_TEXT),
+)
+_BOARD_BUILTINS = (
+    SourceField("title", "제목", KIND_TEXT),
+    SourceField("summary", "본문 요약", KIND_TEXT),
+    SourceField("thumbnail", "첫 사진", KIND_IMAGE),
+    SourceField("published_at", "공개일", KIND_TEXT),
+    SourceField(POST_URL_FIELD, "글 주소", KIND_LINK),
+)
+_TEXT_TYPES = frozenset(
+    {"TEXT", "TEXTAREA", "NUMBER", "DATE", "SELECT", "PHONE", "EMAIL", "RICH_TEXT"}
+)
+_REASONS = {
+    "MULTI_SELECT": "여러 값을 고르는 칸이라 한 자리에 넣을 수 없어요.",
+    "BOOLEAN": "예 · 아니오 칸이라 넣을 수 없어요.",
+    "RATING": "별점 칸이라 넣을 수 없어요.",
+    "VIDEO": "동영상 칸은 넣을 수 없어요.",
+    "FILE": "파일 칸은 넣을 수 없어요.",
+    "REFERENCE": "다른 콘텐츠를 고르는 칸이라 넣을 수 없어요.",
+    "GROUP": "여러 줄 칸이라 한 자리에 넣을 수 없어요.",
+}
+
+
+def custom_field(key: str, label: str, field_type: str) -> SourceField:
+    full = f"field:{key}"
+    if field_type in _TEXT_TYPES:
+        return SourceField(full, label, KIND_TEXT)
+    if field_type == "URL":
+        return SourceField(full, label, KIND_LINK)
+    if field_type == "IMAGE":
+        return SourceField(full, label, KIND_IMAGE)
+    return SourceField(
+        full, label, None, _REASONS.get(field_type, "넣을 수 없는 칸이에요.")
+    )
+
+
+def mismatch_reason(slot: Slot, field: SourceField) -> str | None:
+    """그 자리에 그 칸을 넣을 수 없는 까닭 — 넣을 수 있으면 None."""
+    if field.kind is None:
+        return field.reason
+    if field.key == POST_URL_FIELD and slot.kind != KIND_LINK:
+        return MSG_POST_URL
+    if field.kind in ACCEPTS[slot.kind]:
+        return None
+    want, have = KIND_LABELS[slot.kind], KIND_LABELS[field.kind]
+    return f"{want} 자리에는 {have} 칸을 넣을 수 없어요."
+
+
+def suggest_mapping(widget: Widget, fields: list[SourceField]) -> dict[str, str]:
+    """이름이 같은 칸 → 기본 칸 순서로, 맞는 종류만."""
+    mapping: dict[str, str] = {}
+    for slot in widget.slots:
+        usable = [f for f in fields if mismatch_reason(slot, f) is None]
+        named = next(
+            (f for f in usable if same_name(f.label) == same_name(slot.label)), None
+        )
+        picked = named or next(
+            (f for key in _DEFAULTS.get(slot.key, ()) for f in usable if f.key == key),
+            None,
+        )
+        if picked is None and slot.kind != KIND_TEXT:
+            # 사진 · 링크 자리는 그 종류 칸이 하나면 그것
+            only = [f for f in usable if f.kind == slot.kind]
+            picked = only[0] if len(only) == 1 else None
+        if picked is not None:
+            mapping[slot.key] = picked.key
+    return mapping
+
+
+# ───────────────────────── 원본 읽기 ─────────────────────────
+
+
+@dataclass
+class Source:
+    kind: str
+    id: UUID
+    name: str
+    active: bool
+    fields: list[SourceField]
+    board: Board | None = None
+
+
+async def _content_type(
+    db: AsyncSession, tenant_id: UUID, type_id: UUID
+) -> ContentType | None:
+    return (
+        await db.execute(
+            select(ContentType).where(
+                ContentType.tenant_id == tenant_id,
+                ContentType.id == type_id,
+                ContentType.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+
+
+async def _type_fields(db: AsyncSession, type_id: UUID) -> list[ContentTypeField]:
+    return list(
+        (
+            await db.execute(
+                select(ContentTypeField)
+                .where(
+                    ContentTypeField.type_id == type_id,
+                    ContentTypeField.deleted_at.is_(None),
+                )
+                .order_by(ContentTypeField.display_order)
+            )
+        ).scalars()
+    )
+
+
+async def _board(db: AsyncSession, tenant_id: UUID, board_id: UUID) -> Board | None:
+    return (
+        await db.execute(
+            select(Board).where(
+                Board.tenant_id == tenant_id,
+                Board.id == board_id,
+                Board.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+
+
+async def _board_fields(db: AsyncSession, board: Board) -> list[SourceField]:
+    fields = await field_service.list_fields(db, board.id)
+    return [
+        *_BOARD_BUILTINS,
+        *(
+            custom_field(f.field_key, f.label, f.field_type)
+            for f in fields
+            if f.is_visible
+        ),
+    ]
+
+
+async def load_source(
+    db: AsyncSession, tenant_id: UUID, kind: str, source_id: UUID
+) -> Source | None:
+    if kind == SOURCE_CONTENT:
+        content_type = await _content_type(db, tenant_id, source_id)
+        if content_type is None:
+            return None
+        fields = await _type_fields(db, content_type.id)
+        return Source(
+            kind,
+            content_type.id,
+            content_type.name,
+            content_type.is_active,
+            [
+                *_CONTENT_BUILTINS,
+                *(custom_field(f.field_key, f.label, f.field_type) for f in fields),
+            ],
+        )
+    if kind == SOURCE_BOARD:
+        board = await _board(db, tenant_id, source_id)
+        if board is None or board.system_key not in (None, board_service.NOTICE_KEY):
+            return None
+        return Source(
+            kind,
+            board.id,
+            board.name,
+            board.status == "ACTIVE",
+            await _board_fields(db, board),
+            board=board,
+        )
+    return None
+
+
+async def list_sources(db: AsyncSession, tenant_id: UUID, widget: Widget) -> list[dict]:
+    """고를 수 있는 데이터 — 콘텐츠 유형(스위치가 켜져 있을 때) · 게시판."""
+    sources: list[dict] = []
+    if await feature_service.is_enabled(db, tenant_id, content_section.FEATURE_KEY):
+        types = (
+            await db.execute(
+                select(ContentType)
+                .where(
+                    ContentType.tenant_id == tenant_id,
+                    ContentType.deleted_at.is_(None),
+                )
+                .order_by(ContentType.display_order, ContentType.created_at)
+            )
+        ).scalars()
+        for t in list(types):
+            source = await load_source(db, tenant_id, SOURCE_CONTENT, t.id)
+            categories = (
+                await db.execute(
+                    select(ContentCategory)
+                    .where(
+                        ContentCategory.type_id == t.id,
+                        ContentCategory.deleted_at.is_(None),
+                    )
+                    .order_by(ContentCategory.display_order)
+                )
+            ).scalars()
+            assert source is not None
+            sources.append(
+                _source_view(
+                    source,
+                    widget,
+                    [{"id": c.id, "name": c.name} for c in categories],
+                    CONTENT_SORTS,
+                )
+            )
+    boards = (
+        await db.execute(
+            select(Board)
+            .where(Board.tenant_id == tenant_id, Board.deleted_at.is_(None))
+            .order_by(Board.created_at)
+        )
+    ).scalars()
+    for board in list(boards):
+        if board_service.is_member_only(board):
+            continue
+        source = await load_source(db, tenant_id, SOURCE_BOARD, board.id)
+        if source is None:
+            continue
+        board_categories = (
+            await db.execute(
+                select(BoardCategory)
+                .where(
+                    BoardCategory.board_id == board.id,
+                    BoardCategory.deleted_at.is_(None),
+                )
+                .order_by(BoardCategory.display_order)
+            )
+        ).scalars()
+        sources.append(
+            _source_view(
+                source,
+                widget,
+                [{"id": c.id, "name": c.name} for c in board_categories],
+                BOARD_SORTS,
+            )
+        )
+    return sources
+
+
+def _source_view(
+    source: Source, widget: Widget, categories: list[dict], sorts: tuple[str, ...]
+) -> dict:
+    return {
+        "kind": source.kind,
+        "id": source.id,
+        "name": source.name,
+        "is_active": source.active,
+        "fields": [
+            {
+                "key": f.key,
+                "label": f.label,
+                "kind": f.kind,
+                "reason": f.reason,
+            }
+            for f in source.fields
+        ],
+        "categories": categories,
+        "sorts": list(sorts),
+        "suggested_mapping": suggest_mapping(widget, source.fields),
+    }
+
+
+# ───────────────────────── 검사 ─────────────────────────
+
+
+def _invalid(message: str, field: str) -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        detail={"code": "VALIDATION_ERROR", "message": message, "field": field},
+    )
+
+
+def _uuid(raw: Any, message: str, field: str) -> UUID:
+    value = str(raw or "").strip().lower()
+    if not _UUID.match(value):
+        raise _invalid(message, field)
+    return UUID(value)
+
+
+async def validate(
+    db: AsyncSession, tenant_id: UUID, section_type: str, raw: dict[str, Any]
+) -> dict[str, Any]:
+    """저장할 data_source — 모양 · 원본 · 필터 · 매핑 · 필수 자리를 확인해 정리한다.
+
+    직접 입력(manual)이면 연결 설정은 검사 없이 남긴다(되돌릴 때 쓰게).
+    """
+    widget = WIDGETS.get(section_type)
+    if widget is None:
+        raise _invalid(MSG_UNSUPPORTED, "section_type")
+    mode = raw.get("mode")
+    if mode not in (MODE_CONTENT, MODE_MANUAL):
+        raise _invalid(MSG_MODE, "mode")
+    if mode == MODE_MANUAL:
+        kept = {k: v for k, v in raw.items() if k != "mode"}
+        try:
+            json.dumps(kept)
+        except (TypeError, ValueError) as exc:
+            raise _invalid(MSG_MODE, "mode") from exc
+        return {"mode": MODE_MANUAL, **kept}
+
+    source_raw: dict[str, Any] = (
+        raw["source"] if isinstance(raw.get("source"), dict) else {}
+    )
+    kind = source_raw.get("kind")
+    if kind not in (SOURCE_CONTENT, SOURCE_BOARD):
+        raise _invalid(MSG_SOURCE, "source")
+    source_id = _uuid(source_raw.get("id"), MSG_SOURCE, "source")
+    if kind == SOURCE_CONTENT and not await feature_service.is_enabled(
+        db, tenant_id, content_section.FEATURE_KEY
+    ):
+        raise _invalid(MSG_CONTENT_OFF, "source")
+    source = await load_source(db, tenant_id, kind, source_id)
+    if source is None:
+        raise _invalid(MSG_SOURCE_MISSING, "source")
+    if not source.active:
+        raise _invalid(MSG_SOURCE_INACTIVE, "source")
+    if source.board is not None and board_service.is_member_only(source.board):
+        raise _invalid(MSG_BOARD_MEMBER, "source")
+
+    clean: dict[str, Any] = {
+        "mode": MODE_CONTENT,
+        "source": {"kind": kind, "id": str(source.id)},
+    }
+    category = raw.get("category_id")
+    if category:
+        category_id = _uuid(category, MSG_CATEGORY, "category_id")
+        query = (
+            select(ContentCategory.id).where(
+                ContentCategory.id == category_id,
+                ContentCategory.type_id == source.id,
+                ContentCategory.deleted_at.is_(None),
+            )
+            if kind == SOURCE_CONTENT
+            else select(BoardCategory.id).where(
+                BoardCategory.id == category_id,
+                BoardCategory.board_id == source.id,
+                BoardCategory.deleted_at.is_(None),
+            )
+        )
+        found = (await db.execute(query)).first()
+        if found is None:
+            raise _invalid(MSG_CATEGORY, "category_id")
+        clean["category_id"] = str(category_id)
+    tag = raw.get("tag_id")
+    if tag:
+        if kind != SOURCE_CONTENT:
+            raise _invalid(MSG_TAG, "tag_id")
+        tag_id = _uuid(tag, MSG_TAG, "tag_id")
+        found = (
+            await db.execute(
+                select(ContentTag.id).where(
+                    ContentTag.tenant_id == tenant_id,
+                    ContentTag.id == tag_id,
+                    ContentTag.deleted_at.is_(None),
+                )
+            )
+        ).first()
+        if found is None:
+            raise _invalid(MSG_TAG, "tag_id")
+        clean["tag_id"] = str(tag_id)
+    sorts = CONTENT_SORTS if kind == SOURCE_CONTENT else BOARD_SORTS
+    sort = raw.get("sort") or sorts[0]
+    if sort not in sorts:
+        raise _invalid(MSG_SORT, "sort")
+    clean["sort"] = sort
+    if widget.repeat:
+        try:
+            limit = int(raw.get("limit") or DEFAULT_LIMIT)
+        except (TypeError, ValueError) as exc:
+            raise _invalid(MSG_LIMIT, "limit") from exc
+        if not LIMIT_MIN <= limit <= LIMIT_MAX:
+            raise _invalid(MSG_LIMIT, "limit")
+        clean["limit"] = limit
+    empty_text = " ".join(str(raw.get("empty_text") or "").split())
+    if len(empty_text) > EMPTY_TEXT_MAX:
+        raise _invalid(MSG_EMPTY_TEXT, "empty_text")
+    if empty_text:
+        clean["empty_text"] = empty_text
+
+    mapping_raw: dict[str, Any] = (
+        raw["mapping"] if isinstance(raw.get("mapping"), dict) else {}
+    )
+    slots = {s.key: s for s in widget.slots}
+    fields = {f.key: f for f in source.fields}
+    mapping: dict[str, str] = {}
+    for slot_key, field_key in mapping_raw.items():
+        if not field_key:
+            continue
+        slot = slots.get(slot_key)
+        if slot is None:
+            raise _invalid(MSG_SLOT, f"mapping.{slot_key}")
+        field = fields.get(str(field_key))
+        if field is None:
+            raise _invalid(MSG_FIELD, f"mapping.{slot_key}")
+        reason = mismatch_reason(slot, field)
+        if reason:
+            raise _invalid(reason, f"mapping.{slot_key}")
+        mapping[slot_key] = field.key
+    for slot in widget.slots:
+        if slot.required and slot.key not in mapping:
+            raise _invalid(MSG_REQUIRED.format(label=slot.label), f"mapping.{slot.key}")
+    clean["mapping"] = mapping
+    return clean
+
+
+def is_connected(data_source: dict[str, Any] | None) -> bool:
+    return bool(data_source) and data_source.get("mode") == MODE_CONTENT  # type: ignore[union-attr]
+
+
+# ───────────────────────── 결과 ─────────────────────────
+
+
+def _date(value: Any) -> str:
+    if isinstance(value, datetime):
+        return value.date().isoformat()
+    return str(value or "")[:10]
+
+
+def _value(field: SourceField, row: dict[str, Any], board_slug: str | None) -> str:
+    """데이터 한 줄 → 그 칸의 값(글자). 사진 · 링크는 주소."""
+    key = field.key
+    if key.startswith("field:"):
+        name = key.removeprefix("field:")
+        value = next((f["value"] for f in row["fields"] if f["key"] == name), None)
+        if isinstance(value, list | dict):
+            return body_text(value, TEXT_MAX)
+        return " ".join(str(value).split())[:TEXT_MAX] if value is not None else ""
+    if key == "published_at":
+        return _date(row.get("published_at"))
+    if key == "url":
+        return f"{POST_LINK_PREFIX}{board_slug}:{row['id']}" if board_slug else ""
+    if key == "body":
+        return body_text(row.get("body"), TEXT_MAX)
+    if key == "thumbnail":
+        return str(row.get("thumbnail") or "")
+    return " ".join(str(row.get(key) or "").split())[:TEXT_MAX]
+
+
+async def _rows(
+    db: AsyncSession,
+    tenant: Tenant,
+    data_source: dict[str, Any],
+    limit: int,
+) -> tuple[Source, list[dict]] | None:
+    """원본의 공개 데이터 — 못 보여 주면 None (홈페이지는 직접 입력 값으로)."""
+    source_raw = data_source.get("source") or {}
+    try:
+        source_id = UUID(str(source_raw.get("id")))
+    except ValueError:
+        return None
+    kind = str(source_raw.get("kind") or "")
+    source = await load_source(db, tenant.id, kind, source_id)
+    if source is None or not source.active:
+        return None
+    category = data_source.get("category_id")
+    category_id = UUID(category) if category else None
+    if kind == SOURCE_CONTENT:
+        tag = data_source.get("tag_id")
+        items = await content_section.public_items(
+            db,
+            tenant,
+            source.id,
+            limit=limit,
+            sort=data_source.get("sort") or "order",
+            category_id=category_id,
+            tag_id=UUID(tag) if tag else None,
+            with_body=True,
+        )
+        if isinstance(items, str):
+            return None
+        return source, items
+    board = source.board
+    assert board is not None
+    if board_service.is_member_only(board):
+        return None
+    posts = await board_service.list_section_posts(
+        db,
+        board,
+        size=limit,
+        sort=data_source.get("sort") or "latest",
+        category_id=category_id,
+    )
+    fields = await field_service.list_fields(db, board.id)
+    visible = [f for f in fields if f.is_visible]
+    return source, [
+        board_service.section_post_item(p, visible, with_body=False) for p in posts
+    ]
+
+
+async def resolve(
+    db: AsyncSession,
+    tenant: Tenant,
+    section_type: str,
+    data_source: dict[str, Any],
+    *,
+    limit: int | None = None,
+) -> list[dict[str, str]] | None:
+    """연결 결과 — 항목마다 {위젯 자리: 값}. 못 보여 주면 None."""
+    widget = WIDGETS.get(section_type)
+    if widget is None or not is_connected(data_source):
+        return None
+    count = limit or (
+        int(data_source.get("limit") or DEFAULT_LIMIT) if widget.repeat else 1
+    )
+    loaded = await _rows(db, tenant, data_source, count)
+    if loaded is None:
+        return None
+    source, rows = loaded
+    fields = {f.key: f for f in source.fields}
+    board_slug = source.board.slug if source.board is not None else None
+    mapping = data_source.get("mapping") or {}
+    result = []
+    for row in rows:
+        item = {}
+        for slot in widget.slots:
+            field = fields.get(mapping.get(slot.key, ""))
+            item[slot.key] = (
+                _value(field, row, board_slug)
+                if field is not None and mismatch_reason(slot, field) is None
+                else ""
+            )
+        result.append(item)
+    return result
+
+
+def _with_values(
+    section: PublicSectionResponse, widget: Widget, items: list[dict[str, str]]
+) -> PublicSectionResponse:
+    values: dict[str, str] = (
+        {widget.setting_key: json.dumps(items, ensure_ascii=False)}
+        if widget.setting_key
+        else (items[0] if items else {s.key: "" for s in widget.slots})
+    )
+    settings = [s for s in section.settings if s.field_key not in values]
+    settings += [
+        PublicSettingItem(
+            field_key=key,
+            field_value=value,
+            value_type="JSON" if key == widget.setting_key else "STRING",
+        )
+        for key, value in values.items()
+    ]
+    return section.model_copy(update={"settings": settings})
+
+
+async def apply_to_sections(
+    db: AsyncSession, tenant: Tenant, sections: list[PublicSectionResponse]
+) -> list[PublicSectionResponse]:
+    """홈페이지에 내보낼 섹션 — 연결한 위젯은 칸 값을 연결 결과로 바꾼다."""
+    result = []
+    for section in sections:
+        widget = WIDGETS.get(section.section_type)
+        if widget is not None and is_connected(section.data_source):
+            items = await resolve(
+                db, tenant, section.section_type, section.data_source or {}
+            )
+            if items is not None:
+                section = _with_values(section, widget, items)
+        result.append(section)
+    return result
+
+
+def widget_view(section_type: str) -> dict | None:
+    widget = WIDGETS.get(section_type)
+    if widget is None:
+        return None
+    return {
+        "label": widget.label,
+        "repeat": widget.repeat,
+        "slots": [
+            {"key": s.key, "label": s.label, "kind": s.kind, "required": s.required}
+            for s in widget.slots
+        ],
+    }
+
+
+# ───────────────────────── 화면 · 저장 · 미리보기 ─────────────────────────
+
+
+async def get_section(db: AsyncSession, tenant_id: UUID, section_id: UUID) -> Section:
+    section = (
+        await db.execute(
+            select(Section).where(
+                Section.tenant_id == tenant_id,
+                Section.id == section_id,
+                Section.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+    if section is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
+    return section
+
+
+async def view(db: AsyncSession, tenant_id: UUID, section: Section) -> dict:
+    """[데이터 연결] 탭 — 위젯 자리 · 고를 수 있는 데이터 · 지금 연결."""
+    widget = WIDGETS.get(section.section_type)
+    block_name = None
+    if section.block_id is not None:
+        block_name = (
+            await db.execute(
+                select(ContentBlock.name).where(
+                    ContentBlock.id == section.block_id,
+                    ContentBlock.deleted_at.is_(None),
+                )
+            )
+        ).scalar_one_or_none()
+    return {
+        "section_id": section.id,
+        "section_type": section.section_type,
+        "supported": widget is not None,
+        "widget": widget_view(section.section_type),
+        "data_source": section.data_source,
+        "sources": await list_sources(db, tenant_id, widget) if widget else [],
+        "block_name": block_name,
+    }
+
+
+async def save(
+    db: AsyncSession, tenant_id: UUID, section: Section, raw: dict[str, Any]
+) -> dict[str, Any]:
+    """검사해 초안 섹션에 저장 — 홈페이지는 발행하면 바뀐다(디자인과 같게)."""
+    clean = await validate(db, tenant_id, section.section_type, raw)
+    section.data_source = clean
+    section.updated_at = datetime.now(UTC)
+    await db.commit()
+    return clean
+
+
+async def preview(
+    db: AsyncSession, tenant: Tenant, section: Section, raw: dict[str, Any]
+) -> dict:
+    """저장 전 값으로 실제 결과 앞 3개."""
+    clean = await validate(db, tenant.id, section.section_type, raw)
+    if clean["mode"] != MODE_CONTENT:
+        return {"available": False, "items": [], "empty_text": None}
+    items = await resolve(db, tenant, section.section_type, clean, limit=PREVIEW_COUNT)
+    return {
+        "available": items is not None,
+        "items": (items or [])[:PREVIEW_COUNT],
+        "empty_text": clean.get("empty_text"),
+    }

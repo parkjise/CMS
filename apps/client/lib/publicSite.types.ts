@@ -36,6 +36,8 @@ export interface PublicSection {
   settings: PublicSettingItem[]
   /** 디자인 — PC 기본 + 태블릿 · 휴대폰 덮어쓰기 (T-266 칸, T-272 적용) */
   style?: SectionStyle
+  /** 데이터 연결 (T-282) — mode 'content' 면 칸 값은 서버가 연결 결과로 바꿔 보낸다 */
+  data_source?: { mode?: string; empty_text?: string } | null
 }
 
 export interface PublicSnsSettings {

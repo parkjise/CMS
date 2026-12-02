@@ -29,7 +29,13 @@ import { useFeatureStore } from '@/stores/featureStore'
 import { useDesignSessionStore } from '@/stores/designSessionStore'
 import { designKeyOf } from '@/hooks/useDesignKeyboard'
 import { addWrites, applyToDraft, EMPTY_WRITES, isNoop, type DesignOp } from '@/lib/designOps'
-import { effectiveValue, fieldsFor, setStyleValue, styleValueError, STYLE_FIELDS } from '@/lib/styleSchema'
+import {
+  effectiveValue,
+  fieldsFor,
+  setStyleValue,
+  styleValueError,
+  STYLE_FIELDS,
+} from '@/lib/styleSchema'
 
 // 비주얼 디자인 편집기 ① 틀 (T-269, 페이지 기획서 PM-03) — 3단 · 툴바 · 트리 · 캔버스 · 선택 동기화
 
@@ -95,7 +101,11 @@ const section = (id: string, over: Partial<DraftSection> = {}): DraftSection => 
 
 const HERO = section('hero', {
   label: '메인 배너',
-  settings: [setting('main_title', '안녕하세요'), setting('sub_copy', '소개'), setting('mobile_hidden', 'false')],
+  settings: [
+    setting('main_title', '안녕하세요'),
+    setting('sub_copy', '소개'),
+    setting('mobile_hidden', 'false'),
+  ],
 })
 const INTRO = section('intro', {
   label: '소개',
@@ -138,7 +148,9 @@ beforeEach(() => {
   useFeatureStore.setState({ loaded: true, flags: { DRAG_SECTION_ORDER: true } } as never)
   server.use(
     // '/sections/:id' 보다 먼저 — limits 를 섹션 id 로 읽지 않게
-    http.get(`${BASE}/v1/sections/limits`, () => HttpResponse.json({ success: true, data: limits })),
+    http.get(`${BASE}/v1/sections/limits`, () =>
+      HttpResponse.json({ success: true, data: limits })
+    ),
     http.post(`${BASE}/v1/pages/publish`, async ({ request }) => {
       const body = (await request.json()) as { page_keys: string[] }
       requests.push({ method: 'POST', url: '/v1/pages/publish', body })
@@ -150,17 +162,33 @@ beforeEach(() => {
       return HttpResponse.json({ success: true, data: checkResult })
     }),
     http.post(`${BASE}/v1/pages/:id/unpublish`, async ({ request, params }) => {
-      requests.push({ method: 'POST', url: `/v1/pages/${params.id}/unpublish`, body: await request.json() })
+      requests.push({
+        method: 'POST',
+        url: `/v1/pages/${params.id}/unpublish`,
+        body: await request.json(),
+      })
       return HttpResponse.json({ success: true, data: null })
     }),
     http.get(`${BASE}/v1/pages/:id/publications`, () =>
       HttpResponse.json({
         success: true,
         data: [
-          { status: 'PUBLISHED', version: 3, memo: null, published_by_email: 'a@b.c', created_at: '2026-12-01T01:00:00Z' },
-          { status: 'PUBLISHED', version: 2, memo: '자동 발행', published_by_email: null, created_at: '2026-11-30T01:00:00Z' },
+          {
+            status: 'PUBLISHED',
+            version: 3,
+            memo: null,
+            published_by_email: 'a@b.c',
+            created_at: '2026-12-01T01:00:00Z',
+          },
+          {
+            status: 'PUBLISHED',
+            version: 2,
+            memo: '자동 발행',
+            published_by_email: null,
+            created_at: '2026-11-30T01:00:00Z',
+          },
         ],
-      }),
+      })
     ),
     http.get(`${BASE}/v1/pages`, () =>
       HttpResponse.json({
@@ -171,12 +199,12 @@ beforeEach(() => {
           trash: [],
           limits: { plan: 'STANDARD', limit: 10, used: 1, can_create: true, reason: null },
         },
-      }),
+      })
     ),
     http.get(`${BASE}/v1/pages/:id/draft`, ({ params }) =>
       params.id === PAGE.id
         ? HttpResponse.json({ success: true, data: { page: PAGE, sections, version: 7 } })
-        : HttpResponse.json({ success: false, error: { code: 'NOT_FOUND' } }, { status: 404 }),
+        : HttpResponse.json({ success: false, error: { code: 'NOT_FOUND' } }, { status: 404 })
     ),
     http.post(`${BASE}/v1/pages/:id/preview`, () => {
       previewCount += 1
@@ -186,7 +214,7 @@ beforeEach(() => {
       })
     }),
     http.get(`${BASE}/v1/sections/:id`, ({ params }) =>
-      HttpResponse.json({ success: true, data: params.id === 'intro' ? INTRO : HERO }),
+      HttpResponse.json({ success: true, data: params.id === 'intro' ? INTRO : HERO })
     ),
     http.patch(`${BASE}/v1/sections/:id`, ({ request, params }) => {
       requests.push({ method: 'PATCH', url: `/v1/sections/${params.id}` })
@@ -199,10 +227,15 @@ beforeEach(() => {
     }),
     http.post(`${BASE}/v1/sections/:id/duplicate`, ({ params }) => {
       requests.push({ method: 'POST', url: `/v1/sections/${params.id}/duplicate` })
-      return HttpResponse.json({ success: true, data: { ...HERO, id: 'hero-copy', label: '메인 배너 (복사)' } }, { status: 201 })
+      return HttpResponse.json(
+        { success: true, data: { ...HERO, id: 'hero-copy', label: '메인 배너 (복사)' } },
+        { status: 201 }
+      )
     }),
     http.put(`${BASE}/v1/pages/:id/structure`, async ({ request }) => {
-      const body = (await request.json()) as { items: { id: string; parent_section_id: string | null }[] }
+      const body = (await request.json()) as {
+        items: { id: string; parent_section_id: string | null }[]
+      }
       requests.push({ method: 'PUT', url: '/v1/pages/structure', body })
       sections = body.items.map((item, order) => ({
         ...sections.find((s) => s.id === item.id)!,
@@ -212,17 +245,30 @@ beforeEach(() => {
       return HttpResponse.json({ success: true, data: { page: PAGE, sections } })
     }),
     http.put(`${BASE}/v1/sections/:id/style`, async ({ request, params }) => {
-      requests.push({ method: 'PUT', url: `/v1/sections/${params.id}/style`, body: await request.json() })
+      requests.push({
+        method: 'PUT',
+        url: `/v1/sections/${params.id}/style`,
+        body: await request.json(),
+      })
       return HttpResponse.json({ success: true, data: HERO })
     }),
     http.get(`${BASE}/v1/templates`, () =>
-      HttpResponse.json({ success: true, data: { templates: [{ id: 'tpl', renderer: templateRenderer }], current_template_id: 'tpl' } }),
+      HttpResponse.json({
+        success: true,
+        data: {
+          templates: [{ id: 'tpl', renderer: templateRenderer }],
+          current_template_id: 'tpl',
+        },
+      })
     ),
     http.post(`${BASE}/v1/edit/batch-save`, async ({ request }) => {
       const body = await request.json()
       requests.push({ method: 'POST', url: '/v1/edit/batch-save', body })
-      return HttpResponse.json({ success: true, data: { saved_count: 1, failed_count: 0, cache_purged: true } })
-    }),
+      return HttpResponse.json({
+        success: true,
+        data: { saved_count: 1, failed_count: 0, cache_purged: true },
+      })
+    })
   )
 })
 
@@ -235,12 +281,12 @@ const renderAt = (path: string) => {
       { path: '/admin/pages/:pageKey/design', element: <PageDesignPage /> },
       { path: '/admin/pages/:pageKey', element: <PageDetailPage /> },
     ],
-    { initialEntries: [path] },
+    { initialEntries: [path] }
   )
   render(
     <QueryClientProvider client={client}>
       <RouterProvider router={router} />
-    </QueryClientProvider>,
+    </QueryClientProvider>
   )
   return router
 }
@@ -266,12 +312,17 @@ describe('디자인 편집기 도우미 (T-269)', () => {
       'child',
     ])
     // a ↔ b 순환 — a 가 맨 위, b 는 그 아래
-    expect(tree[2].children.map((c) => (c.kind === 'section' ? c.section.id : c.field))).toEqual(['b'])
+    expect(tree[2].children.map((c) => (c.kind === 'section' ? c.section.id : c.field))).toEqual([
+      'b',
+    ])
   })
 
   it('캔버스 선택이 이 페이지에 없으면 페이지, 모르는 칸이면 섹션', () => {
     expect(knownSelection([HERO], { sectionId: 'other', field: null })).toEqual(PAGE_SELECTION)
-    expect(knownSelection([HERO], { sectionId: 'hero', field: 'nope' })).toEqual({ sectionId: 'hero', field: null })
+    expect(knownSelection([HERO], { sectionId: 'hero', field: 'nope' })).toEqual({
+      sectionId: 'hero',
+      field: null,
+    })
     expect(knownSelection([HERO], { sectionId: 'hero', field: 'main_title' })).toEqual({
       sectionId: 'hero',
       field: 'main_title',
@@ -286,10 +337,12 @@ describe('디자인 편집기 도우미 (T-269)', () => {
 
   it('캔버스 주소 · 메시지 모양', () => {
     expect(buildDesignCanvasUrl('hana', 't', 'about/team')).toBe(
-      `${CLIENT}/hana/preview?draft=t&page=about%2Fteam&design=1`,
+      `${CLIENT}/hana/preview?draft=t&page=about%2Fteam&design=1`
     )
     expect(clientOrigin()).toBe(CLIENT)
-    expect(parseDesignMessage(designMessage('select', 'hero'))).toEqual(designMessage('select', 'hero'))
+    expect(parseDesignMessage(designMessage('select', 'hero'))).toEqual(
+      designMessage('select', 'hero')
+    )
     expect(parseDesignMessage({ source: 'x', type: 'select' })).toBeNull()
   })
 })
@@ -308,7 +361,11 @@ describe('디자인 편집기 화면 (T-269, PM-03)', () => {
     const tree = screen.getByRole('tree', { name: '페이지 구조' })
     expect(within(tree).getByRole('button', { name: /^메인 배너$/ })).toBeInTheDocument()
     expect(within(tree).getByRole('button', { name: /^소개\s*숨김$/ })).toBeInTheDocument()
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['콘텐츠', '디자인', '데이터 연결'])
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual([
+      '콘텐츠',
+      '디자인',
+      '데이터 연결',
+    ])
     expect(screen.getByText(/섹션 2개/)).toBeInTheDocument()
   })
 
@@ -342,7 +399,7 @@ describe('디자인 편집기 화면 (T-269, PM-03)', () => {
     expect(screen.getByText('선택한 요소: 메인 제목')).toBeInTheDocument()
     expect(within(tree).getByRole('button', { name: '메인 제목' }).closest('li')).toHaveAttribute(
       'aria-selected',
-      'true',
+      'true'
     )
   })
 
@@ -356,7 +413,7 @@ describe('디자인 편집기 화면 (T-269, PM-03)', () => {
     fromCanvas(frame, designMessage('select', 'hero', 'sub_copy'))
     expect(await screen.findByText('선택한 요소: 서브 문구')).toBeInTheDocument()
     expect(
-      within(screen.getByRole('tree')).getByRole('button', { name: '서브 문구' }).closest('li'),
+      within(screen.getByRole('tree')).getByRole('button', { name: '서브 문구' }).closest('li')
     ).toHaveAttribute('aria-selected', 'true')
     expect(post).not.toHaveBeenCalled()
 
@@ -371,7 +428,11 @@ describe('디자인 편집기 화면 (T-269, PM-03)', () => {
     fromCanvas(frame, designMessage('select', 'hero'), 'http://evil.test')
     act(() => {
       window.dispatchEvent(
-        new MessageEvent('message', { data: designMessage('select', 'hero'), origin: CLIENT, source: window }),
+        new MessageEvent('message', {
+          data: designMessage('select', 'hero'),
+          origin: CLIENT,
+          source: window,
+        })
       )
     })
     expect(screen.queryByText('메인 배너', { selector: 'p' })).toBeNull()
@@ -388,8 +449,8 @@ describe('디자인 편집기 화면 (T-269, PM-03)', () => {
     await waitFor(() =>
       expect(screen.getByTitle('회사 소개 편집 화면')).toHaveAttribute(
         'src',
-        `${CLIENT}/hana/preview?draft=tok2&page=about&design=1`,
-      ),
+        `${CLIENT}/hana/preview?draft=tok2&page=about&design=1`
+      )
     )
     now.mockRestore()
   })
@@ -401,24 +462,45 @@ describe('디자인 편집기 화면 (T-269, PM-03)', () => {
     await user.click(within(screen.getByRole('tree')).getByRole('button', { name: /^메인 배너$/ }))
     await screen.findByDisplayValue('안녕하세요')
     await user.click(screen.getByRole('button', { name: /저장/ }))
-    await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith('초안에 저장했습니다. [발행]하면 홈페이지에 보여요.'))
+    await waitFor(() =>
+      expect(toastSuccess).toHaveBeenCalledWith(
+        '초안에 저장했습니다. [발행]하면 홈페이지에 보여요.'
+      )
+    )
     expect(requests).toEqual([{ method: 'PATCH', url: '/v1/sections/hero' }])
     await waitFor(() =>
-      expect(screen.getByTitle('회사 소개 편집 화면').getAttribute('src')).toContain('draft=tok2'),
+      expect(screen.getByTitle('회사 소개 편집 화면').getAttribute('src')).toContain('draft=tok2')
     )
   })
 
-  it('숨긴 섹션은 안내, 디자인 · 데이터 연결 탭은 다음 단계 안내', async () => {
+  it('숨긴 섹션은 안내, 디자인 · 데이터 연결 탭', async () => {
+    // 데이터 연결 탭 (T-282) — 소개 섹션은 연결을 쓸 수 없는 위젯
+    server.use(
+      http.get('http://localhost:8000/api/v1/sections/:id/data-source', ({ params }) =>
+        HttpResponse.json({
+          success: true,
+          data: {
+            section_id: params.id,
+            section_type: 'INTRO',
+            supported: false,
+            widget: null,
+            sources: [],
+          },
+        })
+      )
+    )
     const user = userEvent.setup()
     renderAt('/admin/pages/about/design')
     await canvas()
-    await user.click(within(screen.getByRole('tree')).getByRole('button', { name: /^소개\s*숨김$/ }))
+    await user.click(
+      within(screen.getByRole('tree')).getByRole('button', { name: /^소개\s*숨김$/ })
+    )
     expect(await screen.findByText('숨긴 섹션이라 화면에는 보이지 않아요.')).toBeInTheDocument()
     await user.click(screen.getByRole('tab', { name: '디자인' }))
     // 디자인 탭 (T-272) — 고른 섹션의 디자인 칸
     expect(screen.getByLabelText('위 여백')).toBeInTheDocument()
     await user.click(screen.getByRole('tab', { name: '데이터 연결' }))
-    expect(screen.getByText(/필드 매핑/)).toBeInTheDocument()
+    expect(await screen.findByText(/데이터 연결을 쓸 수 없어요/)).toBeInTheDocument()
   })
 
   it('없는 페이지면 안내', async () => {
@@ -439,7 +521,11 @@ describe('디자인 편집기 ② 도우미 (T-270)', () => {
     { title: '첫째', link_url: '/a', image_url: '/1.png' },
     { title: '둘째', months: [{ text: '1월' }] },
   ])
-  const settings = [setting('main_title', '제목'), setting('cta_url', '/go'), { ...setting('cards', list), value_type: 'JSON' }]
+  const settings = [
+    setting('main_title', '제목'),
+    setting('cta_url', '/go'),
+    { ...setting('cards', list), value_type: 'JSON' },
+  ]
 
   it('목록 안 칸 읽기 · 쓰기 — 그 자리만 바꾼 목록 전체, 없는 자리는 null', () => {
     expect(readField(settings, 'main_title')).toBe('제목')
@@ -448,7 +534,11 @@ describe('디자인 편집기 ② 도우미 (T-270)', () => {
     expect(writeField(settings, 'main_title', '새')).toEqual({ field: 'main_title', value: '새' })
     const written = writeField(settings, 'cards.0.title', '바뀜')!
     expect(written.field).toBe('cards')
-    expect(JSON.parse(written.value)[0]).toEqual({ title: '바뀜', link_url: '/a', image_url: '/1.png' })
+    expect(JSON.parse(written.value)[0]).toEqual({
+      title: '바뀜',
+      link_url: '/a',
+      image_url: '/1.png',
+    })
     expect(JSON.parse(written.value)[1].title).toBe('둘째')
     expect(writeField(settings, 'cards.5.title', 'x')).toBeNull()
     expect(writeField(settings, 'main_title.0', 'x')).toBeNull()
@@ -510,7 +600,8 @@ describe('디자인 편집기 ② 캔버스 직접 편집 · 트리 편집 (T-27
   }
   const tree = () => screen.getByRole('tree', { name: '페이지 구조' })
   const lastBatch = () =>
-    (requests.filter((r) => r.url === '/v1/edit/batch-save').at(-1)?.body as { changes: unknown[] })?.changes
+    (requests.filter((r) => r.url === '/v1/edit/batch-save').at(-1)?.body as { changes: unknown[] })
+      ?.changes
 
   it('준비되면 캔버스에 고칠 수 있다고 알린다 — 보기 전용은 view, 고치기 메시지도 무시', async () => {
     const { post } = await ready()
@@ -519,7 +610,10 @@ describe('디자인 편집기 ② 캔버스 직접 편집 · 트리 편집 (T-27
 
     useAuthStore.setState({ user: { role: 'TENANT_VIEWER' }, tenantSlug: 'hana' } as never)
     const viewer = await ready()
-    expect(viewer.post).toHaveBeenCalledWith(designMessage('mode', null, null, { value: 'view' }), CLIENT)
+    expect(viewer.post).toHaveBeenCalledWith(
+      designMessage('mode', null, null, { value: 'view' }),
+      CLIENT
+    )
     fromCanvas(viewer.frame, designMessage('edit', 'hero', 'main_title', { value: '해킹' }))
     fromCanvas(viewer.frame, designMessage('image', 'hero', 'bg_image_url'))
     expect(screen.queryByRole('dialog')).toBeNull()
@@ -530,41 +624,66 @@ describe('디자인 편집기 ② 캔버스 직접 편집 · 트리 편집 (T-27
 
   it('캔버스에서 고친 글자를 인라인 편집 API 로 저장한다 (서식 글은 rich)', async () => {
     const { frame } = await ready()
-    fromCanvas(frame, designMessage('edit', 'hero', 'main_title', { value: '새 제목', format: 'rich' }))
+    fromCanvas(
+      frame,
+      designMessage('edit', 'hero', 'main_title', { value: '새 제목', format: 'rich' })
+    )
     // 자동저장 — 1초 뒤 (T-271)
     expect(lastBatch()).toBeUndefined()
     await waitFor(
-      () => expect(lastBatch()).toEqual([{ section_id: 'hero', field: 'main_title', value: '새 제목', format: 'rich' }]),
-      { timeout: 3000 },
+      () =>
+        expect(lastBatch()).toEqual([
+          { section_id: 'hero', field: 'main_title', value: '새 제목', format: 'rich' },
+        ]),
+      { timeout: 3000 }
     )
   })
 
   it('목록 안 칸이 어긋나면 저장하지 않고 캔버스를 다시 그린다', async () => {
     const { frame } = await ready()
     fromCanvas(frame, designMessage('edit', 'hero', 'slides.3.title', { value: 'x' }))
-    await waitFor(() => expect(toastError).toHaveBeenCalledWith('고친 칸을 찾지 못했어요. 화면을 새로 불러올게요.'))
+    await waitFor(() =>
+      expect(toastError).toHaveBeenCalledWith('고친 칸을 찾지 못했어요. 화면을 새로 불러올게요.')
+    )
     expect(lastBatch()).toBeUndefined()
-    await waitFor(() => expect(screen.getByTitle('회사 소개 편집 화면').getAttribute('src')).toContain('draft=tok2'))
+    await waitFor(() =>
+      expect(screen.getByTitle('회사 소개 편집 화면').getAttribute('src')).toContain('draft=tok2')
+    )
   })
 
   it('서버가 칸을 거절하면(failed_count) 오류와 함께 다시 그린다', async () => {
     server.use(
       http.post(`${BASE}/v1/edit/batch-save`, () =>
-        HttpResponse.json({ success: true, data: { saved_count: 0, failed_count: 1, cache_purged: false } }),
-      ),
+        HttpResponse.json({
+          success: true,
+          data: { saved_count: 0, failed_count: 1, cache_purged: false },
+        })
+      )
     )
     const { frame } = await ready()
     fromCanvas(frame, designMessage('edit', 'hero', 'main_title', { value: 'a'.repeat(50) }))
     expect(
-      await screen.findByText('저장 실패 — 저장하지 못한 칸이 있어요. 글자 수 · 형식을 확인해 주세요.', {}, { timeout: 3000 }),
+      await screen.findByText(
+        '저장 실패 — 저장하지 못한 칸이 있어요. 글자 수 · 형식을 확인해 주세요.',
+        {},
+        { timeout: 3000 }
+      )
     ).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '다시 시도' })).toBeInTheDocument()
-    await waitFor(() => expect(screen.getByTitle('회사 소개 편집 화면').getAttribute('src')).toContain('draft=tok2'))
+    await waitFor(() =>
+      expect(screen.getByTitle('회사 소개 편집 화면').getAttribute('src')).toContain('draft=tok2')
+    )
   })
 
   it('버튼을 두 번 누르면 링크 창 — 글자 · 주소를 함께 저장, 잘못된 주소는 막는다', async () => {
     const user = userEvent.setup()
-    sections = [{ ...HERO, settings: [...HERO.settings, setting('cta_text', '예약'), setting('cta_url', '/book')] }, INTRO]
+    sections = [
+      {
+        ...HERO,
+        settings: [...HERO.settings, setting('cta_text', '예약'), setting('cta_url', '/book')],
+      },
+      INTRO,
+    ]
     const { frame } = await ready()
     fromCanvas(frame, designMessage('link', 'hero', 'cta_text', { urlField: 'cta_url' }))
     const dialog = await screen.findByRole('dialog', { name: '링크 고치기' })
@@ -588,7 +707,10 @@ describe('디자인 편집기 ② 캔버스 직접 편집 · 트리 편집 (T-27
   })
 
   it('사진을 두 번 누르면 사진 바꾸기 창', async () => {
-    sections = [{ ...HERO, settings: [...HERO.settings, setting('bg_image_url', '/old.png')] }, INTRO]
+    sections = [
+      { ...HERO, settings: [...HERO.settings, setting('bg_image_url', '/old.png')] },
+      INTRO,
+    ]
     const { frame } = await ready()
     fromCanvas(frame, designMessage('image', 'hero', 'bg_image_url'))
     const dialog = await screen.findByRole('dialog', { name: '사진 바꾸기' })
@@ -602,9 +724,12 @@ describe('디자인 편집기 ② 캔버스 직접 편집 · 트리 편집 (T-27
     await user.click(within(tree()).getByRole('button', { name: '메인 배너 숨기기' }))
     // 바로 트리에 보이고, 1초 뒤 숨김 값을 저장 (T-271)
     expect(within(tree()).getByRole('button', { name: '메인 배너 보이기' })).toBeInTheDocument()
-    await waitFor(() => expect(requests).toContainEqual({ method: 'PATCH', url: '/v1/sections/hero' }), {
-      timeout: 3000,
-    })
+    await waitFor(
+      () => expect(requests).toContainEqual({ method: 'PATCH', url: '/v1/sections/hero' }),
+      {
+        timeout: 3000,
+      }
+    )
     expect(within(tree()).getByRole('button', { name: '소개 보이기' })).toBeInTheDocument()
   })
 
@@ -616,7 +741,9 @@ describe('디자인 편집기 ② 캔버스 직접 편집 · 트리 편집 (T-27
     expect(within(menu).getByRole('menuitem', { name: '위로 이동' })).toBeDisabled()
     expect(within(menu).getByRole('menuitem', { name: /안으로 들이기/ })).toBeDisabled()
     await user.click(within(menu).getByRole('menuitem', { name: '복제' }))
-    await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith("'메인 배너' 섹션을 복제했습니다."))
+    await waitFor(() =>
+      expect(toastSuccess).toHaveBeenCalledWith("'메인 배너' 섹션을 복제했습니다.")
+    )
     expect(useDesignStore.getState().selection).toEqual({ sectionId: 'hero-copy', field: null })
 
     await user.click(within(tree()).getByRole('button', { name: '소개 메뉴' }))
@@ -624,27 +751,29 @@ describe('디자인 편집기 ② 캔버스 직접 편집 · 트리 편집 (T-27
     await user.click(within(menu).getByRole('menuitem', { name: /안으로 들이기/ }))
     await waitFor(
       () =>
-      expect(requests.find((r) => r.method === 'PUT')?.body).toEqual({
-        items: [
-          { id: 'hero', parent_section_id: null },
-          { id: 'intro', parent_section_id: 'hero' },
-        ],
-      }),
-      { timeout: 3000 },
+        expect(requests.find((r) => r.method === 'PUT')?.body).toEqual({
+          items: [
+            { id: 'hero', parent_section_id: null },
+            { id: 'intro', parent_section_id: 'hero' },
+          ],
+        }),
+      { timeout: 3000 }
     )
-    await waitFor(() => expect(within(tree()).getByRole('button', { name: '소개 메뉴' })).toBeInTheDocument())
+    await waitFor(() =>
+      expect(within(tree()).getByRole('button', { name: '소개 메뉴' })).toBeInTheDocument()
+    )
     await user.click(within(tree()).getByRole('button', { name: '소개 메뉴' }))
     menu = screen.getByRole('menu', { name: '소개 메뉴' })
     await user.click(within(menu).getByRole('menuitem', { name: /밖으로 내기/ }))
     await waitFor(
       () =>
-      expect(requests.filter((r) => r.method === 'PUT').at(-1)?.body).toEqual({
-        items: [
-          { id: 'hero', parent_section_id: null },
-          { id: 'intro', parent_section_id: null },
-        ],
-      }),
-      { timeout: 3000 },
+        expect(requests.filter((r) => r.method === 'PUT').at(-1)?.body).toEqual({
+          items: [
+            { id: 'hero', parent_section_id: null },
+            { id: 'intro', parent_section_id: null },
+          ],
+        }),
+      { timeout: 3000 }
     )
   })
 
@@ -654,7 +783,9 @@ describe('디자인 편집기 ② 캔버스 직접 편집 · 트리 편집 (T-27
     await ready()
     const row = within(tree()).getByRole('button', { name: /^메인 배너$/ })
     act(() => {
-      row.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 10, clientY: 20 }))
+      row.dispatchEvent(
+        new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 10, clientY: 20 })
+      )
     })
     const menu = screen.getByRole('menu', { name: '메인 배너 메뉴' })
     expect(within(menu).getByRole('menuitem', { name: '복제' })).toBeDisabled()
@@ -692,12 +823,24 @@ describe('디자인 편집기 ③ 변경 기록 도우미 (T-271)', () => {
     const back = applyToDraft(forward, op, 'backward')
     const again = back.sections[0].settings.find((x) => x.field_key === 'main_title')!
     expect([again.field_value, again.value_type]).toEqual(['안녕하세요', 'STRING'])
-    const hidden = applyToDraft(draft, { kind: 'visibility', sectionId: 'intro', label: '', before: false, after: true }, 'forward')
+    const hidden = applyToDraft(
+      draft,
+      { kind: 'visibility', sectionId: 'intro', label: '', before: false, after: true },
+      'forward'
+    )
     expect(hidden.sections[1].is_active).toBe(true)
     const moved = applyToDraft(
       draft,
-      { kind: 'structure', label: '', before: [], after: [{ id: 'intro', parent_section_id: null }, { id: 'hero', parent_section_id: 'intro' }] },
-      'forward',
+      {
+        kind: 'structure',
+        label: '',
+        before: [],
+        after: [
+          { id: 'intro', parent_section_id: null },
+          { id: 'hero', parent_section_id: 'intro' },
+        ],
+      },
+      'forward'
     )
     expect(moved.sections.map((x) => [x.id, x.parent_section_id])).toEqual([
       ['intro', null],
@@ -711,12 +854,21 @@ describe('디자인 편집기 ③ 변경 기록 도우미 (T-271)', () => {
     expect(w.fields).toEqual({ hero: { main_title: { value: '안녕하세요', format: 'plain' } } })
     expect(w.reload).toBe(false)
     expect(isNoop({ ...op, after: op.before })).toBe(true)
-    expect(isNoop({ kind: 'visibility', sectionId: 'x', label: '', before: true, after: true })).toBe(true)
+    expect(
+      isNoop({ kind: 'visibility', sectionId: 'x', label: '', before: true, after: true })
+    ).toBe(true)
   })
 
   it('단축키 규칙', () => {
     const k = (init: Partial<KeyboardEvent>) =>
-      designKeyOf({ key: '', metaKey: false, ctrlKey: false, shiftKey: false, altKey: false, ...init })
+      designKeyOf({
+        key: '',
+        metaKey: false,
+        ctrlKey: false,
+        shiftKey: false,
+        altKey: false,
+        ...init,
+      })
     expect(k({ key: 'z', ctrlKey: true })).toBe('undo')
     expect(k({ key: 'z', metaKey: true, shiftKey: true })).toBe('redo')
     expect(k({ key: 'ArrowDown', altKey: true })).toBe('down')
@@ -734,7 +886,9 @@ describe('디자인 편집기 ③ 자동저장 · 상태 줄 · 되돌리기 · 
   }
   const tree = () => screen.getByRole('tree', { name: '페이지 구조' })
   const batches = () =>
-    requests.filter((r) => r.url === '/v1/edit/batch-save').map((r) => (r.body as { changes: unknown[] }).changes)
+    requests
+      .filter((r) => r.url === '/v1/edit/batch-save')
+      .map((r) => (r.body as { changes: unknown[] }).changes)
   const saved = () => screen.findByText('저장됨', {}, { timeout: 3000 })
 
   it('상태 줄 — 저장 기다리는 중 → 저장됨, 초안 버전 · 변경 내역', async () => {
@@ -746,7 +900,11 @@ describe('디자인 편집기 ③ 자동저장 · 상태 줄 · 되돌리기 · 
     expect(screen.getByText('저장 기다리는 중 (1)')).toBeInTheDocument()
     await saved()
     await user.click(screen.getByRole('button', { name: '변경 내역 1' }))
-    expect(within(screen.getByRole('dialog', { name: '변경 내역' })).getByText('메인 배너 · 메인 제목 고침')).toBeInTheDocument()
+    expect(
+      within(screen.getByRole('dialog', { name: '변경 내역' })).getByText(
+        '메인 배너 · 메인 제목 고침'
+      )
+    ).toBeInTheDocument()
   })
 
   it('1초 안에 고치고 되돌리면 원래 값 하나만 저장 — 다시 실행하면 새 값', async () => {
@@ -770,10 +928,17 @@ describe('디자인 편집기 ③ 자동저장 · 상태 줄 · 되돌리기 · 
     server.use(
       http.post(`${BASE}/v1/edit/batch-save`, async ({ request }) => {
         const body = await request.json()
-        if (fail) return HttpResponse.json({ success: false, error: { code: 'INTERNAL_ERROR' } }, { status: 500 })
+        if (fail)
+          return HttpResponse.json(
+            { success: false, error: { code: 'INTERNAL_ERROR' } },
+            { status: 500 }
+          )
         requests.push({ method: 'POST', url: '/v1/edit/batch-save', body })
-        return HttpResponse.json({ success: true, data: { saved_count: 1, failed_count: 0, cache_purged: true } })
-      }),
+        return HttpResponse.json({
+          success: true,
+          data: { saved_count: 1, failed_count: 0, cache_purged: true },
+        })
+      })
     )
     const { frame } = await ready()
     fromCanvas(frame, designMessage('edit', 'hero', 'main_title', { value: '새 제목' }))
@@ -814,7 +979,7 @@ describe('디자인 편집기 ③ 자동저장 · 상태 줄 · 되돌리기 · 
             { id: 'hero', parent_section_id: null },
           ],
         }),
-      { timeout: 3000 },
+      { timeout: 3000 }
     )
     await saved()
     act(() => {
@@ -886,13 +1051,19 @@ describe('속성 폼이 서버 값을 따라간다 (T-271)', () => {
       http.get(`${BASE}/v1/sections/:id`, ({ params }) =>
         HttpResponse.json({
           success: true,
-          data: params.id === 'intro' ? INTRO : { ...HERO, settings: [setting('main_title', title), setting('sub_copy', '소개')] },
-        }),
+          data:
+            params.id === 'intro'
+              ? INTRO
+              : { ...HERO, settings: [setting('main_title', title), setting('sub_copy', '소개')] },
+        })
       ),
       http.post(`${BASE}/v1/edit/batch-save`, async () => {
         title = '캔버스에서'
-        return HttpResponse.json({ success: true, data: { saved_count: 1, failed_count: 0, cache_purged: true } })
-      }),
+        return HttpResponse.json({
+          success: true,
+          data: { saved_count: 1, failed_count: 0, cache_purged: true },
+        })
+      })
     )
     renderAt('/admin/pages/about/design')
     const frame = await canvas()
@@ -931,7 +1102,9 @@ describe('디자인 탭 · 기기별 스타일 도우미 (T-272)', () => {
     expect(styleValueError(field('bgImage'), '/a;b')).toMatch(/사진 주소/)
     expect(styleValueError(field('bgImage'), '/a\\b')).toMatch(/사진 주소/)
     const codeKeys = fieldsFor('CONTENT_BLOCK', 'pc', 'code').map((f) => f.key)
-    expect(codeKeys).toEqual(expect.arrayContaining(['columns', 'cardShadow', 'mediaRatio', 'paddingTop']))
+    expect(codeKeys).toEqual(
+      expect.arrayContaining(['columns', 'cardShadow', 'mediaRatio', 'paddingTop'])
+    )
     expect(codeKeys).not.toContain('accent')
     expect(codeKeys).not.toContain('faqSingle')
     const keys = (t: string) => fieldsFor(t).map((f) => f.key)
@@ -966,11 +1139,14 @@ describe('디자인 탭 (T-272, PM-04)', () => {
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith(
         designMessage('style', 'hero', null, { value: JSON.stringify({ pc: { paddingTop: 40 } }) }),
-        CLIENT,
-      ),
+        CLIENT
+      )
     )
     await waitFor(() => expect(styleWrites()).toHaveLength(1), { timeout: 3000 })
-    expect(styleWrites()[0]).toMatchObject({ url: '/v1/sections/hero/style', body: { style: { pc: { paddingTop: 40 } } } })
+    expect(styleWrites()[0]).toMatchObject({
+      url: '/v1/sections/hero/style',
+      body: { style: { pc: { paddingTop: 40 } } },
+    })
     // 되돌리면 처음(빈 디자인)으로
     await user.click(screen.getByRole('button', { name: '되돌리기' }))
     await waitFor(() => expect(styleWrites()).toHaveLength(2), { timeout: 3000 })
@@ -1044,10 +1220,14 @@ describe('발행 · 발행 취소 · 발행 이력 (T-275, PM-06)', () => {
     const frame = await ready()
     fromCanvas(frame, designMessage('edit', 'hero', 'main_title', { value: '새 제목' }))
     await user.click(screen.getByRole('button', { name: /^발행(?! 이력)/ }))
-    await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith('발행했습니다. 홈페이지에 반영됐어요.'))
+    await waitFor(() =>
+      expect(toastSuccess).toHaveBeenCalledWith('발행했습니다. 홈페이지에 반영됐어요.')
+    )
     const order = requests.map((r) => r.url)
     expect(order.indexOf('/v1/edit/batch-save')).toBeLessThan(order.indexOf('/v1/pages/publish'))
-    expect(requests.find((r) => r.url === '/v1/pages/publish')?.body).toEqual({ page_keys: ['about'] })
+    expect(requests.find((r) => r.url === '/v1/pages/publish')?.body).toEqual({
+      page_keys: ['about'],
+    })
   })
 
   it('발행 이력 — 누가 · 버전 · 메모, 이전 발행본으로 · 비공개', async () => {
@@ -1066,7 +1246,7 @@ describe('발행 · 발행 취소 · 발행 이력 (T-275, PM-06)', () => {
       expect(requests.filter((r) => r.url.endsWith('/unpublish')).map((r) => r.body)).toEqual([
         { mode: 'previous' },
         { mode: 'hide' },
-      ]),
+      ])
     )
     PAGE.publish_status = 'none'
   })
@@ -1085,7 +1265,7 @@ describe('발행 · 발행 취소 · 발행 이력 (T-275, PM-06)', () => {
             limits: { plan: 'STANDARD', limit: 10, used: 1, can_create: true, reason: null },
           },
         })
-      }),
+      })
     )
     const frame = await ready()
     expect(screen.getByText('발행됨')).toBeInTheDocument()
@@ -1120,10 +1300,15 @@ describe('발행 · 발행 취소 · 발행 이력 (T-275, PM-06)', () => {
     await user.click(screen.getByRole('button', { name: /^발행(?! 이력)/ }))
     const dialog = await screen.findByRole('dialog', { name: '회사 소개 발행 전 검사' })
     expect(within(dialog).getByText('사진 대체 텍스트(설명)가 비었어요.')).toBeInTheDocument()
-    expect(within(dialog).getByRole('link', { name: '고치기' })).toHaveAttribute('href', '/admin/pages/about/sections/hero')
+    expect(within(dialog).getByRole('link', { name: '고치기' })).toHaveAttribute(
+      'href',
+      '/admin/pages/about/sections/hero'
+    )
     expect(requests.some((r) => r.url === '/v1/pages/publish')).toBe(false)
     await user.click(within(dialog).getByRole('button', { name: '그래도 발행' }))
-    await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith('발행했습니다. 홈페이지에 반영됐어요.'))
+    await waitFor(() =>
+      expect(toastSuccess).toHaveBeenCalledWith('발행했습니다. 홈페이지에 반영됐어요.')
+    )
     expect(requests.map((r) => r.url).filter((u) => u.includes('publish'))).toEqual([
       '/v1/pages/p-about/publish-check',
       '/v1/pages/publish',
@@ -1157,7 +1342,10 @@ describe('발행 · 발행 취소 · 발행 이력 (T-275, PM-06)', () => {
 
   it('[버전] 링크는 버전 비교 화면으로 (T-276)', async () => {
     await ready()
-    expect(screen.getByRole('link', { name: '버전' })).toHaveAttribute('href', '/admin/pages/about/versions')
+    expect(screen.getByRole('link', { name: '버전' })).toHaveAttribute(
+      'href',
+      '/admin/pages/about/versions'
+    )
   })
 
   it('보기 전용은 [발행]이 없고 이력만 본다', async () => {

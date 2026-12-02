@@ -11,8 +11,14 @@ from app.core.deps import (
     require_feature,
 )
 from app.core.redis import get_redis
+from app.models.tenant import Tenant
 from app.models.user import User
 from app.schemas.common import ApiResponse
+from app.schemas.data_binding import (
+    DataSourcePreviewResponse,
+    DataSourceUpdate,
+    DataSourceView,
+)
 from app.schemas.section import (
     SectionCreate,
     SectionLimitsResponse,
@@ -23,7 +29,13 @@ from app.schemas.section import (
     SectionUpdate,
 )
 from app.schemas.section_style import SectionStyleUpdate
-from app.services import content_block, section_draft, section_manage, site_cache
+from app.services import (
+    content_block,
+    data_binding,
+    section_draft,
+    section_manage,
+    site_cache,
+)
 from app.services import feature as feature_service
 from app.services import section as section_service
 
@@ -169,6 +181,60 @@ async def update_section_style(
     response = SectionResponse.model_validate(section)
     await site_cache.purge_site(db, tenant_id)
     return ApiResponse.ok(response)
+
+
+@router.get("/{section_id}/data-source", response_model=ApiResponse[DataSourceView])
+async def get_data_source(
+    section_id: UUID,
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """[데이터 연결] 탭 (T-282, PM-05) — 위젯 자리 · 고를 수 있는 데이터 · 지금 연결."""
+    section = await data_binding.get_section(db, tenant_id, section_id)
+    return ApiResponse.ok(
+        DataSourceView.model_validate(await data_binding.view(db, tenant_id, section))
+    )
+
+
+@router.put("/{section_id}/data-source", response_model=ApiResponse[DataSourceView])
+async def update_data_source(
+    section_id: UUID,
+    body: DataSourceUpdate,
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """직접 입력 / 콘텐츠 연결 · 필터 · 정렬 · 개수 · 필드 매핑 저장 — 검사 400.
+
+    초안에 저장한다 — 홈페이지는 발행하면 바뀐다(디자인 탭과 같게).
+    """
+    section = await data_binding.get_section(db, tenant_id, section_id)
+    await data_binding.save(db, tenant_id, section, body.data_source)
+    await site_cache.purge_site(db, tenant_id)
+    return ApiResponse.ok(
+        DataSourceView.model_validate(await data_binding.view(db, tenant_id, section))
+    )
+
+
+@router.post(
+    "/{section_id}/data-source/preview",
+    response_model=ApiResponse[DataSourcePreviewResponse],
+)
+async def preview_data_source(
+    section_id: UUID,
+    body: DataSourceUpdate,
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """[데이터 미리보기] — 저장하지 않은 설정으로 실제 결과 앞 3개."""
+    section = await data_binding.get_section(db, tenant_id, section_id)
+    tenant = await db.get(Tenant, tenant_id)
+    if tenant is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
+    result = await data_binding.preview(db, tenant, section, body.data_source)
+    return ApiResponse.ok(DataSourcePreviewResponse.model_validate(result))
 
 
 @router.get("/{section_id}", response_model=ApiResponse[SectionResponse])
