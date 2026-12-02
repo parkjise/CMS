@@ -10,6 +10,7 @@ from pydantic import (
     Field,
     StringConstraints,
     field_validator,
+    model_validator,
 )
 
 from app.schemas.board import (
@@ -20,6 +21,7 @@ from app.schemas.board import (
     PostBody,
     _unique_options,
 )
+from app.schemas.section import SectionSettingUpdate
 
 TYPE_NAME_MAX = 40
 TYPE_DESCRIPTION_MAX = 200
@@ -620,22 +622,76 @@ class ContentBlockUsage(BaseModel):
     is_active: bool
 
 
+class ContentBlockSetting(BaseModel):
+    field_key: str
+    field_value: str | None = None
+    value_type: str = "STRING"
+
+
 class ContentBlockResponse(BaseModel):
     id: uuid.UUID
     name: str
     section_type: str
     type_label: str
     usage: list[ContentBlockUsage]
+    # 블록 값 · 지금 버전 (T-280)
+    settings: list[ContentBlockSetting] = []
+    version: int = 1
     updated_at: datetime
 
 
 class ContentBlockCreate(BaseModel):
-    """이 섹션 값으로 블록을 만들고 섹션을 참조형으로 잇는다."""
+    """섹션 값으로(section_id, 섹션은 참조형으로) 또는 종류를 골라 직접(T-280)."""
 
     model_config = ConfigDict(extra="forbid")
 
-    section_id: uuid.UUID
+    section_id: uuid.UUID | None = None
+    section_type: str | None = Field(default=None, max_length=50)
+    variant: str | None = Field(default=None, max_length=50)
     name: BlockName
+
+    @model_validator(mode="after")
+    def _one_source(self) -> "ContentBlockCreate":
+        if (self.section_id is None) == (self.section_type is None):
+            raise ValueError("섹션이나 종류 중 하나를 골라 주세요.")
+        return self
+
+
+class ContentBlockKind(BaseModel):
+    section_type: str
+    variant: str | None = None
+    label: str
+
+
+class ContentBlockSettingsUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    settings: list[SectionSettingUpdate] = Field(min_length=1, max_length=200)
+
+
+class ContentBlockPreviewRequest(BaseModel):
+    """저장하지 않은 값으로 미리보기 — 비우면 저장한 값."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    settings: list[SectionSettingUpdate] | None = Field(default=None, max_length=200)
+
+
+class ContentBlockPreviewResponse(BaseModel):
+    token: str
+
+
+class ContentBlockVersionResponse(BaseModel):
+    version: int
+    name: str
+    source: str
+    memo: str | None = None
+    author_email: str | None = None
+    created_at: datetime
+    is_current: bool
+    # 앞 버전과 달라진 곳 — 'name' 또는 칸 키
+    changed: list[str] = []
+    settings: list[ContentBlockSetting] = []
 
 
 class ContentBlockRename(BaseModel):

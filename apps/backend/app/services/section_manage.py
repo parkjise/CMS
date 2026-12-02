@@ -378,6 +378,53 @@ async def get_limits(
     return SectionLimits(plan, count, limit, True, True, None, types, deletable)
 
 
+async def block_kinds(db: AsyncSession, tenant_id: UUID) -> list[dict]:
+    """공통 블록으로 직접 만들 수 있는 종류 (T-280, CM-04) — 한도와 상관없이.
+
+    테마형은 테마 섹션 종류, 코드형은 직접 페이지에 넣는 종류 + 연결 섹션.
+    [{section_type, variant, label, settings}] — settings 는 처음 값(없으면 시작 문구)
+    """
+    code = await _code_template(db, tenant_id)
+    contents_on = await feature_service.is_enabled(db, tenant_id, "CONTENT_MANAGE")
+    linked = [
+        {"section_type": t, "label": label, "variant": None, "settings": None}
+        for t, label in LINKED_SECTION_TYPES.items()
+        if t != "CONTENT_LIST" or contents_on
+    ]
+    if code is not None:
+        return [
+            {
+                "section_type": k["section_type"],
+                "label": k["label"],
+                "variant": k["variant"],
+                "settings": k["settings"],
+            }
+            for k in code_page_kinds(code)
+        ] + linked
+    gallery_on = await feature_service.is_enabled(db, tenant_id, "GALLERY_SECTION")
+    return [
+        {"section_type": t, "label": label, "variant": None, "settings": None}
+        for t, label in THEME_SECTION_TYPES.items()
+        if (t != "GALLERY" or gallery_on) and (t != "CONTENT_LIST" or contents_on)
+    ]
+
+
+def starter_values(section_type: str, settings: dict | None) -> list[dict]:
+    """새 블록의 처음 값 — 섹션을 더할 때와 같은 시작 문구 (T-280)."""
+    pairs = (
+        {key: _sample_value(value) for key, value in settings.items()}
+        if settings is not None
+        else {
+            key: (value, "JSON" if value.startswith("[") else "STRING")
+            for key, value in STARTER_SETTINGS.get(section_type, {}).items()
+        }
+    )
+    return [
+        {"field_key": key, "field_value": value, "value_type": value_type}
+        for key, (value, value_type) in sorted(pairs.items())
+    ]
+
+
 async def next_home_order(
     db: AsyncSession, tenant_id: UUID, page_key: str = HOME_PAGE
 ) -> int:

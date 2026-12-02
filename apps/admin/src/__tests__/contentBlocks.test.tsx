@@ -31,6 +31,8 @@ const block = (id: string, over: Partial<ContentBlock> = {}): ContentBlock => ({
   section_type: 'INTRO',
   type_label: '소개',
   usage: [],
+  settings: [],
+  version: 1,
   updated_at: '2026-11-28T00:00:00Z',
   ...over,
 })

@@ -186,6 +186,31 @@ class ContentBlock(Base, TimestampMixin, SoftDeleteMixin):
     )
 
 
+class ContentBlockVersion(Base, TimestampMixin):
+    """공통 블록 스냅샷 (T-280, CM-04 '버전') — 블록마다 1부터.
+
+    source: migration · create · edit · section · rename · rollback
+    """
+
+    __tablename__ = "content_block_versions"
+
+    id: Mapped[uuid.UUID] = _id()
+    tenant_id: Mapped[uuid.UUID] = _tenant()
+    block_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("content_blocks.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    name: Mapped[str] = mapped_column(String(40), nullable=False)
+    settings: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False)
+    source: Mapped[str] = mapped_column(String(20), nullable=False)
+    memo: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    author_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+
+
 class ContentVersion(Base, TimestampMixin):
     """콘텐츠 항목 한 건의 내용 스냅샷 (T-266, 원본 PART C `content_versions`).
 

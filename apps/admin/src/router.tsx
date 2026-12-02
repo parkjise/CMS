@@ -30,6 +30,10 @@ const ContentItemEditPage = lazyPage(
   () => import('@/pages/ContentItemEditPage'),
   'ContentItemEditPage'
 )
+const ContentBlockEditPage = lazyPage(
+  () => import('@/pages/ContentBlockEditPage'),
+  'ContentBlockEditPage'
+)
 const ContentBlocksPage = lazyPage(
   () => import('@/pages/ContentBlocksPage'),
   'ContentBlocksPage'
@@ -88,6 +92,7 @@ const ROUTE_PAGES: [RegExp, LazyPage][] = [
   [/^\/admin\/contents\/types\/[^/]+\/?$/, ContentTypeDetailPage],
   [/^\/admin\/contents\/taxonomy\/?$/, ContentTaxonomyPage],
   [/^\/admin\/contents\/blocks\/?$/, ContentBlocksPage],
+  [/^\/admin\/contents\/blocks\/[^/]+\/?$/, ContentBlockEditPage],
   [/^\/admin\/contents\/?$/, ContentItemsPage],
   [/^\/admin\/contents\/[^/]+\/?$/, ContentItemEditPage],
   [/^\/admin\/sns\/?$/, SnsPage],
@@ -187,6 +192,10 @@ export const router = createBrowserRouter([
           {
             path: '/admin/contents/blocks',
             element: withFeature('CONTENT_MANAGE', <ContentBlocksPage />),
+          },
+          {
+            path: '/admin/contents/blocks/:blockId',
+            element: withFeature('CONTENT_MANAGE', <ContentBlockEditPage />),
           },
           {
             path: '/admin/contents/taxonomy',
