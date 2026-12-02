@@ -71,6 +71,8 @@ PURGE_TABLES = (
     # 항목 버전 (T-266) — 항목을 지우면 함께 지워지지만 목록에도 둔다
     "content_versions",
     "content_categories",
+    # 유형 칸 구성 버전 (T-278) — 유형을 가리키므로 유형 앞
+    "content_type_schemas",
     "content_type_fields",
     "content_types",
     "inquiry_attachments",

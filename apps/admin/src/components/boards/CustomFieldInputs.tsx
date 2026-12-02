@@ -3,8 +3,10 @@ import type { BoardField, BodyNode } from '@cms/types'
 import { Input, Textarea, Toggle } from '@cms/ui'
 import { RichTextEditor } from '@/components/boards/RichTextEditor'
 import { type ContentFileValue, ContentFileInput } from '@/components/contents/ContentFileInput'
+import { ContentGroupInput } from '@/components/contents/ContentGroupInput'
+import { ContentReferenceInput } from '@/components/contents/ContentReferenceInput'
 import { ImageUploadField } from '@/components/content/forms/ImageUploadField'
-import type { CustomValues } from '@/lib/customFields'
+import type { CustomValues, GroupRow } from '@/lib/customFields'
 
 interface CustomFieldInputsProps {
   fields: BoardField[]
@@ -12,6 +14,8 @@ interface CustomFieldInputsProps {
   errors: FieldErrors<CustomValues>
   /** 값을 고치면 그 칸의 오류를 지운다 */
   clearError?: (key: string) => void
+  /** 고치는 콘텐츠 — 참조 칸에서 자기 자신은 고를 수 없다 (T-278) */
+  itemId?: string
 }
 
 const INPUT_TYPES = { TEXT: 'text', NUMBER: 'number', DATE: 'date', PHONE: 'tel', EMAIL: 'email', URL: 'url' } as const
@@ -30,7 +34,7 @@ function Hint({ field, error }: { field: BoardField; error?: string }) {
 }
 
 /** 칸 정의대로 그리는 입력칸 (BM-06) — 글쓰기 화면과 필드 빌더 미리보기가 같이 쓴다 */
-export function CustomFieldInputs({ fields, control, errors, clearError }: CustomFieldInputsProps) {
+export function CustomFieldInputs({ fields, control, errors, clearError, itemId }: CustomFieldInputsProps) {
   return (
     <>
       {fields.map((field) => (
@@ -207,6 +211,32 @@ export function CustomFieldInputs({ fields, control, errors, clearError }: Custo
                     />
                     <Hint field={field} error={error} />
                   </div>
+                )
+              case 'REFERENCE':
+                // 다른 콘텐츠 고르기 — 콘텐츠 유형 칸 (T-278)
+                return (
+                  <ContentReferenceInput
+                    label={titleOf(field)}
+                    targetTypeId={field.target_type_id}
+                    multiple={Boolean(field.multiple)}
+                    value={Array.isArray(value) ? (value as string[]) : []}
+                    onChange={onChange}
+                    selfId={itemId}
+                    helpText={field.help_text || undefined}
+                    error={error}
+                  />
+                )
+              case 'GROUP':
+                // 같은 모양 줄 여러 개 — 콘텐츠 유형 칸 (T-278)
+                return (
+                  <ContentGroupInput
+                    label={titleOf(field)}
+                    subFields={field.sub_fields ?? []}
+                    value={Array.isArray(value) ? (value as GroupRow[]) : []}
+                    onChange={onChange}
+                    helpText={field.help_text || undefined}
+                    error={error}
+                  />
                 )
               case 'IMAGE':
                 return (

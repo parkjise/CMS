@@ -46,6 +46,10 @@ class ContentType(Base, TimestampMixin, SoftDeleteMixin):
     is_active: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default=true()
     )
+    # 칸 구성 버전 (T-278, 원본 PART C `schema_version`) — 칸 구성이 바뀔 때마다 +1
+    schema_version: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1, server_default="1"
+    )
 
 
 class ContentTypeField(Base, TimestampMixin, SoftDeleteMixin):
@@ -219,3 +223,29 @@ class ContentReference(Base, TimestampMixin, SoftDeleteMixin):
     target_kind: Mapped[str] = mapped_column(String(20), nullable=False)
     target_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
     mapping: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, default=dict)
+
+
+class ContentTypeSchema(Base, TimestampMixin):
+    """유형 칸 구성 스냅샷 (T-278, CM-03 '스키마 버전') — 유형마다 1부터.
+
+    fields: [{field_key, label, field_type, is_required, field_options, ...}] (칸 순서)
+    changes: 바로 앞 버전과 달라진 점 [{kind, field_key, label, ...}]
+    """
+
+    __tablename__ = "content_type_schemas"
+
+    id: Mapped[uuid.UUID] = _id()
+    tenant_id: Mapped[uuid.UUID] = _tenant()
+    type_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("content_types.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    fields: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False)
+    changes: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONB, nullable=False, default=list
+    )
+    author_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )

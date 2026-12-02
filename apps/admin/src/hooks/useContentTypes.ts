@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { FieldOption } from '@cms/types'
+import type { ContentGroupSubField, FieldOption, GroupSubFieldType } from '@cms/types'
 import { api } from '@/lib/api'
 
 /** 콘텐츠 관리 스위치 (T-253, 콘텐츠 관리 기획서) — 기본 꺼짐 */
@@ -21,6 +21,10 @@ export type ContentFieldType =
   | 'PHONE'
   | 'EMAIL'
   | 'URL'
+  /** 다른 콘텐츠 고르기 (T-278) */
+  | 'REFERENCE'
+  /** 같은 모양 줄 여러 개 (T-278) */
+  | 'GROUP'
 
 export interface ContentField {
   id: string
@@ -31,8 +35,15 @@ export interface ContentField {
   help_text: string
   placeholder: string
   default_value: unknown
-  /** {choices: [{value, label}], min, max} — 종류에 따라 쓰는 값만 */
-  field_options: { choices?: FieldOption[]; min?: number; max?: number }
+  /** {choices, min, max} · 참조 {target_type_id, multiple} · 그룹 {sub_fields} — 종류에 따라 쓰는 값만 */
+  field_options: {
+    choices?: FieldOption[]
+    min?: number
+    max?: number
+    target_type_id?: string
+    multiple?: boolean
+    sub_fields?: ContentGroupSubField[]
+  }
   display_order: number
 }
 
@@ -45,6 +56,8 @@ export interface ContentType {
   display_order: number
   /** 끈 유형 — 새 콘텐츠 · 홈페이지 노출 없음 (T-277) */
   is_active: boolean
+  /** 칸 구성 버전 (T-278) — 칸 구성이 바뀔 때마다 +1 */
+  schema_version: number
   fields: ContentField[]
   item_count: number
   published_count: number
@@ -99,6 +112,60 @@ export interface ContentFieldInput {
   options?: FieldOption[]
   min?: number | null
   max?: number | null
+  /** 콘텐츠 참조 (T-278) */
+  target_type_id?: string | null
+  multiple?: boolean
+  /** 반복 그룹 (T-278) */
+  sub_fields?: ContentSubFieldInput[]
+}
+
+/** 반복 그룹 칸 저장 모양 (T-278) */
+export interface ContentSubFieldInput {
+  key: string
+  label: string
+  field_type: GroupSubFieldType
+  is_required: boolean
+  options?: FieldOption[]
+}
+
+/** 칸 구성에서 달라진 점 (T-278) */
+export interface ContentSchemaChange {
+  kind: string
+  field_key: string | null
+  label: string
+  detail: string
+}
+
+/** 저장 전 영향 (T-278) */
+export interface ContentImpactChange extends ContentSchemaChange {
+  /** 값이 있는(또는 required_on 이면 비어 있는) 콘텐츠 수 */
+  items: number
+  published_items: number
+  /** 이 칸을 매핑한 위젯 수 */
+  widgets: number
+  blocking: boolean
+  message: string
+}
+
+export interface ContentFieldsImpact {
+  current_version: number
+  next_version: number
+  changes: ContentImpactChange[]
+  sections: { section_id: string; label: string; page_key: string; page_title: string; is_active: boolean }[]
+  blocked: boolean
+}
+
+export interface ContentSchemaVersion {
+  version: number
+  changes: ContentSchemaChange[]
+  field_count: number
+  author_email: string | null
+  created_at: string
+}
+
+export interface ContentSchemaList {
+  current: number
+  versions: ContentSchemaVersion[]
 }
 
 export const CONTENT_TYPES_KEY = ['content-types'] as const
@@ -236,5 +303,27 @@ export function useReorderContentTypes() {
       if (ctx?.previous) queryClient.setQueryData(CONTENT_TYPES_KEY, ctx.previous)
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: CONTENT_TYPES_KEY }),
+  })
+}
+
+/** 칸 저장 전 영향 분석 (T-278) — 저장하지 않는다 */
+export function useContentFieldsImpact() {
+  return useMutation({
+    mutationFn: async ({ id, fields }: { id: string; fields: ContentFieldInput[] }): Promise<ContentFieldsImpact> => {
+      const { data } = await api.post(`/v1/contents/types/${id}/fields/impact`, { fields })
+      return data.data
+    },
+  })
+}
+
+/** 칸 구성 버전 목록 (T-278) — 최근 버전부터 */
+export function useContentSchemas(id: string | null) {
+  return useQuery({
+    queryKey: [...CONTENT_TYPES_KEY, id, 'schemas'],
+    enabled: Boolean(id),
+    queryFn: async (): Promise<ContentSchemaList> => {
+      const { data } = await api.get(`/v1/contents/types/${id}/schemas`)
+      return data.data
+    },
   })
 }

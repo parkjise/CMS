@@ -29,7 +29,7 @@ from app.models.file import UploadedFile
 from app.models.user import User
 from app.schemas import rich_body
 from app.schemas.content import ContentItemCreate, ContentItemUpdate
-from app.services import board_field, content_section, content_version
+from app.services import board_field, content_schema, content_section, content_version
 from app.services import content_taxonomy as taxonomy
 
 COPY_SUFFIX = " (복사본)"
@@ -136,7 +136,12 @@ def _clean_file(value: Any) -> dict[str, str]:
 
 
 def clean_field_value(field: ContentTypeField, value: Any) -> Any:
-    """칸 값 검사 — 서식 글 · 동영상 · 파일(T-277)은 콘텐츠 칸만, 그 밖은 게시판 칸."""
+    """칸 값 검사 — 서식 글 · 동영상 · 파일(T-277) · 참조 · 반복 그룹(T-278)은 콘텐츠
+    칸만, 그 밖은 게시판 칸."""
+    if field.field_type == content_schema.REFERENCE:
+        return content_schema.clean_reference(field, value)
+    if field.field_type == content_schema.GROUP:
+        return content_schema.clean_group(field, value)
     if field.field_type == VIDEO:
         return _clean_video(value)
     if field.field_type == FILE:
@@ -188,6 +193,22 @@ async def _resolve_files(
             "size": found.file_size,
             "content_type": found.mime_type,
         }
+
+
+async def _check_references(
+    db: AsyncSession,
+    tenant_id: UUID,
+    fields: list[ContentTypeField],
+    data: dict[str, Any],
+    keys: set[str],
+    item_id: UUID | None = None,
+) -> None:
+    """보낸 참조 칸 값 (T-278) — 고른 유형의 휴지통 밖 콘텐츠만, 자기 자신은 안 된다."""
+    wrong = await content_schema.check_references(
+        db, tenant_id, fields, data, keys, item_id
+    )
+    if wrong:
+        raise _invalid(wrong[1], f"data.{wrong[0]}")
 
 
 def _merge_data(
@@ -446,6 +467,7 @@ async def create_item(
     fields = await _fields(db, content_type.id)
     data = _merge_data(fields, {}, body.data)
     await _resolve_files(db, tenant_id, fields, data)
+    await _check_references(db, tenant_id, fields, data, set(body.data))
     for field in fields:
         if field.field_key not in body.data and field.default_value is not None:
             data[field.field_key] = field.default_value
@@ -489,6 +511,7 @@ async def update_item(
     fields = await _fields(db, item.type_id)
     data = _merge_data(fields, item.data or {}, body.data or {})
     await _resolve_files(db, tenant_id, fields, data)
+    await _check_references(db, tenant_id, fields, data, set(body.data or {}), item.id)
     target = body.status or item.status
     if target == STATUS_PUBLISHED:
         _check_required(fields, data)

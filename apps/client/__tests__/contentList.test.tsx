@@ -175,6 +175,45 @@ describe('ContentList', () => {
     expect(screen.getByText('(2KB)')).toBeInTheDocument()
   })
 
+  it('콘텐츠 참조 · 반복 그룹 칸 — 줄 글은 제목 · 줄 수, FAQ 답변 아래 펼친다 (T-278)', async () => {
+    const fields = [
+      {
+        key: 'doctors',
+        label: '담당 의료진',
+        field_type: 'REFERENCE' as const,
+        value: [
+          { id: 'd1', title: '김원장', summary: '교정', thumbnail: 'https://cdn.example.com/k.jpg' },
+          { id: 'd2', title: '이원장', summary: '', thumbnail: null },
+        ],
+      },
+      {
+        key: 'steps',
+        label: '진행 단계',
+        field_type: 'GROUP' as const,
+        value: [
+          [
+            { key: 'name', label: '단계', field_type: 'TEXT' as const, value: '상담' },
+            { key: 'free', label: '무료', field_type: 'BOOLEAN' as const, value: true },
+          ],
+          [{ key: 'name', label: '단계', field_type: 'TEXT' as const, value: '시술' }],
+        ],
+      },
+    ]
+    fetchContentItems.mockResolvedValue([item({ title: '치과', fields })])
+    await renderSection({ content_type: 't1' })
+    expect(screen.getByText('김원장, 이원장 · 2개')).toBeInTheDocument()
+    cleanup()
+    fetchContentItems.mockResolvedValue([item({ title: '질문', fields })])
+    await renderSection({ content_type: 't1', display_mode: 'FAQ' })
+    const refs = document.querySelector('[data-media-field="doctors"]')
+    expect(refs).toHaveTextContent('김원장')
+    expect(refs).toHaveTextContent('이원장')
+    const steps = document.querySelector('[data-media-field="steps"]')
+    expect(steps?.querySelectorAll('li')).toHaveLength(2)
+    expect(steps).toHaveTextContent('단계 상담')
+    expect(steps).toHaveTextContent('무료 예')
+  })
+
   it('연혁은 연도 · 월 칸을 앞에 둔다', async () => {
     fetchContentItems.mockResolvedValue([
       item({

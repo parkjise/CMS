@@ -24,10 +24,12 @@ from app.schemas.board import (
 TYPE_NAME_MAX = 40
 TYPE_DESCRIPTION_MAX = 200
 
-# 게시판 칸 종류에서 별점(리뷰형 게시판 전용)만 빼고 콘텐츠 전용 칸을 더한다 (T-277):
+# 게시판 칸 종류에서 별점(리뷰형 게시판 전용)만 빼고 콘텐츠 전용 칸을 더한다
+# (T-277 · 278):
 # 서식 글(RICH_TEXT — 본문과 같은 노드 JSON)
 # · 동영상(VIDEO — 유튜브 · 비메오 · mp4 주소)
 # · 파일(FILE — 올린 파일, 게시판 첨부와 같은 검사)
+# · 콘텐츠 참조(REFERENCE — 다른 콘텐츠 id 목록) · 반복 그룹(GROUP — 줄 목록) (T-278)
 ContentFieldType = Literal[
     "TEXT",
     "TEXTAREA",
@@ -43,7 +45,15 @@ ContentFieldType = Literal[
     "PHONE",
     "EMAIL",
     "URL",
+    "REFERENCE",
+    "GROUP",
 ]
+# 반복 그룹 안 칸 (T-278) — 한 줄에 넣는 짧은 값만
+# (그룹 · 참조 · 서식 글 · 파일은 안 됨)
+GroupSubFieldType = Literal[
+    "TEXT", "TEXTAREA", "NUMBER", "DATE", "SELECT", "BOOLEAN", "IMAGE", "URL"
+]
+MAX_GROUP_SUB_FIELDS = 10
 
 
 def _strip(value: str | None) -> str | None:
@@ -74,6 +84,8 @@ class ContentTypeResponse(BaseModel):
     display_order: int
     # 끈 유형 — 새 콘텐츠 · 홈페이지 노출 없음 (T-277)
     is_active: bool = True
+    # 칸 구성 버전 (T-278)
+    schema_version: int = 1
     fields: list[ContentFieldResponse] = []
     item_count: int = 0
     published_count: int = 0
@@ -154,6 +166,25 @@ class ContentTypeDuplicate(BaseModel):
     _strip_text = field_validator("name", "type_key")(_strip)
 
 
+class ContentSubFieldInput(BaseModel):
+    """반복 그룹의 칸 한 개 (T-278) — 키는 그룹 안에서 하나, 만든 뒤 바꾸지 않는다."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    key: FieldKey
+    label: FieldLabel
+    field_type: GroupSubFieldType
+    is_required: bool = False
+    options: list[FieldOption] | None = Field(
+        default=None, max_length=MAX_FIELD_OPTIONS
+    )
+
+    @field_validator("options")
+    @classmethod
+    def _options(cls, value: list[FieldOption] | None) -> list[FieldOption] | None:
+        return _unique_options(value)
+
+
 class ContentFieldInput(BaseModel):
     """칸 전체 저장의 한 줄 — id 가 있으면 있던 칸, 없으면 새 칸."""
 
@@ -173,6 +204,13 @@ class ContentFieldInput(BaseModel):
     )
     min: float | None = None
     max: float | None = None
+    # 콘텐츠 참조 (T-278) — 고를 수 있는 유형 · 여러 개
+    target_type_id: uuid.UUID | None = None
+    multiple: bool = False
+    # 반복 그룹 (T-278) — 한 줄의 칸
+    sub_fields: list[ContentSubFieldInput] | None = Field(
+        default=None, max_length=MAX_GROUP_SUB_FIELDS
+    )
 
     @field_validator("options")
     @classmethod
@@ -184,6 +222,53 @@ class ContentFieldsUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     fields: list[ContentFieldInput] = Field(max_length=100)
+
+
+class ContentSchemaChange(BaseModel):
+    """칸 구성에서 달라진 점 한 가지 (T-278)."""
+
+    # added · removed · type_changed · label_changed · required_on · required_off
+    # · options_removed · options_added · reference_changed · multiple_off
+    # · sub_added · sub_removed · sub_type_changed · reordered · detail_changed
+    kind: str
+    field_key: str | None = None
+    label: str = ""
+    # 그룹 안 칸 · 선택지 이름 등
+    detail: str = ""
+
+
+class ContentSchemaVersionResponse(BaseModel):
+    version: int
+    changes: list[ContentSchemaChange]
+    field_count: int
+    author_email: str | None
+    created_at: datetime
+
+
+class ContentSchemaListResponse(BaseModel):
+    current: int
+    versions: list[ContentSchemaVersionResponse]
+
+
+class ContentImpactChange(ContentSchemaChange):
+    """바꾸기 전 영향 (T-278) — 값이 있는 콘텐츠 수 · 이 칸을 쓰는 위젯 수."""
+
+    items: int = 0
+    published_items: int = 0
+    widgets: int = 0
+    # 저장할 수 없는 변경 — 이유는 message
+    blocking: bool = False
+    message: str = ""
+
+
+class ContentFieldsImpactResponse(BaseModel):
+    current_version: int
+    # 저장하면 붙을 버전 — 바뀐 점이 없으면 지금 버전
+    next_version: int
+    changes: list[ContentImpactChange]
+    # 이 유형을 보여 주는 섹션 (모든 칸을 함께 보여 준다)
+    sections: list["ContentUsage"]
+    blocked: bool
 
 
 class ContentTypeOrderUpdate(BaseModel):
@@ -451,3 +536,7 @@ class ContentBlockUnlink(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     section_id: uuid.UUID
+
+
+# 앞에서 이름으로만 가리킨 모델 (T-278)
+ContentFieldsImpactResponse.model_rebuild()

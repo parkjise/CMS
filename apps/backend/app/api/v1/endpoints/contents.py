@@ -29,6 +29,7 @@ from app.schemas.content import (
     ContentCategoryResponse,
     ContentCategoryTreeUpdate,
     ContentCategoryUpdate,
+    ContentFieldsImpactResponse,
     ContentFieldsUpdate,
     ContentFileResponse,
     ContentItemBulk,
@@ -38,6 +39,7 @@ from app.schemas.content import (
     ContentItemOrderUpdate,
     ContentItemResponse,
     ContentItemUpdate,
+    ContentSchemaListResponse,
     ContentTagInput,
     ContentTagMerge,
     ContentTagResponse,
@@ -154,6 +156,39 @@ async def save_fields(
         db, current_user, tenant_id, type_id, body.fields
     )
     return ApiResponse.ok(ContentTypeResponse.model_validate(view))
+
+
+@router.post(
+    "/types/{type_id}/fields/impact",
+    response_model=ApiResponse[ContentFieldsImpactResponse],
+    dependencies=_feature,
+)
+async def fields_impact(
+    type_id: UUID,
+    body: ContentFieldsUpdate,
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+    current_user: User = Depends(get_current_user),
+):
+    """칸 저장 전 영향 분석 (T-278) — 저장하지 않는다. 입력이 틀리면 저장과 같은 400."""
+    result = await type_service.fields_impact(db, tenant_id, type_id, body.fields)
+    return ApiResponse.ok(ContentFieldsImpactResponse.model_validate(result))
+
+
+@router.get(
+    "/types/{type_id}/schemas",
+    response_model=ApiResponse[ContentSchemaListResponse],
+    dependencies=_feature,
+)
+async def schema_versions(
+    type_id: UUID,
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+    current_user: User = Depends(get_current_user),
+):
+    """칸 구성 버전 (T-278) — 최근 버전부터, 앞 버전과 달라진 점과 함께."""
+    result = await type_service.schema_versions(db, tenant_id, type_id)
+    return ApiResponse.ok(ContentSchemaListResponse.model_validate(result))
 
 
 @router.delete(

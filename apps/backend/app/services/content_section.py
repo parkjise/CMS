@@ -31,7 +31,7 @@ from app.models.page import Page
 from app.models.section import Section, SectionSetting
 from app.models.tenant import Tenant
 from app.schemas.section import SectionSettingUpdate
-from app.services import board_field, site_cache
+from app.services import board_field, content_schema, site_cache
 from app.services import feature as feature_service
 
 CONTENT_LIST = "CONTENT_LIST"
@@ -305,14 +305,26 @@ async def purge(db: AsyncSession, tenant_id: UUID) -> None:
 
 
 def _public_fields(
-    fields: list[ContentTypeField], data: dict[str, Any]
+    fields: list[ContentTypeField],
+    data: dict[str, Any],
+    refs: dict[str, dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
-    """값이 있는 칸만 칸 순서대로 — 게시판 공개 칸과 같은 모양, 선택지는 이름."""
+    """값이 있는 칸만 칸 순서대로 — 게시판 공개 칸과 같은 모양, 선택지는 이름.
+
+    참조 칸(T-278)은 보여 줄 수 있는 콘텐츠의 제목 · 요약 · 사진, 반복 그룹은 줄 목록.
+    """
     result = []
     for field in fields:
         if field.field_key not in data:
             continue
-        value = board_field.public_value(field, data[field.field_key])  # type: ignore[arg-type]
+        raw = data[field.field_key]
+        if field.field_type == content_schema.REFERENCE:
+            ids = raw if isinstance(raw, list) else []
+            value: Any = [refs[i] for i in ids if refs and i in refs]
+        elif field.field_type == content_schema.GROUP:
+            value = content_schema.public_group(field, raw)
+        else:
+            value = board_field.public_value(field, raw)  # type: ignore[arg-type]
         if board_field.is_empty(value):
             continue
         if field.field_type == "FILE" and isinstance(value, dict):
@@ -412,6 +424,17 @@ async def public_items(
             )
         ).scalars()
     )
+    ref_keys = [f.field_key for f in fields if f.field_type == content_schema.REFERENCE]
+    wanted = {
+        i
+        for item in items
+        for key in ref_keys
+        for i in ((item.data or {}).get(key) or [])
+        if isinstance(i, str)
+    }
+    refs = await content_schema.public_references(
+        db, tenant.id, wanted, include_drafts=include_drafts
+    )
     return [
         {
             "id": item.id,
@@ -419,7 +442,7 @@ async def public_items(
             "summary": item.summary,
             "thumbnail": item.thumbnail_url,
             "body": (item.body or []) if with_body else None,
-            "fields": _public_fields(fields, item.data or {}),
+            "fields": _public_fields(fields, item.data or {}, refs),
             "published_at": item.published_at,
             "is_draft": item.status == STATUS_DRAFT,
         }
