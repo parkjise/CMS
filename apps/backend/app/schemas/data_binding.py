@@ -57,6 +57,16 @@ class DataSourceView(BaseModel):
     sources: list[DataSourceOption] = []
     # 공통 블록(참조형)으로 이어진 섹션이면 그 블록 이름 (값은 블록에서)
     block_name: str | None = None
+    # 원본이 지워짐 · 꺼짐 · 매핑 칸이 사라짐 · 빈 결과 (T-283) — 발행 전 검사와 같은 말
+    problems: list["DataSourceProblem"] = []
+
+
+class DataSourceProblem(BaseModel):
+    # error · warning
+    level: str
+    code: str
+    message: str
+    field: str | None = None
 
 
 class DataSourceUpdate(BaseModel):

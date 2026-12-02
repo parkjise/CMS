@@ -26,6 +26,7 @@ from app.schemas.section import (
     SectionPreviewRequest,
     SectionPreviewResponse,
     SectionResponse,
+    SectionSettingUpdate,
     SectionUpdate,
 )
 from app.schemas.section_style import SectionStyleUpdate
@@ -235,6 +236,40 @@ async def preview_data_source(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
     result = await data_binding.preview(db, tenant, section, body.data_source)
     return ApiResponse.ok(DataSourcePreviewResponse.model_validate(result))
+
+
+@router.post(
+    "/{section_id}/data-source/detach", response_model=ApiResponse[DataSourceView]
+)
+async def detach_data_source(
+    section_id: UUID,
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """연결 해제하고 이 위젯만 고치기 (T-283, PM-05) — 지금 연결 결과를 위젯 칸 값으로
+    복사(로컬 복사)하고 직접 입력으로. 연결 설정은 남긴다. 위젯 칸 검사에 걸리면 400."""
+    section = await data_binding.get_section(db, tenant_id, section_id)
+    tenant = await db.get(Tenant, tenant_id)
+    if tenant is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
+    values = await data_binding.local_copy(db, tenant, section)
+    try:
+        await section_service.update_section_settings(
+            db,
+            section_id,
+            tenant_id,
+            SectionUpdate(settings=[SectionSettingUpdate(**v) for v in values]),
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    section = await data_binding.get_section(db, tenant_id, section_id)
+    await data_binding.to_manual(db, section)
+    await content_block.sync_from_section(db, tenant_id, section_id, current_user.id)
+    await site_cache.purge_site(db, tenant_id)
+    return ApiResponse.ok(
+        DataSourceView.model_validate(await data_binding.view(db, tenant_id, section))
+    )
 
 
 @router.get("/{section_id}", response_model=ApiResponse[SectionResponse])

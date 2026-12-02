@@ -13,6 +13,8 @@ import { type SettingUpdate, useSection, useUpdateSection } from '@/hooks/useSec
 import { useDesignSession } from '@/hooks/useDesignSession'
 import { fieldValueOf } from '@/lib/designOps'
 import { useTemplates } from '@/hooks/useTemplates'
+import { SectionBlockBar } from '@/components/contents/SectionBlockBar'
+import { useSharedBlockConfirm } from '@/components/contents/SharedBlockConfirm'
 import { DataConnectionPanel } from '@/components/design/DataConnectionPanel'
 import { StyleControls } from '@/components/design/StyleControls'
 import { fieldLabel } from '@/lib/fieldLabels'
@@ -169,6 +171,7 @@ function SectionContent({ section, field, pageId }: SectionContentProps) {
   const reloadCanvas = useDesignStore((s) => s.reloadCanvas)
   const sectionQuery = useSection(section.id)
   const update = useUpdateSection(section.id)
+  const shared = useSharedBlockConfirm({ id: section.id, block_id: sectionQuery.data?.block_id })
   const { apply, flush } = useDesignSession(pageId)
   const formRef = useRef<HTMLDivElement>(null)
 
@@ -191,6 +194,8 @@ function SectionContent({ section, field, pageId }: SectionContentProps) {
       return
     }
     const payload = preserveRichText(original, settings)
+    // 공통 블록을 다른 곳에서도 쓰면 "N곳에 영향" 확인 (T-283)
+    if (!(await shared.confirm())) return
     try {
       await update.mutateAsync({ settings: payload })
       toast.success(SAVED_DRAFT)
@@ -247,6 +252,8 @@ function SectionContent({ section, field, pageId }: SectionContentProps) {
           숨긴 섹션이라 화면에는 보이지 않아요.
         </p>
       )}
+      <SectionBlockBar section={sectionQuery.data} />
+      {shared.dialog}
       <div ref={formRef}>
         <ReadOnlyFieldset>
           <Form

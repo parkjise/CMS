@@ -31,6 +31,7 @@ from app.models.content import (
 from app.models.page import Page, PageRedirect
 from app.models.section import Section
 from app.models.tenant import Tenant
+from app.services import data_binding
 
 ERROR: Literal["error"] = "error"
 WARNING: Literal["warning"] = "warning"
@@ -342,9 +343,17 @@ def _check_section(
     boards: dict[UUID, Board],
     blocks: dict[UUID, ContentBlock],
     counts: dict[UUID, int],
+    connected: list[dict] | None = None,
 ) -> list[Issue]:
+    """connected: 데이터 연결한 위젯이면 그 연결의 문제 (T-283) — 그때는 연결 결과로
+    바뀌는 칸(카드 · 질문 목록 등)의 필수 검사를 하지 않는다."""
     issues: list[Issue] = []
     values = {s.field_key: s.field_value for s in section.settings}
+    bound = (
+        data_binding.bound_settings(section.section_type)
+        if connected is not None
+        else set()
+    )
 
     def add(level: Literal["error", "warning"], code: str, message: str, field=None):
         issues.append(_issue(level, code, message, page_key, section, field))
@@ -353,6 +362,8 @@ def _check_section(
     if section.block_id is None:
         for rule in REQUIRED.get(section.section_type, []):
             keys = rule if isinstance(rule, tuple) else (rule,)
+            if bound & set(keys):
+                continue
             if not any(_filled(values.get(k)) for k in keys):
                 name = " · ".join(FIELD_NAMES.get(k, k) for k in keys)
                 add(ERROR, CODE_REQUIRED, MSG_REQUIRED.format(field=name), keys[0])
@@ -386,6 +397,15 @@ def _check_section(
                 add(ERROR, CODE_REF_DELETED, MSG_BOARD_DELETED, field)
             elif board.status != "ACTIVE":
                 add(WARNING, CODE_REF_INACTIVE, MSG_BOARD_INACTIVE, field)
+
+    # 데이터 연결 (T-283) — 원본 지워짐 · 꺼짐 · 매핑 칸 사라짐 · 빈 결과
+    for found in connected or []:
+        add(
+            ERROR if found["level"] == ERROR else WARNING,
+            found["code"],
+            found["message"],
+            found["field"],
+        )
 
     # 내부 링크
     for key, value in values.items():
@@ -435,11 +455,26 @@ async def check_pages(
     counts = await _published_counts(
         db, [t.id for t in types.values() if t.deleted_at is None]
     )
+    tenant = await db.get(Tenant, tenant_id)
     issues: list[Issue] = []
     for section in visible:
+        connected = (
+            await data_binding.problems(
+                db, tenant, section.section_type, section.data_source
+            )
+            if tenant is not None and data_binding.is_connected(section.data_source)
+            else None
+        )
         issues.extend(
             _check_section(
-                section, section.page_key, site, types, boards, blocks, counts
+                section,
+                section.page_key,
+                site,
+                types,
+                boards,
+                blocks,
+                counts,
+                connected,
             )
         )
     return sorted(issues, key=lambda i: 0 if i["level"] == ERROR else 1)

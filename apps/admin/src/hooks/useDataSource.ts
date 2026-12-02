@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { sectionQueryKey } from '@/hooks/useSection'
 import { api } from '@/lib/api'
 
 /** 데이터 연결 (T-282, PM-05) — 서버 `/sections/{id}/data-source` 와 같은 모양 */
@@ -43,6 +44,14 @@ export interface DataSourceValue {
   mapping?: Record<string, string>
 }
 
+/** 원본 변경 경고 (T-283) — 발행 전 검사와 같은 말, error 는 발행을 막는다 */
+export interface DataSourceProblem {
+  level: 'error' | 'warning'
+  code: string
+  message: string
+  field: string | null
+}
+
 export interface DataSourceView {
   section_id: string
   section_type: string
@@ -51,6 +60,7 @@ export interface DataSourceView {
   data_source: DataSourceValue | null
   sources: DataSourceOption[]
   block_name: string | null
+  problems?: DataSourceProblem[]
 }
 
 export interface DataSourcePreview {
@@ -108,6 +118,21 @@ export function usePreviewDataSource(sectionId: string) {
         data_source: dataSource,
       })
       return data.data
+    },
+  })
+}
+
+/** 연결 해제하고 이 위젯만 고치기 (T-283) — 지금 연결 결과를 위젯 값으로 복사하고 직접 입력으로 */
+export function useDetachDataSource(sectionId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (): Promise<DataSourceView> => {
+      const { data } = await api.post(`/v1/sections/${sectionId}/data-source/detach`)
+      return data.data
+    },
+    onSuccess: (view) => {
+      queryClient.setQueryData(key(sectionId), view)
+      return queryClient.invalidateQueries({ queryKey: sectionQueryKey(sectionId) })
     },
   })
 }

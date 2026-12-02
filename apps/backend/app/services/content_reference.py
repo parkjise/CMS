@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.db.session import AsyncSessionLocal, set_rls_context
-from app.models.content import ContentBlock, ContentReference
+from app.models.content import ContentBlock, ContentReference, ContentTypeField
 from app.models.section import Section
 
 logger = logging.getLogger(__name__)
@@ -99,6 +99,42 @@ async def desired(db: AsyncSession, tenant_id: UUID) -> set[Key]:
     return keys
 
 
+def _field_mapping(data_source: object) -> dict[str, str]:
+    """위젯 자리 → 유형 칸 키 (기본 칸 제목 · 요약 … 은 그대로, 유형 칸은 'field:' 뺌).
+
+    유형 칸 구성을 바꿀 때 '그 칸을 매핑한 위젯 수'(T-278 영향 분석)가 이 값을 본다.
+    """
+    if not isinstance(data_source, dict):
+        return {}
+    mapping = data_source.get("mapping")
+    if not isinstance(mapping, dict):
+        return {}
+    return {
+        str(slot): str(field).removeprefix("field:")
+        for slot, field in mapping.items()
+        if isinstance(field, str) and field
+    }
+
+
+async def desired_mappings(db: AsyncSession, tenant_id: UUID) -> dict[Key, dict]:
+    """연결한 위젯 참조의 매핑 (T-283)."""
+    rows = (
+        await db.execute(
+            select(Section.id, Section.data_source).where(
+                Section.tenant_id == tenant_id,
+                Section.deleted_at.is_(None),
+                Section.data_source.is_not(None),
+            )
+        )
+    ).all()
+    result: dict[Key, dict] = {}
+    for section_id, data_source in rows:
+        target = _data_source_target(data_source)
+        if target:
+            result[(SOURCE_SECTION, section_id, *target)] = _field_mapping(data_source)
+    return result
+
+
 _DATA_TARGETS = {"content_type": TARGET_CONTENT_TYPE, "board": TARGET_BOARD}
 
 
@@ -117,6 +153,7 @@ def _data_source_target(data_source: object) -> tuple[str, UUID] | None:
 async def sync(db: AsyncSession, tenant_id: UUID) -> tuple[int, int]:
     """참조 표를 지금 칸 값과 맞춘다 (commit 은 부른 쪽) → (더한 수, 뺀 수)."""
     want = await desired(db, tenant_id)
+    mappings = await desired_mappings(db, tenant_id)
     rows = list(
         (
             await db.execute(
@@ -134,6 +171,8 @@ async def sync(db: AsyncSession, tenant_id: UUID) -> tuple[int, int]:
         if key not in want:
             row.deleted_at = now
             removed += 1
+        elif (row.mapping or {}) != mappings.get(key, {}):
+            row.mapping = mappings.get(key, {})
     added = 0
     for source_kind, source_id, target_kind, target_id in want - set(have):
         db.add(
@@ -143,6 +182,9 @@ async def sync(db: AsyncSession, tenant_id: UUID) -> tuple[int, int]:
                 source_id=source_id,
                 target_kind=target_kind,
                 target_id=target_id,
+                mapping=mappings.get(
+                    (source_kind, source_id, target_kind, target_id), {}
+                ),
             )
         )
         added += 1
@@ -177,3 +219,81 @@ async def sources_of(
             )
         ).scalars()
     )
+
+
+# ── 참조 고리 (T-283, V3-19) ───────────────────────────────────────────────
+
+Node = tuple[str, UUID]
+NODE_BLOCK = "block"
+
+
+async def graph(db: AsyncSession, tenant_id: UUID) -> dict[Node, set[Node]]:
+    """화면 구성이 무엇을 보여 주는지 — 고리 검사가 따라간다.
+
+    섹션 → 블록 · 유형 · 게시판, 블록 → 유형 · 게시판, 유형 → 유형(참조 칸).
+    """
+    edges: dict[Node, set[Node]] = {}
+
+    def add(a: Node, b: Node) -> None:
+        edges.setdefault(a, set()).add(b)
+
+    for source_kind, source_id, target_kind, target_id in await desired(db, tenant_id):
+        add((source_kind, source_id), (target_kind, target_id))
+    linked = (
+        await db.execute(
+            select(Section.id, Section.block_id).where(
+                Section.tenant_id == tenant_id,
+                Section.deleted_at.is_(None),
+                Section.block_id.is_not(None),
+            )
+        )
+    ).all()
+    for section_id, block_id in linked:
+        add((SOURCE_SECTION, section_id), (NODE_BLOCK, block_id))
+    refs = (
+        await db.execute(
+            select(ContentTypeField.type_id, ContentTypeField.field_options).where(
+                ContentTypeField.tenant_id == tenant_id,
+                ContentTypeField.deleted_at.is_(None),
+                ContentTypeField.field_type == "REFERENCE",
+            )
+        )
+    ).all()
+    for type_id, options in refs:
+        target = str((options or {}).get("target_type_id") or "")
+        if _UUID.match(target):
+            add((TARGET_CONTENT_TYPE, type_id), (TARGET_CONTENT_TYPE, UUID(target)))
+    return edges
+
+
+def reaches(edges: dict[Node, set[Node]], start: Node, goal: Node) -> bool:
+    seen: set[Node] = set()
+    stack = [start]
+    while stack:
+        node = stack.pop()
+        if node == goal:
+            return True
+        if node in seen:
+            continue
+        seen.add(node)
+        stack.extend(edges.get(node, ()))
+    return False
+
+
+def closes_loop(
+    edges: dict[Node, set[Node]], source: Node, targets: list[Node]
+) -> bool:
+    """source → targets 를 이으면 화면 구성(섹션 · 블록)이 자기 자신으로 돌아오는지.
+
+    콘텐츠 유형끼리의 참조(관련 서비스 등)는 홈페이지가 한 단계만 펼쳐 안전하므로
+    고리로 보지 않는다 — 출발점이 섹션 · 블록일 때만 본다 (2026-12-02 사용자 결정).
+    """
+    if source[0] not in (SOURCE_SECTION, NODE_BLOCK):
+        return False
+    return any(t == source or reaches(edges, t, source) for t in targets)
+
+
+async def would_loop(
+    db: AsyncSession, tenant_id: UUID, source: Node, targets: list[Node]
+) -> bool:
+    return closes_loop(await graph(db, tenant_id), source, targets)

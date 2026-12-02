@@ -41,7 +41,7 @@ from app.models.tenant import Tenant
 from app.schemas.public_site import PublicSectionResponse, PublicSettingItem
 from app.services import board as board_service
 from app.services import board_field as field_service
-from app.services import content_section
+from app.services import content_reference, content_section
 from app.services import feature as feature_service
 from app.services.ai_content_category import body_text
 from app.services.content_taxonomy import same_name
@@ -90,6 +90,14 @@ MSG_EMPTY_TEXT = f"빈 결과 문구는 {EMPTY_TEXT_MAX}자 이하로 적어 주
 MSG_SLOT = "이 위젯에 없는 자리예요. 화면을 새로 고쳐 주세요."
 MSG_FIELD = "연결할 데이터에 없는 칸이에요. 다시 골라 주세요."
 MSG_REQUIRED = "'{label}' 자리에 넣을 칸을 골라 주세요."
+MSG_LOOP = (
+    "이 연결은 화면이 자기 자신을 다시 보여 주는 고리를 만들어요. "
+    "다른 데이터를 골라 주세요."
+)
+MSG_NOT_CONNECTED = "데이터를 연결한 위젯이 아니에요."
+MSG_DETACH_UNAVAILABLE = (
+    "지금은 연결한 데이터를 읽을 수 없어 복사할 수 없어요. 직접 입력으로 돌려 주세요."
+)
 
 _UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 
@@ -787,6 +795,9 @@ async def view(db: AsyncSession, tenant_id: UUID, section: Section) -> dict:
         "data_source": section.data_source,
         "sources": await list_sources(db, tenant_id, widget) if widget else [],
         "block_name": block_name,
+        "problems": await problems(
+            db, await _tenant(db, tenant_id), section.section_type, section.data_source
+        ),
     }
 
 
@@ -795,6 +806,16 @@ async def save(
 ) -> dict[str, Any]:
     """검사해 초안 섹션에 저장 — 홈페이지는 발행하면 바뀐다(디자인과 같게)."""
     clean = await validate(db, tenant_id, section.section_type, raw)
+    if clean["mode"] == MODE_CONTENT:
+        source = clean["source"]
+        # 화면 구성이 자기 자신으로 돌아오는 연결은 막는다 (T-283, PM-05 참조 순환)
+        if await content_reference.would_loop(
+            db,
+            tenant_id,
+            (content_reference.SOURCE_SECTION, section.id),
+            [(source["kind"], UUID(source["id"]))],
+        ):
+            raise _invalid(MSG_LOOP, "source")
     section.data_source = clean
     section.updated_at = datetime.now(UTC)
     await db.commit()
@@ -814,3 +835,203 @@ async def preview(
         "items": (items or [])[:PREVIEW_COUNT],
         "empty_text": clean.get("empty_text"),
     }
+
+
+# ───────────────────────── 무결성 · 원본 변경 (T-283, V3-19) ─────────────────────────
+
+LEVEL_ERROR = "error"
+LEVEL_WARNING = "warning"
+CODE_SOURCE_DELETED = "REF_DELETED"
+CODE_SOURCE_INACTIVE = "REF_INACTIVE"
+CODE_SOURCE_EMPTY = "REF_EMPTY"
+CODE_MAPPING_MISSING = "MAPPING_MISSING"
+CODE_MAPPING_TYPE = "MAPPING_TYPE"
+CODE_CATEGORY_GONE = "FILTER_GONE"
+
+MSG_P_DELETED = (
+    "연결한 데이터가 지워졌어요. 다른 데이터를 고르거나 직접 입력으로 돌려 주세요."
+)
+MSG_P_CONTENT_OFF = "콘텐츠 관리가 꺼져 있어 홈페이지에는 직접 입력 값이 보여요."
+MSG_P_INACTIVE = "연결한 데이터를 꺼 두거나 운영을 멈춰 직접 입력 값이 보여요."
+MSG_P_MEMBER = "회원만 읽는 게시판이 되어 홈페이지에는 직접 입력 값이 보여요."
+MSG_P_EMPTY = "공개된 데이터가 없어 빈 결과(문구)가 보여요."
+MSG_P_MISSING = "'{slot}' 자리에 넣던 칸이 데이터에서 사라졌어요. 다시 골라 주세요."
+MSG_P_TYPE = "'{slot}' 자리에 넣던 칸의 종류가 바뀌었어요 — {reason}"
+MSG_P_REQUIRED = "'{slot}' 자리에 넣을 칸을 골라 주세요."
+MSG_P_FILTER = "고른 카테고리 · 태그가 지워졌어요. 필터를 다시 골라 주세요."
+
+
+def _problem(level: str, code: str, message: str, field: str | None) -> dict:
+    return {"level": level, "code": code, "message": message, "field": field}
+
+
+async def _filter_gone(
+    db: AsyncSession, source: Source, data_source: dict[str, Any]
+) -> bool:
+    category, tag = data_source.get("category_id"), data_source.get("tag_id")
+    if category:
+        model = ContentCategory if source.kind == SOURCE_CONTENT else BoardCategory
+        alive = (
+            await db.execute(
+                select(model.id).where(
+                    model.id == UUID(str(category)), model.deleted_at.is_(None)
+                )
+            )
+        ).first()
+        if alive is None:
+            return True
+    if tag:
+        alive = (
+            await db.execute(
+                select(ContentTag.id).where(
+                    ContentTag.id == UUID(str(tag)), ContentTag.deleted_at.is_(None)
+                )
+            )
+        ).first()
+        if alive is None:
+            return True
+    return False
+
+
+async def problems(
+    db: AsyncSession, tenant: Tenant, section_type: str, data_source: Any
+) -> list[dict]:
+    """연결한 위젯의 문제 — 원본 지워짐 · 꺼짐 · 매핑 칸 사라짐 · 종류 바뀜 · 빈 결과.
+
+    오류(error)는 발행을 막고, 경고(warning)는 확인 뒤 발행 (발행 전 검사 T-276).
+    """
+    widget = WIDGETS.get(section_type)
+    if widget is None or not isinstance(data_source, dict):
+        return []
+    if not is_connected(data_source):
+        return []
+    source_raw = data_source.get("source") or {}
+    kind = str(source_raw.get("kind") or "")
+    try:
+        source_id = UUID(str(source_raw.get("id")))
+    except ValueError:
+        return [_problem(LEVEL_ERROR, CODE_SOURCE_DELETED, MSG_P_DELETED, "source")]
+    if kind == SOURCE_CONTENT and not await feature_service.is_enabled(
+        db, tenant.id, content_section.FEATURE_KEY
+    ):
+        return [
+            _problem(LEVEL_WARNING, CODE_SOURCE_INACTIVE, MSG_P_CONTENT_OFF, "source")
+        ]
+    source = await load_source(db, tenant.id, kind, source_id)
+    if source is None:
+        return [_problem(LEVEL_ERROR, CODE_SOURCE_DELETED, MSG_P_DELETED, "source")]
+    result: list[dict] = []
+    if not source.active:
+        result.append(
+            _problem(LEVEL_WARNING, CODE_SOURCE_INACTIVE, MSG_P_INACTIVE, "source")
+        )
+    elif source.board is not None and board_service.is_member_only(source.board):
+        result.append(
+            _problem(LEVEL_WARNING, CODE_SOURCE_INACTIVE, MSG_P_MEMBER, "source")
+        )
+    fields = {f.key: f for f in source.fields}
+    mapping = data_source.get("mapping") or {}
+    for slot in widget.slots:
+        key = mapping.get(slot.key)
+        level = LEVEL_ERROR if slot.required else LEVEL_WARNING
+        where = f"mapping.{slot.key}"
+        if not key:
+            if slot.required:
+                result.append(
+                    _problem(
+                        LEVEL_ERROR,
+                        CODE_MAPPING_MISSING,
+                        MSG_P_REQUIRED.format(slot=slot.label),
+                        where,
+                    )
+                )
+            continue
+        field = fields.get(key)
+        if field is None:
+            result.append(
+                _problem(
+                    level,
+                    CODE_MAPPING_MISSING,
+                    MSG_P_MISSING.format(slot=slot.label),
+                    where,
+                )
+            )
+            continue
+        reason = mismatch_reason(slot, field)
+        if reason:
+            result.append(
+                _problem(
+                    level,
+                    CODE_MAPPING_TYPE,
+                    MSG_P_TYPE.format(slot=slot.label, reason=reason),
+                    where,
+                )
+            )
+    if await _filter_gone(db, source, data_source):
+        result.append(
+            _problem(LEVEL_WARNING, CODE_CATEGORY_GONE, MSG_P_FILTER, "category_id")
+        )
+    if source.active and not any(p["code"] == CODE_SOURCE_INACTIVE for p in result):
+        rows = await _rows(db, tenant, data_source, 1)
+        if rows is not None and not rows[1]:
+            result.append(
+                _problem(LEVEL_WARNING, CODE_SOURCE_EMPTY, MSG_P_EMPTY, "source")
+            )
+    return result
+
+
+def bound_settings(section_type: str) -> set[str]:
+    """연결하면 연결 결과로 바뀌는 위젯 칸 — 발행 전 필수 칸 검사에서 뺀다."""
+    widget = WIDGETS.get(section_type)
+    if widget is None:
+        return set()
+    if widget.setting_key:
+        return {widget.setting_key}
+    return {s.key for s in widget.slots}
+
+
+async def _tenant(db: AsyncSession, tenant_id: UUID) -> Tenant:
+    tenant = await db.get(Tenant, tenant_id)
+    if tenant is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
+    return tenant
+
+
+async def local_copy(
+    db: AsyncSession, tenant: Tenant, section: Section
+) -> list[dict[str, str]]:
+    """연결 해제(로컬 복사) — 지금 연결 결과를 위젯 칸 값으로 (저장은 부른 쪽이)."""
+    widget = WIDGETS.get(section.section_type)
+    if widget is None or not is_connected(section.data_source):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=MSG_NOT_CONNECTED
+        )
+    items = await resolve(db, tenant, section.section_type, section.data_source or {})
+    if items is None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=MSG_DETACH_UNAVAILABLE
+        )
+    if widget.setting_key:
+        return [
+            {
+                "field_key": widget.setting_key,
+                "field_value": json.dumps(items, ensure_ascii=False),
+                "value_type": "JSON",
+            }
+        ]
+    first = items[0] if items else {}
+    return [
+        {
+            "field_key": s.key,
+            "field_value": first.get(s.key, ""),
+            "value_type": "STRING",
+        }
+        for s in widget.slots
+    ]
+
+
+async def to_manual(db: AsyncSession, section: Section) -> None:
+    """연결을 끄고(설정은 남김) 직접 입력으로."""
+    section.data_source = {**(section.data_source or {}), "mode": MODE_MANUAL}
+    section.updated_at = datetime.now(UTC)
+    await db.commit()

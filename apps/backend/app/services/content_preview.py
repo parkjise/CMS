@@ -48,7 +48,14 @@ async def create_preview(
         item = await content_item.get_item(db, tenant_id, body.item_id)
         if item.type_id != content_type.id:
             raise content_item._invalid(content_item.MSG_NOT_FOUND, "item_id")
-    sections = await content_section._connected_sections(db, tenant_id, content_type.id)
+    # 콘텐츠 연결 섹션만 — 데이터 연결 위젯(T-282)은 미리보기 콘텐츠를 끼워 넣지 않는다
+    sections = [
+        (s, v)
+        for s, v in await content_section._connected_sections(
+            db, tenant_id, content_type.id
+        )
+        if s.section_type == content_section.CONTENT_LIST
+    ]
     if not sections:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,

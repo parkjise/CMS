@@ -12,6 +12,7 @@ import {
   type DataSourceView,
   mismatchReason,
   useDataSource,
+  useDetachDataSource,
   usePreviewDataSource,
   useSaveDataSource,
 } from '@/hooks/useDataSource'
@@ -81,6 +82,9 @@ function ConnectionForm({ pageId, view }: { pageId: string; view: DataSourceView
   const queryClient = useQueryClient()
   const reloadCanvas = useDesignStore((s) => s.reloadCanvas)
   const save = useSaveDataSource(view.section_id)
+  const detach = useDetachDataSource(view.section_id)
+  const [confirmDetach, setConfirmDetach] = useState(false)
+  const savedConnected = view.data_source?.mode === 'content'
   const preview = usePreviewDataSource(view.section_id)
   const [value, setValue] = useState<DataSourceValue>(() => initialValue(view))
   const source = view.sources.find(
@@ -121,8 +125,20 @@ function ConnectionForm({ pageId, view }: { pageId: string; view: DataSourceView
       onError: (err) => toast.error(pickErrorMessage(err, '연결을 저장하지 못했어요.')),
     })
 
+  const runDetach = () =>
+    detach.mutate(undefined, {
+      onSuccess: async () => {
+        setConfirmDetach(false)
+        toast.success('지금 보이는 데이터를 이 위젯에 복사하고 직접 입력으로 바꿨어요.')
+        await queryClient.invalidateQueries({ queryKey: pageDraftKey(pageId) })
+        reloadCanvas()
+      },
+      onError: (err) => toast.error(pickErrorMessage(err, '연결을 해제하지 못했어요.')),
+    })
+
   return (
     <div className="space-y-5 text-sm">
+      <ProblemList problems={view.problems ?? []} />
       {view.block_name && (
         <p className="rounded-lg bg-amber-50 p-3 text-amber-800" role="note">
           공통 블록 &lsquo;{view.block_name}&rsquo;에 이어진 섹션이에요. 연결은 이 위젯에만
@@ -300,6 +316,40 @@ function ConnectionForm({ pageId, view }: { pageId: string; view: DataSourceView
         <PreviewList slots={widget.slots} preview={preview.data} repeat={widget.repeat} />
       )}
 
+      {savedConnected && canEdit && (
+        <div className="rounded-lg border border-slate-200 p-3">
+          {confirmDetach ? (
+            <div className="space-y-2" role="alertdialog" aria-label="연결 해제 확인">
+              <p className="text-slate-700">
+                지금 보이는 데이터를 이 위젯 값으로 복사하고 연결을 끊어요. 이후 원본이 바뀌어도 이
+                위젯은 그대로예요.
+              </p>
+              <div className="flex justify-end gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setConfirmDetach(false)}
+                >
+                  취소
+                </Button>
+                <Button type="button" size="sm" loading={detach.isPending} onClick={runDetach}>
+                  복사하고 연결 해제
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="text-sm font-medium text-slate-600 underline hover:text-slate-900"
+              onClick={() => setConfirmDetach(true)}
+            >
+              연결 해제하고 이 위젯만 고치기
+            </button>
+          )}
+        </div>
+      )}
+
       <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-4">
         {connected && (
           <Button
@@ -458,5 +508,30 @@ function PreviewList({
         ))}
       </ul>
     </section>
+  )
+}
+
+/** 원본 변경 경고 (T-283) — 오류는 발행을 막고 경고는 확인 뒤 발행 */
+function ProblemList({
+  problems,
+}: {
+  problems: { level: string; message: string; code: string }[]
+}) {
+  if (problems.length === 0) return null
+  return (
+    <ul className="space-y-1.5" aria-label="연결 문제">
+      {problems.map((p) => (
+        <li
+          key={`${p.code}:${p.message}`}
+          role={p.level === 'error' ? 'alert' : 'status'}
+          className={`rounded-md p-2.5 text-xs ${
+            p.level === 'error' ? 'bg-rose-50 text-rose-700' : 'bg-amber-50 text-amber-800'
+          }`}
+        >
+          {p.level === 'error' ? '발행 전 고쳐야 해요 · ' : ''}
+          {p.message}
+        </li>
+      ))}
+    </ul>
   )
 }
