@@ -54,7 +54,8 @@ PURGE_TABLES = (
     "gallery_items",
     "section_settings",
     "sections",
-    # 섹션이 가리키는 공통 블록 (T-260) — 섹션 다음
+    # 섹션이 가리키는 공통 블록 (T-260) — 섹션 다음, 블록 버전(T-280)은 블록 앞
+    "content_block_versions",
     "content_blocks",
     # 페이지 발행 · 버전 (T-265) — 발행이 버전을 가리키므로 먼저
     "page_publications",

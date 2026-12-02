@@ -23,5 +23,7 @@ async def batch_save(
     result = await edit_service.batch_save(db, tenant_id, body.changes)
     # 공통 블록(참조형)에 이어진 섹션이면 다른 이어진 섹션도 같은 값으로 (T-260)
     for section_id in dict.fromkeys(change.section_id for change in body.changes):
-        await content_block.sync_from_section(db, tenant_id, section_id)
+        await content_block.sync_from_section(
+            db, tenant_id, section_id, current_user.id
+        )
     return ApiResponse.ok(result)

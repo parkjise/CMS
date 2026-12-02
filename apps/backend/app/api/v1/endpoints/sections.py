@@ -222,7 +222,7 @@ async def update_section(
 
     response = SectionResponse.model_validate(section)
     # 공통 블록(참조형)이면 블록 · 다른 이어진 섹션도 같은 값으로 (T-260)
-    await content_block.sync_from_section(db, tenant_id, section_id)
+    await content_block.sync_from_section(db, tenant_id, section_id, current_user.id)
     await site_cache.purge_site(db, tenant_id)
     return ApiResponse.ok(response)
 

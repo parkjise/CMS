@@ -14,6 +14,7 @@ from app.models.board import (
 )
 from app.models.content import (
     ContentBlock,
+    ContentBlockVersion,
     ContentCategory,
     ContentItem,
     ContentItemTag,
@@ -60,6 +61,7 @@ __all__ = [
     "ContentType",
     "ContentTypeField",
     "ContentTypeSchema",
+    "ContentBlockVersion",
     "AdminUserPreference",
     "BoardPostAttachment",
     "BoardPostVersion",

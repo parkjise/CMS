@@ -86,6 +86,18 @@ async def create_content_preview(
     return await _store(payload)
 
 
+async def create_block_preview(tenant_id: UUID, block: dict) -> str:
+    """공통 블록 미리보기 (T-280, CM-04) — 홈 자리에 그 블록 하나만 그린다."""
+    payload: dict = {
+        "tenant_id": str(tenant_id),
+        "section_id": None,
+        "settings": [],
+        "page_key": "home",
+        "block_preview": block,
+    }
+    return await _store(payload)
+
+
 async def preview_item(token: str | None, tenant_id: UUID) -> dict | None:
     """미리보기 토큰의 고치는 콘텐츠 — 그 사업체 것일 때만."""
     draft = await load_draft(token) if token else None
@@ -121,6 +133,16 @@ def apply_draft(site: PublicSiteResponse, draft: dict) -> PublicSiteResponse:
 
     숨긴 섹션도 미리보기에서는 보이게 한다 — 고치는 중인 화면을 확인하려는 것이라.
     """
+    block = draft.get("block_preview")
+    if isinstance(block, dict):
+        # 공통 블록 미리보기 (T-280) — 홈 섹션 대신 그 블록 하나
+        from app.services.content_block import block_preview_section
+
+        site.sections = [
+            *[sec for sec in site.sections if (sec.page_key or "home") != "home"],
+            block_preview_section(block),
+        ]
+        return site
     changed = [PublicSettingItem(**s) for s in draft["settings"]]
     keys = {s.field_key for s in changed}
     for section in site.sections:

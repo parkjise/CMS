@@ -23,9 +23,14 @@ from app.schemas.content import (
     ContentAutosaveResponse,
     ContentBlockAddSection,
     ContentBlockCreate,
+    ContentBlockKind,
+    ContentBlockPreviewRequest,
+    ContentBlockPreviewResponse,
     ContentBlockRename,
     ContentBlockResponse,
+    ContentBlockSettingsUpdate,
     ContentBlockUnlink,
+    ContentBlockVersionResponse,
     ContentCategoryCreate,
     ContentCategoryResponse,
     ContentCategoryTreeUpdate,
@@ -833,11 +838,140 @@ async def create_block(
     body: ContentBlockCreate,
     db: AsyncSession = Depends(get_db_with_rls),
     tenant_id: UUID = Depends(get_tenant_id),
+    current_user: User = Depends(get_current_user),
 ):
-    """섹션 값으로 블록 만들기 — 그 섹션은 참조형으로 이어진다."""
-    view = await block_service.create_from_section(
-        db, tenant_id, body.section_id, body.name
-    )
+    """섹션 값으로 블록 만들기(섹션은 참조형으로) · 종류를 골라 직접(T-280)."""
+    if body.section_id is not None:
+        view = await block_service.create_from_section(
+            db, tenant_id, body.section_id, body.name, current_user.id
+        )
+    else:
+        view = await block_service.create_direct(
+            db,
+            current_user,
+            tenant_id,
+            body.name,
+            body.section_type or "",
+            body.variant,
+        )
+    return ApiResponse.ok(ContentBlockResponse.model_validate(view))
+
+
+@router.get(
+    "/blocks/kinds",
+    response_model=ApiResponse[list[ContentBlockKind]],
+    dependencies=_feature,
+)
+async def block_kinds(
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """직접 등록할 수 있는 블록 종류 (T-280) — 지금 템플릿이 그릴 수 있는 것."""
+    kinds = await block_service.creatable_kinds(db, tenant_id)
+    return ApiResponse.ok([ContentBlockKind.model_validate(k) for k in kinds])
+
+
+@router.get(
+    "/blocks/{block_id}",
+    response_model=ApiResponse[ContentBlockResponse],
+    dependencies=_feature,
+)
+async def get_block(
+    block_id: UUID,
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    view = await block_service.get_block_view(db, tenant_id, block_id)
+    return ApiResponse.ok(ContentBlockResponse.model_validate(view))
+
+
+@router.put(
+    "/blocks/{block_id}/settings",
+    response_model=ApiResponse[ContentBlockResponse],
+    dependencies=_feature,
+)
+async def update_block_settings(
+    block_id: UUID,
+    body: ContentBlockSettingsUpdate,
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+    current_user: User = Depends(get_current_user),
+):
+    """블록 값 고치기 (T-280) — 참조형 섹션도 함께, 섹션 저장과 같은 검사(400)."""
+    try:
+        view = await block_service.update_settings(
+            db, current_user, tenant_id, block_id, body.settings
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    return ApiResponse.ok(ContentBlockResponse.model_validate(view))
+
+
+@router.post(
+    "/blocks/{block_id}/duplicate",
+    response_model=ApiResponse[ContentBlockResponse],
+    status_code=status.HTTP_201_CREATED,
+    dependencies=_feature,
+)
+async def duplicate_block(
+    block_id: UUID,
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+    current_user: User = Depends(get_current_user),
+):
+    """블록 복제 (T-280) — 같은 값 · 이어진 섹션 없음."""
+    view = await block_service.duplicate_block(db, current_user, tenant_id, block_id)
+    return ApiResponse.ok(ContentBlockResponse.model_validate(view))
+
+
+@router.post(
+    "/blocks/{block_id}/preview",
+    response_model=ApiResponse[ContentBlockPreviewResponse],
+    dependencies=_feature,
+)
+async def preview_block(
+    block_id: UUID,
+    body: ContentBlockPreviewRequest,
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """블록 미리보기 (T-280) — 홈 자리에 이 블록 하나, 토큰 10분."""
+    try:
+        token = await block_service.preview(db, tenant_id, block_id, body.settings)
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    return ApiResponse.ok(ContentBlockPreviewResponse(token=token))
+
+
+@router.get(
+    "/blocks/{block_id}/versions",
+    response_model=ApiResponse[list[ContentBlockVersionResponse]],
+    dependencies=_feature,
+)
+async def list_block_versions(
+    block_id: UUID,
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """블록 버전 (T-280) — 최근부터, 앞 버전과 달라진 곳."""
+    rows = await block_service.list_versions(db, tenant_id, block_id)
+    return ApiResponse.ok([ContentBlockVersionResponse.model_validate(r) for r in rows])
+
+
+@router.post(
+    "/blocks/{block_id}/versions/{version}/rollback",
+    response_model=ApiResponse[ContentBlockResponse],
+    dependencies=_feature,
+)
+async def rollback_block(
+    block_id: UUID,
+    version: int,
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+    current_user: User = Depends(get_current_user),
+):
+    """그 버전으로 되돌리기 (T-280) — 이어진 섹션도 함께, 같으면 409."""
+    view = await block_service.rollback(db, current_user, tenant_id, block_id, version)
     return ApiResponse.ok(ContentBlockResponse.model_validate(view))
 
 
@@ -862,8 +996,11 @@ async def rename_block(
     body: ContentBlockRename,
     db: AsyncSession = Depends(get_db_with_rls),
     tenant_id: UUID = Depends(get_tenant_id),
+    current_user: User = Depends(get_current_user),
 ):
-    view = await block_service.rename_block(db, tenant_id, block_id, body.name)
+    view = await block_service.rename_block(
+        db, tenant_id, block_id, body.name, current_user.id
+    )
     return ApiResponse.ok(ContentBlockResponse.model_validate(view))
 
 
