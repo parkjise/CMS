@@ -48,6 +48,12 @@ async def approval_flow(db: AsyncSession, tenant_id: uuid.UUID) -> bool:
     return bool(setting and setting.approval_flow)
 
 
+async def can_publish(db: AsyncSession, user: User) -> bool:
+    if user.tenant_id is None:
+        return True
+    return roles.can_publish(user.role, await approval_flow(db, user.tenant_id))
+
+
 async def ensure_can_publish(db: AsyncSession, user: User) -> None:
     """발행 · 발행 취소 · 공개 콘텐츠 바꾸기 — 승인 흐름이면 발행자 · 관리자만 (403)."""
     if user.tenant_id is None:

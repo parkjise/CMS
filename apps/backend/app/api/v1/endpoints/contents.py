@@ -427,6 +427,22 @@ async def delete_translation(
 
 
 @router.post(
+    "/items/{item_id}/publish",
+    response_model=ApiResponse[ContentItemResponse],
+    dependencies=_feature,
+)
+async def publish_item(
+    item_id: UUID,
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+    current_user: User = Depends(get_current_user),
+):
+    """새 초안(또는 초안)을 공개본으로 (T-287) — 승인 흐름이면 발행자 · 관리자만."""
+    view = await item_service.publish_draft(db, current_user, tenant_id, item_id)
+    return ApiResponse.ok(ContentItemResponse.model_validate(view))
+
+
+@router.post(
     "/items/classify",
     response_model=ApiResponse[ContentItemClassifyResult],
     dependencies=_feature,

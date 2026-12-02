@@ -18,6 +18,7 @@ from app.api.v1.endpoints import (
     notifications,
     pages,
     preferences,
+    reviews,
     sections,
     seo,
     site_settings,
@@ -75,6 +76,7 @@ api_router.include_router(domain.router, dependencies=_tenant_only)
 api_router.include_router(preferences.router, dependencies=_tenant_only)
 api_router.include_router(audit_logs.router, dependencies=_tenant_only)
 api_router.include_router(team.router, dependencies=_tenant_only)
+api_router.include_router(reviews.router, dependencies=_tenant_only)
 
 
 # 헬스체크 (인증 불필요)

@@ -156,7 +156,7 @@ describe('발행 버튼', () => {
     publish_status: 'changed',
   } as unknown as Page
 
-  it('승인 흐름이면 작성자는 발행 대신 안내', async () => {
+  it('승인 흐름이면 작성자는 발행 대신 검토 요청', async () => {
     useAuthStore.setState({ user: { id: 'u-editor', role: 'TENANT_EDITOR' } } as never)
     get.mockResolvedValue({
       data: {
@@ -173,7 +173,8 @@ describe('발행 버튼', () => {
         <PublishControls page={page} />
       </MemoryRouter>
     )
-    expect(await screen.findByText('발행은 발행자 · 관리자만')).toBeInTheDocument()
+    // 발행 대신 검토 요청 (T-287)
+    expect(await screen.findByRole('button', { name: '검토 요청' })).toBeInTheDocument()
     expect(screen.queryByTitle('저장한 초안을 홈페이지에 공개해요')).not.toBeInTheDocument()
   })
 

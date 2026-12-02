@@ -180,10 +180,18 @@ class TestApprovalFlow:
         draft = await _item(
             client, editor["headers"], t["id"], title="초안", status="DRAFT"
         )
+        # 공개 중인 글을 고치면 새 초안으로만 (T-287 공개본 · 새 초안 분리)
         edit_live = await client.patch(
             f"{ITEMS}/{live['id']}", headers=editor["headers"], json={"title": "몰래"}
         )
-        assert edit_live.status_code == 403
+        assert edit_live.status_code == 200, edit_live.text
+        assert edit_live.json()["data"]["has_draft"] is True
+        unpublish = await client.patch(
+            f"{ITEMS}/{live['id']}",
+            headers=editor["headers"],
+            json={"status": "DRAFT"},
+        )
+        assert unpublish.status_code == 403
         bulk = await client.post(
             f"{ITEMS}/bulk",
             headers=editor["headers"],

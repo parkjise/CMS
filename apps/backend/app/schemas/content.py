@@ -341,6 +341,8 @@ class ContentItemResponse(BaseModel):
     seo: ContentSeo = ContentSeo()
     status: str
     published_at: datetime | None
+    # 공개 중인데 공개본과 다른 새 초안 (T-287) — 발행 · 승인 뒤 홈페이지에 나온다
+    has_draft: bool = False
     display_order: int
     tags: list[ContentTagRef]
     created_at: datetime

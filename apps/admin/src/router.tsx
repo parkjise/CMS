@@ -83,6 +83,7 @@ const PoliciesPage = lazyPage(() => import('@/pages/PoliciesPage'), 'PoliciesPag
 const TemplatesPage = lazyPage(() => import('@/pages/TemplatesPage'), 'TemplatesPage')
 const BillingPage = lazyPage(() => import('@/pages/BillingPage'), 'BillingPage')
 const TeamPage = lazyPage(() => import('@/pages/TeamPage'), 'TeamPage')
+const ReviewsPage = lazyPage(() => import('@/pages/ReviewsPage'), 'ReviewsPage')
 const AnalyticsPage = lazyPage(() => import('@/pages/AnalyticsPage'), 'AnalyticsPage')
 const ReportsPage = lazyPage(() => import('@/pages/ReportsPage'), 'ReportsPage')
 const ForbiddenPage = lazyPage(() => import('@/pages/ForbiddenPage'), 'ForbiddenPage')
@@ -127,6 +128,7 @@ const ROUTE_PAGES: [RegExp, LazyPage][] = [
   [/^\/admin\/analytics\/?$/, AnalyticsPage],
   [/^\/admin\/billing\/?$/, BillingPage],
   [/^\/admin\/team\/?$/, TeamPage],
+  [/^\/admin\/contents\/review\/?$/, ReviewsPage],
   [/^\/admin\/403\/?$/, ForbiddenPage],
   [/^\/?$/, DashboardPage],
 ]
@@ -331,6 +333,8 @@ export const router = createBrowserRouter([
           { path: '/admin/billing', element: withSuspense(<BillingPage />) },
           // 팀원 · 권한 (T-286) — 서버가 관리자만 허용, 화면 메뉴도 관리자만
           { path: '/admin/team', element: withSuspense(<TeamPage />) },
+          // 발행 · 승인 (T-287) — 콘텐츠 · 페이지 검토 요청
+          { path: '/admin/contents/review', element: withSuspense(<ReviewsPage />) },
           { path: '/admin/403', element: withSuspense(<ForbiddenPage />) },
         ],
       },

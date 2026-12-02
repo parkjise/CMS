@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { RequestReviewButton } from '@/components/contents/ReviewBar'
 import { PUBLISH_LOCKED_MESSAGE, usePermissions } from '@/hooks/usePermissions'
 import { Link } from 'react-router'
 import { GitCompare, History, Send } from 'lucide-react'
@@ -101,13 +102,10 @@ export function PublishControls({
           버전
         </Link>
       )}
+      {/* 발행 권한이 없으면 검토 요청 (T-287) — 승인되면 발행자가 발행 */}
       {canEdit && !canPublish && (
-        <span
-          title={PUBLISH_LOCKED_MESSAGE}
-          className={`inline-flex ${BTN[size]} cursor-not-allowed items-center gap-1.5 rounded-lg bg-slate-200 text-sm font-medium text-slate-500`}
-        >
-          <Send className="h-4 w-4" aria-hidden />
-          발행은 발행자 · 관리자만
+        <span title={PUBLISH_LOCKED_MESSAGE}>
+          <RequestReviewButton kind="page" targetKey={page.page_key} size={size} />
         </span>
       )}
       {canEdit && canPublish && (
