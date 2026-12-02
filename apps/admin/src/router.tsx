@@ -82,6 +82,7 @@ const GeoPage = lazyPage(() => import('@/pages/GeoPage'), 'GeoPage')
 const PoliciesPage = lazyPage(() => import('@/pages/PoliciesPage'), 'PoliciesPage')
 const TemplatesPage = lazyPage(() => import('@/pages/TemplatesPage'), 'TemplatesPage')
 const BillingPage = lazyPage(() => import('@/pages/BillingPage'), 'BillingPage')
+const TeamPage = lazyPage(() => import('@/pages/TeamPage'), 'TeamPage')
 const AnalyticsPage = lazyPage(() => import('@/pages/AnalyticsPage'), 'AnalyticsPage')
 const ReportsPage = lazyPage(() => import('@/pages/ReportsPage'), 'ReportsPage')
 const ForbiddenPage = lazyPage(() => import('@/pages/ForbiddenPage'), 'ForbiddenPage')
@@ -125,6 +126,7 @@ const ROUTE_PAGES: [RegExp, LazyPage][] = [
   [/^\/admin\/reports\/?$/, ReportsPage],
   [/^\/admin\/analytics\/?$/, AnalyticsPage],
   [/^\/admin\/billing\/?$/, BillingPage],
+  [/^\/admin\/team\/?$/, TeamPage],
   [/^\/admin\/403\/?$/, ForbiddenPage],
   [/^\/?$/, DashboardPage],
 ]
@@ -327,6 +329,8 @@ export const router = createBrowserRouter([
             element: withFeature('NAVER_ANALYTICS', <AnalyticsPage />),
           },
           { path: '/admin/billing', element: withSuspense(<BillingPage />) },
+          // 팀원 · 권한 (T-286) — 서버가 관리자만 허용, 화면 메뉴도 관리자만
+          { path: '/admin/team', element: withSuspense(<TeamPage />) },
           { path: '/admin/403', element: withSuspense(<ForbiddenPage />) },
         ],
       },

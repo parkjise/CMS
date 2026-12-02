@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { usePermissions } from '@/hooks/usePermissions'
 import { Link, useParams } from 'react-router'
 import { ArrowLeft, Sparkles } from 'lucide-react'
 import type { BodyNode } from '@cms/types'
@@ -89,6 +90,9 @@ function Editor({ detail }: { detail: TranslationDetail }) {
   const aiEnabled = useAiAssistEnabled(AI_SITE_ASSIST)
   const ai = useAiAssist('content_translate')
   const [form, setForm] = useState<FormState>(() => formOf(detail))
+  // 승인 흐름(T-286)이면 번역 공개 · 공개 중 번역 고치기는 발행자 · 관리자만
+  const { canPublish } = usePermissions()
+  const lockedPublished = !canPublish && detail.translation?.status === 'PUBLISHED'
   const [editorKey, setEditorKey] = useState(0)
   const [showChanges, setShowChanges] = useState(detail.needs_update)
   useEffect(() => setShowChanges(detail.needs_update), [detail.needs_update])
@@ -268,7 +272,12 @@ function Editor({ detail }: { detail: TranslationDetail }) {
         </p>
       </fieldset>
 
-      {canEdit && (
+      {canEdit && lockedPublished && (
+        <p className="text-right text-xs text-slate-500" role="note">
+          공개 중인 번역은 발행자 · 관리자만 고칠 수 있어요.
+        </p>
+      )}
+      {canEdit && !lockedPublished && (
         <div className="flex flex-wrap justify-end gap-2">
           {detail.translation && (
             <Button
@@ -294,14 +303,16 @@ function Editor({ detail }: { detail: TranslationDetail }) {
           >
             초안 저장
           </Button>
-          <Button
-            type="button"
-            loading={save.isPending}
-            disabled={!form.title.trim()}
-            onClick={() => submit('PUBLISHED')}
-          >
-            공개
-          </Button>
+          {canPublish && (
+            <Button
+              type="button"
+              loading={save.isPending}
+              disabled={!form.title.trim()}
+              onClick={() => submit('PUBLISHED')}
+            >
+              공개
+            </Button>
+          )}
         </div>
       )}
     </div>

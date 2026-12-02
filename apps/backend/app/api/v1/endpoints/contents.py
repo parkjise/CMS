@@ -419,9 +419,10 @@ async def delete_translation(
     locale: str,
     db: AsyncSession = Depends(get_db_with_rls),
     tenant_id: UUID = Depends(get_tenant_id),
+    current_user: User = Depends(get_current_user),
 ):
     """번역을 휴지통으로 — 홈페이지는 다시 원문."""
-    await translation_service.delete(db, tenant_id, item_id, locale)
+    await translation_service.delete(db, current_user, tenant_id, item_id, locale)
     return ApiResponse.ok(None)
 
 

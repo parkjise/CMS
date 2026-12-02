@@ -44,6 +44,7 @@ from app.schemas.section import SectionPreviewResponse
 from app.schemas.site_locale import PageTranslation, PageTranslationCreate
 from app.services import page as page_service
 from app.services import section_draft, site_locale
+from app.services import team as team_service
 
 router = APIRouter(prefix="/pages", tags=["pages"])
 
@@ -212,7 +213,11 @@ async def publish_pages(
     tenant_id: UUID = Depends(get_tenant_id),
     user: User = Depends(get_current_user),
 ):
-    """발행 (T-275, PM-06) — 그 페이지 초안을 공개 화면으로. 바뀐 것 없으면 빈 목록."""
+    """발행 (T-275, PM-06) — 그 페이지 초안을 공개 화면으로. 바뀐 것 없으면 빈 목록.
+
+    승인 흐름(T-286)이면 발행자 · 관리자만 (403 PUBLISH_FORBIDDEN).
+    """
+    await team_service.ensure_can_publish(db, user)
     done = await page_service.publish(
         db, tenant_id, body.page_keys, user.id, body.memo, body.section_ids
     )
@@ -228,6 +233,7 @@ async def unpublish_page(
     user: User = Depends(get_current_user),
 ):
     """발행 취소 (T-275) — previous: 이전 발행본으로, hide: 비공개. 없으면 409."""
+    await team_service.ensure_can_publish(db, user)
     await page_service.unpublish(
         db,
         tenant_id,
@@ -307,6 +313,8 @@ async def rollback_page(
     user: User = Depends(get_current_user),
 ):
     """롤백 (T-276) — 그 버전을 초안으로(지금 초안은 보관), 기본은 이어서 발행."""
+    if body.publish:
+        await team_service.ensure_can_publish(db, user)
     result = await page_service.rollback(
         db,
         tenant_id,

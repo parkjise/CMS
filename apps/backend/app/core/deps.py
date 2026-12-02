@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import member_errors as errors
+from app.core import roles
 from app.core.member_errors import MemberAuthError
 from app.core.security import SITE_MEMBER_ROLE, decode_token, issued_before
 from app.db.session import AsyncSessionLocal, set_rls_context, set_super_admin_context
@@ -137,6 +138,45 @@ async def require_tenant_write(
             "message": "보기 전용 계정은 내용을 변경할 수 없습니다.",
         },
     )
+
+
+# 콘텐츠 역할(작성자 · 검토자 · 발행자, T-286)이 바꿀 수 있는 곳 — 콘텐츠 · 페이지 ·
+# 섹션 · 인라인 편집 · 사진 · 게시판 글 · AI 보조 · 문의 답변, 본인 설정 · 공지 읽음
+_CONTENT_WRITE = re.compile(
+    r"^/api/v1/(contents|pages|sections|edit|upload|gallery|boards|posts|ai|inquiries)"
+    r"(/|$)|/announcements/[^/]+/read$|/me/preferences/"
+)
+# 관리자만 보는 곳 — 결제 · 도메인 · 팀원 · 감사 기록
+_ADMIN_READ = re.compile(r"^/api/v1/(billing|domain|domains|team|audit-logs)(/|$)")
+_TEAM_PUBLIC_READ = re.compile(r"^/api/v1/team/approval$")
+
+
+async def require_role_scope(
+    request: Request, user: User = Depends(get_current_user)
+) -> None:
+    """콘텐츠 역할(T-286)은 콘텐츠 · 페이지만 바꾸고 결제 · 팀원 화면은 못 본다.
+
+    관리자 · 보기 전용은 여기서 막지 않는다(보기 전용은 require_tenant_write).
+    """
+    if user.role not in roles.CONTENT_ROLES:
+        return
+    path = request.url.path
+    if request.method in _READ_METHODS:
+        if _ADMIN_READ.search(path) and not _TEAM_PUBLIC_READ.search(path):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail={"code": "FORBIDDEN", "message": MSG_ADMIN_ONLY},
+            )
+        return
+    if _CONTENT_WRITE.search(path):
+        return
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail={"code": "FORBIDDEN", "message": MSG_ADMIN_ONLY},
+    )
+
+
+MSG_ADMIN_ONLY = "관리자만 바꿀 수 있어요. 관리자에게 요청해 주세요."
 
 
 async def get_tenant_id(

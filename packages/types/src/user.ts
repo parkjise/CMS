@@ -1,4 +1,11 @@
-export type UserRole = 'SUPER_ADMIN' | 'TENANT_ADMIN' | 'TENANT_VIEWER'
+/** 팀 역할 (T-286) — 작성자 · 검토자 · 발행자는 콘텐츠 · 페이지만 */
+export type UserRole =
+  | 'SUPER_ADMIN'
+  | 'TENANT_ADMIN'
+  | 'TENANT_VIEWER'
+  | 'TENANT_EDITOR'
+  | 'TENANT_REVIEWER'
+  | 'TENANT_PUBLISHER'
 
 export interface User {
   id: string

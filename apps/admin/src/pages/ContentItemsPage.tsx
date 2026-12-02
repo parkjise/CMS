@@ -7,6 +7,7 @@ import {
   useSensor,
   useSensors,
 } from '@dnd-kit/core'
+import { usePermissions } from '@/hooks/usePermissions'
 import {
   SortableContext,
   arrayMove,
@@ -102,6 +103,8 @@ export function ContentItemsPage() {
   const [classifying, setClassifying] = useState(false)
   const [aiClassifying, setAiClassifying] = useState(false)
   const aiEnabled = useAiAssistEnabled(AI_SITE_ASSIST)
+  // 승인 흐름(T-286)이면 공개 · 공개 취소는 발행자 · 관리자만
+  const { canPublish } = usePermissions()
 
   const types = useContentTypes().data
   const tags = useContentTags(types?.enabled ?? false).data ?? []
@@ -319,22 +322,26 @@ export function ContentItemsPage() {
                 </Button>
               ) : (
                 <>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => runBulk('publish')}
-                  >
-                    공개
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => runBulk('draft')}
-                  >
-                    초안으로
-                  </Button>
+                  {canPublish && (
+                    <>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => runBulk('publish')}
+                      >
+                        공개
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => runBulk('draft')}
+                      >
+                        초안으로
+                      </Button>
+                    </>
+                  )}
                   <Button
                     type="button"
                     size="sm"

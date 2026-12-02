@@ -10,6 +10,7 @@ import {
   MessageSquare,
   Share2,
   Sparkles,
+  Users,
 } from 'lucide-react'
 
 /** 신고된 글 — 메뉴에 처리 안 한 신고 수를 보인다 (T-229) */
@@ -77,6 +78,8 @@ export const ADMIN_NAVIGATION = [
   { to: '/admin/analytics', icon: BarChart3, label: '방문자 분석' },
   { to: '/admin/reports', icon: Sparkles, label: '월간 리포트' },
   { to: '/admin/billing', icon: CreditCard, label: '요금제' },
+  // 팀원 · 역할 · 승인 흐름 (T-286) — 관리자만
+  { to: '/admin/team', icon: Users, label: '팀원 · 권한' },
 ]
 
 const matches = (pathname: string, to: string) => pathname === to || pathname.startsWith(`${to}/`)

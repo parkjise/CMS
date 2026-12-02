@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, String, Text, UniqueConstraint
+from sqlalchemy import Boolean, DateTime, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -52,6 +52,10 @@ class SiteSetting(Base, TimestampMixin):
     hidden_fields: Mapped[list[str] | None] = mapped_column(JSONB, nullable=True)
     # 상단 메뉴 (T-036-B) — 순서대로 [{key, label, visible}], 없으면 템플릿 기본
     menu_items: Mapped[list[dict] | None] = mapped_column(JSONB, nullable=True)
+    # 승인 흐름 (T-286, CM-07) — 켜면 발행은 발행자 · 관리자만
+    approval_flow: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
     # 켠 언어 (T-284, CM-08) — 기본 언어 ko 가 늘 맨 앞
     locales: Mapped[list[str]] = mapped_column(
         JSONB, nullable=False, default=lambda: ["ko"], server_default='["ko"]'

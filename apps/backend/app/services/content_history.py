@@ -29,7 +29,13 @@ from app.models.content import (
 from app.models.user import User
 from app.schemas import rich_body
 from app.schemas.content import ContentItemDraft
-from app.services import content_item, content_schema, content_section, content_version
+from app.services import (
+    content_item,
+    content_schema,
+    content_section,
+    content_version,
+    team,
+)
 
 DISCARDED = "discarded"
 AUTOSAVE_MAX_BYTES = 200_000
@@ -423,6 +429,9 @@ async def rollback(
 ) -> dict:
     """그 버전 내용으로 다시 저장 — 공개 상태면 바로 홈페이지에 나온다."""
     item = await content_item.get_item(db, tenant_id, item_id)
+    if item.status == content_item.STATUS_PUBLISHED:
+        # 공개 중이면 되돌린 내용이 바로 나온다 — 승인 흐름이면 발행자 · 관리자만
+        await team.ensure_can_publish(db, user)
     version, _ = await _version(db, item, number)
     if version.source == content_version.SOURCE_AUTOSAVE:
         raise _invalid(MSG_ROLLBACK_AUTOSAVE)
