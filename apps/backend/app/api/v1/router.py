@@ -22,11 +22,17 @@ from app.api.v1.endpoints import (
     seo,
     site_settings,
     sns,
+    team,
     templates,
     tenant_features,
     upload,
 )
-from app.core.deps import get_tenant_id, require_tenant_active, require_tenant_write
+from app.core.deps import (
+    get_tenant_id,
+    require_role_scope,
+    require_tenant_active,
+    require_tenant_write,
+)
 
 api_router = APIRouter()
 
@@ -39,6 +45,8 @@ _tenant_only = [
     Depends(get_tenant_id),
     Depends(require_tenant_active),
     Depends(require_tenant_write),
+    # 팀 역할 (T-286) — 작성자 · 검토자 · 발행자는 콘텐츠 · 페이지만
+    Depends(require_role_scope),
 ]
 
 api_router.include_router(auth.router)
@@ -66,6 +74,7 @@ api_router.include_router(billing.router, dependencies=_tenant_only)
 api_router.include_router(domain.router, dependencies=_tenant_only)
 api_router.include_router(preferences.router, dependencies=_tenant_only)
 api_router.include_router(audit_logs.router, dependencies=_tenant_only)
+api_router.include_router(team.router, dependencies=_tenant_only)
 
 
 # 헬스체크 (인증 불필요)

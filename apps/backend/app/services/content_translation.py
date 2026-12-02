@@ -27,7 +27,7 @@ from app.models.content import (
 from app.models.user import User
 from app.schemas.content import ContentTranslationSave
 from app.services import content_item as item_service
-from app.services import content_section, content_version, locales
+from app.services import content_section, content_version, locales, team
 from app.services import content_taxonomy as taxonomy
 from app.services import page as page_service
 from app.services.ai_content_category import body_text
@@ -261,6 +261,9 @@ async def save(
     translation = (await _translations(db, tenant_id, [original.id], locale)).get(
         original.id
     )
+    if STATUS_PUBLISHED in (body.status, translation.status if translation else ""):
+        # 승인 흐름(T-286)이면 번역 공개도 발행자 · 관리자만
+        await team.ensure_can_publish(db, user)
     if translation is None:
         translation = ContentItem(
             tenant_id=tenant_id,
@@ -298,13 +301,17 @@ async def save(
     return await detail(db, tenant_id, original.id, locale)
 
 
-async def delete(db: AsyncSession, tenant_id: UUID, item_id: UUID, locale: str) -> None:
+async def delete(
+    db: AsyncSession, user: User, tenant_id: UUID, item_id: UUID, locale: str
+) -> None:
     """번역 지우기(휴지통) — 홈페이지는 다시 원문을 보여 준다."""
     translation = (await _translations(db, tenant_id, [item_id], locale)).get(item_id)
     if translation is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail=MSG_NO_TRANSLATION
         )
+    if translation.status == STATUS_PUBLISHED:
+        await team.ensure_can_publish(db, user)
     translation.deleted_at = item_service._now()
     await db.commit()
     await content_section.purge(db, tenant_id)

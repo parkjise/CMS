@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { PUBLISH_LOCKED_MESSAGE, usePermissions } from '@/hooks/usePermissions'
 import dayjs from 'dayjs'
 import { useForm } from 'react-hook-form'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
@@ -416,6 +417,8 @@ function ContentForm({ type, item, onReload }: ContentFormProps) {
   }
 
   const published = item?.status === 'PUBLISHED'
+  // 승인 흐름(T-286)이면 공개 · 공개 중 고치기는 발행자 · 관리자만
+  const { canPublish } = usePermissions()
   const saving = create.isPending || update.isPending
 
   /** target 상태로 저장 — 성공하면 true */
@@ -501,7 +504,25 @@ function ContentForm({ type, item, onReload }: ContentFormProps) {
             <Eye className="mr-1 h-4 w-4" aria-hidden="true" />
             미리보기
           </Button>
-          {canEdit && (
+          {canEdit && !canPublish && (
+            <div className="flex items-center gap-2">
+              {published ? (
+                <span className="text-xs text-slate-500" role="note">
+                  공개 중인 콘텐츠는 발행자 · 관리자만 고칠 수 있어요.
+                </span>
+              ) : (
+                <>
+                  <span className="text-xs text-slate-500" title={PUBLISH_LOCKED_MESSAGE}>
+                    공개는 발행자 · 관리자만
+                  </span>
+                  <Button type="button" loading={saving} onClick={() => void save('DRAFT')}>
+                    초안 저장
+                  </Button>
+                </>
+              )}
+            </div>
+          )}
+          {canEdit && canPublish && (
             <div className="flex gap-2">
               {published ? (
                 <>

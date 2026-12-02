@@ -1,4 +1,5 @@
 import { ADMIN_NAVIGATION } from '@/components/layout/navigation'
+import { useAuthStore } from '@/stores/authStore'
 import { useFeatureStore } from '@/stores/featureStore'
 
 /**
@@ -27,11 +28,20 @@ export type NavBadge = 'BETA' | 'NEW' | null
  * - featureStore 로드 전/실패 시(loaded=false)에는 모든 메뉴 노출 (graceful degradation)
  * - 로드 성공 후에는 isEnabled 로 게이팅
  */
+/** 콘텐츠 역할(작성자 · 검토자 · 발행자, T-286)이 쓰는 메뉴 — 나머지는 관리자 화면 */
+const CONTENT_ROLE_NAV = /^\/admin\/(dashboard|pages|contents|boards|posts|inquiries)(\/|$)/
+const CONTENT_ROLES = new Set(['TENANT_PUBLISHER', 'TENANT_REVIEWER', 'TENANT_EDITOR'])
+/** 관리자만 쓰는 메뉴 */
+const ADMIN_ONLY_NAV = new Set(['/admin/team'])
+
 export function useNavVisibility(): (to: string) => boolean {
   const loaded = useFeatureStore((s) => s.loaded)
   const flags = useFeatureStore((s) => s.flags)
+  const role = useAuthStore((s) => s.user?.role)
 
   return (to: string) => {
+    if (role && CONTENT_ROLES.has(role) && !CONTENT_ROLE_NAV.test(to)) return false
+    if (ADMIN_ONLY_NAV.has(to) && role !== 'TENANT_ADMIN') return false
     const feature = NAV_FEATURE_MAP[to]
     if (!feature) return true
     if (!loaded) return true

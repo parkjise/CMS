@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ROLE_LABELS } from '@/hooks/usePermissions'
 import { Link, useLocation } from 'react-router'
 import {
   ChevronRight,
@@ -166,7 +167,7 @@ export function Header({
               {tenantSlug ?? 'CMS Admin'}
             </p>
             <p className="mt-0.5 text-xs text-slate-500">
-              {user?.role === 'TENANT_VIEWER' ? '뷰어' : '관리자'}
+              {ROLE_LABELS[user?.role ?? ''] ?? '관리자'}
               {planLabel && (
                 <span aria-label={`현재 요금제 ${planLabel}${isTrial ? ' 무료 체험 중' : ''}`}>
                   {' '}

@@ -44,7 +44,13 @@ from app.schemas.content import (
     ContentItemUpdate,
     ContentSeo,
 )
-from app.services import board_field, content_schema, content_section, content_version
+from app.services import (
+    board_field,
+    content_schema,
+    content_section,
+    content_version,
+    team,
+)
 from app.services import content_taxonomy as taxonomy
 from app.services.locales import DEFAULT_LOCALE
 
@@ -564,6 +570,9 @@ async def create_item(
 ) -> dict:
     content_type = await _live_type(db, tenant_id, body.type_id)
     _ensure_active(content_type)
+    if body.status == STATUS_PUBLISHED:
+        # 승인 흐름(T-286)이면 공개 저장은 발행자 · 관리자만
+        await team.ensure_can_publish(db, user)
     fields = await _fields(db, content_type.id)
     data = _merge_data(fields, {}, body.data)
     await _resolve_files(db, tenant_id, fields, data)
@@ -609,6 +618,9 @@ async def update_item(
     """보낸 값만 — 공개 상태로 남거나 바뀌면 필수 칸을 검사한다."""
     item = await _get(db, tenant_id, item_id)
     sent = body.model_fields_set
+    if STATUS_PUBLISHED in (item.status, body.status or item.status):
+        # 공개 중인 콘텐츠를 바꾸거나 공개 · 공개 취소 — 승인 흐름이면 발행자 · 관리자만
+        await team.ensure_can_publish(db, user)
     fields = await _fields(db, item.type_id)
     data = _merge_data(fields, item.data or {}, body.data or {})
     await _resolve_files(db, tenant_id, fields, data)
@@ -701,6 +713,8 @@ async def bulk_update(
     db: AsyncSession, user: User, tenant_id: UUID, ids: list[UUID], action: str
 ) -> dict:
     """여러 개 공개 · 초안 · 휴지통 · 복구 — 필수 칸이 빈 항목은 공개하지 않는다."""
+    if action in ("publish", "draft"):
+        await team.ensure_can_publish(db, user)
     trash_view = action == "restore"
     rows = list(
         (
