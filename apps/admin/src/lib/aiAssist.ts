@@ -21,6 +21,7 @@ export type AssistKind =
   | 'content_tags'
   | 'content_category'
   | 'content_classify'
+  | 'content_translate'
 
 export type AssistTone = 'trust' | 'friendly' | 'expert'
 
@@ -103,6 +104,13 @@ export interface AssistResults {
   content_category: { choices: SuggestedCategory[] }
   /** 저장된 콘텐츠 여러 개 — 바꿀 것만, asked 중 unchanged 는 지금 그대로 (T-281) */
   content_classify: { assignments: ClassifyAssignment[]; asked: number; unchanged: number }
+  /** 번역 초안 (T-285) — 글자 칸은 {칸 키: 번역} */
+  content_translate: {
+    title: string
+    summary: string
+    body: DraftBlock[]
+    fields: Record<string, string>
+  }
 }
 
 /** kind 마다 화면이 보내는 값 — 나머지(사이트 정보 · 업종 · 있는 게시판)는 서버가 직접 읽는다 */
@@ -143,6 +151,8 @@ export interface AssistInputs {
   }
   /** item_ids 를 비우면 카테고리 없는 콘텐츠 최근 30개 */
   content_classify: { content_type_id: string; item_ids: string[] }
+  /** 저장된 원문을 서버가 읽어 옮긴다 */
+  content_translate: { item_id: string; locale: string }
 }
 
 export const PURPOSE_MAX = 200

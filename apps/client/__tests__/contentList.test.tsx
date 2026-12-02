@@ -62,7 +62,9 @@ const renderSection = async (values: Record<string, string>) => {
 describe('contentOptions', () => {
   it('모르는 값 · 너무 큰 개수는 기본값으로', () => {
     expect(
-      contentOptions(section({ content_type: 't1', display_mode: 'GRID', sort: 'x', item_count: '99' }))
+      contentOptions(
+        section({ content_type: 't1', display_mode: 'GRID', sort: 'x', item_count: '99' })
+      )
     ).toMatchObject({ typeId: 't1', mode: 'CARD', sort: 'order', count: 24 })
     expect(contentOptions(section({})).count).toBe(6)
   })
@@ -150,8 +152,18 @@ describe('ContentList', () => {
 
   it('동영상 · 파일 칸 — 줄 글은 이름만, FAQ 답변 아래 재생 · 내려받기 (T-277)', async () => {
     const fields = [
-      { key: 'video', label: '소개 영상', field_type: 'VIDEO' as const, value: 'https://youtu.be/dQw4w9WgXcQ' },
-      { key: 'clip', label: '짧은 영상', field_type: 'VIDEO' as const, value: 'https://cdn.example.com/a.mp4' },
+      {
+        key: 'video',
+        label: '소개 영상',
+        field_type: 'VIDEO' as const,
+        value: 'https://youtu.be/dQw4w9WgXcQ',
+      },
+      {
+        key: 'clip',
+        label: '짧은 영상',
+        field_type: 'VIDEO' as const,
+        value: 'https://cdn.example.com/a.mp4',
+      },
       {
         key: 'doc',
         label: '안내서',
@@ -168,10 +180,13 @@ describe('ContentList', () => {
     await renderSection({ content_type: 't1', display_mode: 'FAQ' })
     expect(document.querySelector('iframe')).toHaveAttribute(
       'src',
-      'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0',
+      'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0'
     )
     expect(document.querySelector('video')).toHaveAttribute('src', 'https://cdn.example.com/a.mp4')
-    expect(screen.getByRole('link', { name: /안내\.pdf/ })).toHaveAttribute('href', 'https://cdn.example.com/f/1.pdf')
+    expect(screen.getByRole('link', { name: /안내\.pdf/ })).toHaveAttribute(
+      'href',
+      'https://cdn.example.com/f/1.pdf'
+    )
     expect(screen.getByText('(2KB)')).toBeInTheDocument()
   })
 
@@ -182,7 +197,12 @@ describe('ContentList', () => {
         label: '담당 의료진',
         field_type: 'REFERENCE' as const,
         value: [
-          { id: 'd1', title: '김원장', summary: '교정', thumbnail: 'https://cdn.example.com/k.jpg' },
+          {
+            id: 'd1',
+            title: '김원장',
+            summary: '교정',
+            thumbnail: 'https://cdn.example.com/k.jpg',
+          },
           { id: 'd2', title: '이원장', summary: '', thumbnail: null },
         ],
       },
@@ -238,7 +258,10 @@ describe('ContentList', () => {
       item({ id: 'i2', title: '다라전자' }),
     ])
     await renderSection({ content_type: 't-partner', display_mode: 'LOGO' })
-    expect(screen.getByRole('link', { name: '가나상사' })).toHaveAttribute('href', 'https://gana.example')
+    expect(screen.getByRole('link', { name: '가나상사' })).toHaveAttribute(
+      'href',
+      'https://gana.example'
+    )
     expect(screen.getByText('다라전자')).toBeInTheDocument()
   })
 
@@ -257,7 +280,9 @@ describe('ContentList', () => {
 
 // T-261 — 스위치 꺼짐 · 유형 없음은 관리자에게만 안내, 미리보기는 초안도 함께
 describe('ContentList 관리자 안내 · 초안 미리보기', () => {
-  afterEach(() => useClientAuthStore.setState({ user: null, isLoggedIn: false, siteTenantId: null }))
+  afterEach(() =>
+    useClientAuthStore.setState({ user: null, isLoggedIn: false, siteTenantId: null })
+  )
 
   it('방문자에게는 안내도 그리지 않는다', async () => {
     fetchContentItems.mockResolvedValue('FEATURE_OFF')
@@ -297,7 +322,11 @@ describe('ContentList 관리자 안내 · 초안 미리보기', () => {
       item({ title: '공개 항목' }),
       item({ id: 'i2', title: '초안 항목', is_draft: true, published_at: null }),
     ])
-    const ui = await ContentList({ section: section({ content_type: 't1' }), tenantSlug: 'demo', draftToken: 'tok' })
+    const ui = await ContentList({
+      section: section({ content_type: 't1' }),
+      tenantSlug: 'demo',
+      draftToken: 'tok',
+    })
     render(ui!)
     expect(fetchContentItems.mock.calls[0][2]).toMatchObject({ draft: 'tok' })
     expect(screen.getAllByText('초안')).toHaveLength(1)
@@ -309,7 +338,11 @@ describe('ContentList 관리자 안내 · 초안 미리보기', () => {
       item({ id: 'i3', title: '고친 제목', is_draft: true, is_preview: true, published_at: null }),
       item({ title: '공개 항목' }),
     ])
-    const ui = await ContentList({ section: section({ content_type: 't1' }), tenantSlug: 'demo', draftToken: 'tok' })
+    const ui = await ContentList({
+      section: section({ content_type: 't1' }),
+      tenantSlug: 'demo',
+      draftToken: 'tok',
+    })
     render(ui!)
     expect(screen.getByText('고친 제목').closest('h3')).toHaveTextContent('고치는 중')
     expect(screen.queryByText('초안')).not.toBeInTheDocument()
@@ -319,5 +352,22 @@ describe('ContentList 관리자 안내 · 초안 미리보기', () => {
     fetchContentItems.mockResolvedValue([item({})])
     await renderSection({ content_type: 't1' })
     expect(fetchContentItems.mock.calls[0][2]).not.toHaveProperty('draft')
+  })
+})
+
+describe('ContentList — 언어 페이지 (T-285)', () => {
+  it('언어 페이지 섹션은 그 언어 번역을 달라고 한다', async () => {
+    fetchContentItems.mockResolvedValue([item({ title: 'Implant' })])
+    const ui = await ContentList({
+      section: { ...section({ content_type: 'type-1' }), page_key: 'en/services' },
+      tenantSlug: 'demo',
+    })
+    if (ui) render(ui)
+    expect(fetchContentItems).toHaveBeenCalledWith(
+      'demo',
+      'type-1',
+      expect.objectContaining({ locale: 'en' })
+    )
+    expect(screen.getByText('Implant')).toBeInTheDocument()
   })
 })

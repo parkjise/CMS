@@ -46,6 +46,7 @@ from app.schemas.content import (
 )
 from app.services import board_field, content_schema, content_section, content_version
 from app.services import content_taxonomy as taxonomy
+from app.services.locales import DEFAULT_LOCALE
 
 COPY_SUFFIX = " (복사본)"
 MAX_TAGS = 20
@@ -448,7 +449,11 @@ async def list_items(
     trash: bool = False,
 ) -> dict:
     """목록 — 정해 둔 순서(유형 · 순서), 휴지통은 지운 순. 상태별 수는 필터 전 기준."""
-    base: list[Any] = [ContentItem.tenant_id == tenant_id]
+    # 원문만 — 번역(T-285)은 다국어 콘텐츠 화면에서
+    base: list[Any] = [
+        ContentItem.tenant_id == tenant_id,
+        ContentItem.locale == DEFAULT_LOCALE,
+    ]
     if type_id is not None:
         base.append(ContentItem.type_id == type_id)
     counts_row = (
@@ -894,6 +899,7 @@ async def reorder_items(
             ContentItem.tenant_id == tenant_id,
             ContentItem.type_id == type_id,
             ContentItem.deleted_at.is_(None),
+            ContentItem.locale == DEFAULT_LOCALE,
         )
     )
     rows = {r.id: r for r in result.scalars()}

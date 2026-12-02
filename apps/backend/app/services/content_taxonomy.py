@@ -134,6 +134,7 @@ async def list_categories(db: AsyncSession, tenant_id: UUID, type_id: UUID) -> l
                     ContentItem.type_id == type_id,
                     ContentItem.deleted_at.is_(None),
                     ContentItem.category_id.is_not(None),
+                    ContentItem.locale == "ko",
                 )
                 .group_by(ContentItem.category_id)
             )

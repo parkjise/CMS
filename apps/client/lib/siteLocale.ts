@@ -132,3 +132,11 @@ export function siteOrigin(site: PublicSite, slug: string): string {
   const base = (site.seo_settings?.canonical_url ?? custom)?.replace(/\/+$/, '')
   return base ?? `/${slug}`
 }
+
+const LOCALE_CODES = new Set(['en', 'ja', 'zh'])
+
+/** 주소의 첫 단계가 언어면 그 언어 (서버 locales.locale_of_key 와 같게) */
+export const localeOfKey = (pageKey: string): string => {
+  const first = pageKey.split('/', 1)[0]
+  return LOCALE_CODES.has(first) ? first : DEFAULT_LOCALE
+}

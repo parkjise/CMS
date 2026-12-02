@@ -44,6 +44,7 @@ from app.schemas.ai_assist import (
     ContentClassifyResult,
     ContentPolishResult,
     ContentTagsResult,
+    ContentTranslateResult,
     GeoAssistResult,
     PageSeoAssistResult,
     PolicySummaryResult,
@@ -88,6 +89,8 @@ ASSIST_FLAGS: dict[str, str] = {
     # AI 분류 제안 (T-281)
     "content_category": AI_SITE_ASSIST,
     "content_classify": AI_SITE_ASSIST,
+    # AI 번역 초안 (T-285)
+    "content_translate": AI_SITE_ASSIST,
 }
 RESULT_MODELS: dict[str, type[AssistResult]] = {
     "seo": SeoAssistResult,
@@ -100,6 +103,7 @@ RESULT_MODELS: dict[str, type[AssistResult]] = {
     "content_tags": ContentTagsResult,
     "content_category": ContentCategoryResult,
     "content_classify": ContentClassifyResult,
+    "content_translate": ContentTranslateResult,
 }
 
 META_TITLE_MAX = 60
@@ -137,6 +141,8 @@ CONTENT_TYPE_REQUIRED = "콘텐츠 유형을 알려 주세요."
 CONTENT_TYPE_NOT_FOUND = "콘텐츠 유형을 찾을 수 없습니다."
 CONTENT_EMPTY_MESSAGE = "다듬을 요약이나 본문을 먼저 써 주세요."
 CONTENT_TITLE_REQUIRED = "제목을 먼저 써 주세요."
+TRANSLATE_ITEM_REQUIRED = "번역할 콘텐츠를 알려 주세요."
+TRANSLATE_LOCALE_REQUIRED = "옮길 언어(en · ja · zh)를 골라 주세요."
 DRAFT_TEXT_MAX = 1000
 DRAFT_ITEMS_MAX = 10
 DRAFT_ITEM_MAX = 200
@@ -206,6 +212,8 @@ class AssistContext:
     categories: category_ai.CategoryCatalog = field(
         default_factory=category_ai.CategoryCatalog
     )
+    # 번역 (content_translate, T-285) — 옮길 글자 칸 키
+    translate_keys: set[str] = field(default_factory=set)
 
 
 FEATURE_OFF_MESSAGE = "이 기능은 현재 비활성화되어 있습니다."
@@ -484,6 +492,28 @@ def _tags_result(parsed: dict, ctx: AssistContext) -> ContentTagsResult:
     return ContentTagsResult(tags=tags[:CONTENT_TAGS_MAX])
 
 
+TRANSLATE_FIELD_MAX = 2000
+TRANSLATE_TITLE_MAX = 100
+
+
+def _translate_result(parsed: dict, ctx: AssistContext) -> ContentTranslateResult:
+    """번역 초안 — 제목은 꼭, 칸은 원문에 있던 글자 칸만."""
+    raw_fields = parsed.get("fields")
+    result = ContentTranslateResult(
+        title=_text(parsed.get("title"), TRANSLATE_TITLE_MAX),
+        summary=_text(parsed.get("summary"), CONTENT_SUMMARY_MAX),
+        body=_draft_body(parsed.get("body")),  # type: ignore[arg-type]
+        fields={
+            str(k): str(v).strip()[:TRANSLATE_FIELD_MAX]
+            for k, v in (raw_fields.items() if isinstance(raw_fields, dict) else [])
+            if str(k) in ctx.translate_keys and str(v).strip()
+        },
+    )
+    if not result.title:
+        raise ValueError("번역한 제목이 비어 있습니다.")
+    return result
+
+
 def parse_assist_result(
     kind: str, content: str, ctx: AssistContext | None = None
 ) -> AssistResult:
@@ -511,6 +541,8 @@ def parse_assist_result(
             return category_ai.category_result(parsed, ctx.categories)
         if kind == "content_classify":
             return category_ai.classify_result(parsed, ctx.categories)
+        if kind == "content_translate":
+            return _translate_result(parsed, ctx)
         if kind == "page_seo":
             page_seo = PageSeoAssistResult(
                 seo_title=_text(parsed.get("seo_title"), META_TITLE_MAX),
@@ -970,6 +1002,47 @@ async def build_content_context(
     return facts, ctx
 
 
+async def build_translate_context(
+    db: AsyncSession, tenant: Tenant, body: AssistRequest
+) -> tuple[dict, AssistContext]:
+    """번역 초안 (T-285) — 저장된 원문의 제목 · 요약 · 본문 · 글자 칸 → 옮길 언어."""
+    from app.services import content_item as item_service
+    from app.services import content_translation, locales
+    from app.services import page as page_service
+
+    if not await feature_service.is_enabled(db, tenant.id, CONTENT_FEATURE):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail=FEATURE_OFF_MESSAGE
+        )
+    if body.item_id is None:
+        raise _validation_error(TRANSLATE_ITEM_REQUIRED, "item_id")
+    locale = body.locale or ""
+    if locale not in locales.LOCALES or locale == locales.DEFAULT_LOCALE:
+        raise _validation_error(TRANSLATE_LOCALE_REQUIRED, "locale")
+    await page_service.ensure_locale_on(db, tenant.id, locale)
+    original = await item_service._get(db, tenant.id, body.item_id)
+    fields = content_translation.text_fields(
+        await item_service._fields(db, original.type_id)
+    )
+    values = original.data or {}
+    texts = {
+        f.field_key: content_translation._as_text(values.get(f.field_key))
+        for f in fields
+        if values.get(f.field_key)
+    }
+    facts: dict[str, Any] = {
+        "옮길 언어": locales.LOCALES[locale],
+        "사이트명": await _site_name(db, tenant),
+        "제목": original.title,
+        "요약": original.summary,
+        "본문": category_ai.body_text(original.body, DRAFT_TEXT_MAX * 3),
+        "칸": texts,
+        "칸 이름": {f.field_key: f.label for f in fields if f.field_key in texts},
+    }
+    facts = {k: v for k, v in facts.items() if v not in (None, "", [], {})}
+    return facts, AssistContext(translate_keys=set(texts))
+
+
 async def build_classify_context(
     db: AsyncSession, tenant: Tenant, body: AssistRequest
 ) -> tuple[dict, AssistContext]:
@@ -1018,6 +1091,17 @@ async def _prepare(
             {
                 "titles_count": POST_TITLES,
                 "title_len": POST_TITLE_HINT,
+                "blocks_max": DRAFT_BLOCKS_MAX,
+            },
+        )
+    if kind == "content_translate":
+        facts, ctx = await build_translate_context(db, tenant, body)
+        return (
+            facts,
+            ctx,
+            {
+                "title_max": TRANSLATE_TITLE_MAX,
+                "summary_max": CONTENT_SUMMARY_MAX,
                 "blocks_max": DRAFT_BLOCKS_MAX,
             },
         )

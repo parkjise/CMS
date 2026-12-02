@@ -374,6 +374,7 @@ async def public_items(
     with_body: bool,
     include_drafts: bool = False,
     preview: dict | None = None,
+    locale: str | None = None,
 ) -> list[dict] | str:
     """공개 콘텐츠 — 못 보여 주면 이유(`UNAVAILABLE_*`).
 
@@ -404,6 +405,8 @@ async def public_items(
         ContentItem.type_id == type_id,
         ContentItem.deleted_at.is_(None),
         ContentItem.status.in_(statuses),
+        # 원문으로 고르고 · 정렬한다 — 언어 페이지는 아래에서 그 언어 번역으로 바꾼다
+        ContentItem.locale == "ko",
     ]
     if category_id is not None:
         children = select(ContentCategory.id).where(
@@ -436,6 +439,8 @@ async def public_items(
             )
         ).scalars()
     )
+    if locale and locale != "ko" and items:
+        items = await _translated(db, tenant.id, items, locale, statuses)
     fields = list(
         (
             await db.execute(
@@ -507,3 +512,26 @@ def _with_preview(
             view["published_at"] = row["published_at"]
             return [*result[:index], view, *result[index + 1 :]]
     return [view, *result][:limit]
+
+
+async def _translated(
+    db: AsyncSession,
+    tenant_id: UUID,
+    items: list[ContentItem],
+    locale: str,
+    statuses: list[str],
+) -> list[ContentItem]:
+    """언어 페이지 (T-285) — 그 언어로 공개한 번역이 있으면 번역, 없으면 원문 그대로."""
+    rows = (
+        await db.execute(
+            select(ContentItem).where(
+                ContentItem.tenant_id == tenant_id,
+                ContentItem.source_item_id.in_([i.id for i in items]),
+                ContentItem.locale == locale,
+                ContentItem.deleted_at.is_(None),
+                ContentItem.status.in_(statuses),
+            )
+        )
+    ).scalars()
+    by_source = {row.source_item_id: row for row in rows}
+    return [by_source.get(item.id, item) for item in items]

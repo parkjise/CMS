@@ -383,6 +383,39 @@ class ContentItemCreate(BaseModel):
     status: ItemStatus = "DRAFT"
 
 
+class ContentTranslationSave(BaseModel):
+    """번역 저장 (T-285) — 번역하는 칸만, data 는 글자 칸(짧은 · 긴 · 서식 글)만."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    title: ItemTitle
+    summary: str = Field(default="", max_length=ITEM_SUMMARY_MAX)
+    body: PostBody = []
+    data: dict[str, Any] = {}
+    seo: ContentSeo | None = None
+    status: ItemStatus = "DRAFT"
+
+
+class ContentTranslationRow(BaseModel):
+    item_id: uuid.UUID
+    title: str
+    status: str
+    translation: dict[str, Any] | None = None
+    needs_update: bool
+    changed: list[str] = []
+
+
+class ContentTranslationDetail(BaseModel):
+    locale: str
+    label: str
+    type_id: uuid.UUID
+    fields: list[dict[str, Any]]
+    original: dict[str, Any]
+    translation: dict[str, Any] | None = None
+    needs_update: bool
+    changes: list[dict[str, Any]] = []
+
+
 class ContentItemUpdate(BaseModel):
     """보낸 값만 바뀐다. data 는 보낸 칸만, 빈 값은 그 칸을 비운다."""
 

@@ -248,7 +248,12 @@ async def _item_counts(
             func.count(),
             func.count().filter(ContentItem.status == STATUS_PUBLISHED),
         )
-        .where(ContentItem.tenant_id == tenant_id, ContentItem.deleted_at.is_(None))
+        .where(
+            ContentItem.tenant_id == tenant_id,
+            ContentItem.deleted_at.is_(None),
+            # 원문만 (번역 T-285 는 세지 않는다)
+            ContentItem.locale == "ko",
+        )
         .group_by(ContentItem.type_id)
     )
     return {row[0]: (int(row[1]), int(row[2])) for row in result.all()}

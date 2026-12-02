@@ -42,6 +42,14 @@ const ContentTaxonomyPage = lazyPage(
   () => import('@/pages/ContentTaxonomyPage'),
   'ContentTaxonomyPage'
 )
+const ContentTranslationsPage = lazyPage(
+  () => import('@/pages/ContentTranslationsPage'),
+  'ContentTranslationsPage'
+)
+const ContentTranslationEditPage = lazyPage(
+  () => import('@/pages/ContentTranslationEditPage'),
+  'ContentTranslationEditPage'
+)
 const ContentTypesPage = lazyPage(
   () => import('@/pages/ContentTypesPage'),
   'ContentTypesPage'
@@ -200,6 +208,15 @@ export const router = createBrowserRouter([
           {
             path: '/admin/contents/taxonomy',
             element: withFeature('CONTENT_MANAGE', <ContentTaxonomyPage />),
+          },
+          // 다국어 콘텐츠 (T-285, CM-08 ②)
+          {
+            path: '/admin/contents/translations',
+            element: withFeature('CONTENT_MANAGE', <ContentTranslationsPage />),
+          },
+          {
+            path: '/admin/contents/translations/:itemId/:locale',
+            element: withFeature('CONTENT_MANAGE', <ContentTranslationEditPage />),
           },
           {
             path: '/admin/contents/new',

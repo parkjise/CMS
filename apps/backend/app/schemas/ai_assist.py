@@ -22,6 +22,7 @@ AssistKind = Literal[
     "content_tags",
     "content_category",
     "content_classify",
+    "content_translate",
 ]
 AssistTone = Literal["trust", "friendly", "expert"]
 
@@ -68,6 +69,9 @@ class AssistRequest(BaseModel):
     tags: list[str] = Field(default=[], max_length=CONTENT_TAGS_MAX)
     category_id: uuid.UUID | None = None
     item_ids: list[uuid.UUID] = Field(default=[], max_length=CLASSIFY_ITEMS_MAX)
+    # 번역 초안 (content_translate, T-285) — 원문 콘텐츠 · 옮길 언어
+    item_id: uuid.UUID | None = None
+    locale: str | None = Field(default=None, max_length=5)
 
 
 class SeoAssistResult(BaseModel):
@@ -185,6 +189,16 @@ class ClassifyAssignment(BaseModel):
     suggestion: SuggestedCategory
 
 
+class ContentTranslateResult(BaseModel):
+    """AI 번역 초안 (T-285, CM-08) — 화면이 번역 칸에 채우고, 저장은 관리자가."""
+
+    title: str
+    summary: str = ""
+    body: list[DraftBlock] = []
+    # 글자 칸 {칸 키: 번역}
+    fields: dict[str, str] = {}
+
+
 class ContentClassifyResult(BaseModel):
     """저장된 콘텐츠 여러 개의 카테고리 제안 (T-281) — 바꿀 것만, 적용은 관리자가."""
 
@@ -205,6 +219,7 @@ AssistResult = (
     | ContentTagsResult
     | ContentCategoryResult
     | ContentClassifyResult
+    | ContentTranslateResult
 )
 
 
