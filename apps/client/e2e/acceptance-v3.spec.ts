@@ -36,7 +36,8 @@ test.describe('원본 v3.0 수용 기준 1 ~ 10 (T-292)', () => {
   let typeId = ''
   let publishedItem = ''
   let draftItem = ''
-  const cleanup: Array<() => Promise<unknown>> = []
+  // 정리는 afterAll 의 request 로 — 앞 테스트의 request 는 그 테스트가 끝나면 닫힌다
+  const cleanup: Array<(request: APIRequestContext) => Promise<unknown>> = []
 
   const call = async (
     request: APIRequestContext,
@@ -85,8 +86,8 @@ test.describe('원본 v3.0 수용 기준 1 ~ 10 (T-292)', () => {
       const feature = items.find((f) => f.key === key)
       expect(feature, `${key} 기능이 시드에 없음`).toBeTruthy()
       if (feature && !feature.is_enabled) {
-        const toggle = (on: boolean) =>
-          request.patch(
+        const toggle = (on: boolean, req: APIRequestContext = request) =>
+          req.patch(
             `${BACKEND_URL}/api/super/v1/tenants/${tenantId}/features/${feature.feature_id}`,
             {
               headers: authHeader(superToken),
@@ -94,7 +95,10 @@ test.describe('원본 v3.0 수용 기준 1 ~ 10 (T-292)', () => {
             }
           )
         expect((await toggle(true)).ok()).toBeTruthy()
-        cleanup.push(() => toggle(false))
+        cleanup.push(async (r) => {
+          const off = await toggle(false, r)
+          if (!off.ok()) throw new Error(`${key} 끄기 실패 ${off.status()}`)
+        })
       }
     }
   })
@@ -102,10 +106,13 @@ test.describe('원본 v3.0 수용 기준 1 ~ 10 (T-292)', () => {
   test.afterAll(async ({ request }) => {
     if (!FULL_STACK) return
     // 만든 순서의 반대로 — 섹션을 먼저 지워야 유형을 지울 수 있다
+    const failed: string[] = []
     for (const undo of cleanup.reverse()) {
-      await undo().catch(() => undefined)
+      const res = await undo(request).catch((err: unknown) => String(err))
+      if (typeof res === 'string') failed.push(res)
     }
-    void request
+    // 정리가 안 되면 다음 E2E(기능 스위치를 전제로 한 화면)가 흔들린다 — 숨기지 않는다
+    expect(failed, '정리 실패').toEqual([])
   })
 
   test('기준 1 · 8: 페이지를 만들고 위젯을 편집해 초안 저장 · 중복 주소는 막는다', async ({
@@ -117,7 +124,7 @@ test.describe('원본 v3.0 수용 기준 1 ~ 10 (T-292)', () => {
     })
     expect(created.status, created.text).toBe(201)
     pageId = created.body.data.id
-    cleanup.push(() => call(request, 'delete', `/pages/${pageId}`))
+    cleanup.push((r) => call(r, 'delete', `/pages/${pageId}`))
 
     // 기준 8 — 같은 주소는 409
     const dup = await call(request, 'post', '/pages', { title: '또', page_key: PAGE_KEY })
@@ -131,7 +138,7 @@ test.describe('원본 v3.0 수용 기준 1 ~ 10 (T-292)', () => {
     })
     expect(text.status, text.text).toBe(201)
     textId = text.body.data.id
-    cleanup.push(() => call(request, 'delete', `/sections/${textId}`))
+    cleanup.push((r) => call(r, 'delete', `/sections/${textId}`))
 
     const saved = await call(request, 'patch', `/sections/${textId}`, {
       settings: [
@@ -196,7 +203,7 @@ test.describe('원본 v3.0 수용 기준 1 ~ 10 (T-292)', () => {
     })
     expect(type.status, type.text).toBe(201)
     typeId = type.body.data.id
-    cleanup.push(() => call(request, 'delete', `/contents/types/${typeId}`))
+    cleanup.push((r) => call(r, 'delete', `/contents/types/${typeId}`))
     const fields = await call(request, 'put', `/contents/types/${typeId}/fields`, {
       fields: [{ label: '요금', field_key: 'price', field_type: 'NUMBER', is_required: true }],
     })
@@ -219,7 +226,7 @@ test.describe('원본 v3.0 수용 기준 1 ~ 10 (T-292)', () => {
     })
     expect(ok.status, ok.text).toBe(201)
     publishedItem = ok.body.data.id
-    cleanup.push(() => call(request, 'delete', `/contents/items/${publishedItem}`))
+    cleanup.push((r) => call(r, 'delete', `/contents/items/${publishedItem}`))
     const got = await call(request, 'get', `/contents/items/${publishedItem}`)
     expect(Number(got.body.data.data.price)).toBe(30000)
 
@@ -230,7 +237,7 @@ test.describe('원본 v3.0 수용 기준 1 ~ 10 (T-292)', () => {
     })
     expect(draft.status, draft.text).toBe(201)
     draftItem = draft.body.data.id
-    cleanup.push(() => call(request, 'delete', `/contents/items/${draftItem}`))
+    cleanup.push((r) => call(r, 'delete', `/contents/items/${draftItem}`))
   })
 
   test('기준 5: 서비스 카드 위젯이 발행된 콘텐츠를 필드 매핑으로 보여 준다', async ({
@@ -244,7 +251,7 @@ test.describe('원본 v3.0 수용 기준 1 ~ 10 (T-292)', () => {
     })
     expect(grid.status, grid.text).toBe(201)
     gridId = grid.body.data.id
-    cleanup.push(() => call(request, 'delete', `/sections/${gridId}`))
+    cleanup.push((r) => call(r, 'delete', `/sections/${gridId}`))
 
     const bound = await call(request, 'put', `/sections/${gridId}/data-source`, {
       data_source: {
@@ -364,7 +371,7 @@ test.describe('원본 v3.0 수용 기준 1 ~ 10 (T-292)', () => {
       expect(imported.status, imported.text).toBe(201)
       const item = await call(request, 'get', `/contents/items/${imported.body.data.id}`)
       expect(item.body.data.status).toBe('DRAFT')
-      cleanup.push(() => call(request, 'delete', `/contents/items/${imported.body.data.id}`))
+      cleanup.push((r) => call(r, 'delete', `/contents/items/${imported.body.data.id}`))
     } else {
       expect(generated.body.error?.code).toBe('AI_UNAVAILABLE')
     }
