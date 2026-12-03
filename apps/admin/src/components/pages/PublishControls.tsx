@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ScheduleButton } from '@/components/contents/ScheduleButton'
 import { RequestReviewButton } from '@/components/contents/ReviewBar'
 import { PUBLISH_LOCKED_MESSAGE, usePermissions } from '@/hooks/usePermissions'
 import { Link } from 'react-router'
@@ -108,6 +109,8 @@ export function PublishControls({
           <RequestReviewButton kind="page" targetKey={page.page_key} size={size} />
         </span>
       )}
+      {/* 예약 발행 (T-288) */}
+      {canEdit && canPublish && <ScheduleButton kind="page" targetKey={page.page_key} size={size} />}
       {canEdit && canPublish && (
         <button
           type="button"

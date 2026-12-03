@@ -342,3 +342,27 @@ class ReviewEvent(Base, TimestampMixin):
     author_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
+
+
+class ScheduledPublication(Base, TimestampMixin):
+    """예약 발행 (T-288, CM-07 ③) — 정한 시각(UTC)에 콘텐츠 · 페이지 발행."""
+
+    __tablename__ = "scheduled_publications"
+
+    id: Mapped[uuid.UUID] = _id()
+    tenant_id: Mapped[uuid.UUID] = _tenant()
+    target_kind: Mapped[str] = mapped_column(String(20), nullable=False)
+    target_key: Mapped[str] = mapped_column(String(200), nullable=False)
+    target_label: Mapped[str] = mapped_column(String(200), nullable=False)
+    run_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    # 고른 시간대 (화면 표시) — 예: Asia/Seoul
+    timezone: Mapped[str] = mapped_column(String(50), nullable=False)
+    # scheduled · done · failed · cancelled
+    status: Mapped[str] = mapped_column(String(20), nullable=False)
+    result: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    executed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )

@@ -16,6 +16,7 @@ celery_app = Celery(
         "app.workers.email",
         "app.workers.image",
         "app.workers.notification",
+        "app.workers.publishing",
         "app.workers.scheduled",
     ],
 )
@@ -61,6 +62,11 @@ celery_app.conf.update(
         "cleanup-old-template-history-daily-3am": {
             "task": "app.workers.scheduled.cleanup_old_template_history",
             "schedule": crontab(hour=3, minute=30),  # 매일 03:30
+        },
+        # 예약 발행 (T-288, CM-07 ③) — 콘텐츠 · 페이지
+        "run-scheduled-publications-every-minute": {
+            "task": "app.workers.publishing.run_scheduled_publications",
+            "schedule": crontab(),  # 1분마다
         },
         "publish-scheduled-announcements-every-5min": {
             "task": "app.workers.announcement.publish_scheduled_announcements",

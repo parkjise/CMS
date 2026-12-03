@@ -143,7 +143,7 @@ async def require_tenant_write(
 # 콘텐츠 역할(작성자 · 검토자 · 발행자, T-286)이 바꿀 수 있는 곳 — 콘텐츠 · 페이지 ·
 # 섹션 · 인라인 편집 · 사진 · 게시판 글 · AI 보조 · 문의 답변, 본인 설정 · 공지 읽음
 _CONTENT_WRITE = re.compile(
-    r"^/api/v1/(contents|pages|sections|edit|upload|gallery|boards|posts|ai|inquiries|reviews)"
+    r"^/api/v1/(contents|pages|sections|edit|upload|gallery|boards|posts|ai|inquiries|reviews|schedules)"
     r"(/|$)|/announcements/[^/]+/read$|/me/preferences/"
 )
 # 관리자만 보는 곳 — 결제 · 도메인 · 팀원 · 감사 기록
