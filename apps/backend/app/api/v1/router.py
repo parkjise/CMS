@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends
 
 from app.api.v1.endpoints import (
     ai,
+    ai_center,
     analytics,
     announcements,
     audit_logs,
@@ -68,6 +69,7 @@ api_router.include_router(upload.router, dependencies=_tenant_only)
 api_router.include_router(gallery.router, dependencies=_tenant_only)
 api_router.include_router(boards.router, dependencies=_tenant_only)
 api_router.include_router(boards.posts_router, dependencies=_tenant_only)
+api_router.include_router(ai_center.router, dependencies=_tenant_only)
 api_router.include_router(ai.router, dependencies=_tenant_only)
 api_router.include_router(templates.router, dependencies=_tenant_only)
 api_router.include_router(tenant_features.router, dependencies=_tenant_only)

@@ -90,6 +90,8 @@ PURGE_TABLES = (
     "site_members",
     "site_analytics",
     "ai_usage_log",
+    # AI 콘텐츠 센터 이력 (T-289) — 사용자를 가리키므로 users 앞
+    "ai_generations",
     "ai_reports",
     "announcement_reads",
     "admin_user_preferences",

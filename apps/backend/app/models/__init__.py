@@ -1,4 +1,4 @@
-from app.models.ai import AiReport, AiUsageLog
+from app.models.ai import AiGeneration, AiReport, AiUsageLog
 from app.models.analytics import SiteAnalytics
 from app.models.announcement import Announcement, AnnouncementRead
 from app.models.audit import AuditLog
@@ -96,6 +96,7 @@ __all__ = [
     "Template",
     "TenantTemplateOverride",
     "TemplateChangeHistory",
+    "AiGeneration",
     "AiReport",
     "AiUsageLog",
     "Feature",
