@@ -20,3 +20,7 @@ async def _flush() -> None:
     async with AsyncSessionLocal() as db:
         await set_super_admin_context(db)
         await flush_all_to_db(db)
+        # 콘텐츠 성과 일별 집계 (T-290) — 오늘 · 어제
+        from app.services.content_metrics import flush_all as flush_content_metrics
+
+        await flush_content_metrics(db)

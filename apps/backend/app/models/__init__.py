@@ -1,5 +1,5 @@
 from app.models.ai import AiGeneration, AiReport, AiUsageLog
-from app.models.analytics import SiteAnalytics
+from app.models.analytics import ContentMetricDaily, SiteAnalytics
 from app.models.announcement import Announcement, AnnouncementRead
 from app.models.audit import AuditLog
 from app.models.billing import PaymentHistory, PlanChangeHistory, Subscription
@@ -85,6 +85,7 @@ __all__ = [
     "SiteSetting",
     "PolicyVersion",
     "ConsentRecord",
+    "ContentMetricDaily",
     "SiteAnalytics",
     "UploadedFile",
     "Board",

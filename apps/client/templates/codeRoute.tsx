@@ -8,6 +8,7 @@
  * - b/{게시판}[/{글}] 는 사용 중인 새 게시판만 (T-140-B) — 공지는 /notice 가 있어 /b/notice 는 404
  * - member/{page} 는 회원 화면을 직접 그리는 템플릿만 (T-124, 회원 기능 꺼져 있으면 404)
  */
+import ContentTracker from '@/components/analytics/ContentTracker'
 import { headers } from 'next/headers'
 import { CUSTOM_HOST_HEADER } from '@/lib/siteHost'
 import { boardSeoMeta, canonicalMeta, pageSeoMeta } from '@/lib/seoMeta'
@@ -218,6 +219,8 @@ export async function CodeRoutePage({
         />
       )}
       {!memberPage && <EditToolbar sampleCount={countSampleSettings(pageSections)} />}
+      {/* 콘텐츠 성과 수집 (T-290) — 회원 · 약관 화면은 빼고 */}
+      {!memberPage && !policy && <ContentTracker slug={params.tenant_slug} pageKey={pageKey} />}
       <CodeTemplateRenderer
         entry={entry}
         site={site}

@@ -89,6 +89,8 @@ PURGE_TABLES = (
     "phone_verifications",
     "site_members",
     "site_analytics",
+    # 콘텐츠 성과 일별 집계 (T-290)
+    "content_metrics_daily",
     "ai_usage_log",
     # AI 콘텐츠 센터 이력 (T-289) — 사용자를 가리키므로 users 앞
     "ai_generations",

@@ -1,4 +1,5 @@
 import { canonicalMeta } from '@/lib/seoMeta'
+import ContentTracker from '@/components/analytics/ContentTracker'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { fetchPublicSite } from '@/lib/publicSite'
@@ -61,6 +62,7 @@ export default async function TenantHomePage({ params }: Props) {
       />
 
       <EditToolbar sampleCount={sampleCount} />
+      <ContentTracker slug={tenant_slug} pageKey="home" />
       <Navbar
         tenantName={site.tenant.name}
         logoUrl={site.site_settings?.logo_url}

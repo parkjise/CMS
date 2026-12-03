@@ -140,7 +140,7 @@ export async function ContentList({ section, tenantSlug, draftToken }: ContentLi
               )
               const box = `block h-full overflow-hidden rounded-xl border ${line} bg-[var(--color-surface)]`
               return (
-                <li key={item.id}>
+                <li key={item.id} data-content-item={item.id}>
                   {href ? (
                     <a
                       href={href}
@@ -160,7 +160,7 @@ export async function ContentList({ section, tenantSlug, draftToken }: ContentLi
         ) : mode === 'FAQ' ? (
           <div className={`mt-8 border-t ${line}`}>
             {items.map((item) => (
-              <details key={item.id} className={`group border-b ${line}`}>
+              <details key={item.id} data-content-item={item.id} className={`group border-b ${line}`}>
                 <summary
                   className={`flex cursor-pointer list-none items-center justify-between gap-4 py-5 font-medium ${primary} [&::-webkit-details-marker]:hidden`}
                 >
@@ -191,7 +191,7 @@ export async function ContentList({ section, tenantSlug, draftToken }: ContentLi
         ) : mode === 'TIMELINE' ? (
           <ol className={`mt-8 space-y-8 border-l-2 pl-6 ${line}`}>
             {items.map((item) => (
-              <li key={item.id} className="relative">
+              <li key={item.id} data-content-item={item.id} className="relative">
                 <span
                   aria-hidden
                   className="absolute -left-[31px] top-1.5 h-3 w-3 rounded-full bg-[var(--color-primary)]"
@@ -226,7 +226,7 @@ export async function ContentList({ section, tenantSlug, draftToken }: ContentLi
                 <span className={`text-lg font-semibold ${muted}`}>{item.title}</span>
               )
               return (
-                <li key={item.id}>
+                <li key={item.id} data-content-item={item.id}>
                   {href ? (
                     <a
                       href={href}
@@ -247,7 +247,7 @@ export async function ContentList({ section, tenantSlug, draftToken }: ContentLi
         ) : (
           <ul className={`mt-8 divide-y divide-[color:var(--color-border)] border-y ${line}`}>
             {items.map((item) => (
-              <li key={item.id} className="py-4">
+              <li key={item.id} data-content-item={item.id} className="py-4">
                 <p className={`font-medium ${primary}`}>
                   {item.title}
                   <DraftMark item={item} />
