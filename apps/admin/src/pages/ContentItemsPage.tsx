@@ -64,11 +64,13 @@ const ORDER_SIZE = 100
 const SELECT =
   'h-10 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-700 sm:flex-none'
 
-type View = 'all' | ContentStatus | 'trash'
+type View = 'all' | ContentStatus | 'IN_REVIEW' | 'trash'
 
 const VIEW_LABELS: Record<View, string> = {
   all: '전체',
   PUBLISHED: '공개',
+  // 검토중 (T-292, 원본 CM-01) — 열린 검토 요청이 있는 콘텐츠
+  IN_REVIEW: '검토중',
   DRAFT: '초안',
   trash: '휴지통',
 }
@@ -114,7 +116,7 @@ export function ContentItemsPage() {
     page: ordering ? 1 : page,
     size: ordering ? ORDER_SIZE : PAGE_SIZE,
     type_id: typeId || undefined,
-    status: view === 'PUBLISHED' || view === 'DRAFT' ? view : undefined,
+    status: view === 'PUBLISHED' || view === 'DRAFT' || view === 'IN_REVIEW' ? view : undefined,
     category_id: categoryId || undefined,
     tag_id: tagId || undefined,
     q: search || undefined,
@@ -214,7 +216,7 @@ export function ContentItemsPage() {
             aria-label="콘텐츠 상태"
             className="flex gap-1 border-b border-slate-200"
           >
-            {(['all', 'PUBLISHED', 'DRAFT', 'trash'] as const).map((value) => {
+            {(['all', 'PUBLISHED', 'IN_REVIEW', 'DRAFT', 'trash'] as const).map((value) => {
               const counts = data?.counts
               const count = !counts
                 ? ''
@@ -222,9 +224,11 @@ export function ContentItemsPage() {
                   ? counts.all
                   : value === 'PUBLISHED'
                     ? counts.published
-                    : value === 'DRAFT'
-                      ? counts.draft
-                      : counts.trash
+                    : value === 'IN_REVIEW'
+                      ? (counts.review ?? 0)
+                      : value === 'DRAFT'
+                        ? counts.draft
+                        : counts.trash
               return (
                 <button
                   key={value}

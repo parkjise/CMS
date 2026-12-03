@@ -294,7 +294,9 @@ async def list_items(
     page: int = Query(1, ge=1),
     size: int = Query(20, ge=1, le=100),
     type_id: UUID | None = None,
-    status_filter: Literal["DRAFT", "PUBLISHED"] | None = Query(None, alias="status"),
+    status_filter: Literal["DRAFT", "PUBLISHED", "IN_REVIEW"] | None = Query(
+        None, alias="status"
+    ),
     category_id: UUID | None = None,
     tag_id: UUID | None = None,
     q: str | None = Query(None, max_length=100),

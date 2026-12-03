@@ -15,6 +15,7 @@ from uuid import UUID
 from fastapi import HTTPException, status
 from sqlalchemy import (
     ColumnElement,
+    String,
     Text,
     cast,
     delete,
@@ -33,6 +34,7 @@ from app.models.content import (
     ContentItemTag,
     ContentType,
     ContentTypeField,
+    ReviewRequest,
 )
 from app.models.file import UploadedFile
 from app.models.user import User
@@ -84,6 +86,10 @@ _VIDEO_PATTERNS = (
 )
 MSG_RICH_TOO_LONG = f"서식 글은 {RICH_TEXT_MAX}자까지 쓸 수 있어요."
 MSG_ORDER_MISMATCH = "콘텐츠 목록이 바뀌었습니다. 화면을 새로 고쳐 주세요."
+
+
+# 목록 필터 전용 — 열린 검토 요청이 있는 콘텐츠 (저장 상태가 아니다)
+STATUS_IN_REVIEW = "IN_REVIEW"
 
 
 def _now() -> datetime:
@@ -464,6 +470,14 @@ async def list_items(
     ]
     if type_id is not None:
         base.append(ContentItem.type_id == type_id)
+    # 검토중 (T-292, 원본 CM-01 [검토중] 탭) — 열린 검토 요청(대기 · 승인)이 있는 콘텐츠
+    in_review = cast(ContentItem.id, String).in_(
+        select(ReviewRequest.target_key).where(
+            ReviewRequest.tenant_id == tenant_id,
+            ReviewRequest.target_kind == "content_item",
+            ReviewRequest.status.in_(("pending", "approved")),
+        )
+    )
     counts_row = (
         await db.execute(
             select(
@@ -477,6 +491,7 @@ async def list_items(
                     ContentItem.status == STATUS_DRAFT,
                 ),
                 func.count().filter(ContentItem.deleted_at.is_not(None)),
+                func.count().filter(ContentItem.deleted_at.is_(None), in_review),
             ).where(*base)
         )
     ).one()
@@ -486,7 +501,9 @@ async def list_items(
         if trash
         else ContentItem.deleted_at.is_(None)
     )
-    if status_filter:
+    if status_filter == STATUS_IN_REVIEW:
+        conditions.append(in_review)
+    elif status_filter:
         conditions.append(ContentItem.status == status_filter)
     if category_id is not None:
         # 맨 위 카테고리를 고르면 하위 카테고리 항목도
@@ -549,6 +566,7 @@ async def list_items(
             "published": int(counts_row[1]),
             "draft": int(counts_row[2]),
             "trash": int(counts_row[3]),
+            "review": int(counts_row[4]),
         },
     }
 

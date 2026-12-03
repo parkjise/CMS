@@ -240,7 +240,13 @@ class TestItems:
         await _item(client, auth_headers, type_id=faq["id"], title="예약 방법")
         await _item(client, auth_headers, type_id=partner["id"], title="100%_회사")
         data = await _items(client, auth_headers)
-        assert data["counts"] == {"all": 3, "published": 1, "draft": 2, "trash": 0}
+        assert data["counts"] == {
+            "all": 3,
+            "published": 1,
+            "draft": 2,
+            "trash": 0,
+            "review": 0,
+        }
         assert data["total"] == 3
         data = await _items(client, auth_headers, f"?type_id={faq['id']}&status=DRAFT")
         assert [i["title"] for i in data["items"]] == ["예약 방법"]
