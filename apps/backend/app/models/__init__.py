@@ -26,6 +26,7 @@ from app.models.content import (
     ContentVersion,
     ReviewEvent,
     ReviewRequest,
+    ScheduledPublication,
 )
 from app.models.domain import TenantDomain
 from app.models.feature import Feature, FeatureDeployment, TenantFeature
@@ -66,6 +67,7 @@ __all__ = [
     "ContentBlockVersion",
     "ReviewEvent",
     "ReviewRequest",
+    "ScheduledPublication",
     "AdminUserPreference",
     "BoardPostAttachment",
     "BoardPostVersion",

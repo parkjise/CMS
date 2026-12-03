@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useCancelSchedule, useSchedules } from '@/hooks/useSchedules'
 import { Link } from 'react-router'
 import dayjs from 'dayjs'
 import { ClipboardCheck } from 'lucide-react'
@@ -19,6 +20,8 @@ const TABS: { key: string; label: string }[] = [
   { key: 'approved', label: '승인 · 발행 대기' },
   { key: 'rejected', label: '반려' },
   { key: 'published', label: '발행' },
+  // 예약 발행 (T-288)
+  { key: 'schedules', label: '예약' },
 ]
 const TONE: Record<string, string> = {
   pending: 'bg-amber-50 text-amber-700',
@@ -46,7 +49,8 @@ const targetHref = (row: ReviewRow) =>
 export function ReviewsPage() {
   const [state, setState] = useState('pending')
   const [selected, setSelected] = useState<string | null>(null)
-  const { data, isLoading } = useReviews(state)
+  const { data, isLoading } = useReviews(state === 'schedules' ? undefined : state)
+  const schedules = useSchedules('scheduled')
   const { approvalOn } = usePermissions()
 
   return (
@@ -84,54 +88,61 @@ export function ReviewsPage() {
                 : 'border-transparent text-slate-500 hover:text-slate-700'
             }`}
           >
-            {t.label} {data?.counts[t.key] ?? 0}
+            {t.label}{' '}
+            {t.key === 'schedules'
+              ? (schedules.data?.counts?.scheduled ?? 0)
+              : (data?.counts?.[t.key] ?? 0)}
           </button>
         ))}
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-        <div>
-          {isLoading ? (
-            <div className="h-32 animate-pulse rounded-lg bg-slate-100" />
-          ) : (data?.items ?? []).length === 0 ? (
-            <p className="rounded-md border border-dashed border-slate-200 p-6 text-center text-sm text-slate-400">
-              이 상태의 요청이 없어요.
-            </p>
-          ) : (
-            <ul className="space-y-2" aria-label="검토 요청">
-              {(data?.items ?? []).map((row) => (
-                <li key={row.id}>
-                  <button
-                    type="button"
-                    onClick={() => setSelected(row.id)}
-                    aria-current={selected === row.id ? 'true' : undefined}
-                    className={`w-full rounded-lg border p-3 text-left ${
-                      selected === row.id
-                        ? 'border-blue-400 bg-blue-50/40'
-                        : 'border-slate-200 bg-white hover:bg-slate-50'
-                    }`}
-                  >
-                    <span className="flex items-center gap-2">
-                      <span className="min-w-0 flex-1 truncate font-medium text-slate-900">
-                        {row.target_label}
+      {state === 'schedules' ? (
+        <ScheduleList />
+      ) : (
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+          <div>
+            {isLoading ? (
+              <div className="h-32 animate-pulse rounded-lg bg-slate-100" />
+            ) : (data?.items ?? []).length === 0 ? (
+              <p className="rounded-md border border-dashed border-slate-200 p-6 text-center text-sm text-slate-400">
+                이 상태의 요청이 없어요.
+              </p>
+            ) : (
+              <ul className="space-y-2" aria-label="검토 요청">
+                {(data?.items ?? []).map((row) => (
+                  <li key={row.id}>
+                    <button
+                      type="button"
+                      onClick={() => setSelected(row.id)}
+                      aria-current={selected === row.id ? 'true' : undefined}
+                      className={`w-full rounded-lg border p-3 text-left ${
+                        selected === row.id
+                          ? 'border-blue-400 bg-blue-50/40'
+                          : 'border-slate-200 bg-white hover:bg-slate-50'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2">
+                        <span className="min-w-0 flex-1 truncate font-medium text-slate-900">
+                          {row.target_label}
+                        </span>
+                        <span className={`rounded px-1.5 py-0.5 text-[11px] ${TONE[row.status]}`}>
+                          {row.status_label}
+                        </span>
                       </span>
-                      <span className={`rounded px-1.5 py-0.5 text-[11px] ${TONE[row.status]}`}>
-                        {row.status_label}
+                      <span className="mt-0.5 block text-xs text-slate-500">
+                        {row.target_kind === 'page' ? '페이지' : '콘텐츠'} ·{' '}
+                        {row.requested_by ?? '알 수 없음'} ·{' '}
+                        {dayjs(row.created_at).format('MM.DD HH:mm')}
                       </span>
-                    </span>
-                    <span className="mt-0.5 block text-xs text-slate-500">
-                      {row.target_kind === 'page' ? '페이지' : '콘텐츠'} ·{' '}
-                      {row.requested_by ?? '알 수 없음'} ·{' '}
-                      {dayjs(row.created_at).format('MM.DD HH:mm')}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <div>{selected ? <ReviewPanel id={selected} /> : null}</div>
         </div>
-        <div>{selected ? <ReviewPanel id={selected} /> : null}</div>
-      </div>
+      )}
     </div>
   )
 }
@@ -307,4 +318,62 @@ function Changes({ detail }: { detail: ReviewDetail }) {
       </ul>
     </div>
   )
+}
+
+/** 예약 발행 목록 (T-288) — 가까운 시각부터, [예약 취소] */
+function ScheduleList() {
+  const { data, isLoading } = useSchedules()
+  const cancel = useCancelSchedule()
+  const items = (data?.items ?? []).filter((s) => s.status !== 'cancelled')
+  if (isLoading) return <div className="h-32 animate-pulse rounded-lg bg-slate-100" />
+  if (items.length === 0) {
+    return (
+      <p className="rounded-md border border-dashed border-slate-200 p-6 text-center text-sm text-slate-400">
+        예약한 발행이 없어요. 콘텐츠 · 페이지 화면의 [예약 발행]으로 정해요.
+      </p>
+    )
+  }
+  return (
+    <ul className="space-y-2" aria-label="예약 발행">
+      {items.map((s) => (
+        <li
+          key={s.id}
+          className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white p-3"
+        >
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-medium text-slate-900">{s.target_label}</p>
+            <p className="text-xs text-slate-500">
+              {s.target_kind === 'page' ? '페이지' : '콘텐츠'} · {s.run_at_local} (
+              {s.timezone_label}) · {s.created_by ?? '알 수 없음'}
+              {s.result && ` · ${s.result}`}
+            </p>
+          </div>
+          <span className={`rounded px-1.5 py-0.5 text-[11px] ${SCHEDULE_TONE[s.status] ?? ''}`}>
+            {s.status_label}
+          </span>
+          {s.status === 'scheduled' && (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() =>
+                cancel.mutate(s.id, {
+                  onSuccess: () => toast.success('예약을 취소했어요.'),
+                  onError: (err) => toast.error(pickErrorMessage(err, '예약을 취소하지 못했어요.')),
+                })
+              }
+            >
+              예약 취소
+            </Button>
+          )}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+const SCHEDULE_TONE: Record<string, string> = {
+  scheduled: 'bg-violet-50 text-violet-700',
+  done: 'bg-emerald-50 text-emerald-700',
+  failed: 'bg-rose-50 text-rose-700',
 }

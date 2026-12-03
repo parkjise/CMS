@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { ScheduleButton } from '@/components/contents/ScheduleButton'
 import { ClipboardCheck } from 'lucide-react'
 import { Button, toast } from '@cms/ui'
 import { usePermissions } from '@/hooks/usePermissions'
@@ -73,7 +74,7 @@ export function ContentReviewBar({
 }) {
   const { canEdit, canPublish, approvalOn } = usePermissions()
   const publish = usePublishItem()
-  if (!canEdit || (!hasDraft && !(isDraft && approvalOn))) return null
+  if (!canEdit || (!hasDraft && !isDraft)) return null
   return (
     <div
       className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900"
@@ -82,10 +83,14 @@ export function ContentReviewBar({
       <span>
         {hasDraft
           ? '공개본과 다른 새 초안이 있어요. 홈페이지에는 발행할 때까지 공개본이 보여요.'
-          : '초안이에요. 검토를 요청하면 승인 뒤 공개돼요.'}
+          : approvalOn
+            ? '초안이에요. 검토를 요청하면 승인 뒤 공개돼요.'
+            : '초안이에요. 바로 공개하거나 시각을 정해 예약할 수 있어요.'}
       </span>
       <span className="flex gap-2">
         {approvalOn && <RequestReviewButton kind="content_item" targetKey={itemId} />}
+        {/* 예약 발행 (T-288) */}
+        {canPublish && <ScheduleButton kind="content_item" targetKey={itemId} />}
         {canPublish && hasDraft && (
           <Button
             type="button"

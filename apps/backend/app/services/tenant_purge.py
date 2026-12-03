@@ -66,6 +66,8 @@ PURGE_TABLES = (
     # 검토 요청 · 이력 (T-287) — 콘텐츠 버전 · 사용자를 가리키므로 그 앞
     "review_events",
     "review_requests",
+    # 예약 발행 (T-288) — 사용자를 가리키므로 users 앞
+    "scheduled_publications",
     # 콘텐츠 관리 (T-253) — 항목이 사용자를 가리키므로 users 앞
     # 콘텐츠 참조 (T-266)
     "content_references",
