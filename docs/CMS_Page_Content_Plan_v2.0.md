@@ -243,7 +243,7 @@
 | | V3-25 | CM-06 AI 센터 화면 · 작업 8종 · 톤 · 이력 · 비용 · 안전 정책 ✅ T-289 — 0079 `ai_generations` · `site_settings.brand_voice`, `/ai/center`, 민감 정보 막음(주민 · 카드 · 계좌) · 가림(전화 · 이메일), 결과는 초안 · 가져오기 확인 네 가지, 이력 범위(관리자 전체), `/admin/contents/ai` | ⚠ DB 0079 |
 | | V3-26 | CM-09 ① 이벤트 수집 · 일별 집계 (페이지 · 콘텐츠 · CTA) ✅ T-290 — 0080 `content_metrics_daily`(숫자만), 공개 `/analytics/site/{slug}/events`, IP · 브라우저 · 쿠키 저장 안 함 · 하루 비밀값 해시 방문자 · DNT/GPC 존중, 매시 집계 · 보관 기간 요금제별, 개인정보처리방침 '방문 통계' 추가 | ⚠ 개인정보 · DB 0080 |
 | | V3-27 | CM-09 ② 성과 화면 · 기간 비교 · TOP · AI 개선 제안 · 검색 노출(G-5) ✅ T-291 — `/analytics/content-metrics/overview` · `/suggestions`, 검색 노출은 구글 연결 전 '예시 데이터' 표시, 하루 경계 한국 날짜, `/admin/contents/performance` | |
-| 마무리 | V3-28 | 원본 기준 점검(gap) · 수용 기준 10개 E2E · 매뉴얼 갱신 | |
+| 마무리 | V3-28 | 원본 기준 점검(gap) · 수용 기준 10개 E2E · 매뉴얼 갱신 ✅ T-292 — `docs/CMS_Page_Content_Gap_v3.0.md`, 채움: 편집기 AI 문구 도우미 · 목록 [검토중] 탭, E2E `acceptance-v3.spec.ts`, 테넌트 관리자 매뉴얼 13장 | |
 
 **테스트 체크리스트 (원본 PART C 3장 수용 기준 1 ~ 10 + 지금 규칙):** 페이지 만들고 위젯 편집해 초안 저장 · 초안 미리보기와 공개 분리 · 3기기 미리보기 · 유형 칸대로 저장 · 서비스 카드 위젯이 발행 콘텐츠를 매핑으로 · 공통 콘텐츠 영향 안내 · 삭제/미발행/권한/빈 결과 · 저장 실패/중복 URL/필수 누락 오류 · 기존 메뉴 · 스타일 · 기능 회귀 없음(E2E 전부) · AI 결과 자동 공개 없음. 각 PR: backend pytest(RLS · 권한 · 한도 · 404 · 400) · admin/client Vitest(Node 25 · 22) · build · 필요한 곳 Playwright E2E.
 

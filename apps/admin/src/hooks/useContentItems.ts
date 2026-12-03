@@ -52,6 +52,8 @@ export interface ContentItemCounts {
   published: number
   draft: number
   trash: number
+  /** 열린 검토 요청이 있는 콘텐츠 (T-292) */
+  review?: number
 }
 
 export interface ContentItemList {
@@ -66,7 +68,8 @@ export interface ContentItemFilters {
   page: number
   size: number
   type_id?: string
-  status?: ContentStatus
+  /** IN_REVIEW — 열린 검토 요청이 있는 것 (목록 필터 전용, T-292) */
+  status?: ContentStatus | 'IN_REVIEW'
   category_id?: string
   tag_id?: string
   q?: string

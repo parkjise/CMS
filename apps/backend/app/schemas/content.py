@@ -357,6 +357,8 @@ class ContentItemCounts(BaseModel):
     published: int
     draft: int
     trash: int
+    # 열린 검토 요청이 있는 콘텐츠 (T-292)
+    review: int = 0
 
 
 class ContentItemListResponse(BaseModel):

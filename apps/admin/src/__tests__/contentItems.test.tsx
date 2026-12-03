@@ -100,7 +100,7 @@ const listOf = (): ContentItemList => ({
   total: items.length,
   page: 1,
   size: 20,
-  counts: { all: items.length, published: 1, draft: items.length - 1, trash: 0 },
+  counts: { all: items.length, published: 1, draft: items.length - 1, trash: 0, review: 1 },
 })
 
 beforeEach(() => {
@@ -283,6 +283,14 @@ describe('ContentItemsPage', () => {
     expect(within(list).getByText(/팀 · 의료진 소개 · 진료부 · #원장/)).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: '전체 2' })).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: '공개 1' })).toBeInTheDocument()
+  })
+
+  it('[검토중] 탭 — 열린 검토 요청이 있는 콘텐츠 (T-292, 원본 CM-01)', async () => {
+    const user = userEvent.setup()
+    renderAt('/admin/contents')
+    await screen.findByRole('list', { name: '콘텐츠 목록' })
+    await user.click(screen.getByRole('tab', { name: '검토중 1' }))
+    await waitFor(() => expect(requests.at(-1)?.query).toContain('status=IN_REVIEW'))
   })
 
   it('상태 탭 · 검색 · 유형을 서버 조건으로 보낸다', async () => {

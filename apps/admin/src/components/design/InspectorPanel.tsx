@@ -15,6 +15,7 @@ import { fieldValueOf } from '@/lib/designOps'
 import { useTemplates } from '@/hooks/useTemplates'
 import { SectionBlockBar } from '@/components/contents/SectionBlockBar'
 import { useSharedBlockConfirm } from '@/components/contents/SharedBlockConfirm'
+import { AiCopyHelper } from '@/components/design/AiCopyHelper'
 import { DataConnectionPanel } from '@/components/design/DataConnectionPanel'
 import { StyleControls } from '@/components/design/StyleControls'
 import { fieldLabel } from '@/lib/fieldLabels'
@@ -254,6 +255,16 @@ function SectionContent({ section, field, pageId }: SectionContentProps) {
       )}
       <SectionBlockBar section={sectionQuery.data} />
       {shared.dialog}
+      {/* AI 문구 도우미 (T-292, 원본 PM-03) — 넣으면 초안에만 */}
+      <AiCopyHelper
+        key={`${section.id}:${field ?? ''}`}
+        sectionType={section.section_type}
+        settings={sectionQuery.data.settings}
+        selectedField={field}
+        onApply={(fieldKey, value) =>
+          handleSubmit([{ field_key: fieldKey, field_value: value, value_type: 'STRING' }])
+        }
+      />
       <div ref={formRef}>
         <ReadOnlyFieldset>
           <Form
