@@ -17,9 +17,7 @@ import {
 const beacon = vi.fn()
 
 const sentBodies = async () =>
-  Promise.all(
-    beacon.mock.calls.map(async ([, blob]: [string, Blob]) => JSON.parse(await blob.text()))
-  )
+  Promise.all(beacon.mock.calls.map(async (call) => JSON.parse(await (call[1] as Blob).text())))
 
 let observed: Element[] = []
 let fire: ((entries: { target: Element; isIntersecting: boolean }[]) => void) | null = null
