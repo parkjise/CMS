@@ -85,6 +85,10 @@ const BillingPage = lazyPage(() => import('@/pages/BillingPage'), 'BillingPage')
 const TeamPage = lazyPage(() => import('@/pages/TeamPage'), 'TeamPage')
 const ReviewsPage = lazyPage(() => import('@/pages/ReviewsPage'), 'ReviewsPage')
 const AiCenterPage = lazyPage(() => import('@/pages/AiCenterPage'), 'AiCenterPage')
+const ContentPerformancePage = lazyPage(
+  () => import('@/pages/ContentPerformancePage'),
+  'ContentPerformancePage',
+)
 const AnalyticsPage = lazyPage(() => import('@/pages/AnalyticsPage'), 'AnalyticsPage')
 const ReportsPage = lazyPage(() => import('@/pages/ReportsPage'), 'ReportsPage')
 const ForbiddenPage = lazyPage(() => import('@/pages/ForbiddenPage'), 'ForbiddenPage')
@@ -131,6 +135,7 @@ const ROUTE_PAGES: [RegExp, LazyPage][] = [
   [/^\/admin\/team\/?$/, TeamPage],
   [/^\/admin\/contents\/review\/?$/, ReviewsPage],
   [/^\/admin\/contents\/ai\/?$/, AiCenterPage],
+  [/^\/admin\/contents\/performance\/?$/, ContentPerformancePage],
   [/^\/admin\/403\/?$/, ForbiddenPage],
   [/^\/?$/, DashboardPage],
 ]
@@ -338,6 +343,10 @@ export const router = createBrowserRouter([
           // 발행 · 승인 (T-287) — 콘텐츠 · 페이지 검토 요청
           { path: '/admin/contents/review', element: withSuspense(<ReviewsPage />) },
           { path: '/admin/contents/ai', element: withSuspense(<AiCenterPage />) },
+          {
+            path: '/admin/contents/performance',
+            element: withSuspense(<ContentPerformancePage />),
+          },
           { path: '/admin/403', element: withSuspense(<ForbiddenPage />) },
         ],
       },

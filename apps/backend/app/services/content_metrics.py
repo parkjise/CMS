@@ -21,6 +21,7 @@ site_analytics 와 같다(요금제별, workers/scheduled.py).
 """
 
 import hashlib
+import json
 import logging
 import re
 import secrets
@@ -28,6 +29,7 @@ from collections.abc import Awaitable
 from datetime import UTC, date, datetime, timedelta
 from typing import Any, cast
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -61,8 +63,12 @@ _BOT_RE = re.compile(
 _PAGE_KEY_RE = re.compile(r"^[a-z0-9][a-z0-9/_-]{0,199}$")
 
 
+# 하루의 경계 — 한국 사업체라 한국 날짜로 센다 (UTC 면 아침 9시에 날이 바뀐다)
+SITE_TZ = ZoneInfo("Asia/Seoul")
+
+
 def _today() -> date:
-    return datetime.now(UTC).date()
+    return datetime.now(SITE_TZ).date()
 
 
 def _k(*parts: Any) -> str:
@@ -328,3 +334,316 @@ async def daily(
         }
         for d, v, u, c, cv in rows.all()
     ]
+
+
+# ── 성과 화면 (T-291, CM-09 ②) ────────────────────────────────────────────
+
+TOP_LIMIT = 5
+SUGGESTIONS_MAX = 5
+SUGGESTION_LEN = 300
+ACTION_SUGGEST = "assist_performance"
+MSG_NO_DATA = "아직 모인 성과가 없어요. 방문이 쌓이면 다시 시도해 주세요."
+MSG_AI_FAILED = "AI 가 지금 답하지 못해요. 잠시 뒤 다시 시도해 주세요."
+
+
+def _rate(part: int, whole: int) -> float | None:
+    return round(part / whole * 100, 1) if whole else None
+
+
+def _change(now: int, before: int) -> float | None:
+    """앞 기간 대비 증감률(%) — 앞 기간이 0이면 비교하지 않는다."""
+    return round((now - before) / before * 100, 1) if before else None
+
+
+async def _totals(
+    db: AsyncSession, tenant_id: UUID, start: date, end: date
+) -> dict[str, int]:
+    row = (
+        await db.execute(
+            select(
+                func.coalesce(func.sum(ContentMetricDaily.views), 0),
+                func.coalesce(func.sum(ContentMetricDaily.visitors), 0),
+                func.coalesce(func.sum(ContentMetricDaily.clicks), 0),
+                func.coalesce(func.sum(ContentMetricDaily.conversions), 0),
+            ).where(
+                ContentMetricDaily.tenant_id == tenant_id,
+                ContentMetricDaily.target_kind == KIND_PAGE,
+                ContentMetricDaily.date >= start,
+                ContentMetricDaily.date <= end,
+            )
+        )
+    ).one()
+    views, visitors, clicks, conversions = (int(v) for v in row)
+    return {
+        "views": views,
+        "visitors": visitors,
+        "clicks": clicks,
+        "conversions": conversions,
+    }
+
+
+async def _top(
+    db: AsyncSession, tenant_id: UUID, kind: str, start: date, end: date
+) -> list[dict]:
+    rows = (
+        await db.execute(
+            select(
+                ContentMetricDaily.target_key,
+                func.sum(ContentMetricDaily.views).label("views"),
+                func.sum(ContentMetricDaily.visitors),
+                func.sum(ContentMetricDaily.clicks),
+                func.sum(ContentMetricDaily.conversions),
+            )
+            .where(
+                ContentMetricDaily.tenant_id == tenant_id,
+                ContentMetricDaily.target_kind == kind,
+                ContentMetricDaily.date >= start,
+                ContentMetricDaily.date <= end,
+            )
+            .group_by(ContentMetricDaily.target_key)
+            .order_by(func.sum(ContentMetricDaily.views).desc())
+            .limit(TOP_LIMIT)
+        )
+    ).all()
+    keys = [r[0] for r in rows]
+    titles: dict[str, str] = {}
+    if kind == KIND_CONTENT and keys:
+        ids = [UUID(k) for k in keys if _is_uuid(k)]
+        found = await db.execute(
+            select(ContentItem.id, ContentItem.title).where(
+                ContentItem.tenant_id == tenant_id, ContentItem.id.in_(ids)
+            )
+        )
+        titles = {str(i): t for i, t in found.all()}
+    elif keys:
+        found = await db.execute(
+            select(Page.page_key, Page.title).where(
+                Page.tenant_id == tenant_id, Page.page_key.in_(keys)
+            )
+        )
+        titles = {k: t for k, t in found.all()}
+        titles.setdefault(HOME, "홈")
+    out = []
+    for key, views, visitors, clicks, conversions in rows:
+        views, clicks = int(views or 0), int(clicks or 0)
+        out.append(
+            {
+                "kind": kind,
+                "key": key,
+                "title": titles.get(key)
+                or ("삭제된 콘텐츠" if kind == KIND_CONTENT else key),
+                "views": views,
+                "visitors": int(visitors or 0),
+                "clicks": clicks,
+                "conversions": int(conversions or 0),
+                "ctr": _rate(clicks, views),
+            }
+        )
+    return out
+
+
+async def _referrers(
+    db: AsyncSession, tenant_id: UUID, start: date, end: date
+) -> dict[str, int]:
+    rows = await db.execute(
+        select(ContentMetricDaily.referrers).where(
+            ContentMetricDaily.tenant_id == tenant_id,
+            ContentMetricDaily.target_kind == KIND_PAGE,
+            ContentMetricDaily.date >= start,
+            ContentMetricDaily.date <= end,
+        )
+    )
+    total: dict[str, int] = {}
+    for (refs,) in rows.all():
+        for source, count in (refs or {}).items():
+            total[source] = total.get(source, 0) + int(count)
+    return dict(sorted(total.items(), key=lambda kv: -kv[1]))
+
+
+# 검색 노출 · CTR — 구글 서치 콘솔 연결 전에는 예시 데이터 (원본 CM-09 · G-5)
+SEARCH_SAMPLE = {
+    "sample": True,
+    "note": "구글 서치 콘솔을 연결하기 전이라 예시 데이터예요. 실제 수치가 아니에요.",
+    "impressions": 1240,
+    "clicks": 46,
+    "ctr": 3.7,
+    "position": 12.4,
+    "queries": [
+        {"query": "동네 이름 + 업종", "impressions": 420, "clicks": 21, "ctr": 5.0},
+        {"query": "업종 추천", "impressions": 310, "clicks": 9, "ctr": 2.9},
+        {"query": "가게 이름", "impressions": 180, "clicks": 12, "ctr": 6.7},
+    ],
+}
+
+
+async def overview(
+    db: AsyncSession, tenant_id: UUID, days: int, *, today: date | None = None
+) -> dict:
+    """기간 성과 · 앞 기간 비교 · 일별 · 인기 TOP · 유입 · 검색 노출(예시)."""
+    end = today or _today()
+    start = end - timedelta(days=days - 1)
+    prev_end = start - timedelta(days=1)
+    prev_start = prev_end - timedelta(days=days - 1)
+    now = await _totals(db, tenant_id, start, end)
+    before = await _totals(db, tenant_id, prev_start, prev_end)
+    totals = {
+        **now,
+        "ctr": _rate(now["clicks"], now["views"]),
+        "conversion_rate": _rate(now["conversions"], now["visitors"]),
+    }
+    previous = {
+        **before,
+        "ctr": _rate(before["clicks"], before["views"]),
+        "conversion_rate": _rate(before["conversions"], before["visitors"]),
+    }
+    by_day = {
+        r["date"]: r
+        for r in await daily(db, tenant_id, start, end, target_kind=KIND_PAGE)
+    }
+    series = []
+    for i in range(days):
+        d = start + timedelta(days=i)
+        r = by_day.get(d, {})
+        series.append(
+            {
+                "date": d,
+                "views": r.get("views", 0),
+                "visitors": r.get("visitors", 0),
+                "clicks": r.get("clicks", 0),
+                "conversions": r.get("conversions", 0),
+            }
+        )
+    return {
+        "range": {
+            "start": start,
+            "end": end,
+            "prev_start": prev_start,
+            "prev_end": prev_end,
+            "days": days,
+        },
+        "totals": totals,
+        "previous": previous,
+        "change": {k: _change(now[k], before[k]) for k in now},
+        "daily": series,
+        "top_contents": await _top(db, tenant_id, KIND_CONTENT, start, end),
+        "top_pages": await _top(db, tenant_id, KIND_PAGE, start, end),
+        "referrers": await _referrers(db, tenant_id, start, end),
+        "search": SEARCH_SAMPLE,
+        "has_data": now["views"] > 0 or before["views"] > 0,
+    }
+
+
+def _suggest_messages(facts: dict, template_type: str) -> list:
+    from langchain_core.messages import HumanMessage, SystemMessage
+
+    from app.services.ai_prompts import industry_guidance
+
+    system = (
+        "한국 소상공인 홈페이지의 콘텐츠 성과를 보고 개선점을 제안하는 도우미.\n"
+        f"업종 가이드: {industry_guidance(template_type or 'GENERAL')}\n"
+        "규칙:\n"
+        "- 사용자 메시지의 '성과'(JSON)에 있는 숫자만 근거로 쓴다. 없는 수치를 지어내지"
+        " 않는다. 검색 노출 숫자는 예시라 근거로 쓰지 않는다.\n"
+        "- 바로 해 볼 수 있는 작은 행동으로 (제목 · 요약 바꾸기, CTA 문구 · 위치,"
+        " 콘텐츠 보강 등).\n"
+        '- JSON 객체 하나로만: {"suggestions": [{"target": "대상 이름(페이지 · 콘텐츠'
+        ' 제목, 사이트 전체면 \'사이트 전체\')", "reason": "근거가 된 숫자",'
+        f' "action": "할 일"}}]}} — 최대 {SUGGESTIONS_MAX}개'
+    )
+    return [
+        SystemMessage(content=system),
+        HumanMessage(content="성과:\n" + json.dumps(facts, ensure_ascii=False)),
+    ]
+
+
+def parse_suggestions(content: str) -> list[dict]:
+    text = re.sub(r"^```(?:json)?\s*|\s*```$", "", content.strip(), flags=re.I)
+    try:
+        parsed = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise ValueError("JSON 아님") from exc
+    raw = parsed.get("suggestions") if isinstance(parsed, dict) else None
+    out = []
+    for row in raw if isinstance(raw, list) else []:
+        if not isinstance(row, dict):
+            continue
+        item = {
+            k: " ".join(str(row.get(k) or "").split())[:SUGGESTION_LEN]
+            for k in ("target", "reason", "action")
+        }
+        if item["action"]:
+            out.append(item)
+    if not out:
+        raise ValueError("제안 없음")
+    return out[:SUGGESTIONS_MAX]
+
+
+async def suggestions(
+    db: AsyncSession, tenant_id: UUID, user_id: UUID, days: int
+) -> dict:
+    """AI 개선 제안 — 성과 숫자만 보낸다(개인 정보 없음). 제안일 뿐 저장 안 함."""
+    from fastapi import HTTPException
+
+    from app.models.ai import AiUsageLog
+    from app.services import ai as ai_service
+
+    data = await overview(db, tenant_id, days)
+    if not data["totals"]["views"]:
+        raise HTTPException(
+            status_code=400,
+            detail={"code": "VALIDATION_ERROR", "message": MSG_NO_DATA},
+        )
+    await ai_service.ensure_not_abusing(tenant_id)
+    tenant = (
+        await db.execute(select(Tenant).where(Tenant.id == tenant_id))
+    ).scalar_one()
+    limit = ai_service.monthly_limit(tenant.plan_type)
+    used = await ai_service.copy_quota_used(db, tenant_id)
+    if limit is not None and used >= limit:
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "code": "PLAN_LIMIT_EXCEEDED",
+                "message": "이번 달 AI 문구 추천 사용 한도를 초과했습니다.",
+            },
+        )
+    facts = {
+        "기간_일": days,
+        "합계": data["totals"],
+        "앞_기간": data["previous"],
+        "인기_콘텐츠": data["top_contents"],
+        "인기_페이지": data["top_pages"],
+        "유입": data["referrers"],
+    }
+    messages = _suggest_messages(
+        json.loads(json.dumps(facts, default=str)), tenant.template_type
+    )
+    tokens = 0
+    result: list[dict] | None = None
+    try:
+        for _ in range(ai_service.MAX_PARSE_RETRIES + 1):
+            content, spent = await ai_service._call_model(messages)
+            tokens += spent
+            try:
+                result = parse_suggestions(content)
+                break
+            except ValueError:
+                continue
+    except Exception:  # noqa: BLE001 - 모델 장애 · 키 없음
+        logger.warning("성과 AI 제안 실패 tenant=%s", tenant_id, exc_info=True)
+    if tokens:
+        db.add(
+            AiUsageLog(
+                tenant_id=tenant_id,
+                user_id=user_id,
+                action_type=ACTION_SUGGEST,
+                tokens_used=tokens,
+            )
+        )
+        await db.commit()
+    if result is None:
+        raise HTTPException(
+            status_code=502,
+            detail={"code": "AI_UNAVAILABLE", "message": MSG_AI_FAILED},
+        )
+    return {"suggestions": result, "days": days}

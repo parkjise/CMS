@@ -154,7 +154,7 @@ class TestCollect:
         daily = (
             await client.get(DAILY, headers=auth_headers, params={"days": 7})
         ).json()["data"]
-        today = datetime.now(UTC).date().isoformat()
+        today = content_metrics._today().isoformat()
         assert daily == [
             {
                 "date": today,
@@ -191,6 +191,6 @@ class TestCollect:
             [{"type": "view", "kind": "page", "key": "home"}],
             ip=ip,
         )
-        today = datetime.now(UTC).date().isoformat()
+        today = content_metrics._today().isoformat()
         counted = await redis.hget(f"cm:{contents_on['id']}:{today}:view", "page|home")
         assert counted is None

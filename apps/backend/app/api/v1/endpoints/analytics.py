@@ -1,4 +1,4 @@
-from datetime import date, timedelta
+from datetime import timedelta
 from typing import Literal
 from uuid import UUID
 
@@ -182,7 +182,7 @@ async def content_metrics_daily(
                 "field": "target_kind",
             },
         )
-    end = date.today()
+    end = content_metrics._today()
     rows = await content_metrics.daily(
         db,
         tenant_id,
@@ -192,3 +192,50 @@ async def content_metrics_daily(
         target_key=target_key,
     )
     return ApiResponse.ok([MetricDay.model_validate(r) for r in rows])
+
+
+# ── 콘텐츠 성과 화면 (T-291, CM-09 ②) ────────────────────────────────────
+
+
+async def _capped_days(db: AsyncSession, tenant_id: UUID, days: int) -> int:
+    """요금제별 최대 일수 (BASIC 7일 · STANDARD 이상 90일)."""
+    tenant = await db.get(Tenant, tenant_id)
+    plan_type = tenant.plan_type if tenant else "BASIC"
+    return min(days, analytics_service.max_days_for_plan(plan_type))
+
+
+@router.get("/content-metrics/overview", response_model=ApiResponse[dict])
+async def content_metrics_overview(
+    days: int = Query(default=30, ge=1, le=365),
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """기간 성과 · 앞 기간 비교 · 일별 · 인기 TOP 5 · 유입 · 검색 노출(예시 데이터).
+
+    기간은 요금제 최대 일수로 줄인다(`range.days`, `max_days`).
+    """
+    capped = await _capped_days(db, tenant_id, days)
+    data = await content_metrics.overview(db, tenant_id, capped)
+    tenant = await db.get(Tenant, tenant_id)
+    data["max_days"] = analytics_service.max_days_for_plan(
+        tenant.plan_type if tenant else "BASIC"
+    )
+    return ApiResponse.ok(data)
+
+
+@router.post(
+    "/content-metrics/suggestions",
+    response_model=ApiResponse[dict],
+    dependencies=[Depends(require_feature("AI_SITE_ASSIST"))],
+)
+async def content_metrics_suggestions(
+    days: int = Query(default=30, ge=1, le=365),
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+    user: User = Depends(get_current_user),
+):
+    """AI 개선 제안 — 성과 숫자만 보낸다. 모은 것이 없으면 400, 장애면 502."""
+    capped = await _capped_days(db, tenant_id, days)
+    return ApiResponse.ok(
+        await content_metrics.suggestions(db, tenant_id, user.id, capped)
+    )
