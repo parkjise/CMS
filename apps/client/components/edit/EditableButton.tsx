@@ -95,6 +95,8 @@ export function EditableButton({
     return (
       <a
         href={url}
+        // 콘텐츠 성과 CTA 클릭 (T-290)
+        data-cta=""
         className={buttonClass}
         data-button-style={buttonStyle}
         // 어느 칸인지 — 디자인 편집기 캔버스가 버튼을 찾는다 (T-270, 글자 칸처럼)

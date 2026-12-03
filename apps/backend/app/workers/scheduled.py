@@ -168,7 +168,7 @@ def cleanup_old_analytics(self) -> int:
 
 
 async def _cleanup_old_analytics() -> int:
-    """플랜별 보관 기간 초과 site_analytics 하드 삭제. 총 삭제 행 수 반환."""
+    """플랜별 보관 기간 초과 site_analytics · content_metrics_daily 하드 삭제."""
     from app.db.session import AsyncSessionLocal
 
     total = 0
@@ -179,19 +179,21 @@ async def _cleanup_old_analytics() -> int:
                 continue
             if not isinstance(retention, int) or retention < 0:
                 continue
-            result = await db.execute(
-                text(
-                    f"""
-                    DELETE FROM site_analytics
-                    WHERE tenant_id IN (
-                        SELECT id FROM tenants WHERE plan_type = :plan
-                    )
-                    AND date < CURRENT_DATE - INTERVAL '{retention} days'
-                    """
-                ),
-                {"plan": plan_type},
-            )
-            total += affected_rows(result)
+            # 콘텐츠 성과 일별 집계(T-290)도 같은 보관 기간
+            for table in ("site_analytics", "content_metrics_daily"):
+                result = await db.execute(
+                    text(
+                        f"""
+                        DELETE FROM {table}
+                        WHERE tenant_id IN (
+                            SELECT id FROM tenants WHERE plan_type = :plan
+                        )
+                        AND date < CURRENT_DATE - INTERVAL '{retention} days'
+                        """
+                    ),
+                    {"plan": plan_type},
+                )
+                total += affected_rows(result)
         await db.commit()
     return total
 

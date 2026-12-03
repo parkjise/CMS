@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import ContentTracker from '@/components/analytics/ContentTracker'
 import { headers } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { EditToolbar } from '@/components/edit/EditToolbar'
@@ -87,6 +88,7 @@ export default async function ThemeCustomPage({ params }: Props) {
   return (
     <div lang={locale} className="flex min-h-screen flex-col bg-[var(--color-background)]">
       <EditToolbar sampleCount={countSampleSettings(sections)} />
+      <ContentTracker slug={tenant_slug} pageKey={page_key} />
       <Navbar
         tenantName={site.tenant.name}
         logoUrl={site.site_settings?.logo_url}
