@@ -53,6 +53,8 @@ export const ADMIN_NAVIGATION = [
       { to: '/admin/contents/types', label: '콘텐츠 유형' },
       { to: '/admin/contents/taxonomy', label: '카테고리 · 태그' },
       { to: '/admin/contents/blocks', label: '공통 블록' },
+      // 콘텐츠 성과 분석 (T-291)
+      { to: '/admin/contents/performance', label: '콘텐츠 성과' },
       // AI 콘텐츠 센터 (T-289)
       { to: '/admin/contents/ai', label: 'AI 콘텐츠 센터' },
       // 발행 · 승인 (T-287) — 검토 요청 · 승인 · 반려
