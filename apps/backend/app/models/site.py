@@ -60,6 +60,10 @@ class SiteSetting(Base, TimestampMixin):
     locales: Mapped[list[str]] = mapped_column(
         JSONB, nullable=False, default=lambda: ["ko"], server_default='["ko"]'
     )
+    # 브랜드 톤 (T-289, CM-06) — {tone, description, prefer, avoid}
+    brand_voice: Mapped[dict] = mapped_column(
+        JSONB, nullable=False, default=dict, server_default="{}"
+    )
     # 이용약관 · 개인정보처리방침 (T-200) — 비어 있으면 기본 문안을 그때그때 만든다
     terms_body: Mapped[str | None] = mapped_column(Text, nullable=True)
     privacy_body: Mapped[str | None] = mapped_column(Text, nullable=True)
