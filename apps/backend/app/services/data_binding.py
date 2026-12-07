@@ -7,6 +7,7 @@
      "source": {"kind": "content_type" | "board", "id": "<uuid>"},
      "category_id": "<uuid>" | None, "tag_id": "<uuid>" | None,   # 필터
      "sort": "...", "limit": 1~24, "empty_text": "...",
+     "display": "CARD" | "LIST" | "GALLERY",   # 출력 방식 — 반복 카드 위젯만 (T-296)
      "mapping": {"<위젯 자리>": "<데이터 칸>"}}
 
 - 직접 입력으로 돌려도 연결 설정은 남긴다(mode 만 manual) — 위젯 값(section_settings)은
@@ -86,6 +87,7 @@ MSG_CONTENT_OFF = "콘텐츠 관리가 켜져 있지 않아요."
 MSG_CATEGORY = "고른 데이터의 카테고리가 아닙니다. 다시 골라 주세요."
 MSG_TAG = "태그를 찾을 수 없습니다. 다시 골라 주세요."
 MSG_SORT = "정렬을 다시 골라 주세요."
+MSG_DISPLAY = "출력 방식을 다시 골라 주세요."
 MSG_LIMIT = f"개수는 {LIMIT_MIN}~{LIMIT_MAX}개로 정해 주세요."
 MSG_EMPTY_TEXT = f"빈 결과 문구는 {EMPTY_TEXT_MAX}자 이하로 적어 주세요."
 MSG_SLOT = "이 위젯에 없는 자리예요. 화면을 새로 고쳐 주세요."
@@ -113,11 +115,16 @@ class Slot:
 
 @dataclass(frozen=True)
 class Widget:
-    """setting_key 가 있으면 반복(항목마다 한 줄 — JSON 목록), 없으면 첫 항목 하나."""
+    """setting_key 가 있으면 반복(항목마다 한 줄 — JSON 목록), 없으면 첫 항목 하나.
+
+    displays 는 고를 수 있는 출력 방식(첫 값이 기본) — 비면 위젯 모양 그대로
+    (T-296, PM-05).
+    """
 
     label: str
     slots: tuple[Slot, ...]
     setting_key: str | None = None
+    displays: tuple[str, ...] = ()
 
     @property
     def repeat(self) -> bool:
@@ -135,6 +142,7 @@ WIDGETS: dict[str, Widget] = {
             Slot("link_url", "링크", KIND_LINK),
         ),
         setting_key="cards",
+        displays=("CARD", "LIST", "GALLERY"),
     ),
     "FAQ": Widget(
         "자주 묻는 질문",
@@ -554,6 +562,11 @@ async def validate(
         if not LIMIT_MIN <= limit <= LIMIT_MAX:
             raise _invalid(MSG_LIMIT, "limit")
         clean["limit"] = limit
+    if widget.displays:
+        display = raw.get("display") or widget.displays[0]
+        if display not in widget.displays:
+            raise _invalid(MSG_DISPLAY, "display")
+        clean["display"] = display
     empty_text = " ".join(str(raw.get("empty_text") or "").split())
     if len(empty_text) > EMPTY_TEXT_MAX:
         raise _invalid(MSG_EMPTY_TEXT, "empty_text")
@@ -758,6 +771,7 @@ def widget_view(section_type: str) -> dict | None:
     return {
         "label": widget.label,
         "repeat": widget.repeat,
+        "displays": list(widget.displays),
         "slots": [
             {"key": s.key, "label": s.label, "kind": s.kind, "required": s.required}
             for s in widget.slots

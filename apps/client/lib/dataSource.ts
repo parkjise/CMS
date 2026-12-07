@@ -19,6 +19,15 @@ export const isConnected = (section: PublicSection): boolean =>
 export const connectedEmptyText = (section: PublicSection): string | null =>
   isConnected(section) ? dataSourceOf(section)?.empty_text || null : null
 
+/** 출력 방식 (T-296, 원본 PM-05) — 연결한 카드 그리드만, 모르는 값 · 직접 입력은 카드형 */
+export type CardDisplay = 'CARD' | 'LIST' | 'GALLERY'
+const DISPLAYS: readonly CardDisplay[] = ['CARD', 'LIST', 'GALLERY']
+
+export const cardDisplayOf = (section: PublicSection): CardDisplay => {
+  const display = isConnected(section) ? dataSourceOf(section)?.display : undefined
+  return DISPLAYS.find((d) => d === display) ?? 'CARD'
+}
+
 export const isPostLink = (value: unknown): value is string =>
   typeof value === 'string' && POST_LINK.test(value)
 

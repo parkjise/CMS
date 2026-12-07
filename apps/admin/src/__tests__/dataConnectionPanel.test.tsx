@@ -188,6 +188,45 @@ describe('DataConnectionPanel', () => {
     }
   )
 
+  it('출력 방식 — 카드형이 기본, 고르면 함께 저장 (T-296, PM-05)', { timeout: 15000 }, async () => {
+    const withDisplays = view({
+      widget: {
+        label: '카드 그리드',
+        repeat: true,
+        displays: ['CARD', 'LIST', 'GALLERY'],
+        slots: [...slots],
+      },
+    })
+    get.mockImplementation((url: string) =>
+      Promise.resolve({ data: { data: url.endsWith('/data-source') ? withDisplays : [] } })
+    )
+    const user = userEvent.setup()
+    renderWithQuery(<DataConnectionPanel pageId="p1" section={section()} />)
+    await user.click(await screen.findByRole('radio', { name: '콘텐츠 연결' }))
+    const display = screen.getByLabelText('출력 방식')
+    expect(display).toHaveValue('CARD')
+    expect(
+      within(display)
+        .getAllByRole('option')
+        .map((o) => o.textContent)
+    ).toEqual(['카드형', '목록형', '갤러리형'])
+    await user.selectOptions(display, 'GALLERY')
+    expect(screen.getByText('사진을 크게, 제목은 사진 위에')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '적용' }))
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith('/v1/sections/s1/data-source', {
+        data_source: expect.objectContaining({ mode: 'content', display: 'GALLERY' }),
+      })
+    )
+  })
+
+  it('출력 방식이 없는 위젯은 고르는 칸이 없다', async () => {
+    const user = userEvent.setup()
+    renderWithQuery(<DataConnectionPanel pageId="p1" section={section()} />)
+    await user.click(await screen.findByRole('radio', { name: '콘텐츠 연결' }))
+    expect(screen.queryByLabelText('출력 방식')).not.toBeInTheDocument()
+  })
+
   it('직접 입력으로 돌려도 예전 연결은 남아 있다고 알린다', async () => {
     const saved = {
       mode: 'manual' as const,
