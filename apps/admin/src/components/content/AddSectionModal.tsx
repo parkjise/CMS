@@ -5,6 +5,8 @@ import { pickErrorMessage } from '@/lib/errorMessages'
 import { type BlockMode, useAddBlockSection, useContentBlocks } from '@/hooks/useContentBlocks'
 import { CONTENT_MANAGE } from '@/hooks/useContentTypes'
 import { useFeatureOn } from '@/lib/navItems'
+import { sectionTileInfo } from '@/lib/sectionTiles'
+import { SectionSketch } from './SectionSketch'
 
 /** 공통 블록에서 더하기 (T-260) — 종류 칸 값 */
 const BLOCK_PREFIX = 'block:'
@@ -84,7 +86,7 @@ export function AddSectionModal({ open, limits, pageKey = 'home', onClose }: Add
   const remaining = limits.limit === null ? null : Math.max(limits.limit - limits.count, 0)
 
   return (
-    <Modal open={open} onClose={onClose} title="섹션 추가" size="sm">
+    <Modal open={open} onClose={onClose} title="섹션 추가" size="lg">
       <form
         className="space-y-4"
         onSubmit={(e) => {
@@ -96,22 +98,38 @@ export function AddSectionModal({ open, limits, pageKey = 'home', onClose }: Add
           <legend className="mb-1 text-sm font-medium text-slate-900">
             어떤 섹션을 추가할까요?
           </legend>
-          <div className="grid grid-cols-2 gap-2">
-            {limits.addable_types.map((t) => (
-              <label
-                key={kindOf(t)}
-                className="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 p-3 text-sm has-[:checked]:border-blue-500 has-[:checked]:bg-blue-50"
-              >
-                <input
-                  type="radio"
-                  name="section-type"
-                  value={kindOf(t)}
-                  checked={kind === kindOf(t)}
-                  onChange={() => setKind(kindOf(t))}
-                />
-                {t.label}
-              </label>
-            ))}
+          {/* 섹션 라이브러리 타일 (T-294, 원본 PM-04) — 도식 그림 · 이름 · 한 줄 설명 */}
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3" data-testid="section-library">
+            {limits.addable_types.map((t) => {
+              const info = sectionTileInfo(t.section_type, t.variant)
+              const id = `section-kind-${kindOf(t)}`
+              return (
+                <label
+                  key={kindOf(t)}
+                  className="flex cursor-pointer flex-col gap-2 rounded-lg border border-slate-200 p-2.5 text-sm transition hover:border-slate-300 has-[:checked]:border-blue-500 has-[:checked]:bg-blue-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-blue-300"
+                >
+                  <SectionSketch shape={info.shape} />
+                  <span className="flex items-start gap-1.5">
+                    <input
+                      type="radio"
+                      name="section-type"
+                      className="mt-0.5"
+                      value={kindOf(t)}
+                      checked={kind === kindOf(t)}
+                      onChange={() => setKind(kindOf(t))}
+                      aria-label={t.label}
+                      aria-describedby={id}
+                    />
+                    <span className="min-w-0">
+                      <span className="block font-medium text-slate-900">{t.label}</span>
+                      <span id={id} className="block text-xs text-slate-500">
+                        {info.description}
+                      </span>
+                    </span>
+                  </span>
+                </label>
+              )
+            })}
           </div>
         </fieldset>
 
