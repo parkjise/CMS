@@ -18,10 +18,10 @@ import { CSS } from '@dnd-kit/utilities'
 import { useMemo, useState } from 'react'
 import dayjs from 'dayjs'
 import { Link, useNavigate } from 'react-router'
-import { Copy, FileText, GripVertical, Lock, Plus, RotateCcw, Trash2 } from 'lucide-react'
+import { FileText, GripVertical, Lock, Plus, RotateCcw } from 'lucide-react'
 import { Button, Modal, toast } from '@cms/ui'
 import { AddPageModal } from '@/components/pages/AddPageModal'
-import { PageViewButtons } from '@/components/pages/PageViewButtons'
+import { PageRowMenu } from '@/components/pages/PageRowMenu'
 import { SiteLanguagesButton } from '@/components/pages/SiteLanguages'
 import { useCanEdit } from '@/hooks/useCanEdit'
 import {
@@ -234,6 +234,7 @@ export function PagesPage() {
             allPages={pages}
             translatable={editable ? onLocales : []}
             sortable={editable && !filtering}
+            canRename={enabled}
             onOpen={(page) => navigate(adminPagePath(page.page_key))}
             onCopy={editable && data.limits.can_create ? (page) => openAdd(page) : undefined}
             onDelete={editable ? setDeleting : undefined}
@@ -322,6 +323,8 @@ interface PageListProps {
   /** 언어 버전을 만들 수 있는 언어 (T-284) */
   translatable: string[]
   sortable: boolean
+  /** 이름 · 주소 바꾸기(설정) 메뉴 — 페이지 직접 추가가 켜진 사업체만 */
+  canRename: boolean
   onOpen: (page: Page) => void
   onCopy?: (page: Page) => void
   onDelete?: (page: Page) => void
@@ -332,6 +335,7 @@ function PageList({
   allPages,
   translatable,
   sortable,
+  canRename,
   onOpen,
   onCopy,
   onDelete,
@@ -371,24 +375,52 @@ function PageList({
     )
   }
 
+  // 표 (T-293, 원본 PM-01) — 페이지 · 주소 · 구분 · 상태 · 수정일 · 관리. 좁은 화면은 가로 스크롤
   return (
     <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-      <SortableContext items={pages.map((p) => p.id)} strategy={verticalListSortingStrategy}>
-        <ul className="space-y-2" aria-label="페이지 목록">
-          {pages.map((page) => (
-            <PageRow
-              key={page.id}
-              page={page}
-              versions={localeOf(page) === DEFAULT_LOCALE ? versionsOf(page, allPages) : {}}
-              translatable={localeOf(page) === DEFAULT_LOCALE ? translatable : []}
-              sortable={sortable && page.page_key !== 'home'}
-              onOpen={onOpen}
-              onCopy={onCopy}
-              onDelete={page.origin === 'CUSTOM' ? onDelete : undefined}
-            />
-          ))}
-        </ul>
-      </SortableContext>
+      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+        <table className="w-full min-w-[760px] text-sm" aria-label="페이지 목록">
+          <thead className="bg-slate-50 text-left text-xs font-semibold text-slate-500">
+            <tr>
+              <th scope="col" className="px-3 py-2.5">
+                페이지
+              </th>
+              <th scope="col" className="px-3 py-2.5">
+                주소
+              </th>
+              <th scope="col" className="px-3 py-2.5">
+                구분
+              </th>
+              <th scope="col" className="px-3 py-2.5">
+                상태
+              </th>
+              <th scope="col" className="px-3 py-2.5">
+                수정일
+              </th>
+              <th scope="col" className="px-3 py-2.5 text-right">
+                관리
+              </th>
+            </tr>
+          </thead>
+          <SortableContext items={pages.map((p) => p.id)} strategy={verticalListSortingStrategy}>
+            <tbody className="divide-y divide-slate-100">
+              {pages.map((page) => (
+                <PageRow
+                  key={page.id}
+                  page={page}
+                  versions={localeOf(page) === DEFAULT_LOCALE ? versionsOf(page, allPages) : {}}
+                  translatable={localeOf(page) === DEFAULT_LOCALE ? translatable : []}
+                  sortable={sortable && page.page_key !== 'home'}
+                  canRename={canRename}
+                  onOpen={onOpen}
+                  onCopy={onCopy}
+                  onDelete={page.origin === 'CUSTOM' ? onDelete : undefined}
+                />
+              ))}
+            </tbody>
+          </SortableContext>
+        </table>
+      </div>
     </DndContext>
   )
 }
@@ -410,16 +442,21 @@ interface PageRowProps {
   versions: Record<string, Page>
   translatable: string[]
   sortable: boolean
+  /** 이름 · 주소 바꾸기(설정) 메뉴 — 페이지 직접 추가가 켜진 사업체만 */
+  canRename: boolean
   onOpen: (page: Page) => void
   onCopy?: (page: Page) => void
   onDelete?: (page: Page) => void
 }
+
+const BADGE = 'inline-block rounded px-1.5 py-0.5 text-[11px]'
 
 function PageRow({
   page,
   versions,
   translatable,
   sortable,
+  canRename,
   onOpen,
   onCopy,
   onDelete,
@@ -433,135 +470,129 @@ function PageRow({
     disabled: !sortable,
   })
   const style = { transform: CSS.Transform.toString(transform), transition }
+  const publish = PUBLISH_BADGE[page.publish_status]
   return (
-    <li
+    <tr
       ref={setNodeRef}
       style={style}
-      className={`flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white p-3 ${
-        isDragging ? 'shadow-lg' : ''
-      } ${indentOf(page.depth)}`}
+      className={`align-top ${isDragging ? 'relative z-10 bg-white shadow-lg' : ''}`}
     >
-      {sortable ? (
-        <button
-          type="button"
-          className="cursor-grab text-slate-400 hover:text-slate-600"
-          aria-label={`${page.title} 순서 바꾸기`}
-          {...attributes}
-          {...listeners}
+      <td className="px-3 py-3">
+        <div className={`flex items-start gap-2 ${indentOf(page.depth)}`} data-testid="page-cell">
+          {sortable ? (
+            <button
+              type="button"
+              className="mt-0.5 cursor-grab text-slate-400 hover:text-slate-600"
+              aria-label={`${page.title} 순서 바꾸기`}
+              {...attributes}
+              {...listeners}
+            >
+              <GripVertical className="h-4 w-4" />
+            </button>
+          ) : (
+            <span className="w-4 shrink-0" aria-hidden="true" />
+          )}
+          <div className="min-w-0">
+            <Link
+              to={adminPagePath(page.page_key)}
+              className="font-medium text-slate-900 hover:text-blue-700"
+            >
+              {page.depth > 0 && <span className="mr-1 text-slate-400">└</span>}
+              {page.title}
+            </Link>
+            <p className="mt-0.5 text-xs text-slate-500">
+              섹션 {page.section_count}개
+              {page.origin === 'CUSTOM' && (page.show_in_menu ? ' · 메뉴 표시' : ' · 메뉴에 없음')}
+            </p>
+            {codes.length > 0 && (
+              <ul className="mt-1.5 flex flex-wrap gap-1.5" aria-label={`${page.title} 언어 버전`}>
+                {codes.map((code) => {
+                  const version = versions[code]
+                  return (
+                    <li key={code}>
+                      {version ? (
+                        <Link
+                          to={adminPagePath(version.page_key)}
+                          className={`rounded px-1.5 py-0.5 text-[11px] ${
+                            version.is_public
+                              ? 'bg-emerald-50 text-emerald-700'
+                              : 'bg-slate-100 text-slate-600'
+                          }`}
+                        >
+                          {LOCALE_LABELS[code]}
+                          {version.is_public ? '' : ' (숨김)'}
+                        </Link>
+                      ) : page.page_key === 'home' ? null : (
+                        <button
+                          type="button"
+                          disabled={translate.isPending}
+                          onClick={() =>
+                            translate.mutate(
+                              { pageId: page.id, locale: code },
+                              {
+                                onSuccess: (created) =>
+                                  toast.success(
+                                    `${LOCALE_LABELS[code]} 버전을 숨김으로 만들었어요: ${pagePath(created.page_key)}`
+                                  ),
+                                onError: (err) =>
+                                  toast.error(
+                                    pickErrorMessage(err, '언어 버전을 만들지 못했어요.')
+                                  ),
+                              }
+                            )
+                          }
+                          className="rounded border border-dashed border-slate-300 px-1.5 py-0.5 text-[11px] text-slate-500 hover:border-blue-400 hover:text-blue-700"
+                        >
+                          + {LOCALE_LABELS[code]}
+                        </button>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </div>
+        </div>
+      </td>
+      <td className="whitespace-nowrap px-3 py-3 font-mono text-xs text-slate-600">
+        {pagePath(page.page_key)}
+      </td>
+      <td className="px-3 py-3">
+        <span
+          className={`${BADGE} ${
+            page.origin === 'CUSTOM' ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-600'
+          }`}
         >
-          <GripVertical className="h-4 w-4" />
-        </button>
-      ) : (
-        <span className="w-4" aria-hidden="true" />
-      )}
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <Link
-            to={adminPagePath(page.page_key)}
-            className="truncate font-medium text-slate-900 hover:text-blue-700"
-          >
-            {page.depth > 0 && <span className="mr-1 text-slate-400">└</span>}
-            {page.title}
-          </Link>
+          {page.origin === 'CUSTOM' ? '직접' : '기본'}
+        </span>
+      </td>
+      <td className="px-3 py-3">
+        <div className="flex flex-wrap gap-1">
           <span
-            className={`rounded px-1.5 py-0.5 text-[11px] ${
-              page.origin === 'CUSTOM' ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-600'
+            className={`${BADGE} ${
+              page.is_public ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
             }`}
           >
-            {page.origin === 'CUSTOM' ? '직접' : '기본'}
+            {page.is_public ? '공개' : '숨김'}
           </span>
-          {!page.is_public && (
-            <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[11px] text-amber-700">
-              숨김
-            </span>
-          )}
-          {PUBLISH_BADGE[page.publish_status] && (
-            <span
-              className={`rounded px-1.5 py-0.5 text-[11px] ${PUBLISH_BADGE[page.publish_status]?.[1]}`}
-            >
-              {PUBLISH_BADGE[page.publish_status]?.[0]}
-            </span>
-          )}
+          {publish && <span className={`${BADGE} ${publish[1]}`}>{publish[0]}</span>}
         </div>
-        <p className="mt-0.5 text-xs text-slate-500">
-          {pagePath(page.page_key)} · 섹션 {page.section_count}개 · 수정{' '}
-          {dayjs(page.updated_at).format('YYYY.MM.DD')}
-          {page.updated_by_email && ` (${page.updated_by_email})`}
-          {page.origin === 'CUSTOM' && (page.show_in_menu ? ' · 메뉴 표시' : ' · 메뉴에 없음')}
-        </p>
-        {codes.length > 0 && (
-          <ul className="mt-1.5 flex flex-wrap gap-1.5" aria-label={`${page.title} 언어 버전`}>
-            {codes.map((code) => {
-              const version = versions[code]
-              return (
-                <li key={code}>
-                  {version ? (
-                    <Link
-                      to={adminPagePath(version.page_key)}
-                      className={`rounded px-1.5 py-0.5 text-[11px] ${
-                        version.is_public
-                          ? 'bg-emerald-50 text-emerald-700'
-                          : 'bg-slate-100 text-slate-600'
-                      }`}
-                    >
-                      {LOCALE_LABELS[code]}
-                      {version.is_public ? '' : ' (숨김)'}
-                    </Link>
-                  ) : page.page_key === 'home' ? null : (
-                    <button
-                      type="button"
-                      disabled={translate.isPending}
-                      onClick={() =>
-                        translate.mutate(
-                          { pageId: page.id, locale: code },
-                          {
-                            onSuccess: (created) =>
-                              toast.success(
-                                `${LOCALE_LABELS[code]} 버전을 숨김으로 만들었어요: ${pagePath(created.page_key)}`
-                              ),
-                            onError: (err) =>
-                              toast.error(pickErrorMessage(err, '언어 버전을 만들지 못했어요.')),
-                          }
-                        )
-                      }
-                      className="rounded border border-dashed border-slate-300 px-1.5 py-0.5 text-[11px] text-slate-500 hover:border-blue-400 hover:text-blue-700"
-                    >
-                      + {LOCALE_LABELS[code]}
-                    </button>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
+      </td>
+      <td className="whitespace-nowrap px-3 py-3 text-xs text-slate-500">
+        {dayjs(page.updated_at).format('YYYY.MM.DD')}
+        {page.updated_by_email && (
+          <span className="block text-[11px] text-slate-400">{page.updated_by_email}</span>
         )}
-      </div>
-      <div className="flex items-center gap-1">
-        <Button type="button" size="sm" variant="secondary" onClick={() => onOpen(page)}>
-          편집
-        </Button>
-        <PageViewButtons page={page} compact />
-        {onCopy && (
-          <button
-            type="button"
-            onClick={() => onCopy(page)}
-            className="rounded p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-            aria-label={`${page.title} 복제`}
-          >
-            <Copy className="h-4 w-4" />
-          </button>
-        )}
-        {onDelete && (
-          <button
-            type="button"
-            onClick={() => onDelete(page)}
-            className="rounded p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-            aria-label={`${page.title} 휴지통으로`}
-          >
-            <Trash2 className="h-4 w-4" />
-          </button>
-        )}
-      </div>
-    </li>
+      </td>
+      <td className="px-3 py-3">
+        <div className="flex items-center justify-end gap-1">
+          <Button type="button" size="sm" variant="secondary" onClick={() => onOpen(page)}>
+            편집
+          </Button>
+          <PageRowMenu page={page} canRename={canRename} onCopy={onCopy} onDelete={onDelete} />
+        </div>
+      </td>
+    </tr>
   )
 }
 

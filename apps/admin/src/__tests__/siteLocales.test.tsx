@@ -200,7 +200,7 @@ describe('페이지 목록 — 언어 탭 · 언어 버전', () => {
       'aria-selected',
       'true'
     )
-    const listbox = screen.getByRole('list', { name: '페이지 목록' })
+    const listbox = screen.getByRole('table', { name: '페이지 목록' })
     expect(within(listbox).queryByText('About')).not.toBeInTheDocument()
     expect(within(listbox).getByRole('list', { name: '소개 언어 버전' })).toHaveTextContent(
       'English'

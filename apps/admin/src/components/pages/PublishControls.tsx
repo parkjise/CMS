@@ -7,12 +7,11 @@ import { GitCompare, History, Send } from 'lucide-react'
 import { Button, Modal, toast } from '@cms/ui'
 import { useCanEdit } from '@/hooks/useCanEdit'
 import type { Page } from '@/hooks/usePages'
-import { type PageCheck, usePublishCheck } from '@/hooks/usePageVersions'
-import { usePublications, usePublishPages, useUnpublishPage } from '@/hooks/usePublish'
+import { usePublishFlow } from '@/hooks/usePublishFlow'
+import { usePublications, useUnpublishPage } from '@/hooks/usePublish'
 import { pickErrorMessage } from '@/lib/errorMessages'
 import { versionsPagePath } from '@/lib/pageVersions'
 import { PUBLISH_LABEL, needsPublish } from '@/lib/publishStatus'
-import { PublishCheckDialog } from './PublishCheckDialog'
 
 interface PublishControlsProps {
   page: Page
@@ -43,45 +42,9 @@ export function PublishControls({
   const canEdit = useCanEdit()
   // 승인 흐름(T-286)이면 발행은 발행자 · 관리자만
   const { canPublish } = usePermissions()
-  const publish = usePublishPages()
-  const publishCheck = usePublishCheck()
+  const flow = usePublishFlow(page, beforePublish)
   const [historyOpen, setHistoryOpen] = useState(false)
-  const [check, setCheck] = useState<PageCheck | null>(null)
   const pending = needsPublish(page.publish_status)
-
-  const publishNow = async () => {
-    try {
-      const done = await publish.mutateAsync([page.page_key])
-      setCheck(null)
-      toast.success(
-        done.length
-          ? '발행했습니다. 홈페이지에 반영됐어요.'
-          : '바뀐 내용이 없어 이미 공개된 그대로예요.'
-      )
-    } catch (error) {
-      toast.error(pickErrorMessage(error, '발행하지 못했습니다.'))
-    }
-  }
-
-  // 저장 → 발행 전 검사(T-276) → 문제가 없으면 바로, 있으면 검사 창
-  const run = async () => {
-    if (beforePublish && !(await beforePublish())) {
-      toast.error('저장하지 못한 변경이 있어 발행하지 않았어요. 상태 줄에서 다시 시도해 주세요.')
-      return
-    }
-    let found: PageCheck
-    try {
-      found = await publishCheck.mutateAsync(page.id)
-    } catch (error) {
-      toast.error(pickErrorMessage(error, '발행 전 검사를 하지 못했습니다.'))
-      return
-    }
-    if (found.errors.length || found.warnings.length) {
-      setCheck(found)
-      return
-    }
-    await publishNow()
-  }
 
   return (
     <>
@@ -110,12 +73,14 @@ export function PublishControls({
         </span>
       )}
       {/* 예약 발행 (T-288) */}
-      {canEdit && canPublish && <ScheduleButton kind="page" targetKey={page.page_key} size={size} />}
+      {canEdit && canPublish && (
+        <ScheduleButton kind="page" targetKey={page.page_key} size={size} />
+      )}
       {canEdit && canPublish && (
         <button
           type="button"
-          onClick={run}
-          disabled={publish.isPending || publishCheck.isPending}
+          onClick={() => void flow.run()}
+          disabled={flow.busy}
           title={pending ? '저장한 초안을 홈페이지에 공개해요' : '이미 공개된 그대로예요'}
           className={`inline-flex ${BTN[size]} items-center gap-1.5 rounded-lg bg-blue-600 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50`}
         >
@@ -130,15 +95,7 @@ export function PublishControls({
         </button>
       )}
       {historyOpen && <PublishHistory page={page} onClose={() => setHistoryOpen(false)} />}
-      {check && (
-        <PublishCheckDialog
-          title={`${page.title} 발행 전 검사`}
-          check={check}
-          onPublish={publishNow}
-          onClose={() => setCheck(null)}
-          publishing={publish.isPending}
-        />
-      )}
+      {flow.dialog}
     </>
   )
 }

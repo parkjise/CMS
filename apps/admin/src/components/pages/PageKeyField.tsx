@@ -54,7 +54,7 @@ export function PageKeyField({
             spellCheck={false}
             onChange={(e) => onChange(e.target.value.trim().toLowerCase())}
             error={error ?? problem}
-            helperText={ok ? '사용할 수 있는 주소예요.' : helperText}
+            helperText={ok ? '✓ 사용할 수 있는 주소예요.' : helperText}
           />
         </div>
       </div>
