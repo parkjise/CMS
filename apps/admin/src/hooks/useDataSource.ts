@@ -41,7 +41,17 @@ export interface DataSourceValue {
   sort?: string
   limit?: number
   empty_text?: string
+  /** 출력 방식 (T-296) — 위젯이 displays 를 줄 때만 */
+  display?: DataDisplay
   mapping?: Record<string, string>
+}
+
+/** 출력 방식 (T-296, 원본 PM-05) — 카드형 · 목록형 · 갤러리형 */
+export type DataDisplay = 'CARD' | 'LIST' | 'GALLERY'
+export const DISPLAY_LABEL: Record<DataDisplay, { label: string; hint: string }> = {
+  CARD: { label: '카드형', hint: '사진 · 제목 · 설명을 칸으로 나란히' },
+  LIST: { label: '목록형', hint: '작은 사진 옆에 제목 · 설명을 한 줄씩' },
+  GALLERY: { label: '갤러리형', hint: '사진을 크게, 제목은 사진 위에' },
 }
 
 /** 원본 변경 경고 (T-283) — 발행 전 검사와 같은 말, error 는 발행을 막는다 */
@@ -56,7 +66,7 @@ export interface DataSourceView {
   section_id: string
   section_type: string
   supported: boolean
-  widget: { label: string; repeat: boolean; slots: DataSlot[] } | null
+  widget: { label: string; repeat: boolean; displays?: DataDisplay[]; slots: DataSlot[] } | null
   data_source: DataSourceValue | null
   sources: DataSourceOption[]
   block_name: string | null

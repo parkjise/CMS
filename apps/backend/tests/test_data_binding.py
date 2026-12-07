@@ -231,6 +231,8 @@ class TestPanel:
             await field_of({**base, "mapping": ok, "empty_text": "가" * 101})
             == "empty_text"
         )
+        # 출력 방식 (T-296) — 카드 그리드는 CARD · LIST · GALLERY 만
+        assert await field_of({**base, "mapping": ok, "display": "TABLE"}) == "display"
         # 꺼 둔 유형
         await client.patch(
             f"{_URL}/{t['id']}", headers=auth_headers, json={"is_active": False}
@@ -288,6 +290,8 @@ class TestConnectAndRender:
         assert saved.status_code == 200, saved.text
         stored = saved.json()["data"]["data_source"]
         assert stored["mapping"]["link_url"] == "field:detail"
+        # 출력 방식을 안 보내면 카드형 (T-296)
+        assert stored["display"] == "CARD"
         assert stored["empty_text"] == "아직 없어요"
 
         [section] = await _public_sections(contents_on["id"])
@@ -333,6 +337,41 @@ class TestConnectAndRender:
         [section] = await _public_sections(contents_on["id"])
         assert _setting(section, "cards") == manual
 
+    async def test_display_saved_and_sent_to_site(
+        self, client: AsyncClient, auth_headers: dict, contents_on: dict
+    ):
+        """출력 방식 (T-296, PM-05) — 고른 값을 저장하고 홈페이지 data_source 로."""
+        t = await _service_type(client, auth_headers)
+        await _item(client, auth_headers, t["id"], title="임플란트")
+        section_id = await _widget(contents_on["id"])
+        view = await _view(client, auth_headers, section_id)
+        assert view["widget"]["displays"] == ["CARD", "LIST", "GALLERY"]
+
+        data = {
+            "mode": "content",
+            "source": {"kind": "content_type", "id": t["id"]},
+            "mapping": {"title": "title"},
+            "display": "GALLERY",
+        }
+        saved = await _put(client, auth_headers, section_id, data)
+        assert saved.status_code == 200, saved.text
+        assert saved.json()["data"]["data_source"]["display"] == "GALLERY"
+        [section] = await _public_sections(contents_on["id"])
+        assert (section.data_source or {})["display"] == "GALLERY"
+
+        # 직접 입력으로 돌려도 고른 방식은 남는다 — 다시 연결하면 그대로
+        stored = saved.json()["data"]["data_source"]
+        back = await _put(
+            client, auth_headers, section_id, {**stored, "mode": "manual"}
+        )
+        assert back.status_code == 200, back.text
+        assert back.json()["data"]["data_source"]["display"] == "GALLERY"
+
+        listed = await _put(
+            client, auth_headers, section_id, {**data, "display": "LIST"}
+        )
+        assert listed.json()["data"]["data_source"]["display"] == "LIST"
+
     async def test_missing_source_falls_back_and_text_uses_first(
         self, client: AsyncClient, auth_headers: dict, contents_on: dict
     ):
@@ -350,6 +389,10 @@ class TestConnectAndRender:
             },
         )
         assert resp.status_code == 200, resp.text
+        # 하나만 보여 주는 텍스트 위젯은 출력 방식이 없다 (T-296)
+        assert "display" not in resp.json()["data"]["data_source"]
+        view = await _view(client, auth_headers, section_id)
+        assert view["widget"]["displays"] == []
         [section] = await _public_sections(contents_on["id"])
         assert _setting(section, "section_title") == "소개"
         assert _setting(section, "body") == "본문 글"

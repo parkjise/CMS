@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { SectionRenderer } from '@/components/sections/SectionRenderer'
-import { hasPostLinks, postLinkHref, withPostLinks } from '@/lib/dataSource'
+import { cardDisplayOf, hasPostLinks, postLinkHref, withPostLinks } from '@/lib/dataSource'
 import type { PublicSection } from '@/lib/publicSite.types'
 
 // 데이터 연결 (T-282, PM-05) — 서버가 칸 값을 연결 결과로 바꿔 보낸 위젯
@@ -81,5 +81,66 @@ describe('연결한 위젯 그리기', () => {
     draw(section('TEXT', { section_title: '소개', body: '본문 글' }))
     expect(screen.getByRole('heading', { name: '소개' })).toBeInTheDocument()
     expect(screen.getByText('본문 글')).not.toHaveAttribute('data-field')
+  })
+})
+
+describe('카드 그리드 출력 방식 (T-296, PM-05)', () => {
+  const cards = JSON.stringify([
+    {
+      title: '임플란트',
+      description: '오래 쓰는 치아',
+      image_url: 'https://cdn.example.com/a.webp',
+      link_url: '',
+    },
+    { title: '미백', description: '하얀 치아', image_url: '', link_url: 'https://x.com/w' },
+  ])
+  const draw = (display?: string, mode = 'content') =>
+    render(
+      <SectionRenderer
+        section={section('CARD_GRID', { cards }, { mode, display })}
+        tenantSlug="demo"
+      />
+    )
+  const grid = () => screen.getAllByRole('list')[0]
+
+  it('연결한 카드만 고른 방식, 직접 입력 · 모르는 값은 카드형', () => {
+    expect(cardDisplayOf(section('CARD_GRID', {}, { mode: 'content', display: 'LIST' }))).toBe(
+      'LIST'
+    )
+    expect(cardDisplayOf(section('CARD_GRID', {}, { mode: 'manual', display: 'LIST' }))).toBe(
+      'CARD'
+    )
+    expect(cardDisplayOf(section('CARD_GRID', {}, { mode: 'content', display: 'TABLE' }))).toBe(
+      'CARD'
+    )
+    expect(cardDisplayOf(section('CARD_GRID', {}, null))).toBe('CARD')
+  })
+
+  it('카드형 — 3열 칸, 사진 · 제목 · 설명', () => {
+    draw()
+    expect(grid()).toHaveAttribute('data-display', 'CARD')
+    expect(grid()).toHaveClass('lg:grid-cols-3')
+    expect(screen.getByText('오래 쓰는 치아')).toBeInTheDocument()
+  })
+
+  it('목록형 — 한 줄씩, 작은 사진 옆에 제목 · 설명', () => {
+    draw('LIST')
+    expect(grid()).toHaveAttribute('data-display', 'LIST')
+    expect(grid()).not.toHaveClass('lg:grid-cols-3')
+    const img = document.querySelector('img') as HTMLElement
+    expect(img).toHaveClass('w-28')
+    expect(img.parentElement).toHaveClass('flex')
+    expect(screen.getByText('하얀 치아')).toBeInTheDocument()
+  })
+
+  it('갤러리형 — 4열 사진, 제목은 사진 위 띠, 설명은 없음 · 링크는 칸 전체', () => {
+    draw('GALLERY')
+    expect(grid()).toHaveAttribute('data-display', 'GALLERY')
+    expect(grid()).toHaveClass('lg:grid-cols-4')
+    expect(document.querySelector('img') as HTMLElement).toHaveClass('aspect-square')
+    expect(screen.getByText('임플란트')).toHaveClass('text-white')
+    expect(screen.queryByText('오래 쓰는 치아')).not.toBeInTheDocument()
+    expect(screen.getByRole('link')).toHaveAttribute('href', 'https://x.com/w')
+    expect(screen.getByRole('link')).toHaveTextContent('미백')
   })
 })

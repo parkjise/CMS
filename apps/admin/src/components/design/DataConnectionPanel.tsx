@@ -5,6 +5,8 @@ import { Button, toast } from '@cms/ui'
 import { useCanEdit } from '@/hooks/useCanEdit'
 import { useContentTags } from '@/hooks/useContentItems'
 import {
+  DISPLAY_LABEL,
+  type DataDisplay,
   type DataSlot,
   type DataSourceOption,
   type DataSourcePreview,
@@ -72,6 +74,7 @@ const initialValue = (view: DataSourceView): DataSourceValue => {
     source: first ? { kind: first.kind, id: first.id } : undefined,
     sort: first?.sorts[0],
     limit: view.widget?.repeat ? 6 : undefined,
+    display: view.widget?.displays?.[0],
     mapping: first ? { ...first.suggested_mapping } : {},
   }
 }
@@ -111,6 +114,8 @@ function ConnectionForm({ pageId, view }: { pageId: string; view: DataSourceView
     })
   }
   const missing = widget.slots.filter((s) => s.required && !value.mapping?.[s.key])
+  // 출력 방식 (T-296, 원본 PM-05) — 반복 카드 위젯만
+  const displays = widget.displays ?? []
   const applyNow = () =>
     save.mutate(value, {
       onSuccess: async () => {
@@ -265,6 +270,27 @@ function ConnectionForm({ pageId, view }: { pageId: string; view: DataSourceView
                 </label>
               ) : (
                 <p className="self-end text-xs text-slate-500">첫 항목 하나를 보여 줘요.</p>
+              )}
+              {displays.length > 0 && (
+                <div className="col-span-2">
+                  <label className="block">
+                    <span className="mb-1 block text-xs text-slate-500">출력 방식</span>
+                    <select
+                      className={SELECT}
+                      value={value.display ?? displays[0]}
+                      onChange={(e) => set({ display: e.target.value as DataDisplay })}
+                    >
+                      {displays.map((d) => (
+                        <option key={d} value={d}>
+                          {DISPLAY_LABEL[d].label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <p className="mt-1 text-xs text-slate-500">
+                    {DISPLAY_LABEL[value.display ?? displays[0]].hint}
+                  </p>
+                </div>
               )}
               <p className="col-span-2 text-xs text-slate-500">공개(발행)한 것만 보여요.</p>
             </div>

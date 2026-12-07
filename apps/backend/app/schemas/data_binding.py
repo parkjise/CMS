@@ -18,6 +18,8 @@ class DataWidget(BaseModel):
     label: str
     # True 면 항목마다 한 줄(카드 · 질문), False 면 첫 항목 하나
     repeat: bool
+    # 고를 수 있는 출력 방식 (T-296) — CARD · LIST · GALLERY, 비면 위젯 모양 그대로
+    displays: list[str] = []
     slots: list[DataSlot]
 
 
