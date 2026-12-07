@@ -80,6 +80,8 @@ const diffSection = (over: Partial<DiffSection> = {}): DiffSection => ({
 let requests: { url: string; body?: unknown }[]
 let versions: PageVersions
 let rollbackResult: RollbackResult
+let scheduled: Record<string, unknown>[]
+let scheduleQuery: string
 
 beforeEach(() => {
   toastSuccess.mockReset()
@@ -88,6 +90,8 @@ beforeEach(() => {
   requests = []
   versions = structuredClone(VERSIONS)
   rollbackResult = { published_version: 3, backup_version: null, errors: [] }
+  scheduled = []
+  scheduleQuery = ''
   server.use(
     http.get(`${BASE}/v1/pages`, () =>
       HttpResponse.json({
@@ -122,6 +126,13 @@ beforeEach(() => {
       return HttpResponse.json({ success: true, data: rollbackResult })
     }),
     http.get(`${BASE}/v1/pages/:id/publications`, () => HttpResponse.json({ success: true, data: [] })),
+    http.get(`${BASE}/v1/schedules`, ({ request }) => {
+      scheduleQuery = new URL(request.url).search
+      return HttpResponse.json({
+        success: true,
+        data: { items: scheduled, counts: {}, timezones: {} },
+      })
+    }),
   )
 })
 
@@ -182,6 +193,36 @@ describe('버전 화면 도우미', () => {
     expect(defaultPair({ ...VERSIONS, published_version: null })).toEqual(['2', 'draft'])
     expect(defaultPair({ published_version: 1, draft_version: 1, versions: [VERSIONS.versions[1]] })).toBeNull()
     expect(defaultPair({ published_version: null, draft_version: null, versions: [] })).toBeNull()
+  })
+})
+
+describe('버전 요약 카드 (T-295, PM-06 와이어프레임)', () => {
+  const cards = () => screen.findByLabelText('버전 요약')
+
+  it('현재 상태 · 공개 버전 · 편집 초안 · 예약 — 초안에 변경이 있을 때', async () => {
+    scheduled = [
+      { id: 's2', run_at: '2026-12-20T01:00:00Z', run_at_local: '2026-12-20 10:00', timezone_label: '한국 (KST)' },
+      { id: 's1', run_at: '2026-12-10T01:00:00Z', run_at_local: '2026-12-10 10:00', timezone_label: '한국 (KST)' },
+    ]
+    renderPage()
+    const summary = await cards()
+    await waitFor(() => expect(summary).toHaveTextContent('2건'))
+    expect(summary).toHaveTextContent('현재 상태발행 뒤 바뀜공개 페이지')
+    expect(summary).toHaveTextContent('공개 버전v2홈페이지에 보이는 버전')
+    expect(summary).toHaveTextContent('편집 초안변경 있음발행하면 새 버전이 돼요')
+    // 가장 가까운 예약
+    expect(summary).toHaveTextContent('다음 2026-12-10 10:00 (한국 (KST))')
+    expect(scheduleQuery).toBe('?state=scheduled&target_kind=page&target_key=about')
+  })
+
+  it('초안이 공개본과 같고 공개 버전 · 예약이 없을 때', async () => {
+    versions = { ...structuredClone(VERSIONS), published_version: null, draft_version: 2 }
+    renderPage()
+    const summary = await cards()
+    await waitFor(() => expect(summary).toHaveTextContent('0건'))
+    expect(summary).toHaveTextContent('공개 버전없음홈페이지에 공개된 버전이 없어요')
+    expect(summary).toHaveTextContent('편집 초안v2버전 2과 같아요')
+    expect(summary).toHaveTextContent('예약된 발행이 없어요')
   })
 })
 
