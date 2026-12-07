@@ -11,10 +11,12 @@ import {
   DRAFT_REF,
   type CheckIssue,
   type DiffSection,
+  type PageVersions,
   usePageDiff,
   usePageVersions,
   useRollbackPage,
 } from '@/hooks/usePageVersions'
+import { useSchedules } from '@/hooks/useSchedules'
 import { pickErrorMessage } from '@/lib/errorMessages'
 import { fieldLabel } from '@/lib/fieldLabels'
 import { adminPagePath, pagePath } from '@/lib/pageKey'
@@ -88,6 +90,54 @@ export function PageVersionsPage() {
   )
 }
 
+/**
+ * 요약 카드 (T-295, 원본 PM-06 와이어프레임) — 현재 상태 · 공개 버전 · 편집 초안 · 예약.
+ * 예약은 [예약 발행] 버튼과 같은 목록(이 페이지의 '예약됨')을 함께 쓴다.
+ */
+function VersionSummary({ page, data }: { page: Page; data: PageVersions }) {
+  const schedules = useSchedules('scheduled', { kind: 'page', key: page.page_key })
+  const next = schedules.data?.items.slice().sort((a, b) => a.run_at.localeCompare(b.run_at))[0]
+  const cards: [string, string, string][] = [
+    [
+      '현재 상태',
+      PUBLISH_LABEL[page.publish_status],
+      page.is_public ? '공개 페이지' : '숨김 페이지',
+    ],
+    [
+      '공개 버전',
+      data.published_version === null ? '없음' : `v${data.published_version}`,
+      data.published_version === null
+        ? '홈페이지에 공개된 버전이 없어요'
+        : '홈페이지에 보이는 버전',
+    ],
+    [
+      '편집 초안',
+      data.draft_version === null ? '변경 있음' : `v${data.draft_version}`,
+      data.draft_version === null
+        ? '발행하면 새 버전이 돼요'
+        : `버전 ${data.draft_version}과 같아요`,
+    ],
+    [
+      '예약',
+      schedules.isError ? '—' : `${schedules.data?.items.length ?? 0}건`,
+      next ? `다음 ${next.run_at_local} (${next.timezone_label})` : '예약된 발행이 없어요',
+    ],
+  ]
+  return (
+    <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="버전 요약">
+      {cards.map(([label, value, hint]) => (
+        <div key={label} className="rounded-lg border border-slate-200 bg-white px-4 py-3">
+          <dt className="text-xs font-medium text-slate-500">{label}</dt>
+          <dd className="mt-1 text-xl font-semibold text-slate-900">{value}</dd>
+          <dd className="mt-0.5 truncate text-xs text-slate-500" title={hint}>
+            {hint}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
 function BackLink({ pageKey }: { pageKey: string }) {
   return (
     <Link
@@ -127,96 +177,99 @@ function VersionsBody({ page }: { page: Page }) {
   const refs = [DRAFT_REF, ...data.versions.map((v) => String(v.version))]
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
-      <section aria-label="버전 목록" className="space-y-2">
-        <div className="rounded-lg border border-dashed border-slate-300 bg-white px-3 py-2 text-sm">
-          <p className="font-medium text-slate-800">지금 초안</p>
-          <p className="text-xs text-slate-500">
-            {data.draft_version === null
-              ? '발행 안 한 변경이 있어요'
-              : `버전 ${data.draft_version}과 같아요`}
-          </p>
-        </div>
-        <ol className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white">
-          {data.versions.map((v) => {
-            const live = v.version === data.published_version
-            return (
-              <li key={v.version} className="space-y-1.5 px-3 py-2 text-sm">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="font-semibold text-slate-900">버전 {v.version}</span>
-                  <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">
-                    {versionSourceLabel(v.source)}
-                  </span>
-                  {live && (
-                    <span className="rounded bg-blue-50 px-1.5 py-0.5 text-xs text-blue-700">
-                      공개 중
+    <div className="space-y-6">
+      <VersionSummary page={page} data={data} />
+      <div className="grid gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
+        <section aria-label="버전 목록" className="space-y-2">
+          <div className="rounded-lg border border-dashed border-slate-300 bg-white px-3 py-2 text-sm">
+            <p className="font-medium text-slate-800">지금 초안</p>
+            <p className="text-xs text-slate-500">
+              {data.draft_version === null
+                ? '발행 안 한 변경이 있어요'
+                : `버전 ${data.draft_version}과 같아요`}
+            </p>
+          </div>
+          <ol className="divide-y divide-slate-100 rounded-lg border border-slate-200 bg-white">
+            {data.versions.map((v) => {
+              const live = v.version === data.published_version
+              return (
+                <li key={v.version} className="space-y-1.5 px-3 py-2 text-sm">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-semibold text-slate-900">버전 {v.version}</span>
+                    <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">
+                      {versionSourceLabel(v.source)}
                     </span>
-                  )}
-                  {v.version === data.draft_version && (
-                    <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-xs text-emerald-700">
-                      초안과 같음
-                    </span>
-                  )}
-                </div>
-                <p className="truncate text-xs text-slate-500">
-                  {v.author_email ?? '자동'} · {when(v.created_at)} · 섹션 {v.section_count}개
-                  {v.memo ? ` · ${v.memo}` : ''}
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setPair([String(v.version), DRAFT_REF])}
-                    className="rounded border border-slate-200 px-2 py-0.5 text-xs text-slate-700 hover:bg-slate-50"
-                  >
-                    초안과 비교
-                  </button>
-                  {canEdit && (
+                    {live && (
+                      <span className="rounded bg-blue-50 px-1.5 py-0.5 text-xs text-blue-700">
+                        공개 중
+                      </span>
+                    )}
+                    {v.version === data.draft_version && (
+                      <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-xs text-emerald-700">
+                        초안과 같음
+                      </span>
+                    )}
+                  </div>
+                  <p className="truncate text-xs text-slate-500">
+                    {v.author_email ?? '자동'} · {when(v.created_at)} · 섹션 {v.section_count}개
+                    {v.memo ? ` · ${v.memo}` : ''}
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
                     <button
                       type="button"
-                      onClick={() => setRollbackTo(v.version)}
-                      className="inline-flex items-center gap-1 rounded border border-slate-200 px-2 py-0.5 text-xs text-slate-700 hover:bg-slate-50"
+                      onClick={() => setPair([String(v.version), DRAFT_REF])}
+                      className="rounded border border-slate-200 px-2 py-0.5 text-xs text-slate-700 hover:bg-slate-50"
                     >
-                      <RotateCcw className="h-3 w-3" aria-hidden />이 버전으로 되돌리기
+                      초안과 비교
                     </button>
-                  )}
-                </div>
-              </li>
-            )
-          })}
-        </ol>
-      </section>
+                    {canEdit && (
+                      <button
+                        type="button"
+                        onClick={() => setRollbackTo(v.version)}
+                        className="inline-flex items-center gap-1 rounded border border-slate-200 px-2 py-0.5 text-xs text-slate-700 hover:bg-slate-50"
+                      >
+                        <RotateCcw className="h-3 w-3" aria-hidden />이 버전으로 되돌리기
+                      </button>
+                    )}
+                  </div>
+                </li>
+              )
+            })}
+          </ol>
+        </section>
 
-      <section aria-label="버전 비교" className="min-w-0 space-y-3">
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <RefSelect
-            label="기준"
-            value={pair?.[0] ?? ''}
-            refs={refs}
-            onChange={(r) => setPair([r, pair?.[1] ?? DRAFT_REF])}
+        <section aria-label="버전 비교" className="min-w-0 space-y-3">
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <RefSelect
+              label="기준"
+              value={pair?.[0] ?? ''}
+              refs={refs}
+              onChange={(r) => setPair([r, pair?.[1] ?? DRAFT_REF])}
+            />
+            <ArrowRight className="h-4 w-4 text-slate-400" aria-hidden />
+            <RefSelect
+              label="비교"
+              value={pair?.[1] ?? ''}
+              refs={refs}
+              onChange={(r) => setPair([pair?.[0] ?? r, r])}
+            />
+          </div>
+          {pair ? (
+            <DiffView pageId={page.id} base={pair[0]} target={pair[1]} />
+          ) : (
+            <p className="text-sm text-slate-500">비교할 두 버전을 골라 주세요.</p>
+          )}
+        </section>
+
+        {rollbackTo !== null && (
+          <RollbackDialog
+            page={page}
+            version={rollbackTo}
+            draftChanged={data.draft_version === null}
+            onClose={() => setRollbackTo(null)}
           />
-          <ArrowRight className="h-4 w-4 text-slate-400" aria-hidden />
-          <RefSelect
-            label="비교"
-            value={pair?.[1] ?? ''}
-            refs={refs}
-            onChange={(r) => setPair([pair?.[0] ?? r, r])}
-          />
-        </div>
-        {pair ? (
-          <DiffView pageId={page.id} base={pair[0]} target={pair[1]} />
-        ) : (
-          <p className="text-sm text-slate-500">비교할 두 버전을 골라 주세요.</p>
         )}
-      </section>
-
-      {rollbackTo !== null && (
-        <RollbackDialog
-          page={page}
-          version={rollbackTo}
-          draftChanged={data.draft_version === null}
-          onClose={() => setRollbackTo(null)}
-        />
-      )}
+      </div>
     </div>
   )
 }
