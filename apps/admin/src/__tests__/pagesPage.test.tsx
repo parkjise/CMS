@@ -159,6 +159,18 @@ beforeEach(() => {
 
 afterEach(() => useFeatureStore.getState().reset())
 
+/** 페이지 표의 줄 (T-293) — 머리줄 제외 */
+const pageRows = async () =>
+  within(await screen.findByRole('table', { name: '페이지 목록' }))
+    .getAllByRole('row')
+    .slice(1)
+
+/** 줄의 [⋯] 메뉴 열기 (T-293) */
+const openMenu = async (title: string) => {
+  await userEvent.click(await screen.findByRole('button', { name: `${title} 메뉴` }))
+  return screen.getByRole('menu', { name: `${title} 메뉴` })
+}
+
 const renderAt = (url: string) => {
   const router = createMemoryRouter(
     [
@@ -198,16 +210,18 @@ describe('미리보기 · 화면에서 편집 (T-244, PM-06)', () => {
       })
     )
     renderAt('/admin/pages')
-    const rows = within(await screen.findByRole('list', { name: '페이지 목록' })).getAllByRole(
-      'listitem'
-    )
+    const rows = await pageRows()
     // 공개된 홈은 홈페이지로 바로, 숨긴 페이지는 미리보기에서만
-    expect(within(rows[0]).getByRole('link', { name: '홈 화면에서 편집' })).toHaveAttribute(
+    expect(rows).toHaveLength(2)
+    const homeMenu = await openMenu('홈')
+    expect(within(homeMenu).getByRole('menuitem', { name: '화면에서 편집' })).toHaveAttribute(
       'href',
       'http://localhost:3000/hana'
     )
-    expect(within(rows[1]).queryByRole('link', { name: /화면에서 편집/ })).toBeNull()
-    await userEvent.click(within(rows[1]).getByRole('button', { name: '이벤트 미리보기' }))
+    await userEvent.keyboard('{Escape}')
+    const eventMenu = await openMenu('이벤트')
+    expect(within(eventMenu).queryByRole('menuitem', { name: '화면에서 편집' })).toBeNull()
+    await userEvent.click(within(eventMenu).getByRole('menuitem', { name: '미리보기' }))
     await waitFor(() =>
       expect(win.location.href).toBe('http://localhost:3000/hana/preview?draft=tok&page=event')
     )
@@ -232,17 +246,28 @@ describe('미리보기 · 화면에서 편집 (T-244, PM-06)', () => {
 describe('페이지 목록 (PM-01)', () => {
   it('기본 · 직접 · 숨김 · 섹션 수와 한도를 보여 준다', async () => {
     renderAt('/admin/pages')
-    const rows = within(await screen.findByRole('list', { name: '페이지 목록' })).getAllByRole(
-      'listitem'
-    )
+    const rows = await pageRows()
     expect(rows).toHaveLength(2)
     expect(within(rows[0]).getByText('기본')).toBeInTheDocument()
-    expect(within(rows[0]).getByText('/ · 섹션 3개 · 수정 2026.11.24')).toBeInTheDocument()
+    // 표 열 — 페이지 · 주소 · 구분 · 상태 · 수정일 · 관리 (T-293, 원본 PM-01)
+    expect(
+      within(screen.getByRole('table', { name: '페이지 목록' }))
+        .getAllByRole('columnheader')
+        .map((h) => h.textContent)
+    ).toEqual(['페이지', '주소', '구분', '상태', '수정일', '관리'])
+    const homeCells = within(rows[0]).getAllByRole('cell')
+    expect(homeCells[0]).toHaveTextContent('섹션 3개')
+    expect(homeCells[1]).toHaveTextContent('/')
+    expect(homeCells[3]).toHaveTextContent('공개')
+    expect(homeCells[4]).toHaveTextContent('2026.11.24')
     expect(within(rows[1]).getByText('직접')).toBeInTheDocument()
     expect(within(rows[1]).getByText('숨김')).toBeInTheDocument()
     expect(screen.getByText('직접 만든 페이지 1 / 10')).toBeInTheDocument()
     // 홈은 지울 수 없고 순서도 맨 앞
-    expect(within(rows[0]).queryByRole('button', { name: /휴지통으로/ })).not.toBeInTheDocument()
+    const homeMenu = await openMenu('홈')
+    expect(within(homeMenu).queryByRole('menuitem', { name: '휴지통으로' })).not.toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
     expect(within(rows[0]).queryByRole('button', { name: /순서 바꾸기/ })).not.toBeInTheDocument()
     expect(within(rows[1]).getByRole('button', { name: '이벤트 순서 바꾸기' })).toBeInTheDocument()
   })
@@ -250,7 +275,7 @@ describe('페이지 목록 (PM-01)', () => {
   it('스위치가 꺼져 있으면 기본 페이지만 · 추가 · 휴지통 · 복제 없음', async () => {
     list = listOf({ enabled: false, pages: [HOME] })
     renderAt('/admin/pages')
-    await screen.findByRole('list', { name: '페이지 목록' })
+    await screen.findByRole('table', { name: '페이지 목록' })
     expect(screen.queryByRole('button', { name: /페이지 추가/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('tab')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /복제/ })).not.toBeInTheDocument()
@@ -260,7 +285,7 @@ describe('페이지 목록 (PM-01)', () => {
   it('보기 전용 계정은 읽기만', async () => {
     useAuthStore.setState({ user: { role: 'TENANT_VIEWER' } } as never)
     renderAt('/admin/pages')
-    await screen.findByRole('list', { name: '페이지 목록' })
+    await screen.findByRole('table', { name: '페이지 목록' })
     expect(screen.queryByRole('button', { name: /페이지 추가/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /휴지통으로/ })).not.toBeInTheDocument()
   })
@@ -283,12 +308,111 @@ describe('페이지 목록 (PM-01)', () => {
     expect(screen.queryByRole('button', { name: '첫 페이지 만들기' })).not.toBeInTheDocument()
   })
 
+  it('[⋯] 메뉴 — 복제는 그 페이지를 고른 추가 창, 바깥을 누르면 닫힌다 (T-293)', async () => {
+    const user = userEvent.setup()
+    renderAt('/admin/pages')
+    const menu = await openMenu('이벤트')
+    expect(
+      within(menu)
+        .getAllByRole('menuitem')
+        .map((m) => m.textContent)
+    ).toEqual([
+      '디자인 편집',
+      '미리보기',
+      '발행',
+      '버전 보기',
+      '이름 · 주소 바꾸기',
+      '복제',
+      '휴지통으로',
+    ])
+    expect(within(menu).getByRole('menuitem', { name: '디자인 편집' })).toHaveAttribute(
+      'href',
+      '/admin/pages/event/design'
+    )
+    expect(within(menu).getByRole('menuitem', { name: '버전 보기' })).toHaveAttribute(
+      'href',
+      '/admin/pages/event/versions'
+    )
+    expect(within(menu).getByRole('menuitem', { name: '이름 · 주소 바꾸기' })).toHaveAttribute(
+      'href',
+      '/admin/pages/event?tab=settings'
+    )
+    await user.click(within(menu).getByRole('menuitem', { name: '복제' }))
+    const dialog = await screen.findByRole('dialog', { name: '새 페이지 추가' })
+    expect(within(dialog).getByDisplayValue('이벤트 복사')).toBeInTheDocument()
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: '취소' }))
+
+    await openMenu('홈')
+    expect(screen.getByRole('menu', { name: '홈 메뉴' })).toBeInTheDocument()
+    await user.click(screen.getByRole('heading', { name: '페이지 관리' }))
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+  })
+
+  it('보기 전용 계정 메뉴는 화면 보기 · 버전 보기만 (T-293)', async () => {
+    useAuthStore.setState({ user: { role: 'TENANT_VIEWER' } } as never)
+    renderAt('/admin/pages')
+    await screen.findByRole('table', { name: '페이지 목록' })
+    const home = await openMenu('홈')
+    expect(within(home).getAllByRole('menuitem').map((m) => m.textContent)).toEqual([
+      '화면에서 편집',
+      '버전 보기',
+    ])
+    await userEvent.keyboard('{Escape}')
+    const event = await openMenu('이벤트')
+    expect(within(event).getAllByRole('menuitem').map((m) => m.textContent)).toEqual([
+      '버전 보기',
+    ])
+  })
+
+  it('[⋯] 발행 — 검사에 문제가 없으면 바로 발행, 경고가 있으면 검사 창 (T-293)', { timeout: 15000 }, async () => {
+    let warnings: Record<string, unknown>[] = []
+    server.use(
+      http.post(`${BASE}/v1/pages/:id/publish-check`, async ({ request }) => {
+        await record(request)
+        return HttpResponse.json({ success: true, data: { errors: [], warnings } })
+      }),
+      http.post(`${BASE}/v1/pages/publish`, async ({ request }) => {
+        await record(request)
+        return HttpResponse.json({ success: true, data: { published: ['event'] } })
+      })
+    )
+    const user = userEvent.setup()
+    renderAt('/admin/pages')
+    await user.click(within(await openMenu('이벤트')).getByRole('menuitem', { name: '발행' }))
+    await waitFor(() =>
+      expect(toastSuccess).toHaveBeenCalledWith('발행했습니다. 홈페이지에 반영됐어요.')
+    )
+    expect(requests.map((r) => `${r.method} ${r.url}`)).toEqual([
+      'POST /api/v1/pages/id-event/publish-check',
+      'POST /api/v1/pages/publish',
+    ])
+    expect(requests[1].body).toEqual({ page_keys: ['event'] })
+
+    warnings = [
+      {
+        level: 'warning',
+        code: 'EMPTY',
+        message: '빈 섹션이 있어요.',
+        page_key: 'event',
+        section_id: null,
+        section_label: null,
+        field_key: null,
+      },
+    ]
+    await user.click(within(await openMenu('이벤트')).getByRole('menuitem', { name: '발행' }))
+    expect(await screen.findByRole('dialog', { name: '이벤트 발행 전 검사' })).toHaveTextContent(
+      '빈 섹션이 있어요.'
+    )
+    expect(requests).toHaveLength(3)
+  })
+
   it('검색 · 필터 중에는 끌어서 순서를 바꿀 수 없다', async () => {
     const user = userEvent.setup()
     renderAt('/admin/pages')
-    await screen.findByRole('list', { name: '페이지 목록' })
+    await screen.findByRole('table', { name: '페이지 목록' })
     await user.selectOptions(screen.getByRole('combobox', { name: '공개 상태' }), 'hidden')
-    const rows = within(screen.getByRole('list', { name: '페이지 목록' })).getAllByRole('listitem')
+    const rows = await pageRows()
     expect(rows).toHaveLength(1)
     expect(screen.queryByRole('button', { name: /순서 바꾸기/ })).not.toBeInTheDocument()
     expect(screen.getByText(/필터를 지우면/)).toBeInTheDocument()
@@ -303,7 +427,7 @@ describe('페이지 추가 (PM-02)', () => {
     const dialog = screen.getByRole('dialog')
     await user.type(within(dialog).getByLabelText(/페이지 이름/), '의료진 소개')
     await user.type(within(dialog).getByLabelText(/^주소/), 'Doctors')
-    expect(await within(dialog).findByText('사용할 수 있는 주소예요.')).toBeInTheDocument()
+    expect(await within(dialog).findByText('✓ 사용할 수 있는 주소예요.')).toBeInTheDocument()
     expect(within(dialog).getByText('/hana/')).toBeInTheDocument()
     await user.selectOptions(within(dialog).getByLabelText(/상위 페이지/), 'event')
     await user.click(within(dialog).getByRole('button', { name: '만들기' }))
@@ -331,7 +455,7 @@ describe('페이지 추가 (PM-02)', () => {
     const dialog = screen.getByRole('dialog')
     await user.type(within(dialog).getByLabelText(/페이지 이름/), '이벤트 안내')
     await user.type(within(dialog).getByLabelText(/^주소/), 'notice-event')
-    await within(dialog).findByText('사용할 수 있는 주소예요.')
+    await within(dialog).findByText('✓ 사용할 수 있는 주소예요.')
     await user.click(within(dialog).getByRole('checkbox', { name: /메뉴에 표시/ }))
     await user.click(within(dialog).getByRole('checkbox', { name: /바로 공개/ }))
     await user.click(within(dialog).getByRole('tab', { name: 'SEO' }))
@@ -374,7 +498,7 @@ describe('페이지 추가 (PM-02)', () => {
     expect(within(dialog).getByTestId('recipe-sections')).toHaveTextContent(
       '소개 · 지도 · 문의하기'
     )
-    await within(dialog).findByText('사용할 수 있는 주소예요.')
+    await within(dialog).findByText('✓ 사용할 수 있는 주소예요.')
     await user.click(within(dialog).getByRole('button', { name: '만들기' }))
     await waitFor(() => expect(requests).toHaveLength(1))
     expect(requests[0].body).toEqual({
@@ -433,7 +557,9 @@ describe('휴지통', () => {
   it('지우기 확인 → 휴지통 탭에서 복구', async () => {
     const user = userEvent.setup()
     renderAt('/admin/pages')
-    await user.click(await screen.findByRole('button', { name: '이벤트 휴지통으로' }))
+    await user.click(
+      within(await openMenu('이벤트')).getByRole('menuitem', { name: '휴지통으로' })
+    )
     const dialog = screen.getByRole('dialog')
     expect(dialog).toHaveTextContent('섹션 2개')
     // 이 페이지로 연결된 메뉴 · 섹션 링크 (T-242)
@@ -463,7 +589,7 @@ describe('페이지 설정 (PM-02)', () => {
     await user.type(keyInput, 'winter')
     await user.click(screen.getByRole('tab', { name: 'SEO' }))
     await user.type(screen.getByLabelText('검색 제목'), '겨울 이벤트')
-    await screen.findByText('사용할 수 있는 주소예요.')
+    await screen.findByText('✓ 사용할 수 있는 주소예요.')
     await user.click(screen.getByRole('button', { name: '변경사항 저장' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin/pages/winter'))
     expect(router.state.location.search).toBe('?tab=settings')
@@ -647,13 +773,11 @@ describe('페이지 트리 · 여러 단계 주소 (T-267, PM-01)', () => {
   it('상위 바로 아래에 하위 — 깊이만큼 들여쓰고 발행 상태 · 수정자를 보여 준다', async () => {
     list = treeList()
     renderAt('/admin/pages')
-    const rows = within(await screen.findByRole('list', { name: '페이지 목록' })).getAllByRole(
-      'listitem'
-    )
+    const rows = await pageRows()
     const titles = rows.map((r) => within(r).getAllByRole('link')[0]?.textContent?.replace('└', ''))
     expect(titles.slice(0, 5)).toEqual(['홈', '이벤트', 'FAQ', '깊은 페이지', '안내'])
-    expect(rows[2]).toHaveClass('ml-6')
-    expect(rows[3]).toHaveClass('ml-12')
+    expect(within(rows[2]).getByTestId('page-cell')).toHaveClass('ml-6')
+    expect(within(rows[3]).getByTestId('page-cell')).toHaveClass('ml-12')
     expect(rows[1]).toHaveTextContent('발행됨')
     expect(rows[2]).toHaveTextContent('발행 뒤 바뀜')
     expect(rows[2]).toHaveTextContent('kim@hana.com')
@@ -678,7 +802,9 @@ describe('페이지 트리 · 여러 단계 주소 (T-267, PM-01)', () => {
     list = treeList()
     const user = userEvent.setup()
     renderAt('/admin/pages')
-    await user.click(await screen.findByRole('button', { name: '이벤트 휴지통으로' }))
+    await user.click(
+      within(await openMenu('이벤트')).getByRole('menuitem', { name: '휴지통으로' })
+    )
     expect(screen.getByRole('alert')).toHaveTextContent('하위 페이지 2개도 함께 휴지통으로')
   })
 

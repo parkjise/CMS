@@ -1,10 +1,7 @@
 import { ExternalLink, Eye } from 'lucide-react'
-import { toast } from '@cms/ui'
 import { useCanEdit } from '@/hooks/useCanEdit'
-import { type Page, usePreviewPage } from '@/hooks/usePages'
-import { pickErrorMessage } from '@/lib/errorMessages'
-import { buildSectionDraftUrl, buildSitePageUrl } from '@/lib/previewUrl'
-import { useAuthStore } from '@/stores/authStore'
+import type { Page } from '@/hooks/usePages'
+import { usePagePreview } from '@/hooks/usePagePreview'
 
 interface PageViewButtonsProps {
   page: Page
@@ -23,32 +20,14 @@ const ICON_BUTTON = 'rounded p-2 text-slate-400 hover:bg-slate-100 hover:text-sl
  */
 export function PageViewButtons({ page, compact = false }: PageViewButtonsProps) {
   const canEdit = useCanEdit()
-  const tenantSlug = useAuthStore((s) => s.tenantSlug) ?? ''
-  const preview = usePreviewPage()
-
-  const openPreview = async () => {
-    // 팝업 차단을 피하려고 누른 순간 탭을 먼저 연다 (섹션 [미리보기]와 같은 방식)
-    const win = window.open('', '_blank')
-    if (!win) {
-      toast.error('새 탭이 차단되었습니다. 브라우저에서 팝업을 허용해주세요.')
-      return
-    }
-    try {
-      const { token, page_key } = await preview.mutateAsync(page.id)
-      win.opener = null
-      win.location.href = buildSectionDraftUrl(tenantSlug, token, page_key)
-    } catch (error) {
-      win.close()
-      toast.error(pickErrorMessage(error, '미리보기를 열지 못했습니다.'))
-    }
-  }
+  const preview = usePagePreview(page)
 
   return (
     <>
       {canEdit && (
         <button
           type="button"
-          onClick={openPreview}
+          onClick={() => void preview.open()}
           disabled={preview.isPending}
           className={compact ? ICON_BUTTON : TEXT_BUTTON}
           aria-label={compact ? `${page.title} 미리보기` : undefined}
@@ -60,7 +39,7 @@ export function PageViewButtons({ page, compact = false }: PageViewButtonsProps)
       )}
       {page.is_public && (
         <a
-          href={buildSitePageUrl(tenantSlug, page.page_key)}
+          href={preview.siteUrl}
           target="_blank"
           rel="noopener noreferrer"
           className={compact ? ICON_BUTTON : TEXT_BUTTON}
