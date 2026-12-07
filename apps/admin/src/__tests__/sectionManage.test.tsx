@@ -119,6 +119,39 @@ describe('섹션 추가', () => {
     expect(toastSuccess).toHaveBeenCalled()
   })
 
+  it('섹션 라이브러리 — 종류마다 도식 그림 · 이름 · 한 줄 설명 타일 (T-294, PM-04)', async () => {
+    currentLimits = limits({
+      addable_types: [
+        ...TYPES,
+        { section_type: 'CONTENT_BLOCK', label: '좌우 이야기 (반대)', variant: 'split-story-reverse' },
+        { section_type: 'UNKNOWN_KIND', label: '새 종류' },
+      ],
+    })
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByRole('button', { name: '섹션 추가' }))
+    const library = within(await screen.findByRole('dialog')).getByTestId('section-library')
+    const radios = within(library).getAllByRole('radio')
+    expect(radios.map((r) => r.getAttribute('aria-label'))).toEqual([
+      '메인 배너',
+      '갤러리',
+      '좌우 이야기 (반대)',
+      '새 종류',
+    ])
+    // 설명은 라디오 설명으로 읽힌다
+    expect(within(library).getByRole('radio', { name: '갤러리' })).toHaveAccessibleDescription(
+      '사진 여러 장'
+    )
+    // 배치(variant)가 있으면 배치 모양, 모르는 종류는 글 모양
+    const shapes = [...library.querySelectorAll('[data-shape]')].map((el) =>
+      el.getAttribute('data-shape')
+    )
+    expect(shapes).toEqual(['hero', 'gallery', 'split-reverse', 'text'])
+    expect(radios[0]).toBeChecked()
+    await user.click(within(library).getByText('좌우 이야기 (반대)'))
+    expect(radios[2]).toBeChecked()
+  })
+
   it('요금제 고정이면 추가 버튼이 잠기고 이유 · 삭제 버튼 없음', async () => {
     currentLimits = limits({
       plan_type: 'BASIC',
