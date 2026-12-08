@@ -1,8 +1,10 @@
 import uuid
+from typing import Any, Literal
 
 from pydantic import BaseModel
 
 from app.schemas.board import PublicBoardResponse
+from app.schemas.seo import PublicGeo
 from app.schemas.site import PublicSiteSettingsResponse
 
 
@@ -19,6 +21,18 @@ class PublicTenantResponse(BaseModel):
 
 class PublicDomainResponse(BaseModel):
     slug: str
+
+
+class PublicSiteAvailability(BaseModel):
+    """홈페이지를 지금 보여 줄 수 있는지 (T-201, 기획서 10.2 #11).
+
+    PAUSED — 구독이 끝나 잠시 닫힌 사이트. 방문자에게 404 대신 안내 화면을 보인다.
+    """
+
+    status: Literal["ACTIVE", "PAUSED"]
+    name: str
+    # 방문자가 직접 연락할 수 있게 — 사이트 설정에 넣은 대표 전화
+    phone: str | None = None
 
 
 class PublicSettingItem(BaseModel):
@@ -39,6 +53,11 @@ class PublicSectionResponse(BaseModel):
     is_active: bool
     page_key: str = "home"
     settings: list[PublicSettingItem] = []
+    # 위젯 저장 분리 (T-266, 원본 PM-04) — 디자인 · 연결 그리기 (V3-08 · V3-18)
+    style: dict[str, Any] = {}
+    data_source: dict[str, Any] | None = None
+    schema_version: int = 1
+    parent_section_id: uuid.UUID | None = None
 
     model_config = {"from_attributes": True}
 
@@ -71,6 +90,36 @@ class PublicSeoResponse(BaseModel):
     robots: str = "index,follow"
     robots_txt: str | None = None
     keywords: list[str] = []
+    # 기업 소개 · 주제 · 공식 프로필 · AI 크롤러 정책 (T-221)
+    geo: PublicGeo | None = None
+
+    model_config = {"from_attributes": True}
+
+
+class PublicPageResponse(BaseModel):
+    """홈페이지가 그릴 페이지 (T-239, 페이지 관리 기획서).
+
+    템플릿 기본 페이지는 숨김 여부 · SEO 만 덮어쓰고(행이 없으면 공개),
+    직접 만든 페이지는 공개된 것만 온다.
+    """
+
+    page_key: str
+    title: str
+    # TEMPLATE | CUSTOM
+    origin: str
+    parent_key: str | None = None
+    show_in_menu: bool = True
+    is_public: bool = True
+    seo_title: str | None = None
+    seo_description: str | None = None
+    og_image_url: str | None = None
+    noindex: bool = False
+    # 페이지 대표 주소 (T-268) — 비면 사이트 대표 주소 + 경로
+    canonical_url: str | None = None
+    # 언어 (T-284) — 같은 source_page_id(원문은 자기 id)끼리 hreflang
+    id: uuid.UUID | None = None
+    locale: str = "ko"
+    source_page_id: uuid.UUID | None = None
 
     model_config = {"from_attributes": True}
 
@@ -97,6 +146,15 @@ class PublicMemberFlags(BaseModel):
     social_login: bool = False
 
 
+class PublicLocale(BaseModel):
+    """홈페이지 언어 바꾸기 (T-284) — 언어 홈이 공개된 언어만, 기본 언어 먼저."""
+
+    code: str
+    label: str
+    # 그 언어 홈 주소 — 기본 언어는 home
+    home_key: str
+
+
 class PublicSiteResponse(BaseModel):
     tenant: PublicTenantResponse
     sections: list[PublicSectionResponse]
@@ -108,3 +166,11 @@ class PublicSiteResponse(BaseModel):
     member: PublicMemberFlags = PublicMemberFlags()
     # 사용 중인 새 게시판 (T-140-B) — 메뉴 · /b/{게시판} 화면
     boards: list[PublicBoardResponse] = []
+    # 코드형 공지 페이지가 따를 공지 게시판 (T-220) — 테마형은 boards 안에 있다
+    notice_board: PublicBoardResponse | None = None
+    # 페이지 (T-239) — 직접 만든 공개 페이지 · 템플릿 페이지 숨김 · 페이지별 SEO
+    pages: list[PublicPageResponse] = []
+    # 사이트 언어 (T-284) — 하나뿐이면 언어 바꾸기를 그리지 않는다
+    locales: list[PublicLocale] = []
+    # 이전 주소 → 지금 주소 (T-242) — 홈페이지가 301 로 보낸다
+    page_redirects: dict[str, str] = {}

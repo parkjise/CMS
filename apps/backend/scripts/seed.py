@@ -247,6 +247,20 @@ FEATURES = [
      "menu_path": "/admin/reports", "menu_icon": "chart-bar",
      "menu_label": "월간 리포트", "menu_position": 42,
      "default_enabled": True, "required_plan": "STANDARD"},
+    # AI 보조 (관리자 화면 개선 · AI 보조 기획서 2.0) — 메뉴 없이 버튼만, 문구 추천 한도 공유
+    {"key": "AI_SITE_ASSIST", "name": "AI 사이트 문구 보조", "category": "AI",
+     "menu_position": 44, "default_enabled": False},
+    {"key": "AI_BOARD_ASSIST", "name": "AI 게시판 보조", "category": "AI",
+     "menu_position": 45, "default_enabled": False},
+    # 페이지 직접 추가 (페이지 관리 기획서, T-237) — 처음엔 꺼 둔다
+    {"key": "CUSTOM_PAGES", "name": "페이지 직접 추가", "category": "CONTENT",
+     "menu_position": 15, "default_enabled": False},
+    # 콘텐츠 관리 (콘텐츠 관리 기획서, T-253) — 처음엔 꺼 둔다
+    {"key": "CONTENT_MANAGE", "name": "콘텐츠 관리", "category": "CONTENT",
+     "menu_position": 16, "default_enabled": False},
+    # 다국어 페이지 (T-284, CM-08) — 처음엔 꺼 둔다
+    {"key": "SITE_LANGUAGES", "name": "다국어 페이지", "category": "CONTENT",
+     "menu_position": 17, "default_enabled": False},
     {"key": "NAVER_ANALYTICS", "name": "네이버 애널리틱스", "category": "ANALYTICS",
      "menu_position": 50, "default_enabled": False, "is_active": False},
 ]
@@ -472,6 +486,18 @@ async def seed_test_sections(db: AsyncSession, slug: str = "test-tenant") -> Non
             )
         created.append(section_type)
     await db.commit()
+    # 공개 화면은 발행본만 (T-275) — 시드한 섹션을 바로 발행 (바뀐 것 없으면 그대로)
+    from app.services import page_version
+
+    published = await page_version.publish_pages(
+        db,
+        tenant.id,
+        memo="시드 — 자동 발행",
+        source=page_version.SOURCE_AUTO,
+    )
+    await db.commit()
+    if published:
+        print(f"✅ 테스트 테넌트 발행: {', '.join(published)}")
     if created:
         print(f"✅ 테스트 테넌트 섹션 생성: {', '.join(created)}")
     else:

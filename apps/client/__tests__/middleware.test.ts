@@ -64,6 +64,19 @@ describe('middleware — 템플릿별 라우트 분기', () => {
       expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/boards/'))).toBe(false)
     })
 
+    it('공지 /notice[/{글}] 도 있는지 묻고, 없거나 더 깊으면 404 (T-176)', async () => {
+      fetchMock.mockImplementation(apiResponse(200))
+      expect(rewriteOf(await run('/clinic/notice'))).toBeNull()
+      expect(rewriteOf(await run('/clinic/notice/p1'))).toBeNull()
+      expect(fetchMock.mock.calls.at(-1)?.[0]).toContain('/boards/notice/posts/p1')
+      expect(rewriteOf(await run('/clinic/notice/write'))).toBeNull()
+      expect(fetchMock.mock.calls.at(-1)?.[0]).toContain('/boards/notice/posts/write')
+      expect(rewriteOf(await run('/clinic/notice/p1/edit'))).toBe(MISSING)
+      clearTemplateCache()
+      fetchMock.mockImplementation(apiResponse(404))
+      expect(rewriteOf(await run('/clinic/notice'))).toBe(MISSING)
+    })
+
     it('확인 실패(장애)면 통과 — 페이지가 안내', async () => {
       fetchMock.mockImplementation(apiResponse(500))
       expect(rewriteOf(await run('/clinic/b/news'))).toBeNull()
@@ -84,7 +97,10 @@ describe('middleware — 템플릿별 라우트 분기', () => {
     expect(rewriteOf(await run('/clinic/b/news/post-1/extra'))).toBe(
       'http://localhost:3000/tpl-hospital-a/clinic/b/news/post-1/extra',
     )
-    expect(rewriteOf(await run('/clinic/about/a/b'))).toBeNull()
+    // 여러 단계 페이지 주소 (T-267) — 깊어도 템플릿 라우트로, 없는 주소면 거기서 404
+    expect(rewriteOf(await run('/clinic/about/a/b'))).toBe(
+      'http://localhost:3000/tpl-hospital-a/clinic/about/a/b',
+    )
   })
 
   it('회원 화면을 그리는 코드형 템플릿(hospital-a)이면 템플릿 라우트로 rewrite (T-124)', async () => {
@@ -173,9 +189,9 @@ describe('middleware — 템플릿별 라우트 분기', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it('세 단계보다 깊은 주소는 분기하지 않는다', async () => {
+  it('깊은 주소도 템플릿 라우트로 분기한다 — 여러 단계 페이지 (T-267)', async () => {
     fetchMock.mockResolvedValue(templateResponse('TPL_HOSPITAL_A'))
-    expect(rewriteOf(await run('/clinic/a/b/c'))).toBeNull()
+    expect(rewriteOf(await run('/clinic/a/b/c'))).toBe('http://localhost:3000/tpl-hospital-a/clinic/a/b/c')
   })
 })
 
@@ -319,5 +335,174 @@ describe('middleware — 고객 도메인 (T-137)', () => {
     await runHost('/clinic', 'client:3000')
     await runHost('/clinic', '10.0.0.5:3000')
     expect(fetchMock.mock.calls.every(([u]) => !String(u).includes('/public/domain/'))).toBe(true)
+  })
+})
+
+describe('middleware — 다른 게시판으로 옮긴 글 (T-184)', () => {
+  const ID = '0b6c1d2e-3f40-4a5b-8c6d-7e8f90a1b2c3'
+  const location = (boardSlug: string | null) =>
+    boardSlug
+      ? new Response(JSON.stringify({ data: { board_slug: boardSlug, is_system: false } }), {
+          status: 200,
+        })
+      : new Response('{}', { status: 404 })
+  /** 템플릿 · 글 · 글 위치 조회 응답 */
+  const mockApi = (code: string | null, moved: string | null, postStatus = 404) =>
+    fetchMock.mockImplementation((url: string) =>
+      Promise.resolve(
+        url.includes('/public/domain/')
+          ? new Response(JSON.stringify({ data: { slug: 'clinic' } }), { status: 200 })
+          : url.endsWith('/location')
+            ? location(moved)
+            : url.includes('/boards/')
+              ? new Response('{}', { status: postStatus })
+              : templateResponse(code),
+      ),
+    )
+  const locationOf = (res: Response) => (res.status === 301 ? res.headers.get('location') : null)
+
+  it('테마형 — 게시판에 없는 글이 옮겨졌으면 새 주소로 영구 이동 (쿼리 유지)', async () => {
+    mockApi(null, 'jobs')
+    expect(locationOf(await run(`/clinic/b/news/${ID}?from=a`))).toBe(
+      `http://localhost:3000/clinic/b/jobs/${ID}?from=a`,
+    )
+  })
+
+  it('공지로 옮긴 글은 /notice, 공지에서 옮긴 글은 /b/{게시판}', async () => {
+    mockApi(null, 'notice')
+    expect(locationOf(await run(`/clinic/b/news/${ID}`))).toBe(
+      `http://localhost:3000/clinic/notice/${ID}`,
+    )
+    clearTemplateCache()
+    mockApi(null, 'news')
+    expect(locationOf(await run(`/clinic/notice/${ID}`))).toBe(
+      `http://localhost:3000/clinic/b/news/${ID}`,
+    )
+  })
+
+  it('테마형 — 글이 있으면 위치를 묻지 않는다', async () => {
+    mockApi(null, 'jobs', 200)
+    expect(rewriteOf(await run(`/clinic/b/news/${ID}`))).toBeNull()
+    expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('/location'))).toBe(false)
+  })
+
+  it('옮긴 글이 아니면(없는 글 · 같은 게시판) 그대로 404', async () => {
+    mockApi(null, null)
+    expect(rewriteOf(await run(`/clinic/b/news/${ID}`))).toBe('http://localhost:3000/clinic/b')
+    clearTemplateCache()
+    mockApi(null, 'news')
+    expect(rewriteOf(await run(`/clinic/b/news/${ID}`))).toBe('http://localhost:3000/clinic/b')
+  })
+
+  it('글 id 모양이 아니면 묻지 않는다', async () => {
+    mockApi(null, 'jobs')
+    await run('/clinic/b/news/p1')
+    await run('/clinic/notice/write')
+    expect(fetchMock.mock.calls.some(([url]) => String(url).endsWith('/location'))).toBe(false)
+  })
+
+  it('코드형 — 옮긴 글은 새 주소로, 아니면 템플릿 라우트로', async () => {
+    mockApi('TPL_HOSPITAL_A', 'jobs')
+    expect(locationOf(await run(`/clinic/b/news/${ID}`))).toBe(
+      `http://localhost:3000/clinic/b/jobs/${ID}`,
+    )
+    clearTemplateCache()
+    mockApi('TPL_HOSPITAL_A', 'news')
+    expect(rewriteOf(await run(`/clinic/b/news/${ID}`))).toBe(
+      `http://localhost:3000/tpl-hospital-a/clinic/b/news/${ID}`,
+    )
+  })
+
+  it('위치 확인 실패(장애)면 그대로', async () => {
+    fetchMock.mockImplementation((url: string) =>
+      url.endsWith('/location')
+        ? Promise.reject(new Error('down'))
+        : Promise.resolve(templateResponse('TPL_HOSPITAL_A')),
+    )
+    expect(rewriteOf(await run(`/clinic/b/news/${ID}`))).toBe(
+      `http://localhost:3000/tpl-hospital-a/clinic/b/news/${ID}`,
+    )
+  })
+
+  it('고객 도메인 — slug 없는 주소로, 접속한 스킴 · 호스트 기준', async () => {
+    mockApi('TPL_HOSPITAL_A', 'jobs')
+    const res = await middleware(
+      new NextRequest(new URL(`/b/news/${ID}`, 'http://localhost:3000'), {
+        headers: { host: 'www.oo.com', 'x-forwarded-proto': 'https' },
+      }),
+    )
+    expect(locationOf(res)).toBe(`https://www.oo.com/b/jobs/${ID}`)
+  })
+})
+
+describe('닫힌 사이트 — 404 대신 안내 화면 (T-201)', () => {
+  const paused = (status: 'PAUSED' | 'ACTIVE' | null) => (url: string) =>
+    Promise.resolve(
+      url.includes('/template')
+        ? new Response('{}', { status: 404 })
+        : status
+          ? new Response(JSON.stringify({ data: { status, name: '병원', phone: null } }), {
+              status: 200,
+            })
+          : new Response('{}', { status: 404 })
+    )
+
+  it('닫힌 사이트는 어느 주소든 안내 화면으로', async () => {
+    fetchMock.mockImplementation(paused('PAUSED'))
+    for (const path of ['/clinic', '/clinic/about', '/clinic/b/news/p1', '/clinic/member/login']) {
+      expect(rewriteOf(await run(path))).toBe('http://localhost:3000/clinic/paused')
+    }
+  })
+
+  it('없는 사이트는 그대로 지나가 404 화면', async () => {
+    fetchMock.mockImplementation(paused(null))
+    expect(rewriteOf(await run('/nowhere'))).toBeNull()
+  })
+
+  it('열린 사이트에서 안내 화면 주소를 직접 열면 404', async () => {
+    fetchMock.mockResolvedValue(templateResponse(null, 'theme'))
+    expect((await run('/clinic/paused')).status).toBe(404)
+  })
+})
+
+describe('middleware — 바꾸기 전 페이지 주소 (T-242)', () => {
+  const withRedirects = (code: string | null) =>
+    new Response(
+      JSON.stringify({
+        success: true,
+        data: {
+          code,
+          renderer: code ? 'code' : 'theme',
+          member_enabled: false,
+          page_redirects: { event: 'sale', 'event/faq': 'sale/faq' },
+        },
+      }),
+      { status: 200 },
+    )
+
+  it.each([null, 'TPL_HOSPITAL_A'])('이전 주소는 지금 주소로 301 (쿼리 유지) — 템플릿 %s', async (code) => {
+    fetchMock.mockResolvedValue(withRedirects(code))
+    const res = await run('/clinic/event?from=ad')
+    expect(res.status).toBe(301)
+    expect(res.headers.get('location')).toBe('http://localhost:3000/clinic/sale?from=ad')
+  })
+
+  it('다른 주소 · 기록에 없는 더 깊은 주소는 그대로', async () => {
+    fetchMock.mockResolvedValue(withRedirects('TPL_HOSPITAL_A'))
+    expect((await run('/clinic/sale')).status).not.toBe(301)
+    expect((await run('/clinic/event/1')).status).not.toBe(301)
+  })
+
+  it.each([null, 'TPL_HOSPITAL_A'])('여러 단계 이전 주소도 전체 경로로 301 (T-267) — 템플릿 %s', async (code) => {
+    fetchMock.mockResolvedValue(withRedirects(code))
+    const res = await run('/clinic/event/faq')
+    expect(res.status).toBe(301)
+    expect(res.headers.get('location')).toBe('http://localhost:3000/clinic/sale/faq')
+  })
+
+  it('여러 단계 주소는 깊이와 상관없이 코드형 템플릿 라우트로 (T-267)', async () => {
+    fetchMock.mockResolvedValue(withRedirects('TPL_HOSPITAL_A'))
+    const res = await run('/clinic/about/team/doctors/kim')
+    expect(res.headers.get('x-middleware-rewrite')).toContain('/tpl-hospital-a/clinic/about/team/doctors/kim')
   })
 })

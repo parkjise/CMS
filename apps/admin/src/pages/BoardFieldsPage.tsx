@@ -16,12 +16,22 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { ArrowDown, ArrowUp, GripVertical, Pencil, Plus, Trash2 } from 'lucide-react'
+import {
+  ArrowDown,
+  ArrowUp,
+  CircleHelp,
+  Columns3,
+  GripVertical,
+  Pencil,
+  Plus,
+  Trash2,
+} from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { useParams } from 'react-router'
 import type { BoardField } from '@cms/types'
 import { Button, toast } from '@cms/ui'
 import { BoardDetailHeader } from '@/components/boards/BoardDetailHeader'
+import { CARD, HELP_STRIP, PAGE, PANEL_LABEL, TAG_DEFAULT } from '@/components/boards/boardStyles'
 import { CustomFieldInputs } from '@/components/boards/CustomFieldInputs'
 import { FieldEditorForm } from '@/components/boards/FieldEditorForm'
 import { useBoards } from '@/hooks/useBoards'
@@ -38,7 +48,33 @@ import {
   fieldTypeLabel,
   initialCustomValues,
 } from '@/lib/customFields'
+import { BASE_FIELDS } from '@/lib/boardLabels'
 import { pickErrorMessage } from '@/lib/errorMessages'
+
+const BaseFields = () => (
+  <section className={CARD}>
+    <h2 className={PANEL_LABEL}>
+      기본 · 시스템 필드
+      <small className="text-[11px] font-normal text-slate-400">
+        {BASE_FIELDS.length}개 · 기본 제공
+      </small>
+    </h2>
+    <ul className="divide-y divide-slate-100">
+      {BASE_FIELDS.map((field) => (
+        <li key={field.key} className="flex items-center gap-3 py-3 text-sm">
+          <span className="min-w-0 flex-1">
+            <span className="font-medium text-slate-800">{field.label}</span>
+            <span className="ml-2.5 font-mono text-[11px] text-slate-400">{field.key}</span>
+          </span>
+          {field.required && <span className={TAG_DEFAULT}>필수</span>}
+          <span className="rounded bg-slate-50 px-1.5 py-0.5 text-[10px] text-slate-400">
+            삭제 불가
+          </span>
+        </li>
+      ))}
+    </ul>
+  </section>
+)
 
 interface FieldRowProps {
   field: BoardField
@@ -59,7 +95,7 @@ function FieldRow({ field, index, count, canEdit, onEdit, onMove, onDelete }: Fi
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className="flex items-center gap-2 bg-white p-3"
+      className="flex items-center gap-2 bg-white py-3"
     >
       {canEdit && (
         <button
@@ -131,15 +167,18 @@ function FormPreview({ fields }: { fields: BoardField[] }) {
     defaultValues: initialCustomValues(fields, null),
   })
   return (
-    <div className="space-y-4 rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
-      <p className="text-sm font-semibold text-slate-900">글쓰기 폼 미리보기</p>
-      <p className="text-sm text-slate-500">
+    <div className={`space-y-4 ${CARD}`}>
+      <h2 className={PANEL_LABEL}>
+        글쓰기 폼 미리보기
+        <small className="text-[11px] font-normal text-slate-400">사용자 정의 필드</small>
+      </h2>
+      <p className="text-xs text-slate-500">
         제목 · 내용 칸은 항상 있습니다. 여기서 입력한 값은 저장되지 않습니다.
       </p>
       {fields.length > 0 ? (
         <CustomFieldInputs fields={fields} control={control} errors={formState.errors} />
       ) : (
-        <p className="rounded-md bg-slate-50 p-4 text-center text-sm text-slate-500">
+        <p className="rounded-lg bg-slate-50 p-4 text-center text-sm text-slate-500">
           추가한 칸이 없습니다.
         </p>
       )}
@@ -209,91 +248,84 @@ function FieldBuilder({ boardId }: { boardId: string }) {
   const atLimit = fields.length >= MAX_FIELDS
 
   return (
-    <div className="board-fields-grid grid items-start gap-5 lg:grid-cols-2">
-      <section className="board-system-fields" aria-label="기본·시스템 필드">
-        <h2>
-          기본 · 시스템 필드 <small>기본 제공</small>
-        </h2>
-        {[
-          ['제목', 'title'],
-          ['본문', 'body'],
-          ['작성자', 'author'],
-          ['작성일', 'created_at'],
-          ['공개 상태', 'status'],
-          ['공지 지정', 'is_pinned'],
-        ].map(([label, key]) => (
-          <div key={key}>
-            <strong>{label}</strong>
-            <code>{key}</code>
-            <span>기본 제공 · 삭제 불가</span>
-          </div>
-        ))}
-      </section>
-      <div className="board-custom-fields space-y-4">
-        <h2 className="text-sm font-semibold text-slate-900">
-          사용자 정의 필드{' '}
-          <span className="ml-2 text-xs font-normal text-slate-400">{fields.length}개</span>
-        </h2>
-        {fields.length > 0 ? (
-          <div className="overflow-hidden rounded-lg border border-slate-200 shadow-sm">
-            <DndContext
-              sensors={sensors}
-              collisionDetection={closestCenter}
-              onDragEnd={handleDragEnd}
-            >
-              <SortableContext
-                items={fields.map((f) => f.id)}
-                strategy={verticalListSortingStrategy}
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(280px,1fr)]">
+      <div className="min-w-0 space-y-5">
+        <BaseFields />
+        <section className={`space-y-4 ${CARD}`}>
+          <h2 className={PANEL_LABEL}>
+            사용자 정의 필드
+            <small className="text-[11px] font-normal text-slate-400">
+              {fields.length}개 · 최대 {MAX_FIELDS}개
+            </small>
+          </h2>
+          {fields.length > 0 ? (
+            <div className="overflow-hidden">
+              <DndContext
+                sensors={sensors}
+                collisionDetection={closestCenter}
+                onDragEnd={handleDragEnd}
               >
-                <ul className="divide-y divide-slate-100">
-                  {fields.map((field, index) => (
-                    <FieldRow
-                      key={field.id}
-                      field={field}
-                      index={index}
-                      count={fields.length}
-                      canEdit={canEdit}
-                      onEdit={() => setEditing(field.id)}
-                      onMove={(delta) => applyOrder(arrayMove(fields, index, index + delta))}
-                      onDelete={() => remove(field)}
-                    />
-                  ))}
-                </ul>
-              </SortableContext>
-            </DndContext>
-          </div>
-        ) : (
-          <p className="rounded-lg border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500">
-            추가된 사용자 정의 필드가 없습니다. 기본 필드만으로 게시판을 사용할 수 있습니다.
-          </p>
-        )}
-
-        {editing && (
-          <FieldEditorForm
-            key={editing}
-            boardId={boardId}
-            field={fields.find((f) => f.id === editing)}
-            onDone={() => setEditing(null)}
-          />
-        )}
-
-        {canEdit && !editing && (
-          <div>
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={atLimit}
-              onClick={() => setEditing('new')}
-            >
-              <Plus className="h-4 w-4" aria-hidden />칸 추가
-            </Button>
-            {atLimit && (
-              <p className="mt-1.5 text-sm text-slate-500">
-                칸은 게시판당 {MAX_FIELDS}개까지 만들 수 있습니다.
+                <SortableContext
+                  items={fields.map((f) => f.id)}
+                  strategy={verticalListSortingStrategy}
+                >
+                  <ul className="divide-y divide-slate-100">
+                    {fields.map((field, index) => (
+                      <FieldRow
+                        key={field.id}
+                        field={field}
+                        index={index}
+                        count={fields.length}
+                        canEdit={canEdit}
+                        onEdit={() => setEditing(field.id)}
+                        onMove={(delta) => applyOrder(arrayMove(fields, index, index + delta))}
+                        onDelete={() => remove(field)}
+                      />
+                    ))}
+                  </ul>
+                </SortableContext>
+              </DndContext>
+            </div>
+          ) : (
+            <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50/60 px-4 py-8 text-center">
+              <Columns3 className="mx-auto h-6 w-6 text-slate-300" aria-hidden />
+              <p className="mt-3 text-sm font-medium text-slate-700">
+                추가한 사용자 정의 필드가 없습니다.
               </p>
-            )}
-          </div>
-        )}
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
+                기본 필드만으로 게시판을 쓸 수 있어요. 제목 · 내용 외에 더 받고 싶은 값이 있을 때만
+                칸을 추가하세요.
+              </p>
+            </div>
+          )}
+
+          {editing && (
+            <FieldEditorForm
+              key={editing}
+              boardId={boardId}
+              field={fields.find((f) => f.id === editing)}
+              onDone={() => setEditing(null)}
+            />
+          )}
+
+          {canEdit && !editing && (
+            <div>
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={atLimit}
+                onClick={() => setEditing('new')}
+              >
+                <Plus className="h-4 w-4" aria-hidden />칸 추가
+              </Button>
+              {atLimit && (
+                <p className="mt-1.5 text-sm text-slate-500">
+                  칸은 게시판당 {MAX_FIELDS}개까지 만들 수 있습니다.
+                </p>
+              )}
+            </div>
+          )}
+        </section>
 
         {trashed.length > 0 && (
           <details className="rounded-lg border border-slate-200 bg-white p-4 text-sm">
@@ -324,20 +356,25 @@ function FieldBuilder({ boardId }: { boardId: string }) {
         )}
       </div>
 
-      <FormPreview key={fields.map((f) => `${f.id}:${f.field_type}`).join()} fields={fields} />
+      <aside className="min-w-0 space-y-4 lg:sticky lg:top-6">
+        <FormPreview key={fields.map((f) => `${f.id}:${f.field_type}`).join()} fields={fields} />
+        <p className="rounded-lg border border-blue-100 bg-blue-50/60 px-4 py-3.5 text-xs leading-relaxed text-slate-600">
+          <strong className="font-medium text-slate-700">어떤 정보를 추가할 수 있나요?</strong>
+          <br />
+          진료 과목, 행사 기간, 관련 링크처럼 게시판에 필요한 정보를 추가해 보세요.
+        </p>
+      </aside>
     </div>
   )
 }
 
 /** 필드 관리 (BM-04) */
-export function BoardFieldsPage() {
-  const { boardId = '' } = useParams()
+export function BoardFieldsSection({ boardId }: { boardId: string }) {
   const boardsQuery = useBoards()
   const board = boardsQuery.data?.find((b) => b.id === boardId)
 
   return (
-    <div className="board-page space-y-6 p-6 md:p-8">
-      <BoardDetailHeader boardId={boardId} />
+    <>
       {boardsQuery.isSuccess && !board && (
         <p className="text-sm text-slate-500">게시판을 찾을 수 없습니다.</p>
       )}
@@ -345,6 +382,28 @@ export function BoardFieldsPage() {
         <p className="text-sm text-slate-500">기본 게시판에는 칸을 추가할 수 없습니다.</p>
       )}
       {board && !board.system_key && <FieldBuilder boardId={boardId} />}
+      {board && !board.system_key && (
+        <p className={HELP_STRIP}>
+          <CircleHelp className="h-4 w-4 shrink-0" aria-hidden />
+          <span>
+            <strong className="font-medium text-slate-600">
+              검색창이나 페이지 번호는 필드로 만들 필요가 없어요.
+            </strong>{' '}
+            화면에 보이는 방식은 게시판 디자인에서 정합니다.
+          </span>
+        </p>
+      )}
+    </>
+  )
+}
+
+/** 한 구역만 보는 화면 — 앱은 합친 화면(설정 · 필드 · 카테고리)을 쓴다 (T-212) */
+export function BoardFieldsPage() {
+  const { boardId = '' } = useParams()
+  return (
+    <div className={PAGE}>
+      <BoardDetailHeader boardId={boardId} />
+      <BoardFieldsSection boardId={boardId} />
     </div>
   )
 }

@@ -9,6 +9,10 @@ os.environ["DATABASE_URL"] = (
 os.environ["MIGRATION_DATABASE_URL"] = (
     "postgresql+asyncpg://cms_user:cms_password@localhost:5432/cms_test_db"
 )
+# 테스트가 만든 Celery 태스크가 실제 Redis 로 가서 개발용 워커가 실행하지 않게
+# 메모리 브로커로 보낸다 — 아무도 꺼내 가지 않는다 (T-178)
+os.environ["CELERY_BROKER_URL"] = "memory://"
+os.environ["CELERY_RESULT_BACKEND"] = "cache+memory://"
 
 import asyncio
 import importlib.util
@@ -286,3 +290,35 @@ async def test_inquiry(test_tenant: dict) -> dict:
             {"iid": str(inquiry_id)},
         )
         await session.commit()
+
+
+async def verify_alert_phone(client, headers: dict, phone: str) -> str:
+    """알림 받을 번호 문자 인증 (T-204) — 설정 저장에 보낼 phone_verification_id."""
+    sent = await client.post(
+        "/api/v1/notification-settings/phone/send-code",
+        json={"phone": phone},
+        headers=headers,
+    )
+    assert sent.status_code == 200, sent.text
+    data = sent.json()["data"]
+    verified = await client.post(
+        "/api/v1/notification-settings/phone/verify",
+        json={"verification_id": data["verification_id"], "code": data["debug_code"]},
+        headers=headers,
+    )
+    assert verified.status_code == 200, verified.text
+    return data["verification_id"]
+
+
+async def publish_all(tenant_id) -> list[str]:
+    """그 사업체의 모든 페이지 초안을 발행 (T-275) — 저장 뒤 공개 API 를 볼 때.
+
+    섹션 저장은 초안만 바꾸고 공개 화면은 발행본만 그린다.
+    """
+    import uuid as _uuid
+
+    from app.services import page_version
+
+    return await page_version.publish_isolated(
+        tenant_id if isinstance(tenant_id, _uuid.UUID) else _uuid.UUID(str(tenant_id))
+    )

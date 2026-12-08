@@ -8,6 +8,7 @@ from sqlalchemy.orm import selectinload
 
 from app.models.section import Section, SectionSetting
 from app.schemas.section import SectionOrderItem, SectionSettingUpdate, SectionUpdate
+from app.services import board_latest, content_section
 from app.services.gallery_settings import (
     GALLERY_FIELD,
     GALLERY_VALUE_TYPE,
@@ -90,7 +91,20 @@ async def update_section_settings(
     # settings upsert
     if data.settings:
         current = {s.field_key: s.field_value for s in section.settings}
-        _validate_settings(data.settings, current)
+        validate_settings(data.settings, current)
+        if section.section_type in board_latest.LATEST_SECTION_TYPES:
+            # 최신 글 섹션의 게시판 · 개수 (T-185)
+            await board_latest.validate_settings(
+                db,
+                tenant_id,
+                data.settings,
+                section_type=section.section_type,
+                current=current,
+            )
+        if section.section_type == content_section.CONTENT_LIST:
+            await content_section.validate_settings(
+                db, tenant_id, data.settings, current=current
+            )
         for s in data.settings:
             existing_result = await db.execute(
                 select(SectionSetting).where(
@@ -138,7 +152,7 @@ def _normalize_bool(field: str, value: str | None) -> str:
     raise ValueError(f"{field} 값은 true 또는 false 여야 합니다.")
 
 
-def _validate_settings(
+def validate_settings(
     settings: list[SectionSettingUpdate], current: dict[str, str | None]
 ) -> None:
     for s in settings:
@@ -191,6 +205,30 @@ async def update_sections_order(
             .values(display_order=item.display_order, updated_at=datetime.now(UTC))
         )
     await db.commit()
+
+
+async def update_style(
+    db: AsyncSession, section_id: UUID, tenant_id: UUID, style: dict
+) -> Section | None:
+    """섹션 디자인 저장 (T-272) — 검사는 스키마(SectionStyle)에서. 없으면 None."""
+    section = (
+        await db.execute(
+            select(Section)
+            .where(
+                Section.id == section_id,
+                Section.tenant_id == tenant_id,
+                Section.deleted_at.is_(None),
+            )
+            .options(selectinload(Section.settings))
+        )
+    ).scalar_one_or_none()
+    if section is None:
+        return None
+    section.style = style
+    section.updated_at = datetime.now(UTC)
+    await db.commit()
+    await db.refresh(section, attribute_names=["settings"])
+    return section
 
 
 async def toggle_section(

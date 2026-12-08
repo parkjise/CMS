@@ -5,11 +5,11 @@
 - check_expiring_subscriptions: 매일 09:00 D-7/D-3 만료 예정 공지
 - suspend_expired_subscriptions: 매일 00:10 만료 · 기간 끝난 해지 구독 접근 차단
 - delete_cancelled_tenant_data: 매일 03:00 해지 기간 종료 후 30일 지나면 소프트 삭제
+- purge_inactive_tenants: 매일 03:15 해지 30일 · 정지 90일 사업체 예고 · 파기 (T-198)
 
 모든 태스크는 AsyncSessionLocal + 슈퍼 어드민 모드(RLS 우회)로 동작한다.
 """
 
-import asyncio
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import func, select, update
@@ -18,6 +18,7 @@ from app.db.session import affected_rows, set_super_admin_context
 from app.models.billing import Subscription
 from app.models.tenant import Tenant
 from app.workers.celery_app import celery_app
+from app.workers.runner import run_async
 
 MAX_RETRY_FAILURES = 3
 DATA_RETENTION_DAYS = 30
@@ -48,7 +49,7 @@ async def _block_tenant(db, tenant_id) -> None:
     retry_backoff=True,
 )
 def process_monthly_billing(self) -> int:
-    return asyncio.run(_process_monthly_billing())
+    return run_async(_process_monthly_billing())
 
 
 async def _process_monthly_billing() -> int:
@@ -87,7 +88,7 @@ async def _process_monthly_billing() -> int:
     retry_backoff=True,
 )
 def retry_billing(self) -> dict:
-    return asyncio.run(_retry_billing())
+    return run_async(_retry_billing())
 
 
 async def _retry_billing() -> dict:
@@ -134,7 +135,7 @@ async def _retry_billing() -> dict:
     retry_backoff=True,
 )
 def check_expiring_subscriptions(self) -> int:
-    return asyncio.run(_check_expiring_subscriptions())
+    return run_async(_check_expiring_subscriptions())
 
 
 async def _check_expiring_subscriptions() -> int:
@@ -193,7 +194,7 @@ async def _check_expiring_subscriptions() -> int:
     retry_backoff=True,
 )
 def suspend_expired_subscriptions(self) -> int:
-    return asyncio.run(_suspend_expired_subscriptions())
+    return run_async(_suspend_expired_subscriptions())
 
 
 async def _suspend_expired_subscriptions() -> int:
@@ -241,7 +242,7 @@ async def _suspend_expired_subscriptions() -> int:
     retry_backoff=True,
 )
 def delete_cancelled_tenant_data(self) -> int:
-    return asyncio.run(_delete_cancelled_tenant_data())
+    return run_async(_delete_cancelled_tenant_data())
 
 
 async def _delete_cancelled_tenant_data() -> int:
@@ -284,7 +285,7 @@ async def _delete_cancelled_tenant_data() -> int:
     retry_backoff=True,
 )
 def notify_trial_ending(self) -> int:
-    return asyncio.run(_notify_trial_ending())
+    return run_async(_notify_trial_ending())
 
 
 async def _notify_trial_ending() -> int:
@@ -348,7 +349,7 @@ async def _notify_trial_ending() -> int:
     retry_backoff=True,
 )
 def process_trial_expirations(self) -> dict:
-    return asyncio.run(_process_trial_expirations())
+    return run_async(_process_trial_expirations())
 
 
 async def _process_trial_expirations() -> dict:
@@ -387,3 +388,27 @@ async def _process_trial_expirations() -> dict:
                 await billing_notice.suspended(db, sub.tenant_id)
                 suspended += 1
     return {"converted": converted, "suspended": suspended}
+
+
+# ── purge_inactive_tenants (T-198) ─────────────────────────────────────────
+@celery_app.task(
+    name="app.workers.billing.purge_inactive_tenants",
+    bind=True,
+    max_retries=3,
+    autoretry_for=(Exception,),
+    retry_backoff=True,
+)
+def purge_inactive_tenants(self) -> dict:
+    return run_async(_purge_inactive_tenants())
+
+
+async def _purge_inactive_tenants() -> dict:
+    """해지 30일 · 정지 90일 지난 사업체 — 7일 전 예고, 예고 7일 뒤 데이터 파기."""
+    from app.db.session import AsyncSessionLocal
+    from app.services import tenant_purge
+
+    async with AsyncSessionLocal() as db:
+        await _bypass(db)
+        notified = await tenant_purge.notify_upcoming(db)
+        purged = await tenant_purge.purge_due(db)
+    return {"notified": notified, "purged": purged}

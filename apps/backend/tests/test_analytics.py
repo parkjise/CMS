@@ -28,37 +28,13 @@ def analytics_deployed(monkeypatch):
     monkeypatch.setattr(feature_service, "is_enabled", enabled)
 
 
-class TestPageviewBeacon:
-    _url = "/api/public/analytics/pageview"
-
-    async def test_returns_gif(self, client: AsyncClient, test_tenant: dict):
+class TestLegacyPageviewRemoved:
+    async def test_pageview_beacon_gone(self, client: AsyncClient, test_tenant: dict):
+        """옛 비콘은 지웠다 — 수집은 /site/{slug}/events 하나 (T-297)"""
         resp = await client.post(
-            self._url, params={"tenant_id": test_tenant["id"]}
+            "/api/public/analytics/pageview", params={"tenant_id": test_tenant["id"]}
         )
-        assert resp.status_code == 200
-        assert resp.headers["content-type"] == "image/gif"
-        assert len(resp.content) > 0
-
-    async def test_no_cache_header(self, client: AsyncClient, test_tenant: dict):
-        resp = await client.post(
-            self._url, params={"tenant_id": test_tenant["id"]}
-        )
-        assert "no-cache" in resp.headers.get("cache-control", "")
-
-    async def test_multiple_pageviews_count(
-        self, client: AsyncClient, test_tenant: dict
-    ):
-        for _ in range(3):
-            resp = await client.post(
-                self._url, params={"tenant_id": test_tenant["id"]}
-            )
-            assert resp.status_code == 200
-
-    async def test_invalid_tenant_still_200(self, client: AsyncClient):
-        resp = await client.post(
-            self._url, params={"tenant_id": "not-a-uuid"}
-        )
-        assert resp.status_code == 200
+        assert resp.status_code in (404, 405)
 
 
 class TestAnalyticsSummary:
@@ -71,10 +47,7 @@ class TestAnalyticsSummary:
     async def test_summary_ok(
         self, client: AsyncClient, auth_headers: dict, test_tenant: dict
     ):
-        await client.post(
-            "/api/public/analytics/pageview",
-            params={"tenant_id": test_tenant["id"]},
-        )
+        await record_pageview(test_tenant["id"], "visitor-a", "Mozilla/5.0")
         resp = await client.get(self._url, headers=auth_headers)
         assert resp.status_code == 200
         data = resp.json()["data"]
@@ -91,10 +64,7 @@ class TestAnalyticsSummary:
         before = (await client.get(self._url, headers=auth_headers)).json()
         pv_before = before["data"]["today_page_views"]
 
-        await client.post(
-            "/api/public/analytics/pageview",
-            params={"tenant_id": test_tenant["id"]},
-        )
+        await record_pageview(test_tenant["id"], "visitor-a", "Mozilla/5.0")
 
         after = (await client.get(self._url, headers=auth_headers)).json()
         pv_after = after["data"]["today_page_views"]
@@ -105,9 +75,9 @@ class TestAnalyticsSummary:
 class TestAnalyticsService:
     async def test_record_and_read(self, test_tenant: dict):
         tenant_id = test_tenant["id"]
-        await record_pageview(tenant_id, "1.2.3.4", "Mozilla/5.0 (Linux; Android)")
-        await record_pageview(tenant_id, "1.2.3.4", "Mozilla/5.0 (Linux; Android)")
-        await record_pageview(tenant_id, "5.6.7.8", "Mozilla/5.0")
+        await record_pageview(tenant_id, "visitor-a", "Mozilla/5.0 (Linux; Android)")
+        await record_pageview(tenant_id, "visitor-a", "Mozilla/5.0 (Linux; Android)")
+        await record_pageview(tenant_id, "visitor-b", "Mozilla/5.0", views=2)
 
         async with AsyncSessionLocal() as db:
             await db.execute(
@@ -116,7 +86,7 @@ class TestAnalyticsService:
             )
             summary = await get_summary(db, UUID(tenant_id))
 
-        assert summary["today_page_views"] >= 3
+        assert summary["today_page_views"] >= 4
         assert summary["today_unique_visitors"] >= 2
 
     async def test_is_mobile(self):
@@ -127,7 +97,7 @@ class TestAnalyticsService:
 
     async def test_flush_to_db(self, test_tenant: dict):
         tenant_id = test_tenant["id"]
-        await record_pageview(tenant_id, "10.0.0.1", "")
+        await record_pageview(tenant_id, "visitor-c", "")
         today = _date_str()
 
         async with AsyncSessionLocal() as db:
@@ -186,10 +156,10 @@ class TestMobileAndReferrerCollection:
     async def test_flush_records_mobile_and_referrers(self, test_tenant: dict):
         tenant_id = test_tenant["id"]
         await record_pageview(
-            tenant_id, "1.1.1.1", "Mozilla/5.0 (iPhone)", "https://search.naver.com"
+            tenant_id, "visitor-d", "Mozilla/5.0 (iPhone)", "https://search.naver.com"
         )
         await record_pageview(
-            tenant_id, "2.2.2.2", "Mozilla/5.0 (Windows NT 10.0)", ""
+            tenant_id, "visitor-e", "Mozilla/5.0 (Windows NT 10.0)", ""
         )
         today = _date_str()
 

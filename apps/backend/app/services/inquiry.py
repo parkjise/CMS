@@ -18,10 +18,46 @@ from app.schemas.inquiry import (
     InquiryListResponse,
     InquiryUpdate,
 )
+from app.schemas.inquiry_board import BoardPostCreate
+from app.services import notification as notification_service
 from app.services.inquiry_fields import clean_detail
 
 KST = ZoneInfo("Asia/Seoul")
-_VALID_STATUSES = {"PENDING", "IN_PROGRESS", "DONE", "SPAM"}
+# 상태 탭 순서 (T-202)
+INQUIRY_STATUSES = ("PENDING", "IN_PROGRESS", "DONE", "SPAM")
+_VALID_STATUSES = set(INQUIRY_STATUSES)
+
+
+async def _record_consents(
+    db: AsyncSession,
+    tenant_id: UUID,
+    inquiry: Inquiry,
+    data: "InquiryCreate | BoardPostCreate",
+    source: str,
+) -> None:
+    """화면의 동의 체크박스 — 지금 공개 버전으로 남긴다 (T-224)"""
+    from app.services import site_policy
+
+    kinds = tuple(
+        kind
+        for kind, agreed in (
+            ("terms", data.terms_agree),
+            ("privacy", data.privacy_agree),
+        )
+        if agreed
+    )
+    if not kinds:
+        return
+    if inquiry.id is None:
+        await db.flush()
+    await site_policy.record_consents(
+        db,
+        tenant_id,
+        kinds,
+        subject_type="inquiry",
+        subject_id=inquiry.id,
+        source=source,
+    )
 
 
 async def create_inquiry(
@@ -68,6 +104,7 @@ async def create_inquiry(
 
         await db.flush()
         add_member_reservation(db, tenant, member_id, inquiry)
+    await _record_consents(db, tenant_id, inquiry, data, "inquiry")
     await db.commit()
     await db.refresh(inquiry)
 
@@ -129,8 +166,6 @@ async def get_inquiries(
         *_in_period(from_date, to_date),
     )
 
-    if status:
-        base = base.where(Inquiry.status == status)
     if inquiry_type:
         base = base.where(Inquiry.inquiry_type == inquiry_type)
     if is_read is not None:
@@ -145,6 +180,17 @@ async def get_inquiries(
             )
         )
 
+    # 상태 탭의 건수 — 상태 조건을 걸기 전 (T-202)
+    count_rows = await db.execute(
+        select(Inquiry.status, func.count())
+        .where(Inquiry.id.in_(base.with_only_columns(Inquiry.id)))
+        .group_by(Inquiry.status)
+    )
+    counted = {row_status: count for row_status, count in count_rows.all()}
+    status_counts = {name: counted.get(name, 0) for name in INQUIRY_STATUSES}
+    if status:
+        base = base.where(Inquiry.status == status)
+
     total_result = await db.execute(select(func.count()).select_from(base.subquery()))
     total = total_result.scalar_one()
 
@@ -153,7 +199,9 @@ async def get_inquiries(
     )
     items = [InquiryListItem.model_validate(i) for i in rows.scalars().all()]
 
-    return InquiryListResponse(total=total, page=page, limit=limit, items=items)
+    return InquiryListResponse(
+        total=total, page=page, limit=limit, items=items, status_counts=status_counts
+    )
 
 
 async def get_inquiry_by_id(
@@ -201,6 +249,40 @@ async def update_inquiry(
     await db.commit()
     db.expire_all()
     return await get_inquiry_by_id(db, inquiry_id, tenant_id)
+
+
+class ReplyFailed(RuntimeError):
+    """알림톡 · 문자 모두 실패"""
+
+
+async def reply_inquiry(db: AsyncSession, inquiry: Inquiry, message: str) -> str:
+    """문의자에게 알림톡으로 답장하고 기록한다 (T-203). 보낸 채널을 돌려준다.
+
+    한도 초과는 notification.MonthlyLimitExceeded, 발송 실패는 ReplyFailed.
+    """
+    tenant = await db.get(Tenant, inquiry.tenant_id)
+    channel = await notification_service.send_inquiry_reply(
+        db,
+        inquiry.tenant_id,
+        to=inquiry.phone,
+        customer_name=inquiry.name,
+        message=message,
+        tenant_name=tenant.name if tenant else "사이트",
+    )
+    if channel is None:
+        raise ReplyFailed("답장을 보내지 못했습니다. 잠시 후 다시 시도해주세요.")
+
+    now = datetime.now(UTC)
+    inquiry.reply_message = message
+    inquiry.reply_channel = channel
+    inquiry.replied_at = now
+    # 답장하면 처리 완료로 (스팸 · 완료는 그대로)
+    if inquiry.status in ("PENDING", "IN_PROGRESS"):
+        inquiry.status = "DONE"
+    inquiry.is_read = True
+    inquiry.updated_at = now
+    await db.commit()
+    return channel
 
 
 async def delete_inquiry(db: AsyncSession, inquiry_id: UUID, tenant_id: UUID) -> bool:

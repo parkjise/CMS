@@ -35,6 +35,37 @@ THEME_FIELDS: dict[str, frozenset[str]] = {
         {"section_title", "description", "require_phone", "require_email"}
     ),
     "MAP": frozenset({"address", "address_detail", "latitude", "longitude"}),
+    # 새 위젯 (T-273)
+    "TEXT": frozenset({"section_title", "body"}),
+    "CARD_GRID": frozenset({"section_title", "cards"}),
+    "CTA": frozenset({"main_title", "sub_copy", "cta_text", "cta_url"}),
+    "FAQ": frozenset({"section_title", "faq_items"}),
+    # 템플릿 기본 섹션(section_layouts)에 없어 전환 때 만들어지지 않는다 (T-185)
+    # 게시판 연결 칸 (T-243) — 보여 주는 방식 · 분류 · 정렬 · 빈 결과 문구
+    "BOARD_LATEST": frozenset(
+        {
+            "section_title",
+            "latest_board",
+            "post_count",
+            "display_mode",
+            "category_id",
+            "sort",
+            "empty_text",
+        }
+    ),
+    # 콘텐츠 연결 (T-258) — 유형 · 카테고리 · 태그 · 정렬 · 개수 · 보여 주는 방식
+    "CONTENT_LIST": frozenset(
+        {
+            "section_title",
+            "content_type",
+            "category_id",
+            "tag_id",
+            "sort",
+            "item_count",
+            "display_mode",
+            "empty_text",
+        }
+    ),
 }
 
 # 값이 없어도 화면이 그려지는 섹션 — 문의 폼은 제목이 없으면 기본 제목으로 나온다

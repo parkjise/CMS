@@ -45,6 +45,25 @@ const LABELS: Record<string, string> = {
   signature_title: '시그니처 제목',
   signature_desc: '시그니처 설명',
   layout: '배치',
+  // 테마형 섹션 칸 — 디자인 편집기 위젯 트리 (T-269)
+  main_title: '메인 제목',
+  section_title: '섹션 제목',
+  sub_copy: '서브 문구',
+  cta_text: '버튼 문구',
+  cta_url: '버튼 링크',
+  cta_style: '버튼 스타일',
+  cta_new_tab: '버튼 새 창',
+  intro_text: '소개 글',
+  intro_image_url: '소개 사진',
+  address: '주소',
+  address_detail: '상세 주소',
+  phone: '전화번호',
+  email: '이메일',
+  button_text: '버튼 문구',
+  // 새 위젯 (T-273)
+  faq_items: '질문 · 답변',
+  question: '질문',
+  answer: '답변',
 }
 
 export const fieldLabel = (key: string): string => LABELS[key] ?? key

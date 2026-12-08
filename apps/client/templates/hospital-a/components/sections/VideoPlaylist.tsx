@@ -48,7 +48,7 @@ export function VideoPlaylist({ section, editable }: CodeSectionProps) {
   }
 
   return (
-    <section className="video-playlist" id="film" aria-labelledby="video-playlist-title">
+    <section data-section-root={section.id} className="video-playlist" id="film" aria-labelledby="video-playlist-title">
       <div className="page-container video-playlist__inner">
         <header className="section-head video-playlist__head">
           <TemplateText section={section} editable={editable} field="eyebrow" as="p" className="section-head__eyebrow" lang="en" maxLength={40} />
@@ -97,9 +97,9 @@ export function VideoPlaylist({ section, editable }: CodeSectionProps) {
           </div>
 
           <div className="video-playlist__sidebar">
-            <ul className="video-playlist__list" aria-label="영상 목록">
+            <ul data-style-grid className="video-playlist__list" aria-label="영상 목록">
               {videos.map((v, i) => (
-                <li className="video-playlist__item" key={`${v.video_id}-${i}`}>
+                <li data-style-card className="video-playlist__item" key={`${v.video_id}-${i}`}>
                   <a
                     className="video-playlist__link"
                     href={`https://www.youtube.com/watch?v=${v.video_id}`}

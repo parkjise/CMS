@@ -139,6 +139,51 @@ describe('카테고리 탭 (T-149)', () => {
     const tabs = screen.getByRole('navigation', { name: '카테고리' })
     expect(within(tabs).getByRole('link', { name: '전체' })).toHaveAttribute('aria-current', 'page')
   })
+
+  describe('2단계 (T-179)', () => {
+    const tree = [
+      { id: 'c1', name: '진료' },
+      { id: 'k1', name: '임플란트', parent_id: 'c1' },
+      { id: 'k2', name: '교정', parent_id: 'c1' },
+      { id: 'c2', name: '행사' },
+    ]
+    const render2 = async (c?: string) => {
+      fetchPublicPosts.mockResolvedValue(listOf([post]))
+      render(await CustomBoard(props('LIST', { board: { ...boardOf('LIST'), categories: tree }, c })))
+      return {
+        top: screen.getByRole('list', { name: '상위 카테고리' }),
+        sub: screen.queryByRole('list', { name: '하위 카테고리' }),
+      }
+    }
+
+    it('첫 줄은 상위만, 하위 줄은 상위를 골라야 나온다', async () => {
+      const { top, sub } = await render2()
+      expect(within(top).getAllByRole('link').map((a) => a.textContent)).toEqual(['전체', '진료', '행사'])
+      expect(sub).not.toBeInTheDocument()
+    })
+
+    it('상위를 고르면 하위 줄 — 상위 전체가 켜지고 하위 글까지 읽는다', async () => {
+      const { top, sub } = await render2('c1')
+      expect(fetchPublicPosts).toHaveBeenCalledWith('demo', 'news', expect.objectContaining({ category: 'c1' }))
+      expect(within(top).getByRole('link', { name: '진료' })).toHaveAttribute('aria-current', 'page')
+      expect(within(sub!).getAllByRole('link').map((a) => a.textContent)).toEqual(['전체', '임플란트', '교정'])
+      expect(within(sub!).getByRole('link', { name: '전체' })).toHaveAttribute('href', '/demo/b/news?c=c1')
+      expect(within(sub!).getByRole('link', { name: '전체' })).toHaveAttribute('aria-current', 'page')
+      expect(within(sub!).getByRole('link', { name: '교정' })).toHaveAttribute('href', '/demo/b/news?c=k2')
+    })
+
+    it('하위를 고르면 상위 탭 · 그 하위 탭이 함께 켜진다', async () => {
+      const { top, sub } = await render2('k1')
+      expect(fetchPublicPosts).toHaveBeenCalledWith('demo', 'news', expect.objectContaining({ category: 'k1' }))
+      expect(within(top).getByRole('link', { name: '진료' })).toHaveAttribute('aria-current', 'page')
+      expect(within(sub!).getByRole('link', { name: '임플란트' })).toHaveAttribute('aria-current', 'page')
+    })
+
+    it('하위가 없는 상위는 둘째 줄이 없다', async () => {
+      const { sub } = await render2('c2')
+      expect(sub).not.toBeInTheDocument()
+    })
+  })
 })
 
 describe('갤러리형', () => {
@@ -160,6 +205,106 @@ describe('갤러리형', () => {
   })
 })
 
+describe('문의형 (T-219)', () => {
+  it('목록형 화면에 답변 대기 · 완료 배지', async () => {
+    fetchPublicPosts.mockResolvedValue(
+      listOf([
+        { ...post, answered: false },
+        { ...post, id: 'p2', title: '두 번째 질문', answered: true },
+      ]),
+    )
+    const { container } = render(await CustomBoard(props('QNA')))
+    expect(fetchPublicPosts).toHaveBeenCalledWith('demo', 'news', { page: 1, size: 10, q: undefined })
+    expect(container.querySelector('.board-faq')).toBeNull()
+    expect(screen.getByText('답변 대기')).toHaveClass('board-list__answer')
+    expect(screen.getByText('답변 완료')).toHaveClass('board-list__answer--done')
+  })
+
+  it('상세 아래 관리자 답변 — 문단 · 날짜', async () => {
+    fetchPublicPost.mockResolvedValue({
+      ...post,
+      body: [{ type: 'p', text: '질문 본문' }],
+      prev_id: null,
+      next_id: null,
+      answer: '확인했습니다.\n\n내일 연락드릴게요.',
+      answered_at: '2026-11-18T01:00:00Z',
+    })
+    render(await CustomBoard(props('QNA', { detailId: 'p1' })))
+    const answer = screen.getByRole('region', { name: /답변/ })
+    expect(within(answer).getByText('확인했습니다.')).toBeInTheDocument()
+    expect(within(answer).getByText('내일 연락드릴게요.')).toBeInTheDocument()
+    expect(within(answer).getByText('2026. 11. 18')).toBeInTheDocument()
+  })
+
+  it('답변이 없거나 잠긴 비밀글이면 답변 상자가 없다', async () => {
+    fetchPublicPost.mockResolvedValue({ ...post, body: [], prev_id: null, next_id: null, locked: true, is_secret: true })
+    render(await CustomBoard(props('QNA', { detailId: 'p1' })))
+    expect(screen.queryByRole('region', { name: /답변/ })).not.toBeInTheDocument()
+  })
+})
+
+describe('리뷰형 (T-218)', () => {
+  const rated = (rating: number, extra = {}) => ({
+    ...post,
+    summary: '친절했어요',
+    list_fields: [
+      { key: 'rating', label: '별점', field_type: 'RATING', value: rating },
+      { key: 'v', label: '방문', field_type: 'TEXT', value: '11월' },
+    ],
+    ...extra,
+  })
+
+  it('평균 별점 · 후기 수, 글마다 별 · 요약 · 남은 칸', async () => {
+    fetchPublicPosts.mockResolvedValue({ ...listOf([rated(4)]), rating_summary: { average: 4.25, count: 8 } })
+    const { container } = render(await CustomBoard(props('REVIEW')))
+    expect(fetchPublicPosts).toHaveBeenCalledWith('demo', 'news', { page: 1, size: 10, q: undefined })
+    expect(container.querySelector('.board-review__summary')).toHaveTextContent('★ 4.3')
+    expect(screen.getByText(/후기 8개/)).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: '별점 4점' })).toBeInTheDocument()
+    expect(screen.getByText('친절했어요')).toBeInTheDocument()
+    expect(screen.getByText('방문: 11월')).toBeInTheDocument()
+    expect(screen.queryByText(/별점: /)).not.toBeInTheDocument()
+  })
+
+  it('후기가 없으면 평균을 그리지 않는다', async () => {
+    fetchPublicPosts.mockResolvedValue({ ...listOf([]), rating_summary: { average: 0, count: 0 } })
+    const { container } = render(await CustomBoard(props('REVIEW')))
+    expect(container.querySelector('.board-review__summary')).toBeNull()
+  })
+})
+
+describe('웹진형 (T-217)', () => {
+  const item = {
+    ...post,
+    thumbnail: 'http://x/a.webp',
+    summary: '봄 소식을 전합니다',
+    list_fields: [{ key: 'w', label: '글쓴이', field_type: 'TEXT', value: '원장' }],
+  }
+
+  it('10개씩, 왼쪽 사진 · 제목 · 요약 · 목록 칸 · 날짜', async () => {
+    fetchPublicPosts.mockResolvedValue(listOf([item]))
+    const { container } = render(await CustomBoard(props('WEBZINE')))
+    expect(fetchPublicPosts).toHaveBeenCalledWith('demo', 'news', { page: 1, size: 10, q: undefined })
+    const link = container.querySelector('.board-webzine__link') as HTMLElement
+    expect(link).toHaveAttribute('href', '/demo/b/news/p1')
+    expect(link.querySelector('img.board-webzine__image')).toHaveAttribute('src', 'http://x/a.webp')
+    expect(within(link).getByText('봄 소식을 전합니다')).toBeInTheDocument()
+    expect(within(link).getByText(/원장/)).toBeInTheDocument()
+    expect(link.querySelector('time')).toHaveTextContent('2026. 11. 05')
+  })
+
+  it('비밀글은 제목만 — 요약 · 사진 대신 빈 칸', async () => {
+    fetchPublicPosts.mockResolvedValue(
+      listOf([{ ...post, is_secret: true, summary: null, list_fields: null }]),
+    )
+    const { container } = render(await CustomBoard(props('WEBZINE')))
+    expect(screen.getByRole('img', { name: '비밀글' })).toBeInTheDocument()
+    expect(container.querySelector('.board-webzine__summary')).toBeNull()
+    expect(container.querySelector('img.board-webzine__image')).toBeNull()
+    expect(container.querySelector('.board-webzine__image--empty')).toBeInTheDocument()
+  })
+})
+
 describe('FAQ형', () => {
   it('질문을 펼치면 답변 — 스크립트 글자는 실행하지 않고 글자로', async () => {
     fetchPublicPosts.mockResolvedValue(
@@ -168,9 +313,23 @@ describe('FAQ형', () => {
     const { container } = render(await CustomBoard(props('FAQ')))
     expect(fetchPublicPosts).toHaveBeenCalledWith('demo', 'news', { page: 1, size: 20, q: undefined })
     const item = container.querySelector('details.board-faq__item') as HTMLElement
-    expect(within(item).getByText('진료 시간은?').tagName).toBe('SUMMARY')
+    expect(within(item).getByText('진료 시간은?').closest('summary')).toBe(item.querySelector('summary'))
     expect(item).toHaveTextContent('<script>x</script> 9시')
     expect(item.querySelector('script')).toBeNull()
+  })
+})
+
+describe('FAQ 구조화 데이터 (T-221)', () => {
+  it('AEO 에서 켠 게시판만 넣는다', async () => {
+    fetchPublicPosts.mockResolvedValue(listOf([{ ...post, title: '진료 시간은?', body: [{ type: 'p', text: '9시' }] }]))
+    const on = render(await CustomBoard(props('FAQ', { board: { ...boardOf('FAQ'), faq_jsonld: true } })))
+    const script = on.container.querySelector('script[type="application/ld+json"]')
+    expect(JSON.parse(script?.innerHTML ?? '{}').mainEntity).toEqual([
+      { '@type': 'Question', name: '진료 시간은?', acceptedAnswer: { '@type': 'Answer', text: '9시' } },
+    ])
+    on.unmount()
+    const off = render(await CustomBoard(props('FAQ')))
+    expect(off.container.querySelector('script[type="application/ld+json"]')).toBeNull()
   })
 })
 

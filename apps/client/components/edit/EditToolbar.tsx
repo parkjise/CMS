@@ -106,13 +106,20 @@ export function EditToolbar({ sampleCount = 0 }: EditToolbarProps = {}) {
     )
   }
 
-  const handleSave = async () => {
+  // [저장 후 발행] 기본 · [초안만 저장] (T-275) — 홈페이지는 발행본만 보여 준다
+  const handleSave = async (publish = true) => {
     if (changeCount === 0) return
     setSaving(true)
     try {
-      const result = await saveAll()
-      if (result.failed_count === 0) {
-        toast.success(`${result.saved_count}개 변경사항을 저장했습니다.`)
+      const result = await saveAll({ publish })
+      if (result.failed_count === 0 && result.publish_error) {
+        toast.error(`초안에 저장했지만 발행하지 못했어요. ${result.publish_error}`)
+      } else if (result.failed_count === 0) {
+        toast.success(
+          publish
+            ? `${result.saved_count}개 변경사항을 저장하고 발행했습니다.`
+            : `${result.saved_count}개 변경사항을 초안에 저장했습니다. 발행해야 방문자에게 보여요.`,
+        )
       } else {
         toast.error(
           `${result.saved_count}개 저장, ${result.failed_count}개 실패. 다시 시도해주세요.`,
@@ -196,10 +203,20 @@ export function EditToolbar({ sampleCount = 0 }: EditToolbarProps = {}) {
 
           <button
             type="button"
-            onClick={handleSave}
+            onClick={() => handleSave(false)}
+            disabled={saving || changeCount === 0}
+            aria-label={`초안만 저장 (${changeCount}개 변경사항)`}
+            title="방문자에게는 아직 안 보이게 초안에만 저장해요"
+            className="inline-flex items-center gap-1.5 rounded-[var(--border-radius-base)] px-2 py-1.5 text-xs font-medium text-[color:var(--color-on-primary)] underline-offset-2 transition hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            초안만 저장
+          </button>
+          <button
+            type="button"
+            onClick={() => handleSave(true)}
             disabled={saving || changeCount === 0}
             aria-busy={saving}
-            aria-label={`저장 (${changeCount}개 변경사항)`}
+            aria-label={`저장 후 발행 (${changeCount}개 변경사항)`}
             className="inline-flex items-center gap-1.5 rounded-[var(--border-radius-base)] bg-[var(--color-background)] px-3 py-1.5 text-xs font-medium text-[color:var(--color-text-primary)] transition hover:bg-[var(--color-surface)] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {saving ? (
@@ -211,7 +228,7 @@ export function EditToolbar({ sampleCount = 0 }: EditToolbarProps = {}) {
             ) : (
               <Save className="h-3.5 w-3.5" aria-hidden="true" />
             )}
-            <span>{saving ? '저장 중...' : '저장'}</span>
+            <span>{saving ? '저장 중...' : '저장 후 발행'}</span>
             {changeCount > 0 && (
               <span className="rounded-[var(--border-radius-pill)] bg-[var(--color-primary)] px-1.5 py-0.5 text-[10px] font-semibold text-[color:var(--color-on-primary)]">
                 {changeCount}

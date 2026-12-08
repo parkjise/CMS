@@ -1,0 +1,192 @@
+import { useEffect, useState } from 'react'
+import { RotateCcw } from 'lucide-react'
+import { useCanEdit } from '@/hooks/useCanEdit'
+import { useDesignSession } from '@/hooks/useDesignSession'
+import type { DraftSection } from '@/hooks/usePageDraft'
+import {
+  DEVICE_LABEL,
+  type SectionStyle,
+  type StyleField,
+  effectiveValue,
+  fieldsFor,
+  setStyleValue,
+  styleValueError,
+} from '@/lib/styleSchema'
+import { useDesignStore } from '@/stores/designStore'
+
+interface StyleControlsProps {
+  pageId: string
+  section: DraftSection
+  /** 지금 템플릿 — 코드형이면 칸 고르기 · 안내가 다르다 (T-274) */
+  renderer?: 'theme' | 'code'
+}
+
+const INPUT =
+  'h-8 w-full rounded-md border border-slate-300 px-2 text-sm focus:border-blue-500 focus:outline-none disabled:bg-slate-50 aria-[invalid=true]:border-rose-400'
+
+/**
+ * 디자인 탭 (T-272, PM-04) — 섹션 공통(여백 · 높이 · 배경 · 정렬 · 글자 · 숨김) + 종류별(목록 열 · 간격,
+ * 카드, 사진 배치, 버튼 색). 툴바의 기기를 바꾸면 그 기기 값을 고친다: PC 가 기본,
+ * 태블릿 · 휴대폰은 바꾼 칸만 — 안 바꾼 칸은 위 기기 값을 흐리게 보여 주고 [↺]로 되돌린다.
+ * 바꾸면 캔버스에 바로 보이고 1초 뒤 자동저장 · 되돌리기 기록 (같은 칸을 잇달아 바꾸면 하나로).
+ */
+export function StyleControls({ pageId, section, renderer = 'theme' }: StyleControlsProps) {
+  const device = useDesignStore((s) => s.device)
+  const canEdit = useCanEdit()
+  const { apply } = useDesignSession(pageId)
+  const style = (section.style ?? {}) as SectionStyle
+  const fields = fieldsFor(section.section_type, device, renderer)
+  const groups = [...new Set(fields.map((f) => f.group))]
+
+  const change = (field: StyleField, value: unknown) => {
+    const after = setStyleValue(style, device, field.key, value as never)
+    apply(
+      {
+        kind: 'style',
+        sectionId: section.id,
+        key: `${device}.${field.key}`,
+        label: `${section.label} · ${DEVICE_LABEL[device]} ${field.label}`,
+        before: style,
+        after,
+      },
+      { reload: false },
+    )
+  }
+
+  return (
+    <fieldset disabled={!canEdit} className="min-w-0 space-y-5">
+      <p className="rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-600">
+        <span className="font-semibold text-slate-800">{DEVICE_LABEL[device]}</span> 값을 고치고 있어요.
+        {device === 'pc'
+          ? ' 태블릿 · 휴대폰은 따로 바꾸지 않으면 PC 값을 따라요.'
+          : ' 흐린 값은 위 기기 값을 따르는 중 — 바꾸면 이 기기에만 적용돼요.'}
+        {renderer === 'code' && ' 목록 · 카드 · 사진 칸은 이 섹션에 그 요소가 있을 때만 적용돼요.'}
+      </p>
+      {groups.map((group) => (
+        <div key={group} className="space-y-2">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">{group}</h3>
+          {fields
+            .filter((f) => f.group === group)
+            .map((field) => (
+              <StyleRow
+                key={`${section.id}:${device}:${field.key}`}
+                field={field}
+                style={style}
+                onChange={(v) => change(field, v)}
+              />
+            ))}
+        </div>
+      ))}
+    </fieldset>
+  )
+}
+
+interface RowProps {
+  field: StyleField
+  style: SectionStyle
+  onChange: (value: unknown) => void
+}
+
+function StyleRow({ field, style, onChange }: RowProps) {
+  const device = useDesignStore((s) => s.device)
+  const { value, from } = effectiveValue(style, device, field.key)
+  const own = from === device
+  const inherited = from !== null && !own
+  const id = `style-${field.key}`
+  const shown = value === undefined ? '' : String(value)
+  // 글자 입력은 다 친 뒤 맞으면 바꾼다 — 치는 동안 틀린 값은 보여만 주고 저장하지 않는다
+  const [draft, setDraft] = useState(shown)
+  useEffect(() => setDraft(shown), [shown])
+  const error = styleValueError(field, draft)
+
+  const commitText = (text: string) => {
+    setDraft(text)
+    if (styleValueError(field, text)) return
+    if (text === '') onChange(undefined)
+    else onChange(field.kind === 'number' ? Number(text) : text)
+  }
+
+  let control
+  if (field.kind === 'toggle') {
+    control = (
+      <input
+        id={id}
+        type="checkbox"
+        checked={value === true}
+        onChange={(e) => onChange(e.target.checked)}
+        className="h-4 w-4 rounded border-slate-300"
+      />
+    )
+  } else if (field.kind === 'select') {
+    control = (
+      <select
+        id={id}
+        value={shown}
+        onChange={(e) => {
+          const v = e.target.value
+          onChange(v === '' ? undefined : field.key === 'titleWeight' ? Number(v) : v)
+        }}
+        className={`${INPUT} ${inherited ? 'text-slate-400' : ''}`}
+      >
+        <option value="">기본</option>
+        {field.options?.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    )
+  } else {
+    control = (
+      <div className="flex items-center gap-1.5">
+        {field.kind === 'color' && (
+          <input
+            type="color"
+            aria-label={`${field.label} 고르기`}
+            value={/^#[0-9a-fA-F]{6}$/.test(draft) ? draft : '#000000'}
+            onChange={(e) => commitText(e.target.value)}
+            className="h-8 w-9 shrink-0 cursor-pointer rounded border border-slate-300 bg-white p-0.5"
+          />
+        )}
+        <input
+          id={id}
+          type={field.kind === 'number' ? 'number' : 'text'}
+          inputMode={field.kind === 'number' ? 'decimal' : undefined}
+          min={field.min}
+          max={field.max}
+          step={field.step ?? 1}
+          value={draft}
+          placeholder={field.kind === 'image' ? 'https:// 또는 /…' : field.kind === 'color' ? '#RRGGBB' : '기본'}
+          aria-invalid={Boolean(error)}
+          onChange={(e) => commitText(e.target.value)}
+          className={`${INPUT} ${inherited ? 'text-slate-400' : ''}`}
+        />
+        {field.unit && <span className="shrink-0 text-xs text-slate-500">{field.unit}</span>}
+      </div>
+    )
+  }
+
+  return (
+    <div className="grid grid-cols-[6.5rem_minmax(0,1fr)_1.5rem] items-center gap-2">
+      <label htmlFor={id} className="text-sm text-slate-700">
+        {field.label}
+      </label>
+      <div className="min-w-0">
+        {control}
+        {error && <p className="mt-0.5 text-xs text-rose-600">{error}</p>}
+        {inherited && <p className="mt-0.5 text-[11px] text-slate-400">{DEVICE_LABEL[from!]} 값 사용 중</p>}
+      </div>
+      {own && (
+        <button
+          type="button"
+          onClick={() => onChange(undefined)}
+          aria-label={`${field.label} 되돌리기`}
+          title={device === 'pc' ? '기본값으로' : '위 기기 값 따르기'}
+          className="inline-flex h-6 w-6 items-center justify-center rounded text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+        >
+          <RotateCcw className="h-3.5 w-3.5" aria-hidden />
+        </button>
+      )}
+    </div>
+  )
+}

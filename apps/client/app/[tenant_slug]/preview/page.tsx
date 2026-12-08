@@ -1,18 +1,38 @@
+import type { ReactNode } from 'react'
 import { notFound } from 'next/navigation'
-import { fetchPublicSite, fetchTemplatePreview } from '@/lib/publicSite'
+import { fetchPublicSite, fetchSectionDraft, fetchTemplatePreview } from '@/lib/publicSite'
+import { type PublicPage, type PublicSite, routePages, withPreviewPage } from '@/lib/publicSite.types'
 import { boardPageKey } from '@/lib/publicPosts'
 import { buildCssVarBody } from '@/lib/theme'
-import { hiddenInThemeCount, themeHomeSections } from '@/lib/themeSections'
+import { hiddenInThemeCount, themeHomeSections, themePageSections } from '@/lib/themeSections'
 import { SectionRenderer } from '@/components/sections/SectionRenderer'
 import { Navbar } from '@/components/layout/Navbar'
 import { Footer } from '@/components/layout/Footer'
 import { PreviewBanner } from '@/components/preview/PreviewBanner'
+import { DesignBridge } from '@/components/design/DesignBridge'
+import { PreviewDeviceFrame, PreviewDeviceSwitch } from '@/components/preview/PreviewDevices'
+import { previewDevice } from '@/lib/previewDevice'
 import { CodeTemplateRenderer } from '@/templates/CodeTemplateRenderer'
 import { findCodeTemplate } from '@/templates/registry'
 
 interface Props {
   params: Promise<{ tenant_slug: string }>
-  searchParams: Promise<{ tpl?: string; content?: string; page?: string; id?: string; q?: string; p?: string; c?: string }>
+  searchParams: Promise<PreviewQuery>
+}
+
+type PreviewQuery = {
+  tpl?: string
+  draft?: string
+  content?: string
+  page?: string
+  id?: string
+  q?: string
+  p?: string
+  c?: string
+  /** 기기 폭 (T-246) — tablet · mobile 이면 그 폭의 틀 안에 같은 미리보기 */
+  device?: string
+  /** 디자인 편집기 캔버스 (T-269) — 관리자 편집기 iframe 안, 배너 · 기기 전환 없이 선택 테두리 */
+  design?: string
 }
 
 // 미리보기는 검색엔진 색인 대상이 아니다.
@@ -21,12 +41,39 @@ export const metadata = {
   robots: { index: false, follow: false },
 }
 
-export default async function TemplatePreviewPage({
-  params,
-  searchParams,
-}: Props) {
+export default async function TemplatePreviewPage({ params, searchParams }: Props) {
   const { tenant_slug } = await params
-  const { tpl, content, page, id, q, p, c } = await searchParams
+  const query = await searchParams
+  // 편집기 캔버스는 기기 폭을 관리자 화면이 iframe 폭으로 정한다
+  if (query.design === '1' && query.draft) {
+    return await previewContent(tenant_slug, query)
+  }
+  const device = previewDevice(query.device)
+  if (device !== 'pc') {
+    return <PreviewDeviceFrame device={device} query={query} />
+  }
+  return (
+    <>
+      {await previewContent(tenant_slug, query)}
+      <PreviewDeviceSwitch current="pc" query={query} floating />
+    </>
+  )
+}
+
+async function previewContent(tenant_slug: string, query: PreviewQuery) {
+  const { tpl, draft, content, page, id, q, p, c, design } = query
+
+  // 저장 전 미리보기 (T-206) — 관리자 섹션 편집의 [미리보기]
+  if (draft) {
+    return <SectionDraftPreview
+        tenantSlug={tenant_slug}
+        token={draft}
+        pageKey={page}
+        detailId={id}
+        query={{ q, p, c }}
+        design={design === '1'}
+      />
+  }
 
   if (!tpl) {
     notFound()
@@ -72,11 +119,100 @@ export default async function TemplatePreviewPage({
     notFound()
   }
 
+  return (
+    <ThemePreview
+      site={site}
+      tenantSlug={tenant_slug}
+      cssVarBody={buildCssVarBody(site.template?.css_variables)}
+      banner={<PreviewBanner templateName={site.template?.name} hiddenCount={hiddenInThemeCount(site.sections)} />}
+    />
+  )
+}
+
+interface DraftProps {
+  tenantSlug: string
+  token: string
+  pageKey?: string
+  detailId?: string
+  query: { q?: string; p?: string; c?: string }
+  design?: boolean
+}
+
+/** 저장하지 않은 섹션 설정을 덮어 지금 템플릿으로 그린다 (T-206). 토큰은 10분 */
+async function SectionDraftPreview({ tenantSlug, token, pageKey, detailId, query, design }: DraftProps) {
+  const draftSite = await fetchSectionDraft(tenantSlug, token)
+  // 편집기 캔버스는 배너 대신 선택 연결 (T-269)
+  const banner = design ? <DesignBridge /> : <PreviewBanner draft />
+  if (!draftSite) {
+    return (
+      <>
+        {design ? <DesignBridge expired /> : <PreviewBanner draft />}
+        <section className="px-6 py-24 text-center">
+          <p className="text-base text-slate-600">
+            미리보기 시간이 지났어요. 관리자 화면에서 [미리보기]를 다시 눌러주세요.
+          </p>
+        </section>
+      </>
+    )
+  }
+  const key = pageKey ?? 'home'
+  // 미리보는 페이지는 숨김이어도 보인다 (T-244) — 직접 만든 페이지도 함께
+  const site = withPreviewPage(draftSite, key)
+  const custom = routePages(site).find((pg) => pg.page_key === key)
+  const codeTemplate = site.template?.code ? findCodeTemplate(site.template.code) : undefined
+  if (codeTemplate) {
+    const board = site.boards?.find((b) => boardPageKey(b.slug) === key)
+    if (!board && !custom && !codeTemplate.manifest.pages.some((pg) => pg.key === key)) {
+      notFound()
+    }
+    return (
+      <>
+        {banner}
+        <CodeTemplateRenderer
+          entry={codeTemplate}
+          site={site}
+          tenantSlug={tenantSlug}
+          pageKey={key}
+          preview
+          contentSource="tenant"
+          previewQuery={`draft=${encodeURIComponent(token)}${design ? '&design=1' : ''}`}
+          draftToken={token}
+          detailId={detailId}
+          query={query}
+          board={board}
+        />
+      </>
+    )
+  }
+  // 테마형은 지금 템플릿 CSS 가 레이아웃에 이미 있다. 직접 만든 페이지면 그 페이지를 (T-240 화면)
+  if (key !== 'home' && !custom) notFound()
+  return (
+    <ThemePreview
+      site={site}
+      tenantSlug={tenantSlug}
+      banner={banner}
+      page={custom}
+      draftToken={token}
+    />
+  )
+}
+
+interface ThemePreviewProps {
+  site: PublicSite
+  tenantSlug: string
+  banner: ReactNode
+  /** 미리보는 템플릿 CSS — 부모 레이아웃의 현재 템플릿 위에 덮어쓴다 */
+  cssVarBody?: string
+  /** 직접 만든 페이지 미리보기 (T-244) — 없으면 홈 */
+  page?: PublicPage
+  /** 저장 전 미리보기 토큰 — 콘텐츠 연결 섹션에 초안도 함께 (T-261) */
+  draftToken?: string
+}
+
+function ThemePreview({ site, tenantSlug, banner, cssVarBody, page, draftToken }: ThemePreviewProps) {
   // 홈 페이지의 그릴 수 있는 섹션만 — 메뉴가 넘치거나 하위 페이지 섹션이 섞이지 않게 (T-057-A)
-  const activeSections = themeHomeSections(site.sections)
-  const hiddenCount = hiddenInThemeCount(site.sections)
-  // 미리보기 템플릿 CSS를 부모 레이아웃의 현재 템플릿 위에 덮어쓴다(소스 순서상 후순위 우선).
-  const cssVarBody = buildCssVarBody(site.template?.css_variables)
+  const homeSections = themeHomeSections(site.sections, site.boards)
+  const activeSections = page ? themePageSections(site.sections, page.page_key) : homeSections
 
   return (
     <div className="flex min-h-screen flex-col bg-[var(--color-background)]">
@@ -86,12 +222,19 @@ export default async function TemplatePreviewPage({
         />
       )}
 
-      <PreviewBanner templateName={site.template?.name} hiddenCount={hiddenCount} />
+      {banner}
 
       {/* 편집 UI(EditToolbar·FloatingButtons) 없이 순수 미리보기만 렌더링 */}
-      <Navbar tenantName={site.tenant.name} logoUrl={site.site_settings?.logo_url} menuItems={site.site_settings?.menu_items} sections={activeSections} />
+      <Navbar tenantName={site.tenant.name} logoUrl={site.site_settings?.logo_url} menuItems={site.site_settings?.menu_items} menuTree={site.site_settings?.menu_tree} sections={homeSections} />
 
       <main className="flex-1">
+        {page && (
+          <header className="border-b border-[var(--color-border)] bg-[var(--color-surface)] px-6 py-14 text-center md:py-20">
+            <h1 className="text-2xl font-bold text-[color:var(--color-text-primary)] md:text-4xl">
+              {page.title}
+            </h1>
+          </header>
+        )}
         {activeSections.length === 0 ? (
           <section className="px-6 py-24 text-center">
             <p className="text-base text-[color:var(--color-text-muted)]">
@@ -103,7 +246,9 @@ export default async function TemplatePreviewPage({
             <SectionRenderer
               key={section.id}
               section={section}
-              tenantSlug={tenant_slug}
+              tenantSlug={tenantSlug}
+              boards={site.boards}
+              draftToken={draftToken}
             />
           ))
         )}

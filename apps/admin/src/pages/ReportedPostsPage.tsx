@@ -1,12 +1,13 @@
-import { BoardPageTitle } from '@/components/boards/BoardPageTitle'
 import dayjs from 'dayjs'
 import { Link } from 'react-router'
 import type { ReportAction, ReportReason, ReportedPost } from '@cms/types'
 import { Button, toast } from '@cms/ui'
+import { BoardPageTitle } from '@/components/boards/BoardPageTitle'
+import { LINK_SECONDARY } from '@/components/boards/boardStyles'
 import { useCanEdit } from '@/hooks/useCanEdit'
 import { useReportedPosts, useResolveReports } from '@/hooks/useBoards'
 import { pickErrorMessage } from '@/lib/errorMessages'
-import { STATUS_LABELS, STATUS_STYLES } from '@/pages/BoardPostsPage'
+import { STATUS_LABELS, STATUS_STYLES } from '@/lib/postStatus'
 
 const REASON_LABELS: Record<ReportReason, string> = {
   SPAM: '스팸 · 광고',
@@ -125,12 +126,12 @@ export function ReportedPostsPage() {
   const items = reportsQuery.data ?? []
 
   return (
-    <div className="board-page space-y-6 p-6 md:p-8">
+    <div className="space-y-6 p-6 md:p-8">
       <BoardPageTitle
         title="신고된 글"
-        description="홈페이지 방문자가 신고한 글입니다. 신고가 3건이 되면 자동으로 비공개가 되며, 여기서 다시 공개하거나 삭제할 수 있습니다."
+        description="홈페이지 방문자가 신고한 글입니다. 신고가 게시판 운영 설정의 기준(기본 5건)만큼 모이면 글은 자동으로 비공개가 되고, 여기서 다시 공개하거나 지울 수 있습니다."
       />
-      <div className="rounded-lg border border-slate-200 bg-white shadow-sm">
+      <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
         {reportsQuery.isLoading && (
           <p className="p-8 text-center text-sm text-slate-400">불러오는 중…</p>
         )}
@@ -138,7 +139,13 @@ export function ReportedPostsPage() {
           <p className="p-8 text-center text-sm text-red-600">신고를 불러오지 못했습니다.</p>
         )}
         {reportsQuery.isSuccess && items.length === 0 && (
-          <p className="p-8 text-center text-sm text-slate-400">처리할 신고가 없습니다.</p>
+          <div className="space-y-4 p-8 text-center">
+            <p className="text-sm text-slate-400">처리할 신고가 없습니다.</p>
+            {/* 신고가 없어도 기준은 미리 정해 둘 수 있다 — 마지막으로 작업한 게시판의 운영 설정 */}
+            <Link to="/admin/boards/operation" className={LINK_SECONDARY}>
+              신고 숨김 기준 설정하기
+            </Link>
+          </div>
         )}
         <ul className="divide-y divide-slate-100">
           {items.map((item) => (

@@ -1,4 +1,5 @@
 import { canonicalMeta } from '@/lib/seoMeta'
+import ContentTracker from '@/components/analytics/ContentTracker'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { fetchPublicSite } from '@/lib/publicSite'
@@ -9,8 +10,9 @@ import { FloatingButtons } from '@/components/layout/FloatingButtons'
 import { EditToolbar } from '@/components/edit/EditToolbar'
 import { buildLocalBusinessJsonLd, serializeJsonLd } from '@/lib/jsonLd'
 import { countSampleSettings } from '@/lib/sampleCount'
-import { memberEnabled } from '@/lib/publicSite.types'
+import { customPages, memberEnabled } from '@/lib/publicSite.types'
 import { themeHomeSections } from '@/lib/themeSections'
+import { hreflangOf, languageLinks, siteOrigin } from '@/lib/siteLocale'
 import { usesCodeTemplate } from '@/templates/manifests'
 import { TemplateSwitching } from '@/templates/shared/TemplateSwitching'
 
@@ -19,10 +21,15 @@ interface Props {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const site = await fetchPublicSite((await params).tenant_slug)
+  const { tenant_slug } = await params
+  const site = await fetchPublicSite(tenant_slug)
   // 전환 안내 화면은 검색엔진 색인 제외 (T-037-F)
   if (!site) return {}
-  return usesCodeTemplate(site) ? { robots: { index: false, follow: false } } : canonicalMeta(site)
+  if (usesCodeTemplate(site)) return { robots: { index: false, follow: false } }
+  const canonical = canonicalMeta(site)
+  // 언어 홈 (T-284) — hreflang
+  const languages = hreflangOf({ site, key: 'home' }, siteOrigin(site, tenant_slug))
+  return languages ? { alternates: { ...canonical.alternates, languages } } : canonical
 }
 
 export default async function TenantHomePage({ params }: Props) {
@@ -45,7 +52,7 @@ export default async function TenantHomePage({ params }: Props) {
   // 이 라우트는 테마형 전용 — 코드형 템플릿 화면을 import 하지 않아야 다른 템플릿 CSS·JS 가 섞이지 않는다.
 
   // 홈 페이지의 그릴 수 있는 섹션만 — 코드형 템플릿용 하위 페이지 섹션이 섞이지 않게 (T-057-A)
-  const activeSections = themeHomeSections(site.sections)
+  const activeSections = themeHomeSections(site.sections, site.boards)
 
   return (
     <div className="flex min-h-screen flex-col bg-[var(--color-background)]">
@@ -55,19 +62,39 @@ export default async function TenantHomePage({ params }: Props) {
       />
 
       <EditToolbar sampleCount={sampleCount} />
-      <Navbar tenantName={site.tenant.name} logoUrl={site.site_settings?.logo_url} menuItems={site.site_settings?.menu_items} sections={activeSections} tenantSlug={memberEnabled(site) ? site.tenant.slug : undefined} site={{ slug: tenant_slug, boards: site.boards }} />
+      <ContentTracker slug={tenant_slug} pageKey="home" />
+      <Navbar
+        tenantName={site.tenant.name}
+        logoUrl={site.site_settings?.logo_url}
+        menuItems={site.site_settings?.menu_items}
+        menuTree={site.site_settings?.menu_tree}
+        sections={activeSections}
+        tenantSlug={memberEnabled(site) ? site.tenant.slug : undefined}
+        site={{ slug: tenant_slug, boards: site.boards, pages: customPages(site) }}
+        languages={languageLinks({ site, key: 'home' }, `/${tenant_slug}`)}
+      />
 
       <main className="flex-1">
         {activeSections.length === 0 ? (
           <EmptySectionsPlaceholder />
         ) : (
           activeSections.map((section) => (
-            <SectionRenderer key={section.id} section={section} tenantSlug={tenant_slug} />
+            <SectionRenderer
+              key={section.id}
+              section={section}
+              tenantSlug={tenant_slug}
+              boards={site.boards}
+            />
           ))
         )}
       </main>
 
-      <Footer tenantName={site.tenant.name} sns={site.sns_settings} info={site.site_settings} />
+      <Footer
+        tenantName={site.tenant.name}
+        sns={site.sns_settings}
+        info={site.site_settings}
+        policyBase={`/${tenant_slug}`}
+      />
 
       <FloatingButtons
         tenantSlug={tenant_slug}

@@ -1,7 +1,7 @@
 import json
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.deps import (
@@ -11,18 +11,34 @@ from app.core.deps import (
     require_feature,
 )
 from app.core.redis import get_redis
+from app.models.tenant import Tenant
 from app.models.user import User
 from app.schemas.common import ApiResponse
+from app.schemas.data_binding import (
+    DataSourcePreviewResponse,
+    DataSourceUpdate,
+    DataSourceView,
+)
 from app.schemas.section import (
     SectionCreate,
     SectionLimitsResponse,
     SectionOrderUpdate,
+    SectionPreviewRequest,
+    SectionPreviewResponse,
     SectionResponse,
+    SectionSettingUpdate,
     SectionUpdate,
+)
+from app.schemas.section_style import SectionStyleUpdate
+from app.services import (
+    content_block,
+    data_binding,
+    section_draft,
+    section_manage,
+    site_cache,
 )
 from app.services import feature as feature_service
 from app.services import section as section_service
-from app.services import section_manage, site_cache
 
 router = APIRouter(prefix="/sections", tags=["sections"])
 
@@ -56,12 +72,16 @@ async def list_sections(
 
 @router.get("/limits", response_model=ApiResponse[SectionLimitsResponse])
 async def get_section_limits(
+    page_key: str = Query("home", max_length=200),
     db: AsyncSession = Depends(get_db_with_rls),
     current_user: User = Depends(get_current_user),
     tenant_id: UUID = Depends(get_tenant_id),
 ):
-    """요금제 섹션 수 한도 · 추가할 수 있는 종류 (T-037-A)"""
-    limits = await section_manage.get_limits(db, tenant_id)
+    """요금제 섹션 수 한도 · 추가할 수 있는 종류 (T-037-A) — 페이지마다 (T-241)"""
+    try:
+        limits = await section_manage.get_limits(db, tenant_id, page_key)
+    except section_manage.PageNotFoundError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
     return ApiResponse.ok(SectionLimitsResponse.model_validate(limits.__dict__))
 
 
@@ -86,8 +106,10 @@ async def create_section(
         )
     try:
         section_id = await section_manage.add_section(
-            db, tenant_id, body.section_type, body.label
+            db, tenant_id, body.section_type, body.label, body.page_key, body.variant
         )
+    except section_manage.PageNotFoundError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
     except section_manage.SectionLimitError as e:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(e)
@@ -115,6 +137,139 @@ async def delete_section(
     if not deleted:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
     return ApiResponse.ok(None)
+
+
+@router.post(
+    "/{section_id}/duplicate",
+    response_model=ApiResponse[SectionResponse],
+    status_code=status.HTTP_201_CREATED,
+)
+async def duplicate_section(
+    section_id: UUID,
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """섹션 복제 (T-270, PM-03) — 원본 바로 아래. 한도 422 · 못 넣는 종류 400."""
+    try:
+        copy_id = await section_manage.duplicate_section(db, tenant_id, section_id)
+    except section_manage.SectionLimitError as e:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(e)
+        )
+    except section_manage.SectionTypeError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    if copy_id is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
+    section = await section_service.get_section_by_id(db, copy_id, tenant_id)
+    return ApiResponse.ok(SectionResponse.model_validate(section))
+
+
+@router.put("/{section_id}/style", response_model=ApiResponse[SectionResponse])
+async def update_section_style(
+    section_id: UUID,
+    body: SectionStyleUpdate,
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """섹션 디자인 저장 (T-272, PM-04) — PC 기본 + 기기별 덮어쓰기. 형식 오류 400."""
+    section = await section_service.update_style(
+        db, section_id, tenant_id, body.style.stored()
+    )
+    if section is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
+    response = SectionResponse.model_validate(section)
+    await site_cache.purge_site(db, tenant_id)
+    return ApiResponse.ok(response)
+
+
+@router.get("/{section_id}/data-source", response_model=ApiResponse[DataSourceView])
+async def get_data_source(
+    section_id: UUID,
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """[데이터 연결] 탭 (T-282, PM-05) — 위젯 자리 · 고를 수 있는 데이터 · 지금 연결."""
+    section = await data_binding.get_section(db, tenant_id, section_id)
+    return ApiResponse.ok(
+        DataSourceView.model_validate(await data_binding.view(db, tenant_id, section))
+    )
+
+
+@router.put("/{section_id}/data-source", response_model=ApiResponse[DataSourceView])
+async def update_data_source(
+    section_id: UUID,
+    body: DataSourceUpdate,
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """직접 입력 / 콘텐츠 연결 · 필터 · 정렬 · 개수 · 필드 매핑 저장 — 검사 400.
+
+    초안에 저장한다 — 홈페이지는 발행하면 바뀐다(디자인 탭과 같게).
+    """
+    section = await data_binding.get_section(db, tenant_id, section_id)
+    await data_binding.save(db, tenant_id, section, body.data_source)
+    await site_cache.purge_site(db, tenant_id)
+    return ApiResponse.ok(
+        DataSourceView.model_validate(await data_binding.view(db, tenant_id, section))
+    )
+
+
+@router.post(
+    "/{section_id}/data-source/preview",
+    response_model=ApiResponse[DataSourcePreviewResponse],
+)
+async def preview_data_source(
+    section_id: UUID,
+    body: DataSourceUpdate,
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """[데이터 미리보기] — 저장하지 않은 설정으로 실제 결과 앞 3개."""
+    section = await data_binding.get_section(db, tenant_id, section_id)
+    tenant = await db.get(Tenant, tenant_id)
+    if tenant is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
+    result = await data_binding.preview(db, tenant, section, body.data_source)
+    return ApiResponse.ok(DataSourcePreviewResponse.model_validate(result))
+
+
+@router.post(
+    "/{section_id}/data-source/detach", response_model=ApiResponse[DataSourceView]
+)
+async def detach_data_source(
+    section_id: UUID,
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """연결 해제하고 이 위젯만 고치기 (T-283, PM-05) — 지금 연결 결과를 위젯 칸 값으로
+    복사(로컬 복사)하고 직접 입력으로. 연결 설정은 남긴다. 위젯 칸 검사에 걸리면 400."""
+    section = await data_binding.get_section(db, tenant_id, section_id)
+    tenant = await db.get(Tenant, tenant_id)
+    if tenant is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
+    values = await data_binding.local_copy(db, tenant, section)
+    try:
+        await section_service.update_section_settings(
+            db,
+            section_id,
+            tenant_id,
+            SectionUpdate(settings=[SectionSettingUpdate(**v) for v in values]),
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    section = await data_binding.get_section(db, tenant_id, section_id)
+    await data_binding.to_manual(db, section)
+    await content_block.sync_from_section(db, tenant_id, section_id, current_user.id)
+    await site_cache.purge_site(db, tenant_id)
+    return ApiResponse.ok(
+        DataSourceView.model_validate(await data_binding.view(db, tenant_id, section))
+    )
 
 
 @router.get("/{section_id}", response_model=ApiResponse[SectionResponse])
@@ -166,8 +321,40 @@ async def update_section(
     if not section:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
 
+    response = SectionResponse.model_validate(section)
+    # 공통 블록(참조형)이면 블록 · 다른 이어진 섹션도 같은 값으로 (T-260)
+    await content_block.sync_from_section(db, tenant_id, section_id, current_user.id)
     await site_cache.purge_site(db, tenant_id)
-    return ApiResponse.ok(SectionResponse.model_validate(section))
+    return ApiResponse.ok(response)
+
+
+@router.post(
+    "/{section_id}/preview", response_model=ApiResponse[SectionPreviewResponse]
+)
+async def preview_section(
+    section_id: UUID,
+    body: SectionPreviewRequest,
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """저장 전 미리보기 (T-206, AD-02) — 설정을 10분 보관하고 미리보기 토큰을 준다."""
+    try:
+        created = await section_draft.create_draft(
+            db, tenant_id, section_id, body.settings
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    if created is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
+    token, page_key = created
+    return ApiResponse.ok(
+        SectionPreviewResponse(
+            token=token,
+            page_key=page_key,
+            expires_in=section_draft.DRAFT_TTL_SECONDS,
+        )
+    )
 
 
 @router.patch("/{section_id}/toggle", response_model=ApiResponse[SectionResponse])

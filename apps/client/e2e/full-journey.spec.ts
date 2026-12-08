@@ -13,6 +13,8 @@ import {
   settingValue,
   superLogin,
   visitWhileSwitching,
+  publishSections,
+  publishAllPages,
 } from './helpers'
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -108,6 +110,8 @@ test.describe('T-078 전체 통합 시나리오', () => {
         data: { settings: [{ field_key: 'main_title', field_value: newTitle }] },
       })
       expect(patch.ok(), await patch.text()).toBeTruthy()
+      // 저장은 초안 — 발행해야 방문자 화면에 (T-275)
+      await publishSections(request, token, [hero.id])
 
       await page.goto(`/${slug}`)
       await expect(page.locator(`[data-section-id="${hero.id}"][data-field="main_title"]`)).toHaveText(
@@ -239,6 +243,9 @@ test.describe('T-078 전체 통합 시나리오', () => {
     // 목록의 그 섹션 줄로 확인 — 성공 토스트에도 같은 이름이 들어 있어 getByText 는 두 개를 찾는다
     const row = page.getByRole('button', { name: `${label} 삭제` })
     await expect(row).toBeVisible()
+    // 추가는 초안 — 페이지 화면의 [발행] (T-275)
+    await page.getByRole('button', { name: /^발행(?! 이력)/ }).click()
+    await expect(page.getByText('발행했습니다. 홈페이지에 반영됐어요.')).toBeVisible()
 
     // 방문자 홈페이지 — 시작 문구가 든 새 섹션
     const visitor = await page.context().browser()!.newPage()
@@ -249,6 +256,13 @@ test.describe('T-078 전체 통합 시나리오', () => {
     await row.click()
     await page.getByRole('dialog').getByRole('button', { name: '삭제' }).click()
     await expect(row).toHaveCount(0)
+    // 삭제도 발행해야 방문자 화면에서 빠진다 (T-275). 앞 발행의 토스트가 남아 있을 수
+    // 있어 발행 응답을 기다린다 — 발행 전 검사(T-276) 요청이 하나 더 있어 늦게 끝난다
+    const published = page.waitForResponse(
+      (r) => r.url().endsWith('/v1/pages/publish') && r.request().method() === 'POST',
+    )
+    await page.getByRole('button', { name: /^발행(?! 이력)/ }).click()
+    expect((await published).ok()).toBeTruthy()
     await visitor.reload()
     await expect(visitor.locator(`[data-section-id="${sectionId}"]`)).toHaveCount(0)
     await visitor.close()
@@ -289,6 +303,9 @@ test.describe('T-078 전체 통합 시나리오', () => {
       )
       await page.getByRole('button', { name: '변경사항 저장' }).click()
       expect((await saved).ok()).toBeTruthy()
+      // 저장은 초안 — 섹션 화면의 [발행] (T-275)
+      await page.getByRole('button', { name: /^발행(?! 이력)/ }).click()
+      await expect(page.getByText('발행했습니다. 홈페이지에 반영됐어요.')).toBeVisible()
 
       // 방문자 홈페이지 — 배경에 새 이미지
       await page.goto(`${CLIENT_URL}/${slug}`)
@@ -373,7 +390,7 @@ test.describe('T-078 전체 통합 시나리오', () => {
       await page.getByRole('button', { name: '로그인' }).click()
       await expect(page).toHaveURL(/\/admin\/dashboard/)
 
-      await page.goto(`${ADMIN_URL}/admin/seo`)
+      await page.goto(`${ADMIN_URL}/admin/site/seo`)
       await page.getByRole('button', { name: '소셜 미리보기' }).click()
       const uploaded = page.waitForResponse((r) => r.url().includes('/v1/upload/image'))
       await page.getByTestId('seo-file-input').setInputFiles({
@@ -387,7 +404,7 @@ test.describe('T-078 전체 통합 시나리오', () => {
       const saved = page.waitForResponse(
         (r) => r.url().includes('/v1/seo-settings') && r.request().method() === 'PUT',
       )
-      await page.getByRole('button', { name: '소셜 미리보기 저장' }).click()
+      await page.getByRole('button', { name: '변경사항 저장' }).click()
       expect((await saved).ok()).toBeTruthy()
 
       // 방문자 홈페이지 HTML — 소셜 공유 메타
@@ -444,6 +461,8 @@ test.describe('T-078 전체 통합 시나리오', () => {
       for (const id of added) {
         await request.delete(`${BACKEND_URL}/api/v1/sections/${id}`, { headers })
       }
+      // 지운 것도 발행해야 방문자 화면에서 빠진다 (T-275)
+      await publishAllPages(request, token)
     }
     expect([...(await sectionIds())].sort()).toEqual([...before].sort())
   })
@@ -540,8 +559,10 @@ test.describe('T-078 전체 통합 시나리오', () => {
       // 여러 줄 칸도 있어 Enter 대신 포커스를 빼서 반영
       await target.evaluate((el) => (el as HTMLElement).blur())
       const saved = page.waitForResponse((r) => r.url().includes('/edit/batch-save'))
-      await page.getByRole('button', { name: /^저장 \(/ }).click()
+      await page.getByRole('button', { name: /^저장 후 발행 \(/ }).click()
       expect((await (await saved).json()).data.saved_count).toBeGreaterThan(0)
+      // [저장 후 발행] — 발행까지 끝난 뒤 방문자 화면 (T-275)
+      await expect(page.getByText(/변경사항을 저장하고 발행했습니다/)).toBeVisible()
 
       const visitor = await page.context().browser()!.newPage()
       await visitor.goto(`${CLIENT_URL}/${slug}`)
@@ -587,6 +608,7 @@ test.describe('T-078 전체 통합 시나리오', () => {
       )
       await page.getByRole('button', { name: '변경사항 저장' }).click()
       expect((await saved).ok()).toBeTruthy()
+      await publishSections(request, token, [hero.id])
 
       await page.goto(`${CLIENT_URL}/${slug}`)
       const button = page.getByRole('link', { name: '예약하기' })
@@ -660,7 +682,7 @@ test.describe('T-078 전체 통합 시나리오', () => {
     await expect(report.getByText('기본 점검')).toBeVisible()
     const fix = report.getByRole('link', { name: /고치러 가기|으로|보기/ }).first()
     await fix.click()
-    await expect(page).toHaveURL(/\/admin\/(content|seo)/)
+    await expect(page).toHaveURL(/\/admin\/(content|pages|seo|site\/seo)/)
   })
 
   test('시나리오 17: 관리자 SEO 화면에서 대표 키워드를 저장하면 홈페이지 JSON-LD 에 들어간다 (T-040-A)', async ({
@@ -679,7 +701,7 @@ test.describe('T-078 전체 통합 시나리오', () => {
       await page.getByRole('button', { name: '로그인' }).click()
       await expect(page).toHaveURL(/\/admin\/dashboard/)
 
-      await page.goto(`${ADMIN_URL}/admin/seo`)
+      await page.goto(`${ADMIN_URL}/admin/site/seo`)
       const input = page.getByLabel('키워드 입력')
       // 테스트 사업체는 STANDARD 이상 — 잠금이 아니어야 한다
       await expect(input).toBeEnabled()
@@ -692,7 +714,7 @@ test.describe('T-078 전체 통합 시나리오', () => {
       const saved = page.waitForResponse(
         (r) => r.url().endsWith('/v1/seo-settings') && r.request().method() === 'PUT',
       )
-      await page.getByRole('button', { name: '기본 SEO 저장' }).click()
+      await page.getByRole('button', { name: '변경사항 저장' }).click()
       expect((await saved).ok()).toBeTruthy()
 
       // 다시 열어도 남아 있다
@@ -720,7 +742,10 @@ test.describe('T-078 전체 통합 시나리오', () => {
     const url = `${BACKEND_URL}/api/v1/site-settings`
     const before = (await (await request.get(url, { headers: authHeader(token) })).json()).data
     const fields = ['phone', 'address', 'ceo', 'business_number', 'favicon_url'] as const
-    const original = Object.fromEntries(fields.map((f) => [f, before?.[f] ?? '']))
+    const original = {
+      ...Object.fromEntries(fields.map((f) => [f, before?.[f] ?? ''])),
+      hidden_fields: before?.hidden_fields ?? [],
+    }
     try {
       await page.goto(`${ADMIN_URL}/login`)
       await page.getByLabel('이메일').fill(email)
@@ -729,16 +754,16 @@ test.describe('T-078 전체 통합 시나리오', () => {
       await page.getByRole('button', { name: '로그인' }).click()
       await expect(page).toHaveURL(/\/admin\/dashboard/)
 
-      await page.goto(`${ADMIN_URL}/admin/content`)
-      await page.getByRole('button', { name: '공통 설정' }).click()
+      await page.goto(`${ADMIN_URL}/admin/site/info`)
       await page.getByLabel('대표 전화').fill('02-7777-8888')
-      await page.getByLabel('주소', { exact: true }).fill('서울특별시 중구 세종대로 110')
-      await page.getByLabel('대표자').fill('E2E대표')
+      await page.getByLabel('기본 주소', { exact: true }).fill('서울특별시 중구 세종대로 110')
+      // '홈페이지에 보일 항목'의 대표자 체크칸과 구분 (T-222)
+      await page.getByRole('textbox', { name: '대표자', exact: true }).fill('E2E대표')
       await page.getByLabel('사업자등록번호').fill('1112233333')
       const saved = page.waitForResponse(
         (r) => r.url().endsWith('/v1/site-settings') && r.request().method() === 'PUT',
       )
-      await page.getByRole('button', { name: '공통 설정 저장' }).click()
+      await page.getByRole('button', { name: '변경사항 저장' }).click()
       expect((await saved).ok()).toBeTruthy()
       // 사업자등록번호는 하이픈을 넣어 저장
       await expect(page.getByLabel('사업자등록번호')).toHaveValue('111-22-33333')
@@ -765,6 +790,21 @@ test.describe('T-078 전체 통합 시나리오', () => {
         'href',
         /e2e-favicon\.webp/,
       )
+
+      // 공개 항목에서 대표자 · 전화번호를 끄면 푸터 · 구조화 데이터에서 빠진다 (T-222)
+      const hide = await request.put(url, {
+        headers: authHeader(token),
+        data: { hidden_fields: ['ceo', 'phone'] },
+      })
+      expect(hide.ok(), await hide.text()).toBeTruthy()
+      await page.reload()
+      await expect(page.getByRole('contentinfo')).toContainText('서울특별시 중구 세종대로 110')
+      await expect(page.getByRole('contentinfo')).not.toContainText('E2E대표')
+      await expect(page.getByRole('contentinfo')).not.toContainText('02-7777-8888')
+      const hiddenLd = JSON.parse(
+        (await page.locator('script[type="application/ld+json"]').first().textContent()) ?? '{}',
+      )
+      expect(hiddenLd.telephone).toBeUndefined()
     } finally {
       const rb = await request.put(url, { headers: authHeader(token), data: original })
       expect(rb.ok(), await rb.text()).toBeTruthy()
@@ -808,6 +848,9 @@ test.describe('T-078 전체 통합 시나리오', () => {
       ])
       expect(img.ok(), await img.text()).toBeTruthy()
 
+      // 저장은 초안 — 발행해야 방문자 화면에 (T-275)
+      await publishSections(request, token, [intro.id, hero.id])
+
       // 휴대폰 화면 — 소개가 안 보이고, 배너는 휴대폰용 배경
       await page.setViewportSize({ width: 390, height: 844 })
       await page.goto(`${CLIENT_URL}/${slug}`)
@@ -831,17 +874,18 @@ test.describe('T-078 전체 통합 시나리오', () => {
         { field_key: 'mobile_image_url', field_value: originalMobileImage, value_type: 'URL' },
       ])
       expect(r1.ok() && r2.ok()).toBeTruthy()
+      await publishSections(request, token, [intro.id, hero.id])
     }
   })
 
-  test('시나리오 20: 관리자 공통 설정의 상단 메뉴 이름 · 숨기기가 홈페이지 메뉴에 반영된다 (T-036-B)', async ({
+  test('시나리오 20: 메뉴 관리 트리에서 바꾼 이름 · 숨기기 · 하위 메뉴가 홈페이지 메뉴에 반영된다 (T-036-B · T-223)', async ({
     page,
     request,
   }) => {
     const url = `${BACKEND_URL}/api/v1/site-settings/menu`
     const menu = (await (await request.get(url, { headers: authHeader(token) })).json()).data
-    expect(menu.items.length, '메뉴로 보일 섹션이 2개 이상이어야 한다').toBeGreaterThanOrEqual(2)
-    const [first, second] = menu.items as { key: string; default_label: string }[]
+    expect(menu.nodes.length, '메뉴가 2개 이상이어야 한다').toBeGreaterThanOrEqual(2)
+    const [first, second] = menu.nodes as { label: string }[]
     try {
       await page.goto(`${ADMIN_URL}/login`)
       await page.getByLabel('이메일').fill(email)
@@ -850,23 +894,45 @@ test.describe('T-078 전체 통합 시나리오', () => {
       await page.getByRole('button', { name: '로그인' }).click()
       await expect(page).toHaveURL(/\/admin\/dashboard/)
 
-      await page.goto(`${ADMIN_URL}/admin/content`)
-      await page.getByRole('button', { name: '공통 설정' }).click()
-      await page.getByLabel(`${first.default_label} 메뉴 이름`).fill('E2E 메뉴')
-      await page.getByLabel(`${second.default_label} 메뉴 보이기`).uncheck()
+      await page.goto(`${ADMIN_URL}/admin/site/menu`)
+      const tree = page.getByRole('list', { name: '메뉴 구성' })
+      // 위 · 아래 버튼과 구분해 메뉴 줄을 고른다
+      const row = (label: string) =>
+        tree.getByRole('button', { name: new RegExp(`^${label}(?! (위로|아래로))`) })
+      await row(first.label).click()
+      await page.getByLabel('메뉴명').fill('E2E 메뉴')
+      await row(second.label).click()
+      await page.getByRole('checkbox', { name: /홈페이지 메뉴에 보이기/ }).uncheck({ force: true })
+      // 외부 링크를 첫 메뉴의 하위 메뉴로 — 새 창
+      await page.getByRole('button', { name: '메뉴 추가' }).click()
+      await page.getByLabel('메뉴명').fill('E2E 블로그')
+      await page.getByLabel('연결 유형').selectOption('url')
+      await page.getByLabel('연결 주소').fill('https://blog.example.com')
+      await page.getByLabel('열기 방식').selectOption('new')
+      const parent = page.getByLabel('상위 메뉴')
+      await parent.selectOption(
+        (await parent.locator('option', { hasText: 'E2E 메뉴' }).getAttribute('value')) ?? '',
+      )
       const saved = page.waitForResponse(
         (r) => r.url().endsWith('/v1/site-settings/menu') && r.request().method() === 'PUT',
       )
-      await page.getByRole('button', { name: '메뉴 저장' }).click()
+      await page.getByRole('button', { name: '변경사항 저장' }).click()
       expect((await saved).ok()).toBeTruthy()
 
       await page.goto(`${CLIENT_URL}/${slug}`)
       const nav = page.locator('header nav').first()
       await expect(nav.getByText('E2E 메뉴', { exact: true })).toBeVisible()
-      await expect(nav.getByText(first.default_label, { exact: true })).toHaveCount(0)
-      await expect(nav.getByText(second.default_label, { exact: true })).toHaveCount(0)
+      await expect(nav.getByText(first.label, { exact: true })).toHaveCount(0)
+      await expect(nav.getByText(second.label, { exact: true })).toHaveCount(0)
+      // 하위 메뉴는 마우스를 올려야 보인다 — 숨은 상태에서도 링크 속성은 확인할 수 있다
+      const blog = nav.locator('a[href="https://blog.example.com"]')
+      await expect(blog).toHaveText(/E2E 블로그/)
+      await expect(blog).toHaveAttribute('rel', 'noopener noreferrer')
+      await nav.getByText('E2E 메뉴', { exact: true }).hover()
+      await expect(blog).toBeVisible()
     } finally {
-      const rb = await request.put(url, { headers: authHeader(token), data: { items: [] } })
+      // 템플릿 기본 메뉴로 되돌린다
+      const rb = await request.delete(url, { headers: authHeader(token) })
       expect(rb.ok(), await rb.text()).toBeTruthy()
     }
   })
@@ -896,7 +962,8 @@ test.describe('T-078 전체 통합 시나리오', () => {
 
       await page.goto(`${ADMIN_URL}/admin/content/${slider.id}`)
       // JSON 글자 대신 슬라이드 카드 — 휴대폰용 사진 칸도 있다
-      await expect(page.getByText('슬라이드 1 휴대폰용 사진')).toBeVisible()
+      // 주소 넣기 버튼에도 칸 이름이 붙는다 (T-226) — 칸 제목만
+      await expect(page.getByText('슬라이드 1 휴대폰용 사진', { exact: true })).toBeVisible()
       const title = page.getByLabel('슬라이드 2 제목')
       await title.fill('E2E 두 번째 슬라이드')
       await page.getByRole('button', { name: '슬라이드 2 위로' }).click()
@@ -906,6 +973,7 @@ test.describe('T-078 전체 통합 시나리오', () => {
       )
       await page.getByRole('button', { name: /저장/ }).click()
       expect((await saved).ok()).toBeTruthy()
+      await publishSections(request, token, [slider.id])
 
       await visitWhileSwitching(page, `${CLIENT_URL}/${slug}`, page.locator('.hero-slider'))
       await expect(page.locator('.hero-slider')).toContainText('E2E 두 번째 슬라이드')
@@ -967,8 +1035,11 @@ test.describe('T-078 전체 통합 시나리오', () => {
     }
     const save = async () => {
       const saved = page.waitForResponse((r) => r.url().includes('/edit/batch-save'))
-      await page.getByRole('button', { name: /^저장 \(/ }).click()
-      return (await (await saved).json()).data as { saved_count: number; failed_count: number }
+      await page.getByRole('button', { name: /^저장 후 발행 \(/ }).click()
+      const result = (await (await saved).json()).data as { saved_count: number; failed_count: number }
+      // [저장 후 발행] — 발행 요청까지 끝난 뒤 (T-275)
+      if (result.failed_count === 0) await page.waitForResponse((r) => r.url().includes('/pages/publish'))
+      return result
     }
     // 최적화 주소(/_next/image?url=…) 안의 원래 주소까지 읽는다
     const srcOf = (img: ReturnType<typeof page.locator>) =>
@@ -1131,14 +1202,14 @@ test.describe('T-078 전체 통합 시나리오', () => {
       const info = visitor.locator('.location__info')
       await expect(info).toContainText('서울특별시 E2E구 오시는길 7 3층')
       await expect(info).toContainText('E2E 주차 안내')
-      await expect(visitor.getByRole('link', { name: /공통 설정 열기/ })).toHaveCount(0)
+      await expect(visitor.getByRole('link', { name: /사이트 기본정보 열기/ })).toHaveCount(0)
       // 방문자에게는 편집 버튼이 없다
       await expect(visitor.locator('.tpl-image-edit')).toHaveCount(0)
       await visitor.close()
 
       // 편집 모드에서는 공통 설정 안내 · 바로가기
       await page.goto(`${CLIENT_URL}/${slug}/about-location`)
-      await expect(page.getByRole('link', { name: /공통 설정 열기/ })).toHaveAttribute('href', /\/admin\/content\?tab=settings$/)
+      await expect(page.getByRole('link', { name: /사이트 기본정보 열기/ })).toHaveAttribute('href', /\/admin\/site\/info$/)
     } finally {
       const restored = await request.put(siteSettingsUrl, { headers, data: originalSite })
       expect(restored.ok(), await restored.text()).toBeTruthy()

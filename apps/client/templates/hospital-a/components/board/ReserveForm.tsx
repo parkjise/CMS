@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState, type FormEvent } from 'react'
+import { policyHref } from '@/lib/sitePolicy'
 import { publicApi } from '@/lib/api'
 import { executeRecaptcha } from '@/lib/recaptcha'
 import { digitsOnly, formatPhone, validateBoardForm } from './formValidation'
@@ -51,6 +52,9 @@ export function ReserveForm({ tenantSlug, times }: Props) {
           reserved_date: String(data.get('date')),
           reserved_time: String(data.get('time')),
           recaptcha_token: recaptchaToken ?? undefined,
+          // 필수 동의 체크박스(이용약관 · 개인정보) — 동의 기록 (T-224)
+          terms_agree: true,
+          privacy_agree: true,
         },
         // 로그인한 방문자면 내 문의 · 내 예약에 연결 (T-111 · T-115)
         { params: { tenant_slug: tenantSlug }, headers: await memberAuthHeader(tenantSlug) },
@@ -154,7 +158,7 @@ export function ReserveForm({ tenantSlug, times }: Props) {
                 <label className="board-form__check" htmlFor="rv-agree">
                   이용약관 및 개인정보 수집·이용 동의<span className="board-form__req" aria-hidden="true">*</span>
                 </label>
-                <a className="board-form__terms" href="#">
+                <a className="board-form__terms" href={policyHref(tenantSlug, 'privacy')} target="_blank" rel="noreferrer">
                   [보기]
                 </a>
               </div>

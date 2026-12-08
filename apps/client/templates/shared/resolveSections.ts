@@ -1,10 +1,11 @@
-import type { TemplateManifest } from '@cms/types'
+import type { SectionType, TemplateManifest } from '@cms/types'
 import type {
   PublicSection,
   PublicSettingItem,
   PublicSite,
 } from '@/lib/publicSite.types'
 import type { ResolvedSection, SampleContent, SampleSection } from './contracts'
+import { hoursRows } from '@/lib/siteHours'
 
 const SAMPLE_ID_PREFIX = 'sample:'
 
@@ -35,6 +36,32 @@ function hasValue(item: PublicSettingItem): boolean {
  * - 테넌트에 없으면 샘플만으로 그리고 편집 불가로 표시한다
  *   (샘플은 템플릿 적용 시 테넌트 데이터로 복사되는 것이 원칙 — T-120)
  */
+/**
+ * 직접 만든 페이지 (T-239) — 매니페스트 자리가 없으니 테넌트 섹션을 순서대로.
+ * 이 템플릿이 그릴 수 있는 종류 · 켜진 섹션만, 샘플은 없다
+ */
+function customPageSections(
+  manifest: TemplateManifest,
+  tenantSections: PublicSection[],
+  pageKey: string,
+): ResolvedSection[] {
+  return tenantSections
+    .filter(
+      (s) =>
+        (s.page_key ?? 'home') === pageKey &&
+        s.is_active &&
+        manifest.sections.includes(s.section_type as SectionType),
+    )
+    .sort((a, b) => a.display_order - b.display_order)
+    .map((section) => ({ section, editable: true, sampleKeys: [] }))
+}
+
+/**
+ * 연결 섹션 (T-262 · T-263) — 코드형 기본 페이지에도 더할 수 있는 섹션.
+ * 매니페스트 자리(default_sections)가 없으니 관리자 순서(display_order)대로 자리 사이에 끼운다.
+ */
+export const LINKED_SECTION_TYPES: readonly SectionType[] = ['BOARD_LATEST', 'CONTENT_LIST']
+
 export function resolvePageSections(
   manifest: TemplateManifest,
   sample: SampleContent,
@@ -42,7 +69,7 @@ export function resolvePageSections(
   pageKey: string,
 ): ResolvedSection[] {
   const page = manifest.pages.find((p) => p.key === pageKey)
-  if (!page) return []
+  if (!page) return customPageSections(manifest, tenantSections, pageKey)
 
   const samples = sample.pages[pageKey] ?? []
   const result: ResolvedSection[] = []
@@ -50,6 +77,9 @@ export function resolvePageSections(
   const tenantOnPage = tenantSections
     .filter((s) => (s.page_key ?? 'home') === pageKey)
     .sort((a, b) => a.display_order - b.display_order)
+  // 자리마다 관리자 순서 — 샘플만 있는 자리는 바로 앞 자리 순서를 따른다 (연결 섹션 끼우기용)
+  const slotOrders: number[] = []
+  let lastOrder = Number.NEGATIVE_INFINITY
 
   page.default_sections.forEach((type, index) => {
     const nth = seen.get(type) ?? 0
@@ -57,6 +87,7 @@ export function resolvePageSections(
     if (!manifest.sections.includes(type)) return
 
     const tenant = tenantOnPage.filter((s) => s.section_type === type)[nth]
+    if (tenant) lastOrder = tenant.display_order
     if (tenant && !tenant.is_active) return
 
     const sampleSection = samples.filter((s) => s.section_type === type)[nth]
@@ -86,7 +117,22 @@ export function resolvePageSections(
       editable: Boolean(tenant),
       sampleKeys: [...sampleKeys],
     })
+    slotOrders.push(lastOrder)
   })
+
+  // 연결 섹션은 자기보다 순서가 큰 첫 자리 앞에, 없으면 맨 뒤에
+  const linked = tenantOnPage.filter(
+    (s) =>
+      s.is_active &&
+      LINKED_SECTION_TYPES.includes(s.section_type as SectionType) &&
+      manifest.sections.includes(s.section_type as SectionType),
+  )
+  for (const section of linked) {
+    const at = slotOrders.findIndex((order) => order > section.display_order)
+    const index = at === -1 ? result.length : at
+    result.splice(index, 0, { section, editable: true, sampleKeys: [] })
+    slotOrders.splice(index, 0, section.display_order)
+  }
 
   return result
 }
@@ -96,15 +142,26 @@ export function resolvePageSections(
  * 관리자 공통 설정(T-036-A)에 입력한 값만, 비어 있으면 "" 로 두어 화면이 숨긴다.
  */
 const BUSINESS_KEYS = [
+  'company_name',
   'phone',
+  'cs_phone',
+  'fax',
   'email',
+  'postal_code',
   'address',
   'hours_weekday',
   'hours_saturday',
   'hours_note',
+  'hours_temp_note',
   'parking',
   'ceo',
   'business_number',
+  'mail_order_number',
+  'business_type',
+  'business_item',
+  'privacy_officer',
+  'privacy_email',
+  'copyright',
 ] as const
 
 /** 주소로 지도 길찾기 링크를 만든다 (주소가 없으면 링크 없음) */
@@ -130,6 +187,10 @@ export function resolveSiteInfo(
   const info: Record<string, string> = { ...sample.site, brand_name: site.tenant.name }
   const settings = site.site_settings
   for (const key of BUSINESS_KEYS) info[key] = settings?.[key] ?? ''
+  // 요일별 운영시간(T-222)이 있으면 그 표, 없으면 예전 평일 · 토요일 글자 — siteHoursRows 로 읽는다
+  info.hours_rows = settings ? JSON.stringify(hoursRows(settings)) : ''
+  // 숨긴 공개 항목 — 섹션 값으로 대신 채우지 않게
+  info.hidden_fields = (settings?.hidden_fields ?? []).join(',')
   if (info.address && settings?.address_detail) {
     info.address = `${info.address} ${settings.address_detail}`
   }

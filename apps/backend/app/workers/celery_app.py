@@ -16,6 +16,7 @@ celery_app = Celery(
         "app.workers.email",
         "app.workers.image",
         "app.workers.notification",
+        "app.workers.publishing",
         "app.workers.scheduled",
     ],
 )
@@ -62,9 +63,32 @@ celery_app.conf.update(
             "task": "app.workers.scheduled.cleanup_old_template_history",
             "schedule": crontab(hour=3, minute=30),  # 매일 03:30
         },
+        # 예약 발행 (T-288, CM-07 ③) — 콘텐츠 · 페이지
+        "run-scheduled-publications-every-minute": {
+            "task": "app.workers.publishing.run_scheduled_publications",
+            "schedule": crontab(),  # 1분마다
+        },
         "publish-scheduled-announcements-every-5min": {
             "task": "app.workers.announcement.publish_scheduled_announcements",
             "schedule": crontab(minute="*/5"),  # 5분마다 예약 공지 발행
+        },
+        "purge-page-trash-daily-0440": {
+            "task": "app.workers.scheduled.purge_page_trash",
+            "schedule": crontab(
+                hour=4, minute=40
+            ),  # 매일 04:40 페이지 휴지통 30일 (T-242)
+        },
+        "purge-board-trash-daily-0430": {
+            "task": "app.workers.scheduled.purge_board_trash",
+            "schedule": crontab(hour=4, minute=30),  # 매일 04:30 휴지통 30일 지난 것
+        },
+        "release-due-policies-every-5min": {
+            "task": "app.workers.scheduled.release_due_policies",
+            "schedule": crontab(minute="*/5"),  # 5분마다 약관 · 정책 예약 시행 (T-224)
+        },
+        "release-scheduled-posts-every-5min": {
+            "task": "app.workers.scheduled.release_scheduled_posts",
+            "schedule": crontab(minute="*/5"),  # 5분마다 예약 게시글 캐시 비우기
         },
         "deactivate-expired-announcements-daily-4am": {
             "task": "app.workers.announcement.deactivate_expired_announcements",
@@ -82,6 +106,12 @@ celery_app.conf.update(
         "retry-billing-daily-0100": {
             "task": "app.workers.billing.retry_billing",
             "schedule": crontab(hour=1, minute=0),  # 매일 01:00 연체 재청구
+        },
+        "purge-inactive-tenants-daily-0315": {
+            "task": "app.workers.billing.purge_inactive_tenants",
+            "schedule": crontab(
+                hour=3, minute=15
+            ),  # 매일 03:15 해지 · 정지 사업체 파기
         },
         "delete-cancelled-tenant-data-daily-0300": {
             "task": "app.workers.billing.delete_cancelled_tenant_data",

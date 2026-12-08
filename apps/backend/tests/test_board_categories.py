@@ -429,3 +429,403 @@ class TestSecurity:
             await set_rls_context(db, uuid.uuid4())
             others = (await db.execute(count, {"b": board["id"]})).scalar_one()
         assert (own, others) == (1, 0)
+
+
+@pytest.fixture
+async def merge_set(client, auth_headers, board):
+    a = await _category(client, auth_headers, board, "원본 가")
+    b = await _category(client, auth_headers, board, "원본 나")
+    target = await _category(client, auth_headers, board, "통합", is_active=False)
+    return a, b, target
+
+
+class TestBulkMerge:
+    async def test_moves_trash_and_records_one_audit(
+        self, client, auth_headers, board, merge_set, purged
+    ):
+        a, b, target = merge_set
+        first = await _post(
+            client, auth_headers, board, category_id=a["id"], is_pinned=True
+        )
+        second = await _post(
+            client, auth_headers, board, category_id=b["id"], status="PRIVATE"
+        )
+        await client.delete(f"{board['posts']}/{second['id']}", headers=auth_headers)
+        untouched = await _post(client, auth_headers, board)
+        purged.clear()
+        resp = await client.post(
+            f"{board['categories']}/merge",
+            json={"source_ids": [a["id"], b["id"]], "target_id": target["id"]},
+            headers=auth_headers,
+        )
+        assert resp.status_code == 200, resp.text
+        assert resp.json()["data"] == {"merged": 2, "moved": 2}
+        rows = await _sql(
+            "SELECT id::text, category_id::text, status, deleted_at IS NOT NULL, is_pinned FROM board_posts WHERE board_id=:b",
+            b=board["id"],
+        )
+        by_id = {row[0]: row[1:] for row in rows}
+        assert by_id[first["id"]] == (target["id"], "PUBLISHED", False, True)
+        assert by_id[second["id"]] == (target["id"], "PRIVATE", True, False)
+        assert by_id[untouched["id"]][0] is None
+        remaining = await _list(client, auth_headers, board)
+        assert [c["id"] for c in remaining] == [target["id"]]
+        assert remaining[0]["is_active"] is False
+        logs = await _sql(
+            "SELECT before_value, after_value, ip_address FROM audit_logs WHERE action='BOARD_CATEGORIES_MERGED' AND target_id=:i",
+            i=target["id"],
+        )
+        assert len(logs) == 1
+        assert logs[0][0] == {"source_ids": [a["id"], b["id"]]}
+        assert logs[0][1]["moved_posts"] == 2
+        assert logs[0][2] is None
+        assert len(purged) == 1
+
+    @pytest.mark.parametrize("invalid", ["source", "target", "deleted", "foreign"])
+    async def test_invalid_part_is_atomic(
+        self, client, auth_headers, board, merge_set, invalid
+    ):
+        a, b, target = merge_set
+        post = await _post(client, auth_headers, board, category_id=a["id"])
+        sources, target_id = [a["id"], b["id"]], target["id"]
+        if invalid == "source":
+            sources[1] = str(uuid.uuid4())
+        elif invalid == "target":
+            target_id = str(uuid.uuid4())
+        elif invalid == "deleted":
+            gone = await _category(client, auth_headers, board, "삭제됨")
+            await client.delete(
+                f"{board['categories']}/{gone['id']}", headers=auth_headers
+            )
+            sources[1] = gone["id"]
+        else:
+            foreign_board = await _board(
+                client, auth_headers, "다른 게시판", "elsewhere"
+            )
+            sources[1] = (await _category(client, auth_headers, foreign_board, "외부"))[
+                "id"
+            ]
+        resp = await client.post(
+            f"{board['categories']}/merge",
+            json={"source_ids": sources, "target_id": target_id},
+            headers=auth_headers,
+        )
+        assert resp.status_code == 400, resp.text
+        assert {c["id"] for c in await _list(client, auth_headers, board)} == {
+            a["id"],
+            b["id"],
+            target["id"],
+        }
+        assert (
+            await _sql(
+                "SELECT category_id::text FROM board_posts WHERE id=:i", i=post["id"]
+            )
+        )[0][0] == a["id"]
+        assert not await _sql(
+            "SELECT id FROM audit_logs WHERE action='BOARD_CATEGORIES_MERGED' AND target_id=:i",
+            i=target["id"],
+        )
+
+    @pytest.mark.parametrize(
+        "invalid", ["empty", "single", "duplicate", "self", "too_many", "bad_uuid"]
+    )
+    async def test_bad_payload(self, client, auth_headers, board, merge_set, invalid):
+        a, b, target = merge_set
+        sources = [a["id"], b["id"]]
+        if invalid == "empty":
+            sources = []
+        if invalid == "single":
+            sources = [a["id"]]
+        if invalid == "duplicate":
+            sources = [a["id"], a["id"]]
+        if invalid == "self":
+            sources = [a["id"], target["id"]]
+        if invalid == "too_many":
+            sources = [str(uuid.uuid4()) for _ in range(30)]
+        if invalid == "bad_uuid":
+            sources = [a["id"], "bad"]
+        resp = await client.post(
+            f"{board['categories']}/merge",
+            json={"source_ids": sources, "target_id": target["id"]},
+            headers=auth_headers,
+        )
+        assert resp.status_code == 400, resp.text
+        assert len(await _list(client, auth_headers, board)) == 3
+
+    async def test_access_restrictions(
+        self, client, auth_headers, board, merge_set, other_headers, test_user, tenant
+    ):
+        a, b, target = merge_set
+        url = f"{board['categories']}/merge"
+        payload = {"source_ids": [a["id"], b["id"]], "target_id": target["id"]}
+        assert (await client.post(url, json=payload)).status_code == 401
+        assert (
+            await client.post(url, json=payload, headers=other_headers)
+        ).status_code == 404
+        await _sql(
+            "UPDATE users SET role='TENANT_VIEWER' WHERE id=:i", i=test_user["id"]
+        )
+        token = create_access_token(
+            user_id=uuid.UUID(test_user["id"]),
+            tenant_id=uuid.UUID(tenant["id"]),
+            role="TENANT_VIEWER",
+        )
+        assert (
+            await client.post(
+                url, json=payload, headers={"Authorization": f"Bearer {token}"}
+            )
+        ).status_code == 403
+
+    async def test_failure_before_commit_rolls_back(
+        self, client, auth_headers, board, merge_set, monkeypatch
+    ):
+        from app.services import board_category
+
+        a, b, target = merge_set
+        post = await _post(client, auth_headers, board, category_id=a["id"])
+
+        async def fail_commit(*args, **kwargs):
+            raise RuntimeError("audit/commit failed")
+
+        monkeypatch.setattr(board_category, "log_action", fail_commit)
+        with pytest.raises(RuntimeError, match="audit/commit failed"):
+            await client.post(
+                f"{board['categories']}/merge",
+                json={"source_ids": [a["id"], b["id"]], "target_id": target["id"]},
+                headers=auth_headers,
+            )
+        assert len(await _list(client, auth_headers, board)) == 3
+        assert (
+            await _sql(
+                "SELECT category_id::text FROM board_posts WHERE id=:i", i=post["id"]
+            )
+        )[0][0] == a["id"]
+
+    async def test_empty_sources_and_system_feature_protection(
+        self, client, auth_headers, board, merge_set, monkeypatch
+    ):
+        a, b, target = merge_set
+        payload = {"source_ids": [a["id"], b["id"]], "target_id": target["id"]}
+        await _sql(
+            "UPDATE boards SET system_key='test-system' WHERE id=:i", i=board["id"]
+        )
+        resp = await client.post(
+            f"{board['categories']}/merge", json=payload, headers=auth_headers
+        )
+        assert resp.status_code == 409, resp.text
+        await _sql("UPDATE boards SET system_key=NULL WHERE id=:i", i=board["id"])
+
+        async def disabled(*args):
+            return False
+
+        with monkeypatch.context() as scoped:
+            scoped.setattr(feature_service, "is_enabled", disabled)
+            resp = await client.post(
+                f"{board['categories']}/merge", json=payload, headers=auth_headers
+            )
+            assert resp.status_code == 403, resp.text
+        assert len(await _list(client, auth_headers, board)) == 3
+        resp = await client.post(
+            f"{board['categories']}/merge", json=payload, headers=auth_headers
+        )
+        assert resp.status_code == 200, resp.text
+        assert resp.json()["data"] == {"merged": 2, "moved": 0}
+
+
+class TestTwoLevels:
+    """상위 · 하위 2단계 (T-179)."""
+
+    async def _patch(self, client, headers, board, category, **payload):
+        return await client.patch(
+            f"{board['categories']}/{category['id']}", json=payload, headers=headers
+        )
+
+    async def test_create_child_and_list(self, client, auth_headers, board):
+        parent = await _category(client, auth_headers, board, "진료")
+        child = await _category(
+            client, auth_headers, board, "임플란트", parent_id=parent["id"]
+        )
+        assert parent["parent_id"] is None
+        assert child["parent_id"] == parent["id"]
+        data = await _list(client, auth_headers, board)
+        assert [(c["name"], c["parent_id"]) for c in data] == [
+            ("진료", None),
+            ("임플란트", parent["id"]),
+        ]
+
+    async def test_parent_rules(self, client, auth_headers, board):
+        parent = await _category(client, auth_headers, board, "진료")
+        child = await _category(
+            client, auth_headers, board, "임플란트", parent_id=parent["id"]
+        )
+        # 하위의 하위
+        resp = await client.post(
+            board["categories"],
+            json={"name": "손자", "parent_id": child["id"]},
+            headers=auth_headers,
+        )
+        assert resp.status_code == 400
+        assert resp.json()["error"]["field"] == "parent_id"
+        # 없는 · 다른 게시판 상위
+        other = await _board(client, auth_headers, "후기", "reviews")
+        foreign = await _category(client, auth_headers, other, "남의 것")
+        for parent_id in (str(uuid.uuid4()), foreign["id"]):
+            resp = await client.post(
+                board["categories"],
+                json={"name": "새", "parent_id": parent_id},
+                headers=auth_headers,
+            )
+            assert resp.status_code == 400
+        # 자기 자신
+        resp = await self._patch(
+            client, auth_headers, board, parent, parent_id=parent["id"]
+        )
+        assert resp.status_code == 400
+        # 하위가 있는 분류는 다른 분류 아래로 못 간다
+        other_top = await _category(client, auth_headers, board, "상담")
+        resp = await self._patch(
+            client, auth_headers, board, parent, parent_id=other_top["id"]
+        )
+        assert resp.status_code == 409
+        # 이름은 상위가 달라도 게시판 안에서 하나
+        resp = await client.post(
+            board["categories"],
+            json={"name": "임플란트", "parent_id": other_top["id"]},
+            headers=auth_headers,
+        )
+        assert resp.status_code == 409
+
+    async def test_move_under_and_back(self, client, auth_headers, board):
+        a = await _category(client, auth_headers, board, "가")
+        b = await _category(client, auth_headers, board, "나")
+        c = await _category(client, auth_headers, board, "다")
+        moved = await self._patch(client, auth_headers, board, a, parent_id=c["id"])
+        assert moved.status_code == 200, moved.text
+        assert moved.json()["data"]["parent_id"] == c["id"]
+        # 새 형제의 맨 뒤로
+        assert moved.json()["data"]["display_order"] > c["display_order"]
+        renamed = await self._patch(client, auth_headers, board, a, name="가가")
+        assert renamed.json()["data"]["parent_id"] == c["id"]
+        back = await self._patch(client, auth_headers, board, a, parent_id=None)
+        assert back.json()["data"]["parent_id"] is None
+        assert b["parent_id"] is None
+
+    async def test_delete_and_merge_blocked_with_children(
+        self, client, auth_headers, board
+    ):
+        parent = await _category(client, auth_headers, board, "진료")
+        child = await _category(
+            client, auth_headers, board, "임플란트", parent_id=parent["id"]
+        )
+        other = await _category(client, auth_headers, board, "상담")
+        resp = await client.delete(
+            f"{board['categories']}/{parent['id']}", headers=auth_headers
+        )
+        assert resp.status_code == 409
+        merge = f"{board['categories']}/merge"
+        resp = await client.post(
+            merge,
+            json={"source_ids": [parent["id"], other["id"]], "target_id": child["id"]},
+            headers=auth_headers,
+        )
+        assert resp.status_code == 409
+        # 하위도 함께 합치면 된다
+        third = await _category(client, auth_headers, board, "기타")
+        resp = await client.post(
+            merge,
+            json={"source_ids": [parent["id"], child["id"]], "target_id": third["id"]},
+            headers=auth_headers,
+        )
+        assert resp.status_code == 200, resp.text
+        # 하위를 지우면 상위도 지울 수 있다
+        child2 = await _category(
+            client, auth_headers, board, "교정", parent_id=other["id"]
+        )
+        await client.delete(
+            f"{board['categories']}/{child2['id']}", headers=auth_headers
+        )
+        resp = await client.delete(
+            f"{board['categories']}/{other['id']}", headers=auth_headers
+        )
+        assert resp.status_code == 200
+
+    async def test_parent_filter_includes_children(
+        self, client, auth_headers, tenant, board
+    ):
+        parent = await _category(client, auth_headers, board, "진료")
+        child = await _category(
+            client, auth_headers, board, "임플란트", parent_id=parent["id"]
+        )
+        other = await _category(client, auth_headers, board, "상담")
+        await _post(client, auth_headers, board, title="상위", category_id=parent["id"])
+        await _post(client, auth_headers, board, title="하위", category_id=child["id"])
+        await _post(client, auth_headers, board, title="다른", category_id=other["id"])
+
+        def titles(resp) -> set[str]:
+            return {p["title"] for p in resp.json()["data"]["items"]}
+
+        admin = await client.get(
+            board["posts"], params={"category_id": parent["id"]}, headers=auth_headers
+        )
+        assert titles(admin) == {"상위", "하위"}
+        only_child = await client.get(
+            board["posts"], params={"category_id": child["id"]}, headers=auth_headers
+        )
+        assert titles(only_child) == {"하위"}
+        overview = await client.get(
+            "/api/v1/posts",
+            params={"board_id": board["id"], "category_id": parent["id"]},
+            headers=auth_headers,
+        )
+        assert titles(overview) == {"상위", "하위"}
+        url = f"/api/public/site/{tenant['slug']}/boards/{board['slug']}/posts"
+        public = await client.get(url, params={"category": parent["id"]})
+        assert titles(public) == {"상위", "하위"}
+        assert public.json()["data"]["total"] == 2
+
+    async def test_public_hides_children_of_hidden_parent(
+        self, client, auth_headers, tenant, board
+    ):
+        shown = await _category(client, auth_headers, board, "진료")
+        await _category(client, auth_headers, board, "임플란트", parent_id=shown["id"])
+        hidden = await _category(client, auth_headers, board, "숨김", is_active=False)
+        await _category(client, auth_headers, board, "교정", parent_id=hidden["id"])
+        resp = await client.get(f"/api/public/site/{tenant['slug']}")
+        found = next(
+            b for b in resp.json()["data"]["boards"] if b["slug"] == board["slug"]
+        )
+        assert [(c["name"], c["parent_id"]) for c in found["categories"]] == [
+            ("진료", None),
+            ("임플란트", shown["id"]),
+        ]
+
+    async def test_duplicate_board_keeps_tree(self, client, auth_headers, board):
+        parent = await _category(client, auth_headers, board, "진료")
+        await _category(client, auth_headers, board, "임플란트", parent_id=parent["id"])
+        resp = await client.post(
+            f"{BOARDS}/{board['id']}/duplicate", headers=auth_headers
+        )
+        copy = resp.json()["data"]
+        copied = (
+            await client.get(f"{BOARDS}/{copy['id']}/categories", headers=auth_headers)
+        ).json()["data"]
+        by_name = {c["name"]: c for c in copied}
+        assert by_name["진료"]["id"] != parent["id"]
+        assert by_name["임플란트"]["parent_id"] == by_name["진료"]["id"]
+
+    async def test_viewer_cannot_set_parent(self, client, auth_headers, board, tenant):
+        parent = await _category(client, auth_headers, board, "진료")
+        child = await _category(client, auth_headers, board, "상담")
+        token = create_access_token(
+            user_id=uuid.uuid4(),
+            tenant_id=uuid.UUID(tenant["id"]),
+            role="TENANT_VIEWER",
+        )
+        resp = await self._patch(
+            client,
+            {"Authorization": f"Bearer {token}"},
+            board,
+            child,
+            parent_id=parent["id"],
+        )
+        assert resp.status_code in (401, 403)

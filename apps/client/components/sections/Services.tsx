@@ -31,10 +31,11 @@ export function Services({ section }: SectionProps) {
             서비스 정보가 준비 중입니다.
           </p>
         ) : (
-          <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <div data-style-grid className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {items.map((item, idx) => (
               <div
                 key={`${item.name}-${idx}`}
+                data-style-card
                 className="rounded-[var(--border-radius-card)] border border-[color:var(--color-border)] bg-[var(--color-background)] p-6 transition hover:shadow-[var(--shadow-card)]"
               >
                 <h3 className="text-lg font-semibold text-[color:var(--color-text-primary)]">

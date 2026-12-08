@@ -1024,3 +1024,590 @@ class TestShowInList:
         )
         assert resp.status_code == 200, resp.text
         assert "내부 값" not in resp.text
+
+
+THREE = [*CHOICES, {"value": "c", "label": "다"}]
+
+
+class TestChoiceRemap:
+    """쓰고 있는 선택지 옮기기 (T-180, 기획서 8.4)."""
+
+    def _url(self, board: dict, field: dict) -> str:
+        return f"{board['fields']}/{field['id']}/choices/remap"
+
+    async def _values(self, board: dict, key: str) -> dict[str, Any]:
+        rows = await _sql(
+            "SELECT title, custom_data -> :k FROM board_posts WHERE board_id = :b",
+            k=key,
+            b=board["id"],
+        )
+        return {title: value for title, value in rows or []}
+
+    async def test_counts_per_choice(self, client, auth_headers, board):
+        single = await _field(
+            client, auth_headers, board, field_type="SELECT", options=THREE
+        )
+        multi = await _field(
+            client, auth_headers, board, field_type="MULTI_SELECT", options=THREE
+        )
+        await _publish(
+            client,
+            auth_headers,
+            board,
+            **{single["field_key"]: "a", multi["field_key"]: ["a", "b"]},
+        )
+        await _publish(client, auth_headers, board, **{single["field_key"]: "a"})
+        resp = await client.get(board["fields"], headers=auth_headers)
+        by_id = {f["id"]: f for f in resp.json()["data"]}
+        assert by_id[single["id"]]["choice_counts"] == {"a": 2, "b": 0, "c": 0}
+        assert by_id[multi["id"]]["choice_counts"] == {"a": 1, "b": 1, "c": 0}
+        text_field = await _field(client, auth_headers, board)
+        resp = await client.get(board["fields"], headers=auth_headers)
+        assert (
+            next(f for f in resp.json()["data"] if f["id"] == text_field["id"])[
+                "choice_counts"
+            ]
+            == {}
+        )
+
+    async def test_select_move_then_delete_option(
+        self, client, auth_headers, board, purged
+    ):
+        field = await _field(
+            client, auth_headers, board, field_type="SELECT", options=THREE
+        )
+        key = field["field_key"]
+        await _post(client, auth_headers, board, title="1", custom_data={key: "a"})
+        trashed = (
+            await _post(client, auth_headers, board, title="2", custom_data={key: "a"})
+        ).json()["data"]
+        await client.delete(f"{board['posts']}/{trashed['id']}", headers=auth_headers)
+        await _post(client, auth_headers, board, title="3", custom_data={key: "b"})
+        resp = await client.post(
+            self._url(board, field),
+            json={"source": "a", "target": "c"},
+            headers=auth_headers,
+        )
+        assert resp.status_code == 200, resp.text
+        assert resp.json()["data"] == {"moved": 2}
+        # 휴지통 글도 옮긴다
+        assert await self._values(board, key) == {"1": "c", "2": "c", "3": "b"}
+        assert purged
+        # 이제 지울 수 있다
+        resp = await client.patch(
+            f"{board['fields']}/{field['id']}",
+            json={"options": [CHOICES[1], THREE[2]]},
+            headers=auth_headers,
+        )
+        assert resp.status_code == 200, resp.text
+
+    async def test_multi_merges_duplicates_and_clears(
+        self, client, auth_headers, board
+    ):
+        field = await _field(
+            client, auth_headers, board, field_type="MULTI_SELECT", options=THREE
+        )
+        key = field["field_key"]
+        await _post(
+            client, auth_headers, board, title="겹침", custom_data={key: ["a", "b"]}
+        )
+        await _post(client, auth_headers, board, title="하나", custom_data={key: ["a"]})
+        await _post(
+            client, auth_headers, board, title="상관없음", custom_data={key: ["c"]}
+        )
+        resp = await client.post(
+            self._url(board, field),
+            json={"source": "a", "target": "b"},
+            headers=auth_headers,
+        )
+        assert resp.json()["data"] == {"moved": 2}
+        assert await self._values(board, key) == {
+            "겹침": ["b"],
+            "하나": ["b"],
+            "상관없음": ["c"],
+        }
+        resp = await client.post(
+            self._url(board, field),
+            json={"source": "b", "target": None},
+            headers=auth_headers,
+        )
+        assert resp.json()["data"] == {"moved": 2}
+        # 비면 칸 값을 지운다
+        assert await self._values(board, key) == {
+            "겹침": None,
+            "하나": None,
+            "상관없음": ["c"],
+        }
+
+    async def test_select_clear(self, client, auth_headers, board):
+        field = await _field(
+            client, auth_headers, board, field_type="SELECT", options=THREE
+        )
+        key = field["field_key"]
+        await _post(client, auth_headers, board, title="1", custom_data={key: "a"})
+        resp = await client.post(
+            self._url(board, field), json={"source": "a"}, headers=auth_headers
+        )
+        assert resp.json()["data"] == {"moved": 1}
+        assert await self._values(board, key) == {"1": None}
+
+    async def test_audit_log(self, client, auth_headers, tenant, board):
+        field = await _field(
+            client, auth_headers, board, field_type="SELECT", options=THREE
+        )
+        await _post(client, auth_headers, board, custom_data={field["field_key"]: "a"})
+        await client.post(
+            self._url(board, field),
+            json={"source": "a", "target": "b"},
+            headers=auth_headers,
+        )
+        rows = await _sql(
+            "SELECT before_value, after_value FROM audit_logs"
+            " WHERE action = 'BOARD_FIELD_CHOICE_REMAPPED' AND tenant_id = :t",
+            t=tenant["id"],
+        )
+        assert rows and rows[0][0] == {"source": "a"}
+        assert rows[0][1]["target"] == "b" and rows[0][1]["moved_posts"] == 1
+
+    @pytest.mark.parametrize(
+        ("body", "status"),
+        [
+            ({"source": "zz", "target": "a"}, 400),
+            ({"source": "a", "target": "zz"}, 400),
+            ({"source": "a", "target": "a"}, 400),
+            ({"target": "a"}, 422),
+            ({"source": "a", "target": "b", "extra": 1}, 422),
+        ],
+    )
+    async def test_invalid_requests(self, client, auth_headers, board, body, status):
+        field = await _field(
+            client, auth_headers, board, field_type="SELECT", options=THREE
+        )
+        resp = await client.post(
+            self._url(board, field), json=body, headers=auth_headers
+        )
+        assert resp.status_code in (status, 400 if status == 422 else status), resp.text
+
+    async def test_required_cannot_clear(self, client, auth_headers, board):
+        field = await _field(
+            client,
+            auth_headers,
+            board,
+            field_type="SELECT",
+            options=THREE,
+            is_required=True,
+        )
+        resp = await client.post(
+            self._url(board, field),
+            json={"source": "a", "target": None},
+            headers=auth_headers,
+        )
+        assert resp.status_code == 409
+        resp = await client.post(
+            self._url(board, field),
+            json={"source": "a", "target": "b"},
+            headers=auth_headers,
+        )
+        assert resp.status_code == 200
+
+    async def test_not_choice_or_deleted_field(self, client, auth_headers, board):
+        text_field = await _field(client, auth_headers, board)
+        resp = await client.post(
+            self._url(board, text_field), json={"source": "a"}, headers=auth_headers
+        )
+        assert resp.status_code == 400
+        choice = await _field(
+            client, auth_headers, board, field_type="SELECT", options=THREE
+        )
+        await client.delete(f"{board['fields']}/{choice['id']}", headers=auth_headers)
+        resp = await client.post(
+            self._url(board, choice),
+            json={"source": "a", "target": "b"},
+            headers=auth_headers,
+        )
+        assert resp.status_code == 404
+
+    async def test_only_this_board(self, client, auth_headers, board):
+        field = await _field(
+            client, auth_headers, board, field_type="SELECT", options=THREE
+        )
+        other = (
+            await client.post(
+                BOARDS, json={"name": "다른", "slug": "other"}, headers=auth_headers
+            )
+        ).json()["data"]
+        other["fields"] = f"{BOARDS}/{other['id']}/fields"
+        other["posts"] = f"{BOARDS}/{other['id']}/posts"
+        same_key = await _field(
+            client, auth_headers, other, field_type="SELECT", options=THREE
+        )
+        assert same_key["field_key"] == field["field_key"]
+        await _post(
+            client,
+            auth_headers,
+            other,
+            title="남",
+            custom_data={same_key["field_key"]: "a"},
+        )
+        resp = await client.post(
+            self._url(board, field),
+            json={"source": "a", "target": "b"},
+            headers=auth_headers,
+        )
+        assert resp.json()["data"] == {"moved": 0}
+        assert await self._values(other, same_key["field_key"]) == {"남": "a"}
+        # 다른 게시판 주소로 이 칸을 부르면 404
+        resp = await client.post(
+            f"{other['fields']}/{field['id']}/choices/remap",
+            json={"source": "a", "target": "b"},
+            headers=auth_headers,
+        )
+        assert resp.status_code == 404
+
+    async def test_other_tenant_and_viewer(
+        self, client, auth_headers, other_headers, tenant, test_user, board
+    ):
+        field = await _field(
+            client, auth_headers, board, field_type="SELECT", options=THREE
+        )
+        body = {"source": "a", "target": "b"}
+        resp = await client.post(
+            self._url(board, field), json=body, headers=other_headers
+        )
+        assert resp.status_code == 404
+        assert (
+            await client.post(self._url(board, field), json=body)
+        ).status_code == 401
+        await _sql(
+            "UPDATE users SET role = 'TENANT_VIEWER' WHERE id = :i", i=test_user["id"]
+        )
+        token = create_access_token(
+            user_id=uuid.UUID(test_user["id"]),
+            tenant_id=uuid.UUID(tenant["id"]),
+            role="TENANT_VIEWER",
+        )
+        resp = await client.post(
+            self._url(board, field),
+            json=body,
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert resp.status_code == 403
+
+
+class TestFieldConvert:
+    """값이 있는 칸의 유형 바꾸기 (T-182, 기획서 8.4)."""
+
+    def _url(self, board: dict, field: dict, preview: bool = False) -> str:
+        tail = "convert/preview" if preview else "convert"
+        return f"{board['fields']}/{field['id']}/{tail}"
+
+    async def _values(self, board: dict, key: str) -> dict[str, Any]:
+        rows = await _sql(
+            "SELECT title, custom_data -> :k FROM board_posts WHERE board_id = :b",
+            k=key,
+            b=board["id"],
+        )
+        return {title: value for title, value in rows or []}
+
+    async def _setup(self, client, headers, board, values: dict[str, Any], **field):
+        made = await _field(client, headers, board, **field)
+        for title, value in values.items():
+            resp = await _post(
+                client,
+                headers,
+                board,
+                title=title,
+                custom_data={made["field_key"]: value},
+            )
+            assert resp.status_code == 201, resp.text
+        return made
+
+    async def _convert(self, client, headers, board, field, **body):
+        return await client.post(self._url(board, field), json=body, headers=headers)
+
+    async def test_preview_does_not_change(self, client, auth_headers, board):
+        field = await self._setup(
+            client, auth_headers, board, {"가": "12", "나": "3,500", "다": "많음"}
+        )
+        resp = await client.post(
+            self._url(board, field, preview=True),
+            json={"field_type": "NUMBER"},
+            headers=auth_headers,
+        )
+        assert resp.status_code == 200, resp.text
+        data = resp.json()["data"]
+        assert (data["total"], data["convertible"], data["failed"]) == (3, 2, 1)
+        assert [(s["before"], s["after"]) for s in data["samples"]] == [
+            ("12", "12"),
+            ("3,500", "3500"),
+        ]
+        assert data["failures"][0]["title"] == "다"
+        assert data["failures"][0]["reason"]
+        assert await self._values(board, field["field_key"]) == {
+            "가": "12",
+            "나": "3,500",
+            "다": "많음",
+        }
+
+    async def test_abort_when_failures(self, client, auth_headers, board):
+        field = await self._setup(
+            client, auth_headers, board, {"가": "12", "다": "많음"}
+        )
+        resp = await self._convert(
+            client, auth_headers, board, field, field_type="NUMBER"
+        )
+        assert resp.status_code == 409
+        assert "1개" in resp.json()["error"]["message"]
+        got = (await client.get(board["fields"], headers=auth_headers)).json()["data"]
+        assert got[0]["field_type"] == "TEXT"
+        assert await self._values(board, field["field_key"]) == {
+            "가": "12",
+            "다": "많음",
+        }
+
+    async def test_clear_failed(self, client, auth_headers, tenant, board, purged):
+        field = await self._setup(
+            client, auth_headers, board, {"가": "12", "다": "많음"}
+        )
+        resp = await self._convert(
+            client, auth_headers, board, field, field_type="NUMBER", clear_failed=True
+        )
+        assert resp.status_code == 200, resp.text
+        data = resp.json()["data"]
+        assert (data["converted"], data["cleared"]) == (1, 1)
+        assert data["field"]["field_type"] == "NUMBER"
+        assert data["field"]["value_count"] == 1
+        assert await self._values(board, field["field_key"]) == {"가": 12, "다": None}
+        assert purged
+        rows = await _sql(
+            "SELECT before_value, after_value FROM audit_logs"
+            " WHERE action = 'BOARD_FIELD_TYPE_CONVERTED' AND tenant_id = :t",
+            t=tenant["id"],
+        )
+        assert rows and rows[0][0] == {"field_type": "TEXT"}
+        assert rows[0][1]["field_type"] == "NUMBER" and rows[0][1]["cleared"] == 1
+
+    async def test_required_cannot_clear(self, client, auth_headers, board):
+        field = await self._setup(
+            client, auth_headers, board, {"가": "많음"}, is_required=True
+        )
+        resp = await self._convert(
+            client, auth_headers, board, field, field_type="NUMBER", clear_failed=True
+        )
+        assert resp.status_code == 409
+
+    async def test_text_to_select_builds_choices(self, client, auth_headers, board):
+        field = await self._setup(
+            client,
+            auth_headers,
+            board,
+            {"1": "소아과", "2": " 내과 ", "3": "소아과"},
+            default_value="내과",
+        )
+        resp = await self._convert(
+            client, auth_headers, board, field, field_type="SELECT"
+        )
+        assert resp.status_code == 200, resp.text
+        new = resp.json()["data"]["field"]
+        assert [o["label"] for o in new["options"]] == ["소아과", "내과"]
+        by_label = {o["label"]: o["value"] for o in new["options"]}
+        assert new["default_value"] == by_label["내과"]
+        assert new["choice_counts"] == {by_label["소아과"]: 2, by_label["내과"]: 1}
+        assert await self._values(board, field["field_key"]) == {
+            "1": by_label["소아과"],
+            "2": by_label["내과"],
+            "3": by_label["소아과"],
+        }
+
+    async def test_text_to_multi_splits_commas(self, client, auth_headers, board):
+        field = await self._setup(
+            client, auth_headers, board, {"1": "주차, 와이파이", "2": "주차"}
+        )
+        resp = await self._convert(
+            client, auth_headers, board, field, field_type="MULTI_SELECT"
+        )
+        new = resp.json()["data"]["field"]
+        v = {o["label"]: o["value"] for o in new["options"]}
+        assert await self._values(board, field["field_key"]) == {
+            "1": [v["주차"], v["와이파이"]],
+            "2": [v["주차"]],
+        }
+
+    async def test_too_many_choices(self, client, auth_headers, board):
+        field = await self._setup(
+            client, auth_headers, board, {str(i): f"값{i}" for i in range(51)}
+        )
+        resp = await client.post(
+            self._url(board, field, preview=True),
+            json={"field_type": "SELECT"},
+            headers=auth_headers,
+        )
+        assert resp.status_code == 409
+
+    async def test_choice_to_text_and_multi_to_select(
+        self, client, auth_headers, board
+    ):
+        field = await self._setup(
+            client,
+            auth_headers,
+            board,
+            {"하나": ["a"], "둘": ["a", "b"]},
+            field_type="MULTI_SELECT",
+            options=CHOICES,
+        )
+        preview = await client.post(
+            self._url(board, field, preview=True),
+            json={"field_type": "SELECT"},
+            headers=auth_headers,
+        )
+        assert preview.json()["data"]["failed"] == 1
+        resp = await self._convert(
+            client, auth_headers, board, field, field_type="TEXT"
+        )
+        assert resp.status_code == 200, resp.text
+        assert await self._values(board, field["field_key"]) == {
+            "하나": "가",
+            "둘": "가, 나",
+        }
+
+    async def test_select_to_multi_keeps_choices(self, client, auth_headers, board):
+        field = await self._setup(
+            client,
+            auth_headers,
+            board,
+            {"1": "b"},
+            field_type="SELECT",
+            options=CHOICES,
+        )
+        resp = await self._convert(
+            client, auth_headers, board, field, field_type="MULTI_SELECT"
+        )
+        assert resp.json()["data"]["field"]["options"] == CHOICES
+        assert await self._values(board, field["field_key"]) == {"1": ["b"]}
+
+    @pytest.mark.parametrize(
+        ("field", "target", "values", "expected"),
+        [
+            ({"field_type": "NUMBER"}, "RATING", {"a": 4, "b": 4.5, "c": 9}, {"a": 4}),
+            ({"field_type": "RATING"}, "NUMBER", {"a": 3}, {"a": 3}),
+            (
+                {"field_type": "BOOLEAN"},
+                "TEXT",
+                {"a": True, "b": False},
+                {"a": "예", "b": "아니오"},
+            ),
+            (
+                {"field_type": "TEXT"},
+                "BOOLEAN",
+                {"a": "네", "b": "N", "c": "글쎄"},
+                {"a": True, "b": False},
+            ),
+            (
+                {"field_type": "TEXT"},
+                "DATE",
+                {"a": "2026.1.5", "b": "어제"},
+                {"a": "2026-01-05"},
+            ),
+            (
+                {"field_type": "TEXT"},
+                "EMAIL",
+                {"a": "a@b.co", "b": "메일"},
+                {"a": "a@b.co"},
+            ),
+            (
+                {"field_type": "NUMBER"},
+                "TEXT",
+                {"a": 3.5, "b": 2},
+                {"a": "3.5", "b": "2"},
+            ),
+            (
+                {"field_type": "URL"},
+                "TEXT",
+                {"a": "https://x.kr"},
+                {"a": "https://x.kr"},
+            ),
+        ],
+    )
+    async def test_rules(
+        self, client, auth_headers, board, field, target, values, expected
+    ):
+        made = await self._setup(client, auth_headers, board, values, **field)
+        resp = await self._convert(
+            client, auth_headers, board, made, field_type=target, clear_failed=True
+        )
+        assert resp.status_code == 200, resp.text
+        got = await self._values(board, made["field_key"])
+        assert {k: v for k, v in got.items() if v is not None} == expected
+
+    async def test_long_text_to_short_fails(self, client, auth_headers, board):
+        field = await self._setup(
+            client, auth_headers, board, {"긴": "가" * 300}, field_type="TEXTAREA"
+        )
+        preview = await client.post(
+            self._url(board, field, preview=True),
+            json={"field_type": "TEXT"},
+            headers=auth_headers,
+        )
+        assert preview.json()["data"]["failed"] == 1
+
+    @pytest.mark.parametrize(
+        ("source", "target"),
+        [("TEXT", "TEXT"), ("TEXT", "IMAGE"), ("IMAGE", "NUMBER")],
+    )
+    async def test_blocked_targets(self, client, auth_headers, board, source, target):
+        field = await _field(client, auth_headers, board, field_type=source)
+        resp = await self._convert(
+            client, auth_headers, board, field, field_type=target
+        )
+        assert resp.status_code == 400
+
+    async def test_trash_posts_converted_and_empty_field(
+        self, client, auth_headers, board
+    ):
+        field = await self._setup(client, auth_headers, board, {"휴지통": "7"})
+        posts = (await client.get(board["posts"], headers=auth_headers)).json()["data"]
+        await client.delete(
+            f"{board['posts']}/{posts['items'][0]['id']}", headers=auth_headers
+        )
+        resp = await self._convert(
+            client, auth_headers, board, field, field_type="NUMBER"
+        )
+        assert resp.json()["data"]["converted"] == 1
+        assert await self._values(board, field["field_key"]) == {"휴지통": 7}
+        empty = await _field(client, auth_headers, board, label="빈 칸")
+        resp = await self._convert(
+            client, auth_headers, board, empty, field_type="DATE"
+        )
+        assert resp.json()["data"]["field"]["field_type"] == "DATE"
+
+    async def test_other_board_tenant_viewer(
+        self, client, auth_headers, other_headers, tenant, test_user, board
+    ):
+        field = await self._setup(client, auth_headers, board, {"가": "1"})
+        body = {"field_type": "NUMBER"}
+        for url in (self._url(board, field), self._url(board, field, preview=True)):
+            resp = await client.post(url, json=body, headers=other_headers)
+            assert resp.status_code == 404
+            assert (await client.post(url, json=body)).status_code == 401
+        other = (
+            await client.post(
+                BOARDS, json={"name": "다른", "slug": "other"}, headers=auth_headers
+            )
+        ).json()["data"]
+        resp = await client.post(
+            f"{BOARDS}/{other['id']}/fields/{field['id']}/convert",
+            json=body,
+            headers=auth_headers,
+        )
+        assert resp.status_code == 404
+        await _sql(
+            "UPDATE users SET role = 'TENANT_VIEWER' WHERE id = :i", i=test_user["id"]
+        )
+        token = create_access_token(
+            user_id=uuid.UUID(test_user["id"]),
+            tenant_id=uuid.UUID(tenant["id"]),
+            role="TENANT_VIEWER",
+        )
+        viewer = {"Authorization": f"Bearer {token}"}
+        resp = await client.post(self._url(board, field), json=body, headers=viewer)
+        assert resp.status_code == 403

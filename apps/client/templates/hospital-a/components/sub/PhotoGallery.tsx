@@ -81,7 +81,7 @@ export function PhotoGallery(props: CodeSectionProps) {
   }, [photos.length])
 
   return (
-    <section className="photo-gallery" aria-labelledby={id}>
+    <section data-section-root={props.section.id} className="photo-gallery" aria-labelledby={id}>
       <div className="page-container">
         <SectionHead {...props} id={id} sub />
         <div className="photo-gallery__frame">

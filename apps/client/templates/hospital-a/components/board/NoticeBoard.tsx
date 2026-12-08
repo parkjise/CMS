@@ -1,6 +1,18 @@
 import type { ReactNode } from 'react'
-import type { BodyBlock, BodyNode, PublicFieldValue } from '@cms/types'
+import type {
+  BodyBlock,
+  BodyNode,
+  PostAttachment,
+  PublicBoard,
+  PublicFieldValue,
+  PublicListColumn,
+} from '@cms/types'
+import type { ListDisplay } from '@/lib/boardRoute'
+import { PublicListTable } from '@/components/board/PublicListTable'
+import { ListFieldValues } from '@/components/board/ListFieldValues'
 import { FieldValue } from '@/components/board/FieldValue'
+import { AttachmentMark } from '@/components/board/AttachmentMark'
+import { fileSize } from '@/lib/fileSize'
 import { getJson, getPlainString } from '@/lib/sectionSettings'
 import type { CodeSectionProps } from '../../../shared/contracts'
 import { BoardBody } from './BoardBody'
@@ -18,6 +30,11 @@ export interface NoticeItem {
   pinned?: boolean
   /** 비밀글 — 제목 옆 자물쇠 (T-151-A) */
   secret?: boolean
+  /** 첨부 파일이 있는 글 — 제목 옆 클립 (T-197) */
+  attachment?: boolean
+  /** 문의형 답변 상태 — 제목 옆 배지 (T-219). 다른 유형은 없음 */
+  answered?: boolean | null
+  listFields?: PublicFieldValue[] | null
   body?: BodyBlock[]
 }
 
@@ -28,6 +45,8 @@ export interface NoticeBoardProps extends CodeSectionProps {
   /** 이 게시판 페이지의 주소 (상세 id · 검색 q · 페이지 p) */
   hrefFor: (extra?: { id?: string; q?: string; p?: number }) => string
   searchTarget: SearchTarget
+  /** 공지 게시판의 유형 · 디자인 (T-220) — 실제 글을 그릴 때만 쓴다 */
+  noticeBoard?: PublicBoard | null
 }
 
 export const NOTICE_PAGE_SIZE = 10
@@ -54,6 +73,10 @@ interface NoticeDetailViewProps {
   edit?: { board: string; post: string }
   /** 회원이 쓴 글이면 [수정] [삭제] (T-150-B) */
   actions?: ReactNode
+  /** 첨부 파일 (T-194) */
+  attachments?: PostAttachment[]
+  /** 본문 아래 — 문의형 관리자 답변 (T-219) */
+  afterBody?: ReactNode
 }
 
 /** 게시글 상세 — 목업 sub/board-view.html */
@@ -68,6 +91,8 @@ export function NoticeDetailView({
   fields = [],
   edit,
   actions,
+  attachments = [],
+  afterBody,
 }: NoticeDetailViewProps) {
   return (
     <section className="board-view" aria-labelledby="board-view-title">
@@ -102,6 +127,22 @@ export function NoticeDetailView({
             </dl>
           )}
           <BoardBody blocks={body} />
+          {afterBody}
+          {attachments.length > 0 && (
+            <section className="board-view__files" aria-label="첨부 파일">
+              <h3 className="board-view__files-title">첨부 파일</h3>
+              <ul className="board-view__files-list">
+                {attachments.map((file) => (
+                  <li className="board-view__file" key={file.id}>
+                    <a className="board-view__file-link" href={file.url} download={file.name}>
+                      {file.name}
+                    </a>
+                    <span className="board-view__file-size">{fileSize(file.size)}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </article>
         <BoardViewNav prevHref={prevHref} nextHref={nextHref} listHref={listHref} />
       </div>
@@ -110,7 +151,9 @@ export function NoticeDetailView({
 }
 
 interface NoticeListViewProps {
+  tableColumns?: PublicListColumn[] | null
   title: string
+  hideTitle?: boolean
   items: NoticeItem[]
   total: number
   page: number
@@ -126,6 +169,9 @@ interface NoticeListViewProps {
   searchLabel?: string
   emptyText?: string
   showDate?: boolean
+  /** 고정 글 [공지] 배지 · 목록 위아래 표시 (T-220) */
+  showPinBadge?: boolean
+  display?: ListDisplay
   tabs?: ReactNode
   /** 회원 글쓰기 게시판의 [글쓰기] 주소 (T-150-B) */
   memberWriteHref?: string
@@ -133,7 +179,9 @@ interface NoticeListViewProps {
 
 /** 글 목록 — 목업 sub/board-list.html */
 export function NoticeListView({
+  tableColumns,
   title,
+  hideTitle = false,
   items,
   total,
   page,
@@ -147,12 +195,15 @@ export function NoticeListView({
   searchLabel = '공지사항 검색',
   emptyText = '등록된 공지가 없습니다.',
   showDate = true,
+  showPinBadge = true,
+  display,
   tabs,
   memberWriteHref,
 }: NoticeListViewProps) {
   return (
     <BoardListShell
       title={title}
+      hideTitle={hideTitle}
       description={description}
       writeBoard={canWrite ? boardSlug : undefined}
       total={total}
@@ -164,8 +215,40 @@ export function NoticeListView({
       searchLabel={searchLabel}
       tabs={tabs}
       memberWriteHref={memberWriteHref}
+      display={display}
     >
-      {items.length > 0 ? (
+      {items.length > 0 && tableColumns?.length ? (
+        <PublicListTable
+          rows={items.map((item) => ({
+            id: item.id,
+            title: item.subject,
+            date: item.date,
+            pinned: item.pinned,
+            secret: item.secret,
+            attachment: item.attachment,
+            fields: item.listFields,
+          }))}
+          columns={tableColumns}
+          showDate={showDate}
+          showPinBadge={showPinBadge}
+          hrefFor={hrefFor}
+          classes={{
+            scroll: 'board-list__table-scroll',
+            table: 'board-list__table',
+            head: 'board-list__table-head',
+            cell: 'board-list__table-cell',
+            title: 'board-list__table-title',
+            link: 'board-list__table-link',
+            badge: 'board-list__badge',
+            date: 'board-list__table-date',
+            sizes: {
+              narrow: 'board-list__table-narrow',
+              normal: 'board-list__table-normal',
+              wide: 'board-list__table-wide',
+            },
+          }}
+        />
+      ) : items.length > 0 ? (
         <ul className="board-list__list">
           {items.map((item) => (
             <li
@@ -173,10 +256,29 @@ export function NoticeListView({
               key={item.id}
             >
               <a className="board-list__link" href={hrefFor({ id: item.id })}>
-                {item.pinned && <span className="board-list__badge">공지</span>}
-                <span className="board-list__subject">
-                  {item.secret && <i className="ri-lock-line board-secret" aria-label="비밀글" role="img" />}
-                  {item.subject}
+                {item.pinned && showPinBadge && <span className="board-list__badge">공지</span>}
+                <span className="board-list__content">
+                  <span className="board-list__subject">
+                    {item.secret && (
+                      <i className="ri-lock-line board-secret" aria-label="비밀글" role="img" />
+                    )}
+                    {item.subject}
+                    {item.attachment && <AttachmentMark className="board-list__clip" />}
+                    {item.answered != null && (
+                      <span
+                        className={`board-list__answer${item.answered ? ' board-list__answer--done' : ''}`}
+                      >
+                        {item.answered ? '답변 완료' : '답변 대기'}
+                      </span>
+                    )}
+                  </span>
+                  {!item.secret && (
+                    <ListFieldValues
+                      fields={item.listFields}
+                      className="board-list__fields"
+                      itemClassName="board-list__field"
+                    />
+                  )}
                 </span>
                 {showDate && (
                   <time className="board-list__date" dateTime={item.date}>

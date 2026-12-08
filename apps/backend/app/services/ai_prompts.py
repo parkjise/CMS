@@ -9,6 +9,8 @@ ai_usage_log 와 응답(prompt_version)에 버전을 기록해 추후 품질 분
   중복·군더더기를 제거해 입력 토큰을 약 40% 절감. 품질 핵심(키워드/톤/길이/JSON)은 유지.
 """
 
+from typing import Any
+
 from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 
 PROMPT_VERSION = "v2"
@@ -102,4 +104,198 @@ def build_copy_messages(
         count=count,
     )
     human = _HUMAN_TEMPLATE.format(current_value=current_value or "", count=count)
+    return [SystemMessage(content=system), HumanMessage(content=human)]
+
+
+# ───────────────────────── AI 보조 (assist, 기획서 2장) ─────────────────────────
+# 변경 이력:
+# - assist-v1 (2026-11): seo · geo 채우기 (T-231-B)
+# - assist-v1 board (2026-11): 게시판 구성 추천 (T-232-B) — 다른 kind 프롬프트는 그대로
+# - assist-v1 post (2026-11): 공지 · FAQ 글 초안 (T-233-B)
+# - assist-v1 policy_summary (2026-11): 약관 변경 요약 (T-234-B)
+# - assist-v1 page_seo (2026-11): 페이지 하나의 검색 제목 · 설명 (T-248)
+# - assist-v1 board (2026-11): 카테고리에 '전체' 넣지 않기 (T-252)
+# - assist-v1 content_polish · content_tags (2026-11): 콘텐츠 문장 · 태그 (T-259)
+# - assist-v1 content_category · content_classify (2026-12): AI 분류 제안 (T-281)
+
+ASSIST_PROMPT_VERSION = "assist-v1"
+
+ASSIST_TONES: dict[str, str] = {
+    "trust": "신뢰감 있게",
+    "friendly": "친근하게",
+    "expert": "전문적으로",
+}
+
+_ASSIST_SYSTEM = """한국 소상공인 홈페이지의 {target}을(를) 쓰는 도우미.
+업종 가이드: {guidance}
+말투: {tone}
+
+규칙:
+- 사용자가 주는 사이트 정보(JSON)에 있는 사실만 쓴다. 정보에 없는 수치 · 수상 · 자격 \
+· 가격 · 경력 · 후기는 지어내지 않는다.
+- 한국어. 아래 형식의 JSON 객체 하나로만 답한다.
+{format}"""
+
+_ASSIST_FORMATS: dict[str, str] = {
+    "seo": (
+        '{{"meta_title": "검색 결과 제목, {title_max}자 이내, 사이트명 포함",'
+        ' "meta_description": "검색 결과 설명, {desc_max}자 이내",'
+        ' "keywords": [{keywords_rule}]}}'
+    ),
+    "geo": (
+        '{{"description": "AI 답변 서비스가 인용할 기업 소개 — 무엇을 · 어디서 · '
+        '누구에게, {desc_max}자 이내",'
+        ' "topics": ["이 사업체를 설명하는 주제 낱말, 최대 {topics_max}개, '
+        '각 {topic_len}자 이내"]}}'
+    ),
+}
+
+_ASSIST_FORMATS["board"] = (
+    '{{"board_type": "{board_types} 중 \'고를 수 있는 유형\'에 있는 것 하나",'
+    ' "name": "게시판 이름, 20자 안팎", "description": "한 줄 설명, {desc_max}자 이내",'
+    ' "fields": [{{"label": "추가 칸 이름", "field_type": "{field_types} 중 하나",'
+    ' "choices": ["SELECT · MULTI_SELECT 만 선택지"]}}],'
+    ' "categories": ["카테고리 이름"],'
+    ' "permissions": {{"read": "PUBLIC|MEMBER", "write": "ADMIN|MEMBER"}},'
+    ' "operation": {{"allow_secret": false, "notify_new_post": false,'
+    ' "allow_guest": false}},'
+    ' "reason": "권한 · 운영을 이렇게 정한 까닭 한 줄"}}\n'
+    "- fields 는 최대 {fields_max}개, 제목 · 본문 · 작성일은 이미 있으니 넣지 않는다\n"
+    "- categories 는 최대 {categories_max}개, '전체'는 홈페이지가 늘 보여 주니 넣지 "
+    "않는다\n"
+    "- '지금 게시판'이 있으면 그 게시판에 더할 필드 · 카테고리만 추천하고, 이미 있는 "
+    "이름은 넣지 않는다\n"
+    "- 후기 · 리뷰는 회원만 쓰게(비회원 글쓰기 끔), 공지 · 소식 · FAQ 는 관리자 글쓰기"
+)
+
+_POST_RULES = (
+    "- body 는 문단(p)과 글머리 목록(ul)만, 최대 {blocks_max}칸. HTML 태그 · 마크다운 "
+    "기호(**, #, -)는 쓰지 않는다\n"
+    "- 메모의 날짜 · 시간 · 연락 방법은 그대로 옮기고, 메모에 없는 일정 · 가격 · "
+    "혜택은 지어내지 않는다\n"
+    "- 사업체 연락처는 사이트 정보에 있을 때만 쓴다"
+)
+_ASSIST_FORMATS["post"] = (
+    '{{"titles": ["제목 후보 {titles_count}개, 각 {title_len}자 안팎"],'
+    ' "body": [{{"type": "p", "text": "문단"}},'
+    ' {{"type": "ul", "items": ["목록 한 줄"]}}]}}\n' + _POST_RULES
+)
+_ASSIST_FORMATS["post_faq"] = (
+    '{{"titles": ["방문자가 묻는 질문 한 문장"],'
+    ' "body": [{{"type": "p", "text": "답변 문단"}},'
+    ' {{"type": "ul", "items": ["목록 한 줄"]}}]}}\n'
+    "- titles 는 질문 하나, body 는 그 질문의 답변\n" + _POST_RULES
+)
+
+_ASSIST_FORMATS["policy_summary"] = (
+    '{{"summary": "바뀐 내용 요약 1 ~ {lines_max}줄, {summary_max}자 이내"}}\n'
+    '- 사이트 정보의 \'바뀐 줄\'에서 "+ " 는 더한 줄, "- " 는 뺀 줄이다. '
+    "바뀐 줄에 없는 내용은 쓰지 않는다\n"
+    "- 무엇이 바뀌었는지만 쓴다. 법적 효력 · 유불리 해석은 하지 않는다\n"
+    "- 버전 이력에 남는 문장이라 '~을(를) 고쳤습니다'처럼 담담하게 쓴다"
+)
+
+_ASSIST_FORMATS["page_seo"] = (
+    '{{"seo_title": "이 페이지의 검색 결과 제목, {title_max}자 이내, '
+    '페이지 주제와 사이트명 포함",'
+    ' "seo_description": "이 페이지가 다루는 내용의 검색 결과 설명, '
+    '{desc_max}자 이내"}}\n'
+    "- 사이트 전체 소개가 아니라 '페이지 이름' · '페이지 섹션 제목'의 주제에 맞춘다\n"
+    "- '사이트 검색 제목'과 같은 문장을 그대로 쓰지 않는다"
+)
+
+_ASSIST_FORMATS["content_polish"] = (
+    '{{"summary": "카드 · 목록에 보일 요약, {summary_max}자 이내",'
+    ' "body": [{{"type": "p", "text": "문단"}},'
+    ' {{"type": "ul", "items": ["목록 한 줄"]}}]}}\n'
+    "- 사이트 정보의 '제목' · '요약' · '본문'을 읽기 쉽게 다듬는다. 뜻 · 사실은 바꾸지 "
+    "않고, 없는 내용을 더하지 않는다\n"
+    "- body 는 문단(p)과 글머리 목록(ul)만, 최대 {blocks_max}칸. HTML 태그 · 마크다운 "
+    "기호(**, #, -)는 쓰지 않는다. 본문이 비어 있으면 body 는 빈 목록"
+)
+
+_ASSIST_FORMATS["content_tags"] = (
+    '{{"tags": ["태그, 각 {tag_len}자 이내, 최대 {tags_max}개"]}}\n'
+    "- '있는 태그' 중 맞는 것을 먼저 그대로 쓰고, 꼭 필요할 때만 새 태그를 만든다\n"
+    "- '지금 태그'에 있는 이름은 넣지 않는다\n"
+    "- # 기호 없이 짧은 명사로"
+)
+
+_CATEGORY_RULES = (
+    "- '카테고리 목록'에 있는 이름을 먼저 그대로 쓴다(하위는 '상위 › 하위'). 맞는 것이 "
+    "하나도 없을 때만 새 이름을 {name_max}자 이내로 만들고, 있는 맨 위 카테고리 아래에 "
+    "두려면 '상위 › 새 이름'\n"
+    "- '새 카테고리'가 '만들 수 없음'이면 목록에서만 고른다\n"
+    "- reason 은 고른 까닭 한 줄, {reason_max}자 이내"
+)
+
+_ASSIST_FORMATS["content_category"] = (
+    '{{"choices": [{{"category": "카테고리 이름", "reason": "고른 까닭"}}]}}\n'
+    "- 이 콘텐츠에 맞는 순서로 최대 {choices_max}개. '지금 카테고리'가 가장 맞으면 "
+    "그것을 첫째로\n" + _CATEGORY_RULES
+)
+
+_ASSIST_FORMATS["content_classify"] = (
+    '{{"assignments": [{{"no": 콘텐츠 번호, "category": "카테고리 이름",'
+    ' "reason": "고른 까닭"}}]}}\n'
+    "- '콘텐츠'의 번호(no)마다 하나씩. '지금 카테고리'가 맞으면 그 이름 그대로\n"
+    "- 여러 콘텐츠에 같은 새 카테고리를 쓰면 같은 이름으로, 새 카테고리는 꼭 필요한 "
+    "만큼만(최대 {new_max}개)\n" + _CATEGORY_RULES
+)
+
+_ASSIST_FORMATS["content_translate"] = (
+    '{{"title": "옮긴 제목, {title_max}자 이내", "summary": "옮긴 요약, '
+    '{summary_max}자 이내", "body": [{{"type": "p", "text": "문단"}},'
+    ' {{"type": "ul", "items": ["목록 한 줄"]}}],'
+    ' "fields": {{"칸 키": "옮긴 글"}}}}\n'
+    "- 사이트 정보의 '제목' · '요약' · '본문' · '칸'을 '옮길 언어'로 자연스럽게 "
+    "옮긴다. 뜻 · 숫자 · 고유명사(상호 · 지명)는 바꾸지 않고, 없는 내용을 더하지 "
+    "않는다\n"
+    "- fields 는 '칸'에 있던 키 그대로, body 는 문단(p) · 글머리 목록(ul)만 최대 "
+    "{blocks_max}칸. 원문에 없는 칸은 비운다. HTML · 마크다운 기호는 쓰지 않는다"
+)
+
+_ASSIST_TARGETS = {
+    "seo": "검색엔진 노출 문구(SEO)",
+    "geo": "AI 답변용 기업 소개(GEO)",
+    "board": "게시판 구성(유형 · 이름 · 추가 칸 · 카테고리 · 권한)",
+    "post": "공지 · 소식 글 초안",
+    "post_faq": "자주 묻는 질문(FAQ)의 질문 · 답변 초안",
+    "policy_summary": "이용약관 · 개인정보처리방침의 변경 내용 요약",
+    "page_seo": "홈페이지 한 페이지의 검색엔진 노출 문구(SEO)",
+    "content_polish": "홈페이지 콘텐츠(서비스 · FAQ · 연혁 등)의 요약 · 본문 다듬기",
+    "content_tags": "홈페이지 콘텐츠의 태그",
+    "content_category": "홈페이지 콘텐츠 하나의 카테고리 고르기",
+    "content_classify": "홈페이지 콘텐츠 여러 개의 카테고리 분류",
+    "content_translate": "홈페이지 콘텐츠의 번역 초안",
+}
+
+
+def build_assist_messages(
+    *,
+    kind: str,
+    tone: str,
+    template_type: str,
+    facts_json: str,
+    limits: dict[str, Any],
+    keywords_allowed: bool = True,
+) -> list[BaseMessage]:
+    """AI 보조 메시지 — 사이트 정보는 사람 메시지에 JSON 으로.
+
+    kind 는 형식 이름 — FAQ 게시판 글 초안은 post_faq.
+    """
+    keywords_rule = (
+        f'"대표 키워드 {limits.get("keywords_max", 0)}개, '
+        f'각 {limits.get("keyword_len", 0)}자 이내"'
+        if keywords_allowed
+        else ""
+    )
+    fmt = _ASSIST_FORMATS[kind].format(keywords_rule=keywords_rule, **limits)
+    system = _ASSIST_SYSTEM.format(
+        target=_ASSIST_TARGETS[kind],
+        guidance=industry_guidance(template_type or "GENERAL"),
+        tone=ASSIST_TONES.get(tone, ASSIST_TONES["trust"]),
+        format=fmt,
+    )
+    human = f"사이트 정보:\n{facts_json}"
     return [SystemMessage(content=system), HumanMessage(content=human)]

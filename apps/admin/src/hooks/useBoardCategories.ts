@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { BoardCategory } from '@cms/types'
+import type { BoardCategory, BoardCategoryMergeInput, BoardCategoryMergeResult } from '@cms/types'
 import { api } from '@/lib/api'
 
 /** 게시판 카테고리 (T-149, 게시판 모듈 기획서 BM-09) */
@@ -7,6 +7,8 @@ import { api } from '@/lib/api'
 export interface CategoryInput {
   name?: string
   is_active?: boolean
+  /** 상위 분류 — null 이면 1단계로 (T-179) */
+  parent_id?: string | null
 }
 
 const categoriesKey = (boardId: string) => ['boards', boardId, 'categories'] as const
@@ -41,7 +43,13 @@ export function useCreateCategory(boardId: string) {
 export function useUpdateCategory(boardId: string) {
   const invalidate = useInvalidateCategories(boardId)
   return useMutation({
-    mutationFn: async ({ id, payload }: { id: string; payload: CategoryInput }): Promise<BoardCategory> => {
+    mutationFn: async ({
+      id,
+      payload,
+    }: {
+      id: string
+      payload: CategoryInput
+    }): Promise<BoardCategory> => {
       const { data } = await api.patch(`/v1/boards/${boardId}/categories/${id}`, payload)
       return data.data
     },
@@ -60,7 +68,11 @@ export function useDeleteCategory(boardId: string) {
       return data.data.moved
     },
     // 글의 분류가 바뀌므로 글 목록도 다시 읽는다
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['boards', boardId] }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['boards', boardId] }),
+        queryClient.invalidateQueries({ queryKey: ['boards', 'overview'] }),
+      ]),
   })
 }
 
@@ -71,5 +83,21 @@ export function useReorderCategories(boardId: string) {
       await api.patch(`/v1/boards/${boardId}/categories/order`, { category_ids: categoryIds })
     },
     onSettled: invalidate,
+  })
+}
+
+/** 서버에서 여러 원본을 한 트랜잭션으로 합친다. */
+export function useMergeCategories(boardId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (payload: BoardCategoryMergeInput): Promise<BoardCategoryMergeResult> => {
+      const { data } = await api.post(`/v1/boards/${boardId}/categories/merge`, payload)
+      return data.data
+    },
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['boards', boardId] }),
+        queryClient.invalidateQueries({ queryKey: ['boards', 'overview'] }),
+      ]),
   })
 }

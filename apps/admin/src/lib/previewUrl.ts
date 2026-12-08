@@ -23,6 +23,38 @@ export function previewTemplateRef(template: { id: string; code?: string | null 
   return template.code ?? template.id
 }
 
+/** 저장 전 미리보기 주소 (T-206) — 섹션이 있는 페이지를 연다 */
+export function buildSectionDraftUrl(
+  tenantSlug: string,
+  token: string,
+  pageKey: string,
+): string {
+  const base = CLIENT_BASE_URL.replace(/\/$/, '')
+  const page = pageKey && pageKey !== 'home' ? `&page=${encodeURIComponent(pageKey)}` : ''
+  return `${base}/${encodeURIComponent(tenantSlug)}/preview?draft=${encodeURIComponent(token)}${page}`
+}
+
+/** 디자인 편집기 캔버스 주소 (T-269, PM-03) — 저장 전 미리보기를 배너 없이 선택 연결과 함께 */
+export function buildDesignCanvasUrl(tenantSlug: string, token: string, pageKey: string): string {
+  return `${buildSectionDraftUrl(tenantSlug, token, pageKey)}&design=1`
+}
+
+/** 캔버스 메시지를 주고받을 홈페이지 origin — 다른 곳의 메시지는 받지 않는다 */
+export function clientOrigin(): string {
+  try {
+    return new URL(CLIENT_BASE_URL).origin
+  } catch {
+    return ''
+  }
+}
+
+/** 공개 홈페이지의 페이지 주소 (T-244) — 로그인돼 있으면 거기서 편집 모드 */
+export function buildSitePageUrl(tenantSlug: string, pageKey: string): string {
+  const base = CLIENT_BASE_URL.replace(/\/$/, '')
+  const page = pageKey && pageKey !== 'home' ? `/${encodeURIComponent(pageKey)}` : ''
+  return `${base}/${encodeURIComponent(tenantSlug)}${page}`
+}
+
 /** 미리보기 URL을 새 탭에서 연다 (noopener). */
 export function openTemplatePreview(
   tenantSlug: string,

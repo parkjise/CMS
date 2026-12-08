@@ -1,4 +1,11 @@
-import type { PublicBoard } from '@cms/types'
+import type { SectionStyle } from '@/lib/widgetStyle'
+import type {
+  PublicBoard,
+  PublicFieldGroup,
+  PublicGeo,
+  PublicMenuNode,
+  SiteInfoFields,
+} from '@cms/types'
 import type { MenuOverride } from './menuSettings'
 
 export interface PublicTenant {
@@ -27,6 +34,11 @@ export interface PublicSection {
   /** 섹션이 속한 페이지 ('home' | 'about' …, 기본 home) — T-117 */
   page_key?: string
   settings: PublicSettingItem[]
+  /** 디자인 — PC 기본 + 태블릿 · 휴대폰 덮어쓰기 (T-266 칸, T-272 적용) */
+  style?: SectionStyle
+  /** 데이터 연결 (T-282) — mode 'content' 면 칸 값은 서버가 연결 결과로 바꿔 보낸다 */
+  /** display — 출력 방식 CARD · LIST · GALLERY (T-296, 카드 그리드만) */
+  data_source?: { mode?: string; empty_text?: string; display?: string } | null
 }
 
 export interface PublicSnsSettings {
@@ -60,6 +72,8 @@ export interface PublicSeoSettings {
   robots?: string
   /** 대표 키워드 (T-040-A) — 이전 백엔드 응답에는 없을 수 있다 */
   keywords?: string[]
+  /** 기업 소개 · 주제 · 공식 프로필 · AI 크롤러 정책 (T-221) — 설정 전이면 null */
+  geo?: PublicGeo | null
 }
 
 export interface PublicTemplate {
@@ -81,22 +95,63 @@ export interface PublicMemberFlags {
   social_login: boolean
 }
 
-/** 사업체 공통 정보 (T-036-A) — 관리자 콘텐츠 편집 → 공통 설정 */
-export interface PublicSiteSettings {
-  phone: string | null
-  email: string | null
-  address: string | null
-  address_detail: string | null
-  hours_weekday: string | null
-  hours_saturday: string | null
-  hours_note: string | null
-  parking: string | null
-  ceo: string | null
-  business_number: string | null
-  logo_url: string | null
-  favicon_url: string | null
-  /** 상단 메뉴 (T-036-B) — 없으면 템플릿 기본 메뉴 */
-  menu_items?: MenuOverride[] | null
+/** 사업체 공통 정보 (T-036-A · T-222) — 관리자 사이트 관리 → 기본정보. 숨긴 항목은 null.
+ * 이전 백엔드 응답 · 캐시에는 T-222 칸이 없을 수 있다 */
+type LegacySiteField =
+  | 'phone'
+  | 'email'
+  | 'address'
+  | 'address_detail'
+  | 'hours_weekday'
+  | 'hours_saturday'
+  | 'hours_note'
+  | 'parking'
+  | 'ceo'
+  | 'business_number'
+  | 'logo_url'
+  | 'favicon_url'
+
+export type PublicSiteSettings = Pick<SiteInfoFields, LegacySiteField> &
+  Partial<Omit<SiteInfoFields, LegacySiteField>> & {
+    /** 상단 메뉴 (T-036-B) — 없으면 템플릿 기본 메뉴 */
+    menu_items?: MenuOverride[] | null
+    /** 메뉴 트리 (T-223) — 지금 템플릿용 트리를 저장했으면 menu_items 대신 이것만 그린다 */
+    menu_tree?: PublicMenuNode[] | null
+    /** 트리에서 숨긴 연결 대상 (페이지 key · board:id) — 사이트맵에서 뺀다 */
+    menu_hidden?: string[]
+    /** 관리자가 숨긴 공개 항목 (T-222) — 값은 이미 null */
+    hidden_fields?: PublicFieldGroup[]
+  }
+
+/**
+ * 페이지 (T-239, 페이지 관리) — 템플릿 기본 페이지는 숨김 · SEO 만(행이 없으면 공개),
+ * 직접 만든 페이지는 공개된 것만 온다
+ */
+export interface PublicPage {
+  page_key: string
+  title: string
+  origin: 'TEMPLATE' | 'CUSTOM'
+  parent_key: string | null
+  show_in_menu: boolean
+  is_public: boolean
+  seo_title: string | null
+  seo_description: string | null
+  og_image_url: string | null
+  noindex: boolean
+  /** 페이지 대표 주소 (T-268) — 비면 사이트 대표 주소 + 경로 */
+  canonical_url?: string | null
+  /** 언어 (T-284) — 같은 원문(원문은 자기 id)끼리 언어 버전 */
+  id?: string | null
+  locale?: string
+  source_page_id?: string | null
+}
+
+/** 홈페이지 언어 바꾸기 (T-284) — 언어 홈이 공개된 언어만, 기본 언어 먼저 */
+export interface PublicLocale {
+  code: string
+  label: string
+  /** 그 언어 홈 — 기본 언어는 home */
+  home_key: string
 }
 
 export interface PublicSite {
@@ -110,7 +165,41 @@ export interface PublicSite {
   member?: PublicMemberFlags
   /** 사용 중인 새 게시판 (T-140-B) */
   boards?: PublicBoard[]
+  /** 코드형 공지 페이지가 따를 공지 게시판 (T-220) — 테마형은 boards 안에 */
+  notice_board?: PublicBoard | null
+  /** 페이지 (T-239) — 이전 백엔드 응답 · 캐시에는 없다 */
+  pages?: PublicPage[]
+  /** 사이트 언어 (T-284) — 하나뿐이면 빈 목록 */
+  locales?: PublicLocale[]
 }
+
+/** 페이지 설정 — 없으면 null (템플릿 기본 페이지는 공개로 본다) */
+export const pageOf = (site: PublicSite, key: string): PublicPage | null =>
+  site.pages?.find((p) => p.page_key === key) ?? null
+
+/** 숨긴 템플릿 기본 페이지 — 주소로 들어와도 404 (홈은 숨길 수 없다) */
+export const pageHidden = (site: PublicSite, key: string): boolean =>
+  key !== 'home' && pageOf(site, key)?.is_public === false
+
+/**
+ * 관리자 미리보기 (T-244) — 미리보는 페이지는 숨김이어도 공개처럼 그린다.
+ * 서버는 미리보기 주소에서만 그 숨김 페이지를 함께 보낸다.
+ */
+export const withPreviewPage = (site: PublicSite, key: string): PublicSite => ({
+  ...site,
+  pages: site.pages?.map((p) => (p.page_key === key ? { ...p, is_public: true } : p)),
+})
+
+/** 직접 만든 공개 페이지 (T-239) */
+/** 직접 만든 공개 페이지 — 기본 언어만 (메뉴 · 템플릿 목록). 언어 버전은 routePages (T-284) */
+export const customPages = (site: PublicSite): PublicPage[] =>
+  (site.pages ?? []).filter(
+    (p) => p.origin === 'CUSTOM' && p.is_public && (p.locale ?? 'ko') === 'ko'
+  )
+
+/** 주소로 찾는 공개 페이지 — 언어 버전(/{lang}/…)까지 (T-284) */
+export const routePages = (site: PublicSite): PublicPage[] =>
+  (site.pages ?? []).filter((p) => p.origin === 'CUSTOM' && p.is_public)
 
 /** 회원 메뉴 · 화면을 보여줄지 — 응답에 없으면(이전 버전 캐시 등) 숨긴다 */
 export const memberEnabled = (site: PublicSite | null | undefined): boolean =>

@@ -23,6 +23,8 @@ class SectionResponse(BaseModel):
     display_order: int
     is_active: bool
     page_key: str = "home"
+    # 공통 블록(참조형)이면 그 블록 (T-260)
+    block_id: uuid.UUID | None = None
     settings: list[SectionSettingResponse] = []
     created_at: datetime
     updated_at: datetime
@@ -42,16 +44,35 @@ class SectionUpdate(BaseModel):
     settings: list[SectionSettingUpdate] | None = None
 
 
+class SectionPreviewRequest(BaseModel):
+    """저장 전 미리보기 (T-206) — 저장과 같은 설정 목록."""
+
+    settings: list[SectionSettingUpdate] = Field(..., max_length=100)
+
+
+class SectionPreviewResponse(BaseModel):
+    token: str
+    # 섹션이 있는 페이지 — 홈페이지 미리보기가 그 페이지를 연다
+    page_key: str
+    expires_in: int
+
+
 class SectionCreate(BaseModel):
     """섹션 추가 (T-037-A) — 종류는 GET /sections/limits 의 addable_types 중 하나"""
 
     section_type: str = Field(..., min_length=1, max_length=50)
     label: str | None = Field(None, max_length=100)
+    # 넣을 페이지 (T-241) — 기본 홈, 직접 만든 페이지 주소
+    page_key: str = Field("home", min_length=1, max_length=200)
+    # 코드형 사진+글 배치 (layout) — GET /sections/limits 의 addable_types 그대로
+    variant: str | None = Field(None, max_length=50)
 
 
 class AddableSectionType(BaseModel):
     section_type: str
     label: str
+    # 코드형 사진+글 배치 이름 (T-241) — 추가할 때 그대로 보낸다
+    variant: str | None = None
 
 
 class SectionLimitsResponse(BaseModel):
@@ -64,6 +85,8 @@ class SectionLimitsResponse(BaseModel):
     can_delete: bool
     reason: str | None
     addable_types: list[AddableSectionType]
+    # 지울 수 있는 종류 — null 이면 모두. 코드형 기본 페이지는 연결 섹션만 (T-262)
+    deletable_types: list[str] | None = None
 
 
 class SectionOrderItem(BaseModel):

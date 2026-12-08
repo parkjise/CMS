@@ -1,4 +1,6 @@
 import json
+import uuid
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
@@ -19,18 +21,30 @@ from app.schemas.board import PublicBoardResponse
 from app.schemas.common import ApiResponse
 from app.schemas.public_site import (
     PublicDomainResponse,
+    PublicLocale,
     PublicMemberFlags,
+    PublicPageResponse,
     PublicSectionResponse,
     PublicSeoResponse,
+    PublicSiteAvailability,
     PublicSiteResponse,
     PublicSnsResponse,
     PublicTemplateResponse,
     PublicTenantResponse,
 )
-from app.schemas.site import PublicSiteSettingsResponse
+from app.schemas.site import (
+    PolicyDocument,
+    PolicyKind,
+    PolicyVersionDocument,
+    PublicSiteSettingsResponse,
+)
 from app.services import board as board_service
+from app.services import data_binding, member_features, page_version, section_draft
 from app.services import domain as domain_service
-from app.services import member_features
+from app.services import page as page_service
+from app.services import seo as seo_service
+from app.services import site_policy as policy_service
+from app.services import site_settings as site_settings_service
 
 router = APIRouter(tags=["public"])
 
@@ -83,18 +97,63 @@ async def _resolve_template(
     return template, css_overrides
 
 
-async def _build_site_data(db: AsyncSession, tenant: Tenant) -> PublicSiteResponse:
-    tid = tenant.id
+async def _public_site_settings(
+    db: AsyncSession, tenant_id: UUID, setting: SiteSetting | None
+) -> PublicSiteSettingsResponse | None:
+    """공개 기본정보 + 메뉴 트리 (T-222 · T-223)"""
+    if setting is None:
+        return None
+    public = site_settings_service.public_view(setting)
+    tree, hidden = await site_settings_service.public_menu(db, tenant_id, setting)
+    return public.model_copy(update={"menu_tree": tree, "menu_hidden": hidden})
 
-    await set_rls_context(db, tid)
 
-    sections_result = await db.execute(
+def _public_tenant(tenant: Tenant, setting: SiteSetting | None) -> PublicTenantResponse:
+    """사이트명을 정했으면 홈페이지 이름(헤더 · 제목 · 메타 기본값)으로 쓴다 (T-222)"""
+    public = PublicTenantResponse.model_validate(tenant)
+    if setting and setting.site_name:
+        public = public.model_copy(update={"name": setting.site_name})
+    return public
+
+
+async def _draft_sections(db: AsyncSession) -> list[PublicSectionResponse]:
+    """섹션 표 = 초안 (미리보기 · 편집기 캔버스용)."""
+    result = await db.execute(
         select(Section)
         .where(Section.deleted_at.is_(None))
         .order_by(Section.display_order)
         .options(selectinload(Section.settings))
     )
-    sections = list(sections_result.scalars().all())
+    return [PublicSectionResponse.model_validate(s) for s in result.scalars().all()]
+
+
+async def _published_sections(
+    db: AsyncSession, tenant_id: uuid.UUID
+) -> list[PublicSectionResponse]:
+    """공개 화면은 페이지마다 발행본만 (T-275, PM-06) — 발행 취소 페이지는 없다."""
+    layouts = await page_version.published_layouts(db, tenant_id)
+    sections = [
+        PublicSectionResponse.model_validate(item)
+        for layout in layouts.values()
+        for item in layout
+    ]
+    return sorted(sections, key=lambda s: (s.display_order, str(s.id)))
+
+
+async def _build_site_data(
+    db: AsyncSession,
+    tenant: Tenant,
+    *,
+    preview_key: str | None = None,
+    draft: bool = False,
+) -> PublicSiteResponse:
+    tid = tenant.id
+
+    await set_rls_context(db, tid)
+
+    sections = await (_draft_sections(db) if draft else _published_sections(db, tid))
+    # 데이터 연결한 위젯은 연결 결과로 (T-282, PM-05)
+    sections = await data_binding.apply_to_sections(db, tenant, sections)
 
     seo_result = await db.execute(select(SeoSetting))
     seo = seo_result.scalar_one_or_none()
@@ -117,16 +176,15 @@ async def _build_site_data(db: AsyncSession, tenant: Tenant) -> PublicSiteRespon
             }
 
     flags = await member_features.flags_for(db, tenant)
+    faq_boards = seo_service.faq_board_ids(seo)
+    code = template is not None and template.renderer == "code"
+    notice = await board_service.public_notice_board(db, tid) if code else None
     return PublicSiteResponse(
-        tenant=PublicTenantResponse.model_validate(tenant),
-        sections=[PublicSectionResponse.model_validate(s) for s in sections],
+        tenant=_public_tenant(tenant, site_settings),
+        sections=sections,
         seo_settings=PublicSeoResponse.model_validate(seo) if seo else None,
         sns_settings=PublicSnsResponse.model_validate(sns) if sns else None,
-        site_settings=(
-            PublicSiteSettingsResponse.model_validate(site_settings)
-            if site_settings
-            else None
-        ),
+        site_settings=await _public_site_settings(db, tid, site_settings),
         template=template_payload,
         member=PublicMemberFlags(
             enabled=flags.enabled,
@@ -134,8 +192,27 @@ async def _build_site_data(db: AsyncSession, tenant: Tenant) -> PublicSiteRespon
             social_login=flags.social_login,
         ),
         boards=[
-            PublicBoardResponse(**board)
-            for board in await board_service.list_public_boards(db, tid)
+            PublicBoardResponse(
+                **board,
+                faq_jsonld=board["board_type"] == seo_service.FAQ_TYPE
+                and str(board["id"]) in faq_boards,
+            )
+            for board in await board_service.list_public_boards(
+                db,
+                tid,
+                # 테마형은 공지 페이지가 없어 공지 게시판도 함께 (T-176)
+                include_notice=not code,
+            )
+        ],
+        notice_board=PublicBoardResponse(**notice) if notice else None,
+        pages=[
+            PublicPageResponse.model_validate(p)
+            for p in await page_service.public_pages(db, tid, preview_key=preview_key)
+        ],
+        page_redirects=await page_service.public_redirects(db, tid),
+        locales=[
+            PublicLocale.model_validate(item)
+            for item in await page_service.public_locale_links(db, tid)
         ],
     )
 
@@ -177,6 +254,31 @@ async def get_site(
 
 
 @router.get(
+    "/site/{tenant_slug}/draft/{token}",
+    response_model=ApiResponse[PublicSiteResponse],
+)
+async def get_site_draft(
+    tenant_slug: str,
+    token: str,
+    db: AsyncSession = Depends(get_db),
+):
+    """저장 전 미리보기 (T-206) — 보관한 설정을 덮은 사이트, 캐시 안 함."""
+    draft = await section_draft.load_draft(token)
+    if draft is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
+    await set_super_admin_context(db)
+    tenant = await _get_tenant(db, tenant_slug)
+    if not tenant or not tenant.is_active or str(tenant.id) != draft["tenant_id"]:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
+    # 미리보는 페이지는 숨김이어도 함께 (T-244) — 홈페이지가 숨김 표시를 무시하고 그린다
+    # 미리보기 · 편집기 캔버스는 초안 (T-275)
+    data = await _build_site_data(
+        db, tenant, preview_key=draft.get("page_key"), draft=True
+    )
+    return ApiResponse.ok(section_draft.apply_draft(data, draft))
+
+
+@router.get(
     "/site/{tenant_slug}/sections",
     response_model=ApiResponse[list[PublicSectionResponse]],
 )
@@ -190,14 +292,9 @@ async def get_site_sections(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
 
     await set_rls_context(db, tenant.id)
-    result = await db.execute(
-        select(Section)
-        .where(Section.deleted_at.is_(None))
-        .order_by(Section.display_order)
-        .options(selectinload(Section.settings))
-    )
-    sections = list(result.scalars().all())
-    return ApiResponse.ok([PublicSectionResponse.model_validate(s) for s in sections])
+    # 공개 화면과 같게 발행본 (T-275) · 데이터 연결 결과 (T-282)
+    sections = await _published_sections(db, tenant.id)
+    return ApiResponse.ok(await data_binding.apply_to_sections(db, tenant, sections))
 
 
 class PublicTemplateRef(BaseModel):
@@ -207,6 +304,8 @@ class PublicTemplateRef(BaseModel):
     renderer: str
     # 회원 기능(SITE_MEMBER) — 꺼져 있으면 미들웨어가 /{slug}/member/* 를 404 로
     member_enabled: bool = False
+    # 페이지 주소 이동 (T-242) — 미들웨어가 이전 주소를 301 로
+    page_redirects: dict[str, str] = {}
 
 
 @router.get(
@@ -230,6 +329,7 @@ async def get_site_template(
                 code=template.get("code"),
                 renderer=template.get("renderer", "theme"),
                 member_enabled=bool((data.get("member") or {}).get("enabled")),
+                page_redirects=data.get("page_redirects") or {},
             )
         )
 
@@ -239,10 +339,77 @@ async def get_site_template(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
     template, _ = await _resolve_template(db, tenant)
     flags = await member_features.flags_for(db, tenant)
+    await set_rls_context(db, tenant.id)
     return ApiResponse.ok(
         PublicTemplateRef(
+            page_redirects=await page_service.public_redirects(db, tenant.id),
             member_enabled=flags.enabled,
             code=template.code if template else None,
             renderer=template.renderer if template else "theme",
+        )
+    )
+
+
+@router.get(
+    "/site/{tenant_slug}/policies/{kind}",
+    response_model=ApiResponse[PolicyDocument],
+)
+async def get_site_policy(
+    tenant_slug: str,
+    kind: PolicyKind,
+    db: AsyncSession = Depends(get_db),
+):
+    """이용약관 · 개인정보처리방침 (T-200) — 회원가입 · 문의의 [보기], 푸터 링크."""
+    await set_super_admin_context(db)
+    tenant = await _get_tenant(db, tenant_slug)
+    if not tenant or not tenant.is_active:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
+    await set_rls_context(db, tenant.id)
+    return ApiResponse.ok(await policy_service.get_policy(db, tenant, kind))
+
+
+@router.get(
+    "/site/{tenant_slug}/policies/{kind}/versions/{version}",
+    response_model=ApiResponse[PolicyVersionDocument],
+)
+async def get_site_policy_version(
+    tenant_slug: str,
+    kind: PolicyKind,
+    version: int,
+    db: AsyncSession = Depends(get_db),
+):
+    """이전 버전 본문 (T-224) — 공개 · 보관본만, 초안 · 예약은 404."""
+    await set_super_admin_context(db)
+    tenant = await _get_tenant(db, tenant_slug)
+    if not tenant or not tenant.is_active:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
+    await set_rls_context(db, tenant.id)
+    doc = await policy_service.get_version(db, tenant, kind, version, public=True)
+    if doc is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
+    return ApiResponse.ok(doc)
+
+
+@router.get(
+    "/site/{tenant_slug}/availability",
+    response_model=ApiResponse[PublicSiteAvailability],
+)
+async def get_site_availability(tenant_slug: str, db: AsyncSession = Depends(get_db)):
+    """사이트가 열려 있는지 (T-201) — 구독이 끝나 닫힌 사이트는 PAUSED.
+
+    없는 주소 · 해지 뒤 삭제된 사업체는 404 (다른 사이트와 구분하지 않는다).
+    """
+    await set_super_admin_context(db)
+    tenant = await _get_tenant(db, tenant_slug)
+    if not tenant or tenant.data_purged_at is not None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
+    setting = (
+        await db.execute(select(SiteSetting).where(SiteSetting.tenant_id == tenant.id))
+    ).scalar_one_or_none()
+    return ApiResponse.ok(
+        PublicSiteAvailability(
+            status="ACTIVE" if tenant.is_active else "PAUSED",
+            name=(setting and setting.site_name) or tenant.name,
+            phone=site_settings_service.public_view(setting).phone if setting else None,
         )
     )

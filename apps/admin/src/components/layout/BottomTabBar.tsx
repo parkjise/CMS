@@ -4,32 +4,34 @@ import {
   CreditCard,
   ExternalLink,
   FileText,
+  Globe,
   Layers,
   LayoutDashboard,
   LogOut,
   MessageSquare,
   MoreHorizontal,
-  Search,
   Share2,
   X,
   ClipboardList,
 } from 'lucide-react'
 import { useAuthStore } from '@/stores/authStore'
 import { useNavVisibility } from '@/lib/navItems'
+import { SITE_HOME } from './navigation'
+import { appPath } from '@/lib/appPath'
 
 const CLIENT_BASE_URL =
   import.meta.env.VITE_CLIENT_BASE_URL ?? 'http://localhost:3000'
 
 const PRIMARY = [
   { to: '/admin/dashboard', icon: LayoutDashboard, label: '대시보드' },
-  { to: '/admin/content', icon: FileText, label: '콘텐츠' },
+  { to: '/admin/pages', icon: FileText, label: '페이지' },
   { to: '/admin/inquiries', icon: MessageSquare, label: '문의' },
 ] as const
 
 const OVERFLOW = [
+  { to: SITE_HOME, icon: Globe, label: '사이트 관리' },
   { to: '/admin/boards', icon: ClipboardList, label: '게시판 관리' },
   { to: '/admin/sns', icon: Share2, label: 'SNS 설정' },
-  { to: '/admin/seo', icon: Search, label: 'SEO 설정' },
   { to: '/admin/templates', icon: Layers, label: '템플릿' },
   { to: '/admin/billing', icon: CreditCard, label: '요금제' },
 ] as const
@@ -45,7 +47,7 @@ export function BottomTabBar() {
 
   const handleLogout = async () => {
     await logout()
-    window.location.href = '/login'
+    window.location.href = appPath('/login')
   }
 
   return (

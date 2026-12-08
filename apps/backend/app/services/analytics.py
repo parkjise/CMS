@@ -1,10 +1,18 @@
-import hashlib
+"""사이트 전체 방문 통계 (site_analytics) — 대시보드 · 분석 화면 · AI 리포트가 읽는다.
+
+수집은 따로 받지 않는다 (T-297): 홈페이지의 콘텐츠 성과 이벤트(`/events`)가 조회를
+보낼 때 content_metrics.record 가 여기 `record_pageview` 를 부른다. 그래서 추적 거부 ·
+로봇 · 요청 한도 · 로그인한 관리자 제외 규칙이 그대로 같고, 순방문자는 IP 원문이 아니라
+'하루마다 바뀌는 비밀값' 해시로 센다. 날짜는 한국 날짜.
+"""
+
 import re
 import uuid
 from collections.abc import Awaitable
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any, cast
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -47,8 +55,16 @@ ANALYTICS_MAX_DAYS: dict[str, int] = {
 _DEFAULT_MAX_DAYS = 7
 
 
+# 하루의 경계 — 한국 사업체라 한국 날짜로 센다 (UTC 면 아침 9시에 날이 바뀐다)
+SITE_TZ = ZoneInfo("Asia/Seoul")
+
+
+def site_today() -> date:
+    return datetime.now(SITE_TZ).date()
+
+
 def _date_str() -> str:
-    return datetime.now(UTC).date().isoformat()
+    return site_today().isoformat()
 
 
 def _pv_key(tenant_id: str, date_str: str) -> str:
@@ -65,10 +81,6 @@ def _mv_key(tenant_id: str, date_str: str) -> str:
 
 def _ref_key(tenant_id: str, date_str: str) -> str:
     return f"{_REF_PREFIX}:{tenant_id}:{date_str}"
-
-
-def _hash_ip(ip: str) -> str:
-    return hashlib.sha256(ip.encode()).hexdigest()
 
 
 def is_mobile(user_agent: str) -> bool:
@@ -88,28 +100,32 @@ def classify_referrer(referrer: str) -> str:
 
 async def record_pageview(
     tenant_id: str,
-    ip: str,
+    visitor: str,
     user_agent: str = "",
     referrer: str = "",
+    *,
+    views: int = 1,
 ) -> None:
+    """사이트 조회 `views` 번 — visitor 는 하루 비밀값 해시 (IP 원문 금지)."""
+    if views < 1:
+        return
     today = _date_str()
     pv_key = _pv_key(tenant_id, today)
     uv_key = _uv_key(tenant_id, today)
     mv_key = _mv_key(tenant_id, today)
     ref_key = _ref_key(tenant_id, today)
-    ip_hash = _hash_ip(ip)
     source = classify_referrer(referrer)
 
     redis = await get_redis()
     async with redis.pipeline() as pipe:
-        pipe.incr(pv_key)
+        pipe.incrby(pv_key, views)
         pipe.expire(pv_key, _KEY_TTL)
-        pipe.pfadd(uv_key, ip_hash)
+        pipe.pfadd(uv_key, visitor)
         pipe.expire(uv_key, _KEY_TTL)
         if is_mobile(user_agent):
-            pipe.incr(mv_key)
+            pipe.incrby(mv_key, views)
             pipe.expire(mv_key, _KEY_TTL)
-        pipe.hincrby(ref_key, source, 1)
+        pipe.hincrby(ref_key, source, views)
         pipe.expire(ref_key, _KEY_TTL)
         await pipe.execute()
 
@@ -162,24 +178,26 @@ async def flush_tenant_to_db(
 
 
 async def flush_all_to_db(db: AsyncSession) -> int:
-    """모든 테넌트의 오늘 분석 데이터를 DB에 기록. 처리된 테넌트 수 반환."""
-    redis = await get_redis()
-    today = _date_str()
-    pattern = f"{_PV_PREFIX}:*:{today}"
+    """모든 테넌트의 어제 · 오늘 카운터를 DB에 기록 (자정 직전 조회가 빠지지 않게).
 
+    처리한 (사업체, 날짜) 수를 돌려준다.
+    """
+    redis = await get_redis()
+    today = site_today()
     flushed = 0
-    async for key in redis.scan_iter(pattern):
-        # key = "analytics:pv:{tenant_id}:{date}"
-        parts = key.split(":")
-        if len(parts) < 4:
-            continue
-        tid_str = parts[2]
-        try:
-            tenant_id = UUID(tid_str)
-        except ValueError:
-            continue
-        await flush_tenant_to_db(db, tenant_id, today)
-        flushed += 1
+    for day in (today - timedelta(days=1), today):
+        date_str = day.isoformat()
+        async for key in redis.scan_iter(f"{_PV_PREFIX}:*:{date_str}"):
+            # key = "analytics:pv:{tenant_id}:{date}"
+            parts = key.split(":")
+            if len(parts) < 4:
+                continue
+            try:
+                tenant_id = UUID(parts[2])
+            except ValueError:
+                continue
+            await flush_tenant_to_db(db, tenant_id, date_str)
+            flushed += 1
 
     return flushed
 
@@ -193,7 +211,7 @@ async def get_summary(db: AsyncSession, tenant_id: UUID) -> dict:
     redis_pv = int(await redis.get(_pv_key(tid_str, today)) or 0)
     redis_uv = int(await redis.pfcount(_uv_key(tid_str, today)) or 0)
 
-    week_start = datetime.now(UTC).date() - timedelta(days=datetime.now(UTC).weekday())
+    week_start = site_today() - timedelta(days=site_today().weekday())
     week_result = await db.execute(
         select(
             func.sum(SiteAnalytics.page_views),
@@ -226,7 +244,7 @@ async def get_timeseries(
     """방문자 추이 + 모바일 비율 + 상위 유입 경로. 플랜별 최대 일수로 클램프."""
     max_days = max_days_for_plan(plan_type)
     days = max(1, min(requested_days, max_days))
-    start = datetime.now(UTC).date() - timedelta(days=days - 1)
+    start = site_today() - timedelta(days=days - 1)
 
     rows = (
         (

@@ -1,0 +1,104 @@
+import type { SectionSetting } from '@/hooks/useSections'
+import { isImageKey } from '@/components/content/forms/listValue'
+
+/**
+ * 캔버스 칸 경로 (T-270) — 홈페이지가 다는 `data-field` 는 칸 이름(`main_title`) 또는
+ * 목록 안 칸(`slides.0.title`, `years.1.months.0.text`). 저장은 칸 하나 단위라
+ * 목록 안 칸을 고치면 목록 전체를 새 값으로 보낸다 (홈페이지 인라인 편집 T-125-B 와 같다).
+ */
+export const listKeyOf = (field: string): string => field.split('.')[0]
+
+const parts = (field: string): (string | number)[] =>
+  field
+    .split('.')
+    .slice(1)
+    .map((p) => (/^\d+$/.test(p) ? Number(p) : p))
+
+const settingValue = (settings: SectionSetting[], key: string): string | null =>
+  settings.find((s) => s.field_key === key)?.field_value ?? null
+
+/** 칸의 지금 값 — 목록 안 칸이면 그 자리 글자. 없으면 '' */
+export function readField(settings: SectionSetting[], field: string): string {
+  const raw = settingValue(settings, listKeyOf(field))
+  const path = parts(field)
+  if (path.length === 0) return raw ?? ''
+  let node: unknown = parse(raw)
+  for (const p of path) {
+    if (node === null || typeof node !== 'object') return ''
+    node = (node as Record<string | number, unknown>)[p]
+  }
+  return typeof node === 'string' ? node : ''
+}
+
+const parse = (raw: string | null): unknown => {
+  try {
+    return raw ? JSON.parse(raw) : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * 고친 값을 저장할 칸 · 값. 목록 안 칸이면 목록 전체(JSON)에 그 자리만 바꿔서.
+ * 목록이 아니거나 그 자리가 없으면 null(저장하지 않는다 — 화면과 저장 값이 어긋난 것).
+ */
+export function writeField(
+  settings: SectionSetting[],
+  field: string,
+  value: string,
+): { field: string; value: string } | null {
+  const key = listKeyOf(field)
+  const path = parts(field)
+  if (path.length === 0) return { field: key, value }
+  const root = parse(settingValue(settings, key))
+  if (root === null || typeof root !== 'object') return null
+  const copy = structuredClone(root) as Record<string | number, unknown>
+  let node: Record<string | number, unknown> = copy
+  for (const p of path.slice(0, -1)) {
+    const next = node[p]
+    if (next === null || typeof next !== 'object') return null
+    node = next as Record<string | number, unknown>
+  }
+  const last = path[path.length - 1]
+  if (!(last in node)) return null
+  node[last] = value
+  return { field: key, value: JSON.stringify(copy) }
+}
+
+const URL_KEY = /(^|_)(url|link|href)$/
+
+/**
+ * 버튼 · 링크의 주소 칸 — 홈페이지가 알려 준 칸이 있으면 그것, 없으면 같은 항목(목록이면 그 자리)
+ * 안에서 주소처럼 생긴 칸(…_url · link · href, 사진 칸 제외) 중 첫 번째.
+ */
+export function linkUrlField(
+  settings: SectionSetting[],
+  field: string,
+  urlField?: string | null,
+): string | null {
+  if (urlField) return urlField
+  const path = field.split('.')
+  if (path.length > 1) {
+    const itemPath = path.slice(0, -1).join('.')
+    const raw = parse(settingValue(settings, path[0]))
+    let node: unknown = raw
+    for (const p of path.slice(1, -1)) {
+      node = node && typeof node === 'object' ? (node as Record<string, unknown>)[p] : null
+    }
+    if (node && typeof node === 'object') {
+      const key = Object.keys(node).find((k) => URL_KEY.test(k) && !isImageKey(k))
+      if (key) return `${itemPath}.${key}`
+    }
+    return null
+  }
+  return settings.map((s) => s.field_key).find((k) => URL_KEY.test(k) && !isImageKey(k)) ?? null
+}
+
+// 홈페이지 링크로 쓸 수 있는 주소 — 서버도 다시 검사한다
+const SAFE_LINK = /^(https?:\/\/|\/|#|tel:|mailto:)/i
+
+/** 링크 주소 문제 — 비었거나 괜찮으면 undefined */
+export const linkError = (url: string): string | undefined =>
+  !url || (SAFE_LINK.test(url) && !/[\s<>"'`]/.test(url))
+    ? undefined
+    : 'https:// · / · # · tel: · mailto: 로 시작하는 주소만 쓸 수 있어요.'

@@ -51,6 +51,18 @@ beforeEach(() => {
 })
 
 describe('사이트맵 (T-140-C)', () => {
+  it('관리자 SEO 화면이 읽을 수 있게 모든 출처를 허용한다 (T-225)', async () => {
+    const res = await GET(new Request('http://x/sitemap.xml'), {
+      params: Promise.resolve({ tenant_slug: 'demo' }),
+    })
+    expect(res.headers.get('Access-Control-Allow-Origin')).toBe('*')
+    fetchPublicSite.mockResolvedValue(null)
+    const empty = await GET(new Request('http://x/sitemap.xml'), {
+      params: Promise.resolve({ tenant_slug: 'nope' }),
+    })
+    expect(empty.headers.get('Access-Control-Allow-Origin')).toBe('*')
+  })
+
   it('메인 · 템플릿 페이지 · 새 게시판 · 글 주소', async () => {
     fetchSitemapPosts.mockResolvedValue([post('news', 'p1'), post('notice', 'n1', true)])
     const { urls } = await locs()
@@ -123,6 +135,37 @@ describe('사이트맵 (T-140-C)', () => {
     fetchPublicSite.mockResolvedValue(site({ template: { renderer: 'theme', code: 'X' } as PublicSite['template'] }))
     fetchSitemapPosts.mockResolvedValue([post('news', 'p1'), post('notice', 'n1', true)])
     expect((await locs()).urls).toEqual([BASE, `${BASE}/b/news`, `${BASE}/b/news/p1`])
+  })
+
+  it('테마형 공지는 사이트 응답에 있을 때만 /notice 로, 메뉴에서 숨기면 뺀다 (T-176)', async () => {
+    const notice = {
+      id: 'n',
+      name: '공지사항',
+      slug: 'notice',
+      description: '',
+      board_type: 'LIST',
+    }
+    const theme = { renderer: 'theme', code: 'X' } as PublicSite['template']
+    fetchPublicSite.mockResolvedValue(
+      site({ template: theme, boards: [notice, news] as PublicSite['boards'] })
+    )
+    fetchSitemapPosts.mockResolvedValue([post('notice', 'n1', true), post('news', 'p1')])
+    expect((await locs()).urls).toEqual([
+      BASE,
+      `${BASE}/notice`,
+      `${BASE}/b/news`,
+      `${BASE}/notice/n1`,
+      `${BASE}/b/news/p1`,
+    ])
+
+    fetchPublicSite.mockResolvedValue(
+      site({
+        template: theme,
+        boards: [notice, news] as PublicSite['boards'],
+        site_settings: { menu_items: [{ key: 'board:n', label: null, visible: false }] },
+      } as Partial<PublicSite>)
+    )
+    expect((await locs()).urls.some((url) => url.includes('/notice'))).toBe(false)
   })
 
   it('글 조회가 실패해도 메인 · 페이지는 나온다', async () => {

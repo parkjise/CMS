@@ -1,0 +1,233 @@
+/**
+ * 디자인 편집기 캔버스 연결 (T-269, 페이지 기획서 PM-03) — 관리자 편집기 iframe 안 미리보기와
+ * 관리자 화면이 postMessage 로 선택을 맞춘다.
+ *
+ * 메시지는 `{ source: 'cms-design', type, sectionId, field, value, urlField, format }` 하나의 모양이다.
+ * - 캔버스 → 관리자: ready(그릴 준비 끝) · select(클릭한 섹션 · 위젯) · expired(미리보기 시간 지남) ·
+ *   edit(글자를 캔버스에서 고침 — value · format) · image(사진 바꾸기) · link(버튼 · 링크 고치기 — urlField) (T-270)
+ * - 관리자 → 캔버스: select(트리에서 고른 섹션 · 위젯 — 테두리 · 스크롤) ·
+ *   mode(value 'edit' 면 캔버스에서 고칠 수 있다 — 보기 전용 계정은 'view') (T-270)
+ * - 관리자 → 캔버스: style(value = 섹션 디자인 JSON — 저장 전에 바로 보이게, T-272)
+ * - 캔버스 → 관리자: key(value = 'undo' · 'redo' · 'up' · 'down' · 'delete' · 'escape' — 캔버스 안에서 누른 단축키, T-271)
+ */
+export const DESIGN_SOURCE = 'cms-design'
+
+export type DesignMessageType =
+  | 'ready'
+  | 'select'
+  | 'expired'
+  | 'edit'
+  | 'image'
+  | 'link'
+  | 'mode'
+  | 'key'
+  | 'style'
+
+export interface DesignMessage {
+  source: typeof DESIGN_SOURCE
+  type: DesignMessageType
+  sectionId: string | null
+  field: string | null
+  /** edit 의 새 값 · mode 의 'edit' | 'view' */
+  value?: string | null
+  /** link — 버튼 주소 칸 (없으면 관리자가 같은 항목의 주소 칸을 찾는다) */
+  urlField?: string | null
+  /** edit — 서식 글이면 'rich'(HTML) */
+  format?: 'plain' | 'rich' | null
+}
+
+const TYPES: ReadonlySet<string> = new Set([
+  'ready',
+  'select',
+  'expired',
+  'edit',
+  'image',
+  'link',
+  'mode',
+  'key',
+  'style',
+])
+
+/** 고친 글자 최대 길이 — 서버 목록 칸 한도(20000)와 같게, 넘으면 받지 않는다 */
+export const MAX_EDIT_VALUE = 20000
+
+export const designMessage = (
+  type: DesignMessageType,
+  sectionId: string | null = null,
+  field: string | null = null,
+  extra: Pick<DesignMessage, 'value' | 'urlField' | 'format'> = {},
+): DesignMessage => ({ source: DESIGN_SOURCE, type, sectionId, field, ...extra })
+
+/** 받은 데이터가 편집기 메시지인지 — 다른 스크립트(확장 프로그램 등)의 메시지는 무시한다 */
+export function parseDesignMessage(data: unknown): DesignMessage | null {
+  if (!data || typeof data !== 'object') return null
+  const msg = data as Record<string, unknown>
+  if (msg.source !== DESIGN_SOURCE || typeof msg.type !== 'string' || !TYPES.has(msg.type)) {
+    return null
+  }
+  const text = (v: unknown) => (typeof v === 'string' && v.length > 0 && v.length <= 200 ? v : null)
+  const extra: Pick<DesignMessage, 'value' | 'urlField' | 'format'> = {}
+  if (typeof msg.value === 'string' && msg.value.length <= MAX_EDIT_VALUE) extra.value = msg.value
+  if (text(msg.urlField)) extra.urlField = text(msg.urlField)
+  if (msg.format === 'rich' || msg.format === 'plain') extra.format = msg.format
+  return designMessage(msg.type as DesignMessageType, text(msg.sectionId), text(msg.field), extra)
+}
+
+/** 주소의 origin — 잘못된 주소면 null (메시지를 아무 곳에나 보내지 않는다) */
+export function originOf(url: string | undefined): string | null {
+  if (!url) return null
+  try {
+    return new URL(url).origin
+  } catch {
+    return null
+  }
+}
+
+export interface DesignTarget {
+  sectionId: string
+  field: string | null
+}
+
+/**
+ * 누른 요소가 속한 섹션 · 위젯.
+ * 위젯 = 글자 · 사진 칸(`data-field` + `data-section-id`), 섹션 = 테마형 감싸개(`data-section-wrapper`)
+ * 또는 코드형 섹션 요소(`data-section-id`). 어느 섹션에도 없으면(머리글 · 바닥글) null.
+ */
+export function resolveTarget(el: Element | null): DesignTarget | null {
+  const widget = el?.closest('[data-field][data-section-id]')
+  if (widget) {
+    return {
+      sectionId: widget.getAttribute('data-section-id') ?? '',
+      field: widget.getAttribute('data-field'),
+    }
+  }
+  const wrapper = el?.closest('[data-section-wrapper]')
+  if (wrapper) return { sectionId: wrapper.getAttribute('data-section-wrapper') ?? '', field: null }
+  // 코드형 섹션 맨 바깥 (T-274)
+  const root = el?.closest('[data-section-root]')
+  if (root) return { sectionId: root.getAttribute('data-section-root') ?? '', field: null }
+  const coded = el?.closest('[data-section-id]')
+  if (coded) return { sectionId: coded.getAttribute('data-section-id') ?? '', field: null }
+  return null
+}
+
+const css = (value: string) =>
+  typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(value) : value.replace(/["\\]/g, '\\$&')
+
+/** 섹션 · 위젯의 화면 요소들 — 코드형은 한 섹션이 여러 요소로 나뉘어 있을 수 있다 */
+export function targetElements(doc: Document, target: DesignTarget): Element[] {
+  const id = css(target.sectionId)
+  if (target.field) {
+    // 목록 위젯(slides)이면 그 안 칸(slides.0.title …)까지
+    const field = css(target.field)
+    return Array.from(
+      doc.querySelectorAll(
+        `[data-section-id="${id}"][data-field="${field}"], [data-section-id="${id}"][data-field^="${field}."]`,
+      ),
+    )
+  }
+  const wrapper = doc.querySelector(`[data-section-wrapper="${id}"]`)
+  if (wrapper) return [wrapper]
+  const root = doc.querySelector(`[data-section-root="${id}"]`)
+  // 상자 없는 감싸개(게시판)는 크기가 없다 — 안의 요소로
+  if (root) return root.hasAttribute('data-section-contents') ? Array.from(root.children) : [root]
+  return Array.from(doc.querySelectorAll(`[data-section-id="${id}"]`))
+}
+
+export interface Box {
+  top: number
+  left: number
+  width: number
+  height: number
+}
+
+/** 요소들을 모두 감싸는 상자 (화면 기준) — 크기 없는 요소(숨김)는 빼고, 없으면 null */
+export function unionBox(rects: Pick<DOMRect, 'top' | 'left' | 'right' | 'bottom'>[]): Box | null {
+  const shown = rects.filter((r) => r.right > r.left || r.bottom > r.top)
+  if (shown.length === 0) return null
+  const top = Math.min(...shown.map((r) => r.top))
+  const left = Math.min(...shown.map((r) => r.left))
+  const right = Math.max(...shown.map((r) => r.right))
+  const bottom = Math.max(...shown.map((r) => r.bottom))
+  return { top, left, width: right - left, height: bottom - top }
+}
+
+export const sameTarget = (a: DesignTarget | null, b: DesignTarget | null): boolean =>
+  a?.sectionId === b?.sectionId && (a?.field ?? null) === (b?.field ?? null)
+
+/**
+ * 캔버스를 품을 수 있는 곳 (CSP frame-ancestors) — 자기 자신과 관리자 주소만.
+ * next.config 의 미리보기 `design=1` 응답 헤더에 쓴다.
+ */
+export function designFrameAncestors(adminUrl = process.env.NEXT_PUBLIC_ADMIN_URL): string {
+  const admin = originOf(adminUrl)
+  return `frame-ancestors 'self'${admin ? ` ${admin}` : ''}`
+}
+
+export type CanvasEditKind = 'text' | 'image' | 'link'
+
+/**
+ * 두 번 눌렀을 때 고칠 것 (T-270) — 사진 칸은 사진 바꾸기, 버튼 · 링크 안은 링크 고치기,
+ * 나머지 글자 칸은 그 자리에서 고치기. 위젯이 아니면 null.
+ */
+export function editKindOf(el: Element | null): { kind: CanvasEditKind; widget: Element } | null {
+  const widget = el?.closest('[data-field][data-section-id]')
+  if (!widget) return null
+  if (widget.getAttribute('data-editable') === 'image' || widget.tagName === 'IMG') {
+    return { kind: 'image', widget }
+  }
+  if (widget.getAttribute('data-editable') === 'button' || widget.closest('a[href]')) {
+    return { kind: 'link', widget }
+  }
+  // 안에 다른 칸이 있으면(카드 묶음 등) 글자 칸이 아니다
+  if (widget.querySelector('[data-field]')) return null
+  return { kind: 'text', widget }
+}
+
+/** 고친 글자 — 서식 글은 HTML 그대로(서버가 허용 태그만 남김), 나머지는 글자만 · 앞뒤 공백 없이 */
+export function editedValue(widget: Element): { value: string; format: 'plain' | 'rich' } {
+  if (widget.hasAttribute('data-rich-text')) return { value: widget.innerHTML.trim(), format: 'rich' }
+  const text = (widget as HTMLElement).innerText ?? widget.textContent ?? ''
+  return { value: text.replace(/\u00a0/g, ' ').trim(), format: 'plain' }
+}
+
+export type DesignKey = 'undo' | 'redo' | 'up' | 'down' | 'delete' | 'escape'
+
+/** 키 → 편집기 명령 (T-271) — 관리자 `useDesignKeyboard` 와 같은 규칙 */
+export function designKeyOf(
+  e: Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'shiftKey' | 'altKey'>,
+): DesignKey | null {
+  const mod = e.metaKey || e.ctrlKey
+  const key = e.key.toLowerCase()
+  if (mod && key === 'z') return e.shiftKey ? 'redo' : 'undo'
+  if (e.ctrlKey && !e.metaKey && key === 'y') return 'redo'
+  if (e.altKey && e.key === 'ArrowUp') return 'up'
+  if (e.altKey && e.key === 'ArrowDown') return 'down'
+  if (!mod && !e.altKey && (e.key === 'Delete' || e.key === 'Backspace')) return 'delete'
+  if (e.key === 'Escape') return 'escape'
+  return null
+}
+
+/** 섹션 디자인을 캔버스에 바로 — 그 섹션의 스타일시트 태그를 새 값으로 (T-272) */
+export function applyLiveStyle(doc: Document, sectionId: string, css: string): void {
+  const id = sectionId.replace(/["\\]/g, '')
+  let tag = doc.querySelector<HTMLStyleElement>(`style[data-section-style="${id}"]`)
+  if (!tag) {
+    // 테마형은 섹션 감싸개 안, 코드형은 본문(main) 맨 앞 — 섹션 사이에 끼우지 않는다 (T-274)
+    const wrapper = doc.querySelector(`[data-section-wrapper="${id}"]`)
+    const root = doc.querySelector(`[data-section-root="${id}"]`)
+    if (!wrapper && !root) return
+    tag = doc.createElement('style')
+    tag.setAttribute('data-section-style', id)
+    if (wrapper) wrapper.prepend(tag)
+    else (doc.querySelector('main') ?? doc.head).prepend(tag)
+  }
+  tag.textContent = css
+}
+
+/** 이 화면이 코드형 템플릿인지 — 섹션 감싸개가 없고 맨 바깥 표시가 있으면 */
+export const rendererOf = (doc: Document, sectionId: string): 'theme' | 'code' =>
+  doc.querySelector(`[data-section-root="${sectionId.replace(/["\\]/g, '')}"]`) &&
+  !doc.querySelector(`[data-section-wrapper="${sectionId.replace(/["\\]/g, '')}"]`)
+    ? 'code'
+    : 'theme'

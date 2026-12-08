@@ -1,5 +1,5 @@
-from app.models.ai import AiReport, AiUsageLog
-from app.models.analytics import SiteAnalytics
+from app.models.ai import AiGeneration, AiReport, AiUsageLog
+from app.models.analytics import ContentMetricDaily, SiteAnalytics
 from app.models.announcement import Announcement, AnnouncementRead
 from app.models.audit import AuditLog
 from app.models.billing import PaymentHistory, PlanChangeHistory, Subscription
@@ -8,13 +8,34 @@ from app.models.board import (
     BoardCategory,
     BoardField,
     BoardPost,
+    BoardPostAttachment,
     BoardPostReport,
+    BoardPostVersion,
+)
+from app.models.content import (
+    ContentBlock,
+    ContentBlockVersion,
+    ContentCategory,
+    ContentItem,
+    ContentItemTag,
+    ContentReference,
+    ContentTag,
+    ContentType,
+    ContentTypeField,
+    ContentTypeSchema,
+    ContentVersion,
+    ReviewEvent,
+    ReviewRequest,
+    ScheduledPublication,
 )
 from app.models.domain import TenantDomain
 from app.models.feature import Feature, FeatureDeployment, TenantFeature
 from app.models.file import UploadedFile
 from app.models.gallery import GalleryItem
 from app.models.inquiry import Inquiry, InquiryAttachment
+from app.models.page import Page, PagePublication, PageRedirect, PageVersion
+from app.models.policy import ConsentRecord, PolicyVersion
+from app.models.preference import AdminUserPreference
 from app.models.section import Section, SectionSetting
 from app.models.seo import SeoSetting
 from app.models.site import SiteSetting
@@ -31,8 +52,29 @@ from app.models.tenant import Tenant
 from app.models.user import User
 
 __all__ = [
+    "ContentReference",
+    "ContentVersion",
+    "PagePublication",
+    "PageVersion",
+    "ContentBlock",
+    "ContentCategory",
+    "ContentItem",
+    "ContentItemTag",
+    "ContentTag",
+    "ContentType",
+    "ContentTypeField",
+    "ContentTypeSchema",
+    "ContentBlockVersion",
+    "ReviewEvent",
+    "ReviewRequest",
+    "ScheduledPublication",
+    "AdminUserPreference",
+    "BoardPostAttachment",
+    "BoardPostVersion",
     "Tenant",
     "User",
+    "Page",
+    "PageRedirect",
     "Section",
     "SectionSetting",
     "Inquiry",
@@ -41,6 +83,9 @@ __all__ = [
     "NotificationSetting",
     "SeoSetting",
     "SiteSetting",
+    "PolicyVersion",
+    "ConsentRecord",
+    "ContentMetricDaily",
     "SiteAnalytics",
     "UploadedFile",
     "Board",
@@ -52,6 +97,7 @@ __all__ = [
     "Template",
     "TenantTemplateOverride",
     "TemplateChangeHistory",
+    "AiGeneration",
     "AiReport",
     "AiUsageLog",
     "Feature",

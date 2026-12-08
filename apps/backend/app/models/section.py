@@ -1,8 +1,16 @@
 import uuid
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import Boolean, ForeignKey, Integer, String, Text, UniqueConstraint
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy import (
+    Boolean,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    text,
+)
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, SoftDeleteMixin, TimestampMixin
@@ -25,9 +33,29 @@ class Section(Base, TimestampMixin, SoftDeleteMixin):
     display_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     # 섹션이 속한 페이지 ('home' | 'about' …) — 코드형 템플릿 서브 페이지 (기획서 11.9)
     page_key: Mapped[str] = mapped_column(
-        String(50), nullable=False, default="home", server_default="home"
+        String(200), nullable=False, default="home", server_default="home"
     )
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    # 공통 블록(참조형)으로 쓰는 섹션 (T-260) — 블록을 고치면 값이 함께 바뀐다
+    block_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("content_blocks.id"), nullable=True
+    )
+    # 위젯 저장 분리 (T-266, 원본 PM-04) — props 는 section_settings 그대로
+    # style: 디자인 {pc: {...}, tablet: {...}, mobile: {...}}
+    style: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb")
+    )
+    # data_source: 입력 방식 · 연결 대상 · 필터 · 정렬 · 개수 · 필드 매핑 (V3-18)
+    data_source: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    schema_version: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1, server_default=text("1")
+    )
+    # 섹션 안 위젯 계층 (V3-06)
+    parent_section_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("sections.id", ondelete="SET NULL"),
+        nullable=True,
+    )
 
     tenant: Mapped["Tenant"] = relationship(
         "Tenant", back_populates="sections", lazy="noload"

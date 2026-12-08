@@ -3,8 +3,19 @@
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    HTTPException,
+    Query,
+    Request,
+    Response,
+    UploadFile,
+    status,
+)
 from fastapi.security import HTTPAuthorizationCredentials
+from pydantic import AwareDatetime
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.audit import log_action
@@ -20,15 +31,27 @@ from app.core.deps import (
 from app.models.board import Board, BoardCategory, BoardField, BoardPost
 from app.models.user import User
 from app.schemas.board import (
+    BoardContentPreset,
     BoardCreate,
     BoardLimitsResponse,
+    BoardPresetField,
+    BoardPurgePreviewResponse,
     BoardResponse,
     BoardRestoreResponse,
     BoardUpdate,
+    BoardUsageSection,
     CategoryCreate,
+    CategoryMergeRequest,
+    CategoryMergeResponse,
     CategoryOrderRequest,
     CategoryResponse,
     CategoryUpdate,
+    ChoiceRemapRequest,
+    ChoiceRemapResponse,
+    FieldConvertPreview,
+    FieldConvertPreviewRequest,
+    FieldConvertRequest,
+    FieldConvertResult,
     FieldCreate,
     FieldOption,
     FieldOrderRequest,
@@ -41,37 +64,59 @@ from app.schemas.board import (
     MemberPostCreate,
     MemberPostResponse,
     MemberPostUpdate,
+    MenuParentOption,
     PermissionOptionsResponse,
+    PostAnswerRequest,
+    PostAttachment,
     PostBulkRequest,
     PostBulkResponse,
     PostCreate,
     PostListItem,
     PostListResponse,
+    PostMovePreview,
+    PostMoveRequest,
+    PostMoveResult,
     PostOverviewItem,
     PostOverviewListResponse,
+    PostPurgeRequest,
+    PostPurgeResponse,
     PostResponse,
     PostStatus,
     PostUpdate,
+    PostVersionDetail,
+    PostVersionItem,
+    PublicListColumn,
     PublicPostDetail,
     PublicPostItem,
     PublicPostListResponse,
+    PublicPostLocation,
+    PublicSectionPost,
     PublicSitemapPost,
+    RatingSummary,
     ReportCreate,
     ReportedPostItem,
     ReportResolveRequest,
+    SlugCheckResponse,
+    TypeOptionsResponse,
 )
 from app.schemas.common import ApiResponse
 from app.services import board as board_service
-from app.services import board_access
+from app.services import board_access, board_latest, board_menu, board_presets
+from app.services import board_attachment as attachment_service
 from app.services import board_category as category_service
 from app.services import board_field as field_service
 from app.services import board_guest_post as guest_post_service
 from app.services import board_member_post as member_post_service
 from app.services import board_report as report_service
+from app.services import board_trash as trash_service
+from app.services import field_convert as convert_service
+from app.services import post_move as move_service
+from app.services import post_version as version_service
 from app.services import site_settings as site_settings_service
 
 MSG_BOARD_NOT_FOUND = "게시판을 찾을 수 없습니다."
 MSG_POST_NOT_FOUND = "게시글을 찾을 수 없습니다."
+MSG_VERSION_NOT_FOUND = "이전 버전을 찾을 수 없습니다."
 MSG_FIELD_NOT_FOUND = "칸을 찾을 수 없습니다."
 MSG_CATEGORY_NOT_FOUND = "카테고리를 찾을 수 없습니다."
 
@@ -100,6 +145,7 @@ def _board_audit(board: Board) -> dict:
         "slug": board.slug,
         "board_type": board.board_type,
         "status": board.status,
+        "is_content": board.is_content,
         "sort_order": options["sort_order"],
         "page_size": options["page_size"],
         "seo_index": options["seo_index"],
@@ -169,7 +215,20 @@ async def list_boards(
     db: AsyncSession = Depends(get_db_with_rls),
     tenant_id: UUID = Depends(get_tenant_id),
 ):
-    return ApiResponse.ok(await board_service.list_boards(db, tenant_id, trash=trash))
+    boards = await board_service.list_boards(db, tenant_id, trash=trash)
+    if trash:
+        deleters = await trash_service.deleted_by(
+            db, tenant_id, "board", [(b["id"], b["deleted_at"]) for b in boards]
+        )
+        boards = [
+            {
+                **b,
+                "purge_at": trash_service.purge_at(b["deleted_at"]),
+                "deleted_by": deleters.get(b["id"]),
+            }
+            for b in boards
+        ]
+    return ApiResponse.ok(boards)
 
 
 @router.post(
@@ -199,6 +258,82 @@ async def get_limits(
     return ApiResponse.ok(await board_service.get_limits(db, tenant_id))
 
 
+@router.get("/menu-parents", response_model=ApiResponse[list[MenuParentOption]])
+async def get_menu_parents(
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """게시판을 넣을 수 있는 페이지 묶음 (T-216) — 테마형이면 빈 목록."""
+    options = await board_menu.parent_options(db, tenant_id)
+    return ApiResponse.ok([MenuParentOption(**o) for o in options])
+
+
+@router.get(
+    "/permission-options", response_model=ApiResponse[PermissionOptionsResponse]
+)
+async def get_new_board_permission_options(
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """게시판 만들기 4단계 — 고를 수 없는 권한과 이유, 사업체 단위 (T-211)."""
+    return ApiResponse.ok(
+        PermissionOptionsResponse(
+            member_read_blocked=await board_access.tenant_read_blocked(db, tenant_id),
+            member_write_blocked=await board_access.tenant_write_blocked(db, tenant_id),
+        )
+    )
+
+
+@router.get("/type-options", response_model=ApiResponse[TypeOptionsResponse])
+async def get_type_options(
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """유형 고르기 — 병원 업종 · 기본 게시판이 못 고르는 유형 (T-218 · T-220)."""
+    blocked = await board_service.blocked_types(db, tenant_id)
+    return ApiResponse.ok(
+        TypeOptionsResponse.model_validate(
+            {
+                "blocked": blocked,
+                "system_blocked": board_service.system_blocked_types(),
+            }
+        )
+    )
+
+
+@router.get("/slug-check", response_model=ApiResponse[SlugCheckResponse])
+async def check_slug(
+    slug: str = Query(..., max_length=100),
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """주소 이름 미리 확인 (T-210) — 형식 · 쓸 수 없는 이름 · 사용 중, 이유와 함께."""
+    available, reason = await board_service.check_slug_available(db, tenant_id, slug)
+    return ApiResponse.ok(SlugCheckResponse(available=available, reason=reason))
+
+
+@router.get("/presets", response_model=ApiResponse[dict[str, list[BoardPresetField]]])
+async def list_board_presets():
+    """새 게시판 유형별 추천 칸 (T-183)."""
+    return ApiResponse.ok(
+        {
+            board_type: [BoardPresetField.model_validate(p) for p in presets]
+            for board_type, presets in board_presets.presets_response().items()
+        }
+    )
+
+
+@router.get("/content-presets", response_model=ApiResponse[list[BoardContentPreset]])
+async def list_content_presets():
+    """콘텐츠형 게시판 프리셋 (T-243) — 서비스 소개 · FAQ · 연혁 · 팀 · 후기."""
+    return ApiResponse.ok(
+        [
+            BoardContentPreset.model_validate(p)
+            for p in board_presets.content_presets_response()
+        ]
+    )
+
+
 @router.post("/clear-samples", response_model=ApiResponse[dict])
 async def clear_samples(
     db: AsyncSession = Depends(get_db_with_rls),
@@ -214,6 +349,16 @@ async def get_board(
     db: AsyncSession = Depends(get_db_with_rls),
 ):
     return ApiResponse.ok(await board_service.board_response(db, board))
+
+
+@router.get("/{board_id}/usage", response_model=ApiResponse[list[BoardUsageSection]])
+async def get_board_usage(
+    board: Board = Depends(_board_or_404),
+    db: AsyncSession = Depends(get_db_with_rls),
+):
+    """이 게시판을 보여 주는 섹션 (T-243 사용 위치)."""
+    sections = await board_latest.board_usage(db, board.tenant_id, board.id)
+    return ApiResponse.ok([BoardUsageSection(**s) for s in sections])
 
 
 @router.patch("/{board_id}", response_model=ApiResponse[BoardResponse])
@@ -252,12 +397,27 @@ async def _with_member_names(db: AsyncSession, posts: list[BoardPost]) -> list[d
     names = await member_post_service.member_names(
         db, {p.author_member_id for p in posts if p.author_member_id}
     )
+    attached = await attachment_service.posts_with_attachments(
+        db, [p.id for p in posts]
+    )
+    trashed = [p for p in posts if p.deleted_at]
+    deleters = (
+        await trash_service.deleted_by(
+            db, trashed[0].tenant_id, "post", [(p.id, p.deleted_at) for p in trashed]
+        )
+        if trashed
+        else {}
+    )
     return [
         {
             **PostListItem.model_validate(p).model_dump(),
             "author_member_name": names.get(p.author_member_id)
             if p.author_member_id
             else None,
+            "has_attachments": p.id in attached,
+            # 휴지통 글 (T-196)
+            "purge_at": trash_service.purge_at(p.deleted_at),
+            "deleted_by": deleters.get(p.id),
         }
         for p in posts
     ]
@@ -290,6 +450,39 @@ async def delete_board(
     await board_service.delete_board(db, board)
     await _audit_board(db, current_user, "BOARD_DELETED", board)
     return ApiResponse.ok({"deleted": True})
+
+
+@router.get(
+    "/{board_id}/purge-preview",
+    response_model=ApiResponse[BoardPurgePreviewResponse],
+)
+async def purge_preview(
+    board_id: UUID,
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+    current_user: User = Depends(get_current_user),
+):
+    """영구 삭제하면 함께 지워지는 글 · 칸 · 카테고리 · 첨부 수 (T-228)."""
+    board = await board_service.get_trashed_board(db, tenant_id, board_id)
+    if board is None:
+        raise _not_found(MSG_BOARD_NOT_FOUND)
+    counts = await trash_service.purge_preview(db, board)
+    return ApiResponse.ok(BoardPurgePreviewResponse(**counts))
+
+
+@router.delete("/{board_id}/permanent", response_model=ApiResponse[dict])
+async def purge_board(
+    board_id: UUID,
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+    current_user: User = Depends(get_current_user),
+):
+    """휴지통의 게시판을 바로 영구 삭제 (T-196) — 글 · 필드 · 카테고리도 함께."""
+    board = await board_service.get_trashed_board(db, tenant_id, board_id)
+    if board is None:
+        raise _not_found(MSG_BOARD_NOT_FOUND)
+    await trash_service.purge_board(db, board, current_user)
+    return ApiResponse.ok({"purged": True})
 
 
 @router.post("/{board_id}/restore", response_model=ApiResponse[BoardRestoreResponse])
@@ -386,10 +579,14 @@ async def list_fields(
 ):
     fields = await field_service.list_fields(db, board.id, deleted=trash)
     counts = await field_service.value_counts(db, board.id)
+    choices = await field_service.choice_counts(db, board.id, fields)
     return ApiResponse.ok(
         [
             _field_response(f).model_copy(
-                update={"value_count": counts.get(f.field_key, 0)}
+                update={
+                    "value_count": counts.get(f.field_key, 0),
+                    "choice_counts": choices.get(f.id, {}),
+                }
             )
             for f in fields
         ]
@@ -442,6 +639,69 @@ async def update_field(
     response = _field_response(updated)
     await _audit_field(db, current_user, "BOARD_FIELD_UPDATED", updated, before=before)
     return ApiResponse.ok(response)
+
+
+@router.post(
+    "/{board_id}/fields/{field_id}/choices/remap",
+    response_model=ApiResponse[ChoiceRemapResponse],
+)
+async def remap_field_choice(
+    data: ChoiceRemapRequest,
+    board: Board = Depends(_board_or_404),
+    field: BoardField = Depends(_field_or_404),
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+):
+    """쓰고 있는 선택지의 글을 다른 선택지로 옮기거나 값을 비운다 (T-180)."""
+    if field.deleted_at is not None:
+        raise _not_found(MSG_FIELD_NOT_FOUND)
+    moved = await field_service.remap_choice(db, board, field, data, current_user)
+    return ApiResponse.ok(ChoiceRemapResponse(moved=moved))
+
+
+@router.post(
+    "/{board_id}/fields/{field_id}/convert/preview",
+    response_model=ApiResponse[FieldConvertPreview],
+)
+async def preview_field_convert(
+    data: FieldConvertPreviewRequest,
+    board: Board = Depends(_board_or_404),
+    field: BoardField = Depends(_field_or_404),
+    db: AsyncSession = Depends(get_db_with_rls),
+):
+    """값이 있는 칸의 유형 바꾸기 미리보기 — 저장하지 않는다 (T-182)."""
+    if field.deleted_at is not None:
+        raise _not_found(MSG_FIELD_NOT_FOUND)
+    result = await convert_service.preview(db, board, field, data.field_type)
+    return ApiResponse.ok(FieldConvertPreview.model_validate(result))
+
+
+@router.post(
+    "/{board_id}/fields/{field_id}/convert",
+    response_model=ApiResponse[FieldConvertResult],
+)
+async def convert_field(
+    data: FieldConvertRequest,
+    board: Board = Depends(_board_or_404),
+    field: BoardField = Depends(_field_or_404),
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+):
+    """유형을 바꾸고 글 값도 함께 바꾼다 (T-182)."""
+    if field.deleted_at is not None:
+        raise _not_found(MSG_FIELD_NOT_FOUND)
+    result = await convert_service.convert(
+        db, board, field, data.field_type, data.clear_failed, current_user
+    )
+    counts = await field_service.value_counts(db, board.id)
+    choices = await field_service.choice_counts(db, board.id, [field])
+    response = _field_response(field).model_copy(
+        update={
+            "value_count": counts.get(field.field_key, 0),
+            "choice_counts": choices.get(field.id, {}),
+        }
+    )
+    return ApiResponse.ok(FieldConvertResult(**result, field=response))
 
 
 @router.delete("/{board_id}/fields/{field_id}", response_model=ApiResponse[dict])
@@ -497,6 +757,7 @@ async def _audit_category(
             "board_id": str(category.board_id),
             "name": category.name,
             "is_active": category.is_active,
+            "parent_id": str(category.parent_id) if category.parent_id else None,
             **(extra or {}),
         },
         tenant_id=category.tenant_id,
@@ -550,6 +811,21 @@ async def create_category(
     return ApiResponse.ok(response)
 
 
+@router.post(
+    "/{board_id}/categories/merge", response_model=ApiResponse[CategoryMergeResponse]
+)
+async def merge_categories(
+    data: CategoryMergeRequest,
+    board: Board = Depends(_board_or_404),
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+):
+    moved = await category_service.merge_categories(db, board, data, current_user)
+    return ApiResponse.ok(
+        CategoryMergeResponse(merged=len(data.source_ids), moved=moved)
+    )
+
+
 @router.patch(
     "/{board_id}/categories/order",
     response_model=ApiResponse[list[CategoryResponse]],
@@ -574,7 +850,11 @@ async def update_category(
     db: AsyncSession = Depends(get_db_with_rls),
     current_user: User = Depends(get_current_user),
 ):
-    before = {"name": category.name, "is_active": category.is_active}
+    before = {
+        "name": category.name,
+        "is_active": category.is_active,
+        "parent_id": str(category.parent_id) if category.parent_id else None,
+    }
     updated = await category_service.update_category(db, board, category, data)
     response = CategoryResponse.model_validate(updated)
     await _audit_category(
@@ -614,6 +894,11 @@ async def list_posts(
     q: str | None = Query(default=None, max_length=100),
     category_id: UUID | None = None,
     trash: bool = False,
+    # 상세보기 (T-214) — 전체 글 목록과 같은 조건
+    author: str | None = Query(default=None, max_length=100),
+    body_q: str | None = Query(default=None, max_length=100),
+    created_from: AwareDatetime | None = None,
+    created_before: AwareDatetime | None = None,
     board: Board = Depends(_board_or_404),
     db: AsyncSession = Depends(get_db_with_rls),
 ):
@@ -627,6 +912,10 @@ async def list_posts(
         q=q,
         trash=trash,
         category_id=category_id,
+        author=author,
+        body_q=body_q,
+        created_from=created_from,
+        created_before=created_before,
     )
     return ApiResponse.ok(
         PostListResponse(
@@ -652,15 +941,46 @@ async def create_post(
     current_user: User = Depends(get_current_user),
 ):
     board_service.ensure_secret_allowed(board, data.is_secret)
+    attachment_service.ensure_public_allowed(
+        board_service.is_member_only(board), data.is_secret, bool(data.attachment_ids)
+    )
     post = await board_service.create_post(
         db, board.tenant_id, board.id, current_user.id, data
     )
-    return ApiResponse.ok(PostResponse.model_validate(post))
+    return ApiResponse.ok(await _post_response(db, post))
+
+
+async def _post_response(db: AsyncSession, post: BoardPost) -> PostResponse:
+    attachments = await attachment_service.list_attachments(db, post.id)
+    return PostResponse.model_validate(post).model_copy(
+        update={"attachments": [PostAttachment(**item) for item in attachments]}
+    )
+
+
+@router.post(
+    "/{board_id}/attachments",
+    response_model=ApiResponse[PostAttachment],
+    status_code=status.HTTP_201_CREATED,
+)
+async def upload_attachment(
+    file: UploadFile = File(...),
+    board: Board = Depends(_board_or_404),
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+):
+    """글에 붙일 파일 (T-194) — 글을 저장할 때 attachment_ids 로 보내야 붙는다."""
+    uploaded = await attachment_service.upload(
+        db, board.tenant_id, current_user.id, file.filename, await file.read()
+    )
+    return ApiResponse.ok(PostAttachment(**attachment_service.file_item(uploaded)))
 
 
 @router.get("/{board_id}/posts/{post_id}", response_model=ApiResponse[PostResponse])
-async def get_post(post: BoardPost = Depends(_post_or_404)):
-    return ApiResponse.ok(PostResponse.model_validate(post))
+async def get_post(
+    post: BoardPost = Depends(_post_or_404),
+    db: AsyncSession = Depends(get_db_with_rls),
+):
+    return ApiResponse.ok(await _post_response(db, post))
 
 
 @router.patch("/{board_id}/posts/{post_id}", response_model=ApiResponse[PostResponse])
@@ -669,12 +989,66 @@ async def update_post(
     board: Board = Depends(_board_or_404),
     post: BoardPost = Depends(_post_or_404),
     db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
 ):
     if post.deleted_at is not None:
         raise _not_found(MSG_POST_NOT_FOUND)
     board_service.ensure_secret_allowed(board, data.is_secret)
-    updated = await board_service.update_post(db, post, data)
-    return ApiResponse.ok(PostResponse.model_validate(updated))
+    attachment_service.ensure_public_allowed(
+        board_service.is_member_only(board),
+        post.is_secret if data.is_secret is None else data.is_secret,
+        bool(data.attachment_ids)
+        if data.attachment_ids is not None
+        else await attachment_service.has_attachments(db, post.id),
+    )
+    updated = await board_service.update_post(db, post, data, current_user.id)
+    return ApiResponse.ok(await _post_response(db, updated))
+
+
+@router.put(
+    "/{board_id}/posts/{post_id}/answer", response_model=ApiResponse[PostResponse]
+)
+async def answer_post(
+    data: PostAnswerRequest,
+    board: Board = Depends(_board_or_404),
+    post: BoardPost = Depends(_post_or_404),
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+):
+    """문의형 관리자 답변 (T-219) — 빈 글자면 답변을 지운다."""
+    if post.deleted_at is not None:
+        raise _not_found(MSG_POST_NOT_FOUND)
+    updated = await board_service.answer_post(
+        db, board, post, data.answer, current_user.id
+    )
+    return ApiResponse.ok(await _post_response(db, updated))
+
+
+@router.get(
+    "/{board_id}/posts/{post_id}/versions",
+    response_model=ApiResponse[list[PostVersionItem]],
+)
+async def list_post_versions(
+    post: BoardPost = Depends(_post_or_404),
+    db: AsyncSession = Depends(get_db_with_rls),
+):
+    """글의 이전 버전 (T-191) — 최근 것부터, 최대 20개."""
+    return ApiResponse.ok(await version_service.list_versions(db, post))
+
+
+@router.get(
+    "/{board_id}/posts/{post_id}/versions/{version_id}",
+    response_model=ApiResponse[PostVersionDetail],
+)
+async def get_post_version(
+    version_id: UUID,
+    post: BoardPost = Depends(_post_or_404),
+    db: AsyncSession = Depends(get_db_with_rls),
+):
+    version = await version_service.get_version(db, post, version_id)
+    if version is None:
+        raise _not_found(MSG_VERSION_NOT_FOUND)
+    return ApiResponse.ok(version)
 
 
 @router.delete("/{board_id}/posts/{post_id}", response_model=ApiResponse[dict])
@@ -688,6 +1062,19 @@ async def delete_post(
     return ApiResponse.ok({"deleted": True})
 
 
+@router.delete(
+    "/{board_id}/posts/{post_id}/permanent", response_model=ApiResponse[dict]
+)
+async def purge_post(
+    post: BoardPost = Depends(_post_or_404),
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+):
+    """휴지통의 글을 바로 영구 삭제 (T-196)."""
+    await trash_service.purge_post(db, post, current_user)
+    return ApiResponse.ok({"purged": True})
+
+
 @router.post(
     "/{board_id}/posts/{post_id}/restore", response_model=ApiResponse[PostResponse]
 )
@@ -697,7 +1084,7 @@ async def restore_post(
     current_user: User = Depends(get_current_user),
 ):
     restored = await board_service.restore_post(db, post)
-    response = PostResponse.model_validate(restored)
+    response = await _post_response(db, restored)
     await _audit_post(db, current_user, "POST_RESTORED", restored)
     return ApiResponse.ok(response)
 
@@ -713,9 +1100,19 @@ async def list_all_posts(
     page: int = Query(default=1, ge=1),
     size: int = Query(default=20, ge=1, le=100),
     board_id: UUID | None = None,
+    category_id: UUID | None = None,
     post_status: PostStatus | None = Query(default=None, alias="status"),
     q: str | None = Query(default=None, max_length=100),
+    author: str | None = Query(default=None, max_length=100),
+    body_q: str | None = Query(default=None, max_length=100),
     trash: bool = False,
+    created_from: AwareDatetime | None = None,
+    created_before: AwareDatetime | None = None,
+    updated_from: AwareDatetime | None = None,
+    updated_before: AwareDatetime | None = None,
+    published_from: AwareDatetime | None = None,
+    published_before: AwareDatetime | None = None,
+    content: bool = False,
     db: AsyncSession = Depends(get_db_with_rls),
     tenant_id: UUID = Depends(get_tenant_id),
 ):
@@ -725,9 +1122,19 @@ async def list_all_posts(
         page=page,
         size=size,
         board_id=board_id,
+        category_id=category_id,
         status=post_status,
         q=q,
+        author=author,
+        body_q=body_q,
         trash=trash,
+        created_from=created_from,
+        created_before=created_before,
+        updated_from=updated_from,
+        updated_before=updated_before,
+        published_from=published_from,
+        published_before=published_before,
+        content_only=content,
     )
     return ApiResponse.ok(
         PostOverviewListResponse(
@@ -765,6 +1172,41 @@ async def bulk_update_posts(
         tenant_id=tenant_id,
     )
     return ApiResponse.ok(PostBulkResponse(updated=len(ids)))
+
+
+@posts_router.post("/purge", response_model=ApiResponse[PostPurgeResponse])
+async def purge_posts(
+    data: PostPurgeRequest,
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+    current_user: User = Depends(get_current_user),
+):
+    """휴지통 글 여러 개 영구 삭제 (T-209, BM-07) — 되돌릴 수 없다."""
+    purged = await trash_service.purge_posts(db, tenant_id, data.post_ids, current_user)
+    return ApiResponse.ok(PostPurgeResponse(purged=purged))
+
+
+@posts_router.post("/move/preview", response_model=ApiResponse[PostMovePreview])
+async def preview_post_move(
+    data: PostMoveRequest,
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """다른 게시판으로 옮기기 미리보기 (T-184) — 아무것도 바꾸지 않는다."""
+    return ApiResponse.ok(
+        PostMovePreview(**await move_service.preview(db, tenant_id, data))
+    )
+
+
+@posts_router.post("/move", response_model=ApiResponse[PostMoveResult])
+async def move_posts(
+    data: PostMoveRequest,
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+    current_user: User = Depends(get_current_user),
+):
+    result = await move_service.move(db, tenant_id, data, current_user)
+    return ApiResponse.ok(PostMoveResult(**result))
 
 
 # ── 신고된 글 (T-151-B) ──────────────────────────────────────────────────
@@ -809,6 +1251,20 @@ async def list_sitemap_posts(tenant_slug: str, db: AsyncSession = Depends(get_db
     if posts is None:
         raise _not_found(MSG_BOARD_NOT_FOUND)
     return ApiResponse.ok([PublicSitemapPost(**post) for post in posts])
+
+
+@public_router.get(
+    "/site/{tenant_slug}/posts/{post_id}/location",
+    response_model=ApiResponse[PublicPostLocation],
+)
+async def get_public_post_location(
+    tenant_slug: str, post_id: UUID, db: AsyncSession = Depends(get_db)
+):
+    """공개 글이 지금 있는 게시판 (T-184) — 옮긴 글의 예전 주소를 새 주소로 보낸다."""
+    found = await board_service.public_post_location(db, tenant_slug, post_id)
+    if found is None:
+        raise _not_found(MSG_POST_NOT_FOUND)
+    return ApiResponse.ok(PublicPostLocation(**found))
 
 
 async def _open_readable_board(
@@ -858,18 +1314,66 @@ async def list_public_posts(
         latest=order == "latest",
         category_id=category,
     )
-    card_fields = await field_service.card_fields(db, board)
+    list_fields = await field_service.list_display_fields(db, board)
+    attached = await attachment_service.posts_with_attachments(
+        db, [p.id for p in posts if not p.is_secret]
+    )
     return ApiResponse.ok(
         PublicPostListResponse(
+            list_columns=(
+                [PublicListColumn.model_validate(column) for column in columns]
+                if (columns := board_service.public_list_columns(board, list_fields))
+                is not None
+                else None
+            ),
+            rating_summary=(
+                RatingSummary(**summary)
+                if (summary := await board_service.rating_summary(db, board))
+                else None
+            ),
             total=total,
             page=page,
             size=size,
             has_posts=has_posts,
             items=[
-                PublicPostItem(**board_service.public_post_item(board, p, card_fields))
+                PublicPostItem(
+                    **board_service.public_post_item(board, p, list_fields),
+                    has_attachments=p.id in attached,
+                )
                 for p in posts
             ],
         )
+    )
+
+
+@public_router.get(
+    "/site/{tenant_slug}/boards/{board_slug}/section-posts",
+    response_model=ApiResponse[list[PublicSectionPost]],
+)
+async def list_section_posts(
+    tenant_slug: str,
+    board_slug: str,
+    size: int = Query(default=5, ge=1, le=board_latest.CONNECT_COUNT_MAX),
+    sort: Literal["latest", "oldest", "board"] = "latest",
+    category: UUID | None = None,
+    body: bool = False,
+    db: AsyncSession = Depends(get_db),
+):
+    """게시판 연결 섹션 (T-243) — 회원만 읽는 게시판은 없는 것처럼, 비밀글은 빼고."""
+    board = await board_service.open_public_board(db, tenant_slug, board_slug)
+    if board is None or board_service.is_member_only(board):
+        raise _not_found(MSG_BOARD_NOT_FOUND)
+    posts = await board_service.list_section_posts(
+        db, board, size=size, sort=sort, category_id=category
+    )
+    list_fields = await field_service.list_display_fields(db, board)
+    return ApiResponse.ok(
+        [
+            PublicSectionPost(
+                **board_service.section_post_item(p, list_fields, with_body=body)
+            )
+            for p in posts
+        ]
     )
 
 
@@ -911,6 +1415,18 @@ async def get_public_post(
             category_id=post.category_id,
             body=[] if locked else post.body,
             fields=[] if locked else await field_service.public_fields(db, post),  # type: ignore[arg-type]
+            attachments=[]
+            if locked
+            else [
+                PostAttachment(**item)
+                for item in await attachment_service.list_attachments(db, post.id)
+            ],
+            # 문의형 답변 (T-219) — 비밀글이면 답변도 같은 비밀
+            answered=post.answered_at is not None
+            if board.board_type == board_service.QNA_TYPE
+            else None,
+            answer=None if locked else post.answer,
+            answered_at=post.answered_at,
             prev_id=prev_id,
             next_id=next_id,
         )
@@ -943,7 +1459,7 @@ async def create_member_post(
     member = await board_access.member_writer(db, board, credentials)
     post = await member_post_service.create_post(db, board, member, data)
     return ApiResponse.ok(
-        MemberPostResponse(**member_post_service.member_post_response(post))
+        MemberPostResponse(**await member_post_service.member_post_response(db, post))
     )
 
 
@@ -968,7 +1484,7 @@ async def get_member_post(
     member = await board_access.post_owner(db, board, credentials)
     post = await member_post_service.own_post(db, board, member, post_id)
     return ApiResponse.ok(
-        MemberPostResponse(**member_post_service.member_post_response(post))
+        MemberPostResponse(**await member_post_service.member_post_response(db, post))
     )
 
 
@@ -989,7 +1505,9 @@ async def update_member_post(
     post = await member_post_service.own_post(db, board, member, post_id)
     updated = await member_post_service.update_post(db, board, post, data)
     return ApiResponse.ok(
-        MemberPostResponse(**member_post_service.member_post_response(updated))
+        MemberPostResponse(
+            **await member_post_service.member_post_response(db, updated)
+        )
     )
 
 

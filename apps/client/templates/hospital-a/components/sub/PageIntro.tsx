@@ -6,7 +6,7 @@ import { titleId } from './ids'
 export function PageIntro(props: CodeSectionProps) {
   const id = titleId('page-intro', props.section.id)
   return (
-    <section className="page-intro" aria-labelledby={id}>
+    <section data-section-root={props.section.id} className="page-intro" aria-labelledby={id}>
       <div className="page-container">
         <SectionHead {...props} id={id} />
       </div>

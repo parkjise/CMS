@@ -28,7 +28,7 @@
 15. [SaaS 운영 시스템](#15-saas-운영-시스템-결제-온보딩-도메인-구독-관리)
 16. [테넌트 사이트 방문자 인증](#16-테넌트-사이트-방문자-인증-site-member-auth)
 
-**별도 문서:** 게시판 관리 모듈 — `docs/CMS_Board_Module_Spec_v1.1.md` (T-139 ~ T-142)
+**별도 문서:** 게시판 관리 모듈 — `docs/CMS_Board_Module_Spec_v1.1.md` (T-139 ~ T-219, 2026-11-18 Phase 18 완료)
 
 ---
 
@@ -164,6 +164,7 @@ async def get_db_with_rls(
 > - **앱 DB 계정 분리** — 앱은 일반 권한 계정 `cms_app`(슈퍼유저 · BYPASSRLS 아님)으로 접속한다(`DATABASE_URL`). 이전에는 소유자 슈퍼유저로 접속해 RLS 가 통째로 무시됐다. 테이블 구조 변경 · 계정 생성 · 시드는 소유자 계정(`MIGRATION_DATABASE_URL`). 계정은 `scripts/init_db_roles.py` 가 만든다 (DML 권한만, 이후 테이블도 자동 부여, `alembic_version` 은 읽기만, 재실행 안전).
 > - **컨텍스트 수명** — `set_rls_context` · `set_super_admin_context` 는 세션(`session.info`)에 값을 두고, 세션 이벤트(`after_begin`)가 **트랜잭션마다** `set_config(..., true)` 로 다시 적용한다. 세션은 commit 때 커넥션을 풀에 돌려주므로 커넥션에 남기는 방식은 commit 뒤 사라지고, 반대로 세션 단위로 남기면 다음 요청에 새어 나간다. 이중 안전장치로 풀에서 커넥션을 꺼낼 때 컨텍스트를 초기화한다(`install_rls_reset`).
 > - 컨텍스트가 없으면 테넌트 테이블은 0건 — 공개 API 는 slug 로 테넌트를 찾은 뒤 `set_rls_context`, 여러 테넌트를 다루는 로그인 · 슈퍼 어드민 · Celery 작업은 `set_super_admin_context` 만 쓴다(직접 `set_config` 금지).
+> - **Celery 태스크 실행** (T-177) — 태스크의 비동기 본문은 `asyncio.run()` 이 아니라 `app/workers/runner.py` 의 `run_async()` 로 실행한다. 태스크마다 이벤트 루프가 새로 생기므로, 끝날 때 같은 루프에서 DB 풀 · Redis 연결을 닫지 않으면 커넥션이 닫힌 루프에 묶여 `idle in transaction` 으로 쌓이고 다음 태스크가 실패한다.
 > - 테스트도 `cms_app` 으로 요청을 처리해 DB 수준 격리를 검증한다(`tests/test_rls_enforcement.py`).
 
 ### 2.3 인증 아키텍처
@@ -255,6 +256,7 @@ async def get_db_with_rls(
 - 데스크톱 메뉴는 전체(256px)·아이콘(80px) 형태를 전환한다. 아이콘 메뉴에 마우스를 올리거나 키보드로 포커스하면 오른쪽에 메뉴 이름·하위 메뉴가 나타나며, 메뉴로 포인터를 옮겨 선택할 수 있다. Escape로 닫는다. 모바일은 헤더 메뉴에서 전체 내비게이션을 열며 기존 하단 탭도 유지한다.
 - 화면 설정에서 테마·사이드바 형태를 변경하거나 초기화한다. 두 설정은 브라우저의 `cms-admin-appearance`에 저장한다.
 - 검색과 사이드바는 동일한 메뉴 정의·기능 플래그를 사용한다. 기존 편집 권한·구독 차단 정책을 유지한다. 고객 홈페이지와 슈퍼관리자는 변경 범위에 포함하지 않는다.
+- **사이트 관리 (T-221)** — 대시보드 바로 아래 2뎁스 메뉴: 사이트 기본정보(`/admin/site/info`) · 메뉴 관리(`/menu`) · 약관 · 정책 관리(`/policies`) · SEO 설정(`/seo`) · AEO 설정(`/aeo`) · GEO 설정(`/geo`). 검색 설정 3개는 `SEO_WIZARD` 기능 플래그를 따른다. 예전 주소 `/admin/seo` · `/admin/policies` · `/admin/content?tab=settings` 는 새 주소로 넘긴다. 기본정보는 T-222 에서 브랜드 · 사업자 · 요일별 운영시간 · 항목별 공개 선택으로 확장 (숨긴 값은 공개 API · 홈페이지 · 구조화 데이터에서 제외). 메뉴 관리는 T-223 에서 3단계 트리 · 연결 유형(페이지 / 게시판 / 외부 URL / 묶음) · 홈페이지 드롭다운으로 확장. 약관 · 정책은 T-224 에서 버전(초안 → 예약/공개 → 보관) · 시행일 예약 · 버전 이력 · 동의 기록(`consent_records`)으로 확장. 상세: `docs/CMS_Site_Management_Spec_v1.0.md`
 
 ### AD-01: 대시보드 (Dashboard)
 
@@ -308,6 +310,7 @@ async def get_db_with_rls(
 
 **※ 구현 주의사항:**
 - 방문자 데이터는 자체 수집 vs GA4 Reporting API 중 결정 필요 (→ 10. 오픈 이슈 #1)
+  - **구현 (T-297, 2026-12-08):** 자체 수집. 홈페이지의 콘텐츠 성과 이벤트(`POST /api/public/analytics/site/{slug}/events`, sendBeacon)가 페이지 · 게시판 · 공지 조회를 셀 때 `site_analytics`(페이지뷰 · 순방문자 · 모바일 조회 · 유입 경로)도 Redis 카운터로 올리고 매시 정각 DB 에 모은다(어제 · 오늘). 추적 거부(DNT · GPC) · 검색 로봇 · 로그인한 사업체 계정은 세지 않고, 순방문자는 IP 원문 대신 하루마다 바뀌는 비밀값 해시로 센다. 날짜는 한국 날짜. 옛 1px 비콘(`/api/public/analytics/pageview`)은 삭제
 - 미확인 문의 실시간성: SSE(Server-Sent Events) 권장, WebSocket은 오버스펙
 
 ---
@@ -317,6 +320,8 @@ async def get_db_with_rls(
 **URL:** `/admin/content`  
 **접근 권한:** TENANT_ADMIN  
 **목적:** 비개발자가 메인 화면 섹션·텍스트·이미지를 직접 수정
+
+**[미리보기] (T-206):** 섹션 편집 화면의 저장 바 [미리보기] → 저장하지 않은 내용을 `POST /api/v1/sections/{id}/preview` 로 10분 보관(Redis, 저장과 같은 검사) → 새 탭 `/{slug}/preview?draft={token}` 에 지금 템플릿으로 그 섹션이 있는 페이지를 그린다. 숨긴 섹션도 미리보기에서는 보인다. 실제 홈페이지 · DB 는 그대로.
 
 #### AD-02-A: 섹션 목록 및 순서 관리
 
@@ -352,7 +357,7 @@ async def get_db_with_rls(
 - 순서 저장: 드롭 완료 이벤트 → `PATCH /api/v1/sections/order` (배열 인덱스 전송)
 - 낙관적 업데이트(Optimistic Update) 적용: UI 즉시 반영 후 API 응답 검증
 
-**구현 메모 — [TAB: 공통 설정] (T-036-A · T-036-B):** 사업체 정보(대표 전화 · 이메일 · 주소 · 상세 주소 · 평일 / 토요일 영업시간 · 안내 · 주차 · 대표자 · 사업자등록번호) · 로고 · 파비콘 · 상단 메뉴(이름 · 보이기 · 코드형은 순서, 테마형은 섹션 순서를 따름). `?tab=settings` 로 이 탭을 바로 연다 (T-125-F). 값은 테마형 · 코드형 푸터 · 로고 · 파비콘 · JSON-LD 와 오시는 길(11.9)에 쓰이며, 영업시간은 자유 입력이라 JSON-LD `openingHours` 에 넣지 않는다.
+**구현 메모 — [TAB: 공통 설정] (T-036-A · T-036-B):** 사업체 정보(대표 전화 · 이메일 · 주소 · 상세 주소 · 평일 / 토요일 영업시간 · 안내 · 주차 · 대표자 · 사업자등록번호) · 로고 · 파비콘 · 상단 메뉴(이름 · 보이기 · 코드형은 순서, 테마형은 섹션 순서를 따름). `?tab=settings` 로 이 탭을 바로 연다 (T-125-F). 값은 테마형 · 코드형 푸터 · 로고 · 파비콘 · JSON-LD 와 오시는 길(11.9)에 쓰이며, 영업시간은 자유 입력이라 JSON-LD `openingHours` 에 넣지 않는다. → T-221 에서 사이트 관리 → 사이트 기본정보(`/admin/site/info`)로 옮겼고, T-222 에서 요일별 운영시간(JSON-LD `openingHoursSpecification`) · 공개 항목 선택 등으로 확장 (사이트 관리 기획서 3장).
 
 #### AD-02-B: 섹션 개별 편집 (메인 비주얼 예시)
 
@@ -488,6 +493,11 @@ async def get_db_with_rls(
 └────────────────────────────────────────────────────────────────────┘
 ```
 
+**알림 받을 번호 [인증] (T-204):**
+- [인증] → 그 번호로 6자리 문자 (`POST /api/v1/notification-settings/phone/send-code`) → 입력 · [확인] (`/phone/verify`) → "인증됨". 3분 · 오입력 5회 · 재전송 60초 · 하루 5회, 월 알림 한도에 세지 않는다.
+- 번호를 새로 넣거나 바꾸면 인증해야 저장된다 — 저장 요청에 `phone_verification_id` (그 번호 · 30분 이내 · 1회용), 없으면 400 `PHONE_NOT_VERIFIED`.
+- 인증 전부터 있던 번호는 "인증 필요"로 보이지만 알림은 계속 간다. 인증하면 `notification_settings.recipient_phone_verified_at` 에 시각.
+
 **"연결 테스트" 동작:**
 - URL 형식 검증 (정규식)
 - `HEAD` 요청으로 URL 유효성 확인 (타임아웃 3초)
@@ -557,11 +567,18 @@ async def get_db_with_rls(
 └────────────────────────────────────────────────────────────────────┘
 ```
 
+**[알림톡으로 답장 →] (T-203):**
+- 누르면 모달 안에 답장 입력란이 열린다 — 받는 사람(문의자 이름 · 연락처), 답장 내용(최대 1,000자, 글자 수), 카카오톡 미리보기, [취소] [보내기].
+- `POST /api/v1/inquiries/{id}/reply` `{message}` → `{inquiry, channel: KAKAO|SMS, test_mode}`. 알림톡(틀 `INQUIRY_REPLY_V1`)을 먼저, 카카오 알림 기능이 꺼졌거나 실패하면 문자(90바이트 넘으면 LMS).
+- 문의 알림과 같은 월 발송 한도를 쓴다 — BASIC 불가 · STANDARD 100건, 넘으면 422 `PLAN_LIMIT_EXCEEDED`. 둘 다 실패하면 502, 기록하지 않는다.
+- 보내면 `inquiries.reply_message` · `reply_channel` · `replied_at` 에 마지막 답장을 남기고, 대기 · 처리중이면 완료로 바꾼다. 상세에 "MM/DD HH:mm 알림톡으로 답장함" + 내용.
+- `NOTIFICATION_MODE=test` 면 실제로 보내지 않고 기록만 — 안내 토스트에 "테스트 모드 — 실제로 발송되지 않았습니다".
+
 ---
 
 ### AD-05: SEO 설정 마법사
 
-**URL:** `/admin/seo`  
+**URL:** `/admin/site/seo` (T-221 사이트 관리로 이동, 예전 `/admin/seo` 는 넘김)  
 **접근 권한:** TENANT_ADMIN (BASIC: 제한 기능)
 
 ```
@@ -1308,6 +1325,8 @@ CREATE TABLE site_analytics (
 CREATE INDEX idx_analytics_tenant_date ON site_analytics(tenant_id, date DESC);
 ```
 
+> 수집 (T-297): 콘텐츠 성과 이벤트가 조회를 셀 때 함께 올린다 — 위 대시보드 구현 메모 참조. `date` 는 한국 날짜, `bounce_rate` · `avg_session_duration` 은 아직 채우지 않는다.
+
 #### uploaded_files (파일 메타데이터)
 
 ```sql
@@ -1333,7 +1352,7 @@ CREATE INDEX idx_files_tenant ON uploaded_files(tenant_id);
 #### site_settings (사업체 공통 정보 — T-036-A · T-036-B)
 
 ```sql
--- 마이그레이션 0030 · 0031, RLS 적용, 테넌트당 1행
+-- 마이그레이션 0030 · 0031 · 0059(T-222 기본정보 확장), RLS 적용, 테넌트당 1행
 CREATE TABLE site_settings (
   id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id       UUID NOT NULL UNIQUE,
@@ -1349,9 +1368,53 @@ CREATE TABLE site_settings (
   business_number VARCHAR(12),
   logo_url        VARCHAR(500),
   favicon_url     VARCHAR(500),
-  menu_items      JSONB,        -- 순서대로 [{key, label, visible}], key 는 테마형 섹션 id · 코드형 페이지 key
+  -- T-222: 사이트명 · 회사명 · 통신판매업 · 업태 · 종목 · 고객센터 · 팩스 · 우편번호 · 임시 운영 안내 · 개인정보 보호책임자 · 문의 이메일 · 저작권
+  site_name VARCHAR(100), company_name VARCHAR(100), mail_order_number VARCHAR(50),
+  business_type VARCHAR(50), business_item VARCHAR(100), cs_phone VARCHAR(20), fax VARCHAR(20),
+  postal_code VARCHAR(10), hours_temp_note VARCHAR(200), privacy_officer VARCHAR(50),
+  privacy_email VARCHAR(255), copyright VARCHAR(200),
+  weekly_hours    JSONB,        -- {mon..sun: {status, open, close, break_start, break_end}}, 비면 hours_weekday · hours_saturday
+  hidden_fields   JSONB,        -- 숨긴 공개 항목 묶음 키, 비면 모두 공개 (사이트 관리 기획서 3장)
+  menu_items      JSONB,        -- 예전 방식 [{key, label, visible}] + T-223 템플릿별 트리 {scope, nodes, known} (사이트 관리 기획서 4장)
   created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+```
+
+#### policy_versions · consent_records (약관 버전 · 동의 기록 — T-224)
+
+```sql
+-- 마이그레이션 0060, RLS 적용, 해지 사업체 파기 대상
+CREATE TABLE policy_versions (
+  id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id     UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+  kind          VARCHAR(20) NOT NULL,   -- terms | privacy
+  version       INTEGER NOT NULL,       -- 문서마다 1, 2, 3 …
+  status        VARCHAR(20) NOT NULL,   -- draft | scheduled | published | archived
+  body          TEXT NOT NULL,
+  summary       VARCHAR(500),           -- 변경 내용 요약 (공개 · 예약에 필수)
+  effective_at  TIMESTAMPTZ,            -- 시행일 (예약 · 공개)
+  published_at  TIMESTAMPTZ,
+  archived_at   TIMESTAMPTZ,
+  created_by    UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (tenant_id, kind, version)
+);
+-- 문서마다 공개본 하나 · 작업 중(draft · scheduled) 하나 (부분 유니크 인덱스)
+
+CREATE TABLE consent_records (
+  id                 UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  tenant_id          UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+  kind               VARCHAR(20) NOT NULL,      -- terms | privacy
+  policy_version_id  UUID REFERENCES policy_versions(id) ON DELETE SET NULL,  -- 기본 문안이면 NULL
+  version            INTEGER,
+  subject_type       VARCHAR(20) NOT NULL,      -- member | board_post | inquiry
+  subject_id         UUID,
+  agreed             BOOLEAN NOT NULL,
+  source             VARCHAR(50) NOT NULL,      -- member_join · member_join_social · board_write · inquiry · consult_board
+  created_at         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at         TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 ```
 
@@ -1449,6 +1512,16 @@ CREATE TABLE member_social_accounts (
 
 [관리자 페이지에서 확인하기]
 ```
+
+**문의 답장 템플릿 `INQUIRY_REPLY_V1` (심사 제출용, T-203):**
+```
+[#{사이트명}] 문의 답변 안내
+
+#{이름}님, 남겨주신 문의에 답변드립니다.
+
+#{답변}
+```
+- 사전 조건: 사업자등록 → 카카오톡 채널 비즈니스 인증 (사업자 없이는 알림톡 불가). 문자(SENS SMS)는 개인 번호로도 가능.
 
 **발송 로직 (비동기 큐):**
 
@@ -1609,7 +1682,7 @@ async def notification_stream(
     )
 ```
 
-**구현 메모 — 보기 전용 계정 (T-130):** `TENANT_VIEWER` 는 테넌트 API 를 조회만 한다. `api/v1/router.py` 의 공통 검사(`require_tenant_write`)가 쓰기 요청을 403 으로 막으므로 새 API 도 자동 적용된다 (본인 로그인 · 로그아웃, 공지 읽음 표시는 예외). 관리자 화면은 안내를 띄우고 입력칸 · 저장 버튼을 잠그며(회원 예약 처리 버튼 · 템플릿 적용 · 롤백 · 색상 조정 · AI 추천 포함, 템플릿 미리보기는 가능), 홈페이지에서는 편집 모드 버튼이 없다. 계정은 슈퍼 어드민 테넌트 상세에서 추가한다. 다른 사업체 계정으로 홈페이지를 볼 때도 편집 모드 · 글쓰기 · 수정 버튼과 초안 복구 안내가 나오지 않고, 그 사업체의 로그인 화면에서 다시 로그인할 수 있다 (T-144).
+**구현 메모 — 보기 전용 계정 (T-130):** `TENANT_VIEWER` 는 테넌트 API 를 조회만 한다. `api/v1/router.py` 의 공통 검사(`require_tenant_write`)가 쓰기 요청을 403 으로 막으므로 새 API 도 자동 적용된다 (본인 로그인 · 로그아웃, 공지 읽음 표시, 개인 화면 설정 `/me/preferences/` (T-181)는 예외). 관리자 화면은 안내를 띄우고 입력칸 · 저장 버튼을 잠그며(회원 예약 처리 버튼 · 템플릿 적용 · 롤백 · 색상 조정 · AI 추천 포함, 템플릿 미리보기는 가능), 홈페이지에서는 편집 모드 버튼이 없다. 계정은 슈퍼 어드민 테넌트 상세에서 추가한다. 다른 사업체 계정으로 홈페이지를 볼 때도 편집 모드 · 글쓰기 · 수정 버튼과 초안 복구 안내가 나오지 않고, 그 사업체의 로그인 화면에서 다시 로그인할 수 있다 (T-144).
 
 **구현 메모 (T-043-A):** 기다리는 메시지가 없으면 keepalive 를 20초마다 1번만 보낸다. 예전에는 쉬지 않고 보내 2초에 약 230KB 가 나갔다. 대시보드는 첫 화면을 그린 뒤 연결한다.
 
@@ -1830,6 +1903,8 @@ KAKAO_TEMPLATE_CODE_INQUIRY=INQUIRY_ALERT_V1
 
 # AI Manager 연동
 OPENAI_API_KEY=sk-xxx
+AI_BASE_URL=                               # OpenAI 호환 주소, 비우면 OpenAI (T-251 — 개발 시험만 Gemini)
+AI_MODEL=gpt-4o-mini                       # 모델 이름
 AI_MANAGER_BASE_URL=http://localhost:9000  # AI Manager 서비스 URL
 AI_AUTO_CLASSIFY=true                      # 문의 자동 분류 활성화
 
@@ -1880,17 +1955,17 @@ NEXT_PUBLIC_SITE_URL=http://localhost:3000
 
 | # | 기획 | 지금 코드 | 영향 |
 |---|---|---|---|
-| 5 | 15.2 · 15.7 D+30 데이터 완전 삭제 | 해지 테넌트를 소프트 삭제만 한다. 미결제 · 체험 종료로 중단된 테넌트는 삭제 대상도 아니다 (체험 7일 규칙 없음) | 방문자 개인정보(문의 · 회원)가 기한 없이 남는다 — 파기 방식 결정 필요 (CLAUDE.md 6 소프트 삭제 원칙과 충돌) |
-| 6 | 15.2 · 15.4 카카오 · 삭제 메일 | 구독 안내 메일은 T-134 로 발송한다. 만료 안내 카카오 알림톡과 데이터 삭제 완료 메일은 없다 — 삭제 메일은 #5 를 정한 뒤 ("완전 삭제" 문구가 지금은 사실이 아니다) | 안내 일부 누락 |
-| 7 | 16.3 약관 [보기] | 가입 화면(공통 · hospital-a)에 약관 · 방침 내용을 볼 링크가 없다. 푸터 링크도 주소를 넣어야 나온다 | 내용을 보여 주지 않고 필수 동의를 받는다 — 법률 확인 필요 |
+| 5 | 15.2 · 15.7 D+30 데이터 완전 삭제 | ✅ **처리 (T-198, 2026-11-11 결정)** — 해지는 구독 기간 끝 + 30일, 정지(체험 종료 카드 없음 · 결제 실패)는 + 90일. 7일 전 예고 메일, 예고 뒤 7일이 지나야 매일 03:15 실제 삭제. 결제 · 요금제 변경 기록 · 구독(빌링키 제외) · 사업체 이름 · 해지일은 전자상거래법 5년 보관. 그 사이 다시 결제하면 건너뜀. CLAUDE.md 6 예외 | 5년 지난 결제 기록 정리는 후속 |
+| 6 | 15.2 · 15.4 카카오 · 삭제 메일 | 구독 안내 메일은 T-134. 데이터 삭제 예고(7일 전) · 완료 메일은 T-198 로 처리. 만료 안내 카카오 알림톡은 아직 없다 | 카카오 안내만 누락 |
+| 7 | 16.3 약관 [보기] | ✅ **처리 (T-200 · T-224 버전 · 동의 기록)** — 관리자 "약관 · 방침"에서 이용약관 · 개인정보처리방침을 쓰고 고친다(비어 있으면 사업체 정보 · 요금제 · 보관 기간을 채운 기본 문안). 홈페이지 `/{slug}/terms` · `/privacy`(테마형 · hospital-a), 푸터 링크, 가입(공통 · hospital-a) · 상담 · 예약의 [보기] | 🧑 기본 문안은 예시 — 오픈 전 법률 확인 |
 
 **기능이 동작하지 않음 · 화면 누락**
 
 | # | 기획 | 지금 코드 |
 |---|---|---|
-| 11 | 15.2 사이트 접근 차단 | 차단은 동작한다(캐시도 비움). 방문자에게는 안내 없이 404 |
-| 12 | 14.1 · 14.2 템플릿 관리 · SA-02 · SA-06 | 슈퍼 어드민에 템플릿 관리 화면 없음. SA-02 만료일 · 방문자 · 문의 수 칸 · 업종 필터 · 정렬 없음(API 는 업종 필터 지원). SA-06 [유예처리] 없음 |
-| 13 | AD-02 · AD-03 · AD-04 · AD-08 | AD-02 [미리보기] · 이미지 원본 보존 없음. AD-03 수신 번호 [인증] 없음. AD-04 페이지당 개수 · [새로고침] · 상태별 건수(대기만 있음) · [알림톡으로 답장] 없음. AD-08 카드 [삭제] 없음 |
+| 11 | 15.2 사이트 접근 차단 | ✅ **처리 (T-201)** — 차단된 사이트는 모든 주소에서 "홈페이지를 잠시 쉬고 있어요" 안내(사업체 이름 · 대표 전화, 검색 제외). 없는 주소 · 파기된 사업체는 그대로 404. 관리자 로그인 · 미리보기는 그대로 |
+| 12 | 14.1 · 14.2 템플릿 관리 · SA-02 · SA-06 | ~~슈퍼 어드민에 템플릿 관리 화면 없음~~ (T-208 처리 — 공개 · 숨김, 이름 · 플랜 · 색 수정, 새 테마형 추가). ~~SA-02 만료일 · 방문자 · 문의 수 칸 · 업종 필터 · 정렬~~ (T-205 처리 — 방문자 · 문의는 최근 30일). SA-06 [유예처리] 없음 |
+| 13 | AD-02 · AD-03 · AD-04 · AD-08 | AD-02 ~~[미리보기]~~ (T-206 처리 — 섹션 편집 저장 바, 저장 전 내용을 홈페이지 모습으로 10분) · 이미지 원본 보존 없음. AD-03 ~~수신 번호 [인증]~~ (T-204 처리 — 문자 인증, 새 번호는 인증해야 저장). AD-04 ~~페이지당 개수 · [새로고침] · 상태별 건수~~ (T-202 처리 — 상태 탭 건수 · 새로고침과 기준 시각 · 페이지당 10/20/50/100), ~~[알림톡으로 답장]~~ (T-203 처리 — test 모드, 실제 발송은 사업자등록 · 알림톡 틀 검수 뒤 키만 넣으면 됨). ~~AD-08 카드 [삭제]~~ (T-207 처리 — 자동 결제 중에는 삭제 불가, 카드사 · 끝 4자리 표시) |
 
 
 ---
@@ -2803,6 +2878,8 @@ CREATE INDEX idx_ai_usage_tenant_month
     └── 공지 및 커뮤니케이션 (테넌트 공지·긴급 알림)
 ```
 
+**템플릿 관리 (T-208):** 슈퍼 어드민 `/templates` — 전체 템플릿(숨김 포함) 표: 업종 · 방식(테마형/코드형) · 최소 플랜 · 쓰는 사업체 수 · 공개 여부. 공개/숨김을 바로 바꾸고(쓰는 사업체가 있으면 확인창), [수정]으로 이름 · 설명 · 썸네일 주소 · 최소 플랜과 테마형의 색 · 글꼴을 고친다. [새 테마형 템플릿]은 다른 테마형의 색 · 글꼴을 가져와 숨긴 채로 만든다 (코드형은 홈페이지 코드 배포가 필요). 숨긴 템플릿은 사업체 템플릿 목록에서만 빠지고 이미 쓰는 홈페이지는 그대로. API `GET · POST /api/super/v1/templates`, `PATCH /api/super/v1/templates/{id}`, 모든 쓰기는 감사 로그.
+
 ### 14.2 슈퍼 어드민 전용 앱 구조
 
 슈퍼 어드민은 별도 앱(`apps/superadmin`)으로 분리한다.
@@ -3027,6 +3104,10 @@ CREATE TABLE announcement_reads (
 │  └──────┴──────────┴────────┴──────────┴────────┴────────┴──────┘ │
 └────────────────────────────────────────────────────────────────────┘
 ```
+
+**목록 칸 · 정렬 (T-205):**
+- 만료일 = 구독 이번 결제 기간 끝 (체험 중이면 체험 종료일, 구독 없으면 `-`). 방문자 · 문의 수 = 최근 30일 (순방문자 합 · 삭제 안 된 문의).
+- `GET /api/super/v1/tenants?sort=` — `created_desc`(기본, 최근 가입순) · `created_asc` · `name` · `expires_asc`(만료 임박순, 만료 없는 사업체는 뒤로) · `visitors_desc` · `inquiries_desc`. 업종 필터는 `template_type`.
 
 #### SA-03: 테넌트 상세 + 기능 관리 (핵심 화면)
 
@@ -3405,8 +3486,9 @@ CREATE INDEX idx_audit_logs_target ON audit_logs(target_type, target_id);
 [구독 만료 처리]
   - D-7: 만료 예정 알림 (이메일 + 카카오)
   - D-3: 2차 알림
-  - D-0: 만료 → 사이트 접근 차단 (데이터는 30일 보관)
-  - D+30: 데이터 완전 삭제
+  - D-0: 만료 → 사이트 접근 차단 (데이터는 30일 보관 — 결제 실패 · 체험 종료로 정지된 사업체는 90일)
+  - D+23: 데이터 삭제 예고 메일 (T-198)
+  - D+30: 데이터 완전 삭제 — 결제 · 요금제 변경 기록은 5년 보관, 빌링키는 삭제 (T-198)
 ```
 
 #### DB 스키마
@@ -3894,6 +3976,10 @@ async def send_payment_receipt(tenant: Tenant, payment: PaymentHistory):
 └────────────────────────────────────────────────────────────────────┘
 ```
 
+**결제 수단 표시 · [삭제] (T-207):**
+- 카드사 · 끝 4자리만 저장해 "신한카드 **** 1234" 로 보인다 (`subscriptions.card_company` · `card_last4`, 전체 번호 · 유효기간은 저장하지 않음). 예전에 등록한 카드는 "등록된 카드".
+- [삭제] `DELETE /api/v1/billing/card` — 자동 결제 중(ACTIVE · PAST_DUE)이면 409 로 막고 "카드를 변경하거나 구독을 해지한 뒤 삭제" 안내 (실수로 지워 사이트가 멈추지 않게). 해지 · 체험 · 정지 상태에서는 확인 뒤 삭제, 결제 기록은 그대로.
+
 #### SA-06: 슈퍼 어드민 결제 현황
 
 **URL:** `system.도메인.com/billing`
@@ -3971,8 +4057,11 @@ async def send_payment_receipt(tenant: Tenant, payment: PaymentHistory):
   - 사이트 접근 차단
   - "구독이 종료되었습니다. 재구독하시겠습니까?" 페이지 표시
        ↓
+[D+23]
+  - 삭제 예고 이메일 (예고 뒤 7일이 지나야 삭제 — T-198)
+       ↓
 [D+30]
-  - 모든 데이터 완전 삭제 (Celery 태스크)
+  - 데이터 완전 삭제 (Celery `purge_inactive_tenants`, 매일 03:15) — 결제 기록 5년 보관
   - 삭제 완료 이메일 발송
 ```
 

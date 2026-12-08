@@ -36,7 +36,7 @@ from app.schemas.public_site import (
     PublicTemplateResponse,
     PublicTenantResponse,
 )
-from app.services import site_cache
+from app.services import page_version, site_cache
 from app.services.template_assets import resolve_sample_value
 from app.services.theme_content import ensure_theme_sections
 
@@ -119,6 +119,9 @@ async def _get_template(db: AsyncSession, template_id: uuid.UUID) -> Template:
             detail="템플릿을 찾을 수 없습니다.",
         )
     return template
+
+
+AUTO_MEMO_TEMPLATE = "템플릿 바꾸기 — 자동 발행"
 
 
 async def _purge_site_cache(db: AsyncSession, tenant_id: uuid.UUID) -> None:
@@ -234,6 +237,36 @@ async def _set_deleted(
         section.updated_at = now
 
 
+async def _ensure_no_page_conflicts(
+    db: AsyncSession, tenant_id: uuid.UUID, template: Template
+) -> None:
+    """새 템플릿 기본 페이지와 주소가 같은 직접 만든 페이지가 있으면 409 (T-242).
+
+    적용하면 그 주소를 템플릿 페이지가 차지해 직접 만든 페이지가 가려진다 —
+    페이지 관리에서 주소를 먼저 바꾸게 한다.
+    """
+    if template.renderer != "code" or not template.code:
+        return
+    from app.data.template_samples import template_pages
+    from app.services import page as page_service
+
+    keys = {p["key"] for p in template_pages(template.code)}
+    clash = await page_service.template_conflicts(db, tenant_id, keys)
+    if clash:
+        names = ", ".join(f"'{p.title}'(/{p.page_key})" for p in clash)
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={
+                "code": "CONFLICT",
+                "message": (
+                    f"직접 만든 페이지 {names} 의 주소가 "
+                    "이 템플릿의 기본 페이지와 같아요. "
+                    "페이지 관리에서 주소를 바꾼 뒤 적용해 주세요."
+                ),
+            },
+        )
+
+
 async def apply_template(
     db: AsyncSession,
     tenant_id: uuid.UUID,
@@ -257,6 +290,7 @@ async def apply_template(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="현재 플랜에서는 사용할 수 없는 템플릿입니다.",
         )
+    await _ensure_no_page_conflicts(db, tenant_id, template)
     replace = content_mode == CONTENT_REPLACE
     if replace and not _sample_pages(template):
         raise HTTPException(
@@ -330,6 +364,10 @@ async def apply_template(
 
     await db.commit()
     await db.refresh(override)
+    # 템플릿을 바꾸면 모든 페이지를 바로 발행 — 옛 섹션에 머물지 않게 (T-275)
+    await page_version.publish_isolated(
+        tenant_id, author_id=user_id, memo=AUTO_MEMO_TEMPLATE
+    )
     await _purge_site_cache(db, tenant_id)
     return override, len(created_ids) + filled_count
 
@@ -375,6 +413,8 @@ async def rollback_template(
     await db.delete(history_row)
 
     await db.commit()
+    # 되돌린 템플릿도 바로 발행 (T-275)
+    await page_version.publish_isolated(tenant_id, memo=AUTO_MEMO_TEMPLATE)
     await db.refresh(override)
     await _purge_site_cache(db, tenant_id)
     return override

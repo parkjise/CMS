@@ -2,6 +2,7 @@
 
 import uuid
 from collections.abc import AsyncIterator
+from datetime import UTC, datetime
 
 import pytest
 from sqlalchemy import text
@@ -94,6 +95,51 @@ class TestCreate:
         assert board["post_count"] == 0
         assert standard["id"] in purged
 
+    async def test_setting_timestamp_in_create_list_update_and_restore(
+        self, client, auth_headers, standard
+    ):
+        board = await _create(client, auth_headers)
+        assert datetime.fromisoformat(board["updated_at"]).tzinfo is not None
+        past = datetime(2020, 1, 2, 3, 4, 5, tzinfo=UTC)
+        await _sql(
+            "UPDATE boards SET updated_at = :stamp WHERE id = :id",
+            stamp=past,
+            id=board["id"],
+        )
+        listed = (await client.get(BOARDS, headers=auth_headers)).json()["data"]
+        assert (
+            datetime.fromisoformat(
+                next(b for b in listed if b["id"] == board["id"])["updated_at"]
+            )
+            == past
+        )
+        response = await client.patch(
+            f"{BOARDS}/{board['id']}", json={"name": "이름 수정"}, headers=auth_headers
+        )
+        assert response.status_code == 200, response.text
+        updated = datetime.fromisoformat(response.json()["data"]["updated_at"])
+        assert updated > past
+        rows = await _sql(
+            "SELECT updated_at FROM boards WHERE id = :id", id=board["id"]
+        )
+        assert rows[0][0] == updated
+        await client.delete(f"{BOARDS}/{board['id']}", headers=auth_headers)
+        trash = (
+            await client.get(BOARDS, params={"trash": True}, headers=auth_headers)
+        ).json()["data"]
+        removed = datetime.fromisoformat(
+            next(b for b in trash if b["id"] == board["id"])["updated_at"]
+        )
+        assert removed >= updated
+        restored = await client.post(
+            f"{BOARDS}/{board['id']}/restore", headers=auth_headers
+        )
+        assert restored.status_code == 200, restored.text
+        assert (
+            datetime.fromisoformat(restored.json()["data"]["board"]["updated_at"])
+            >= removed
+        )
+
     async def test_auto_slug_skips_used_and_trashed(
         self, client, auth_headers, standard
     ):
@@ -124,6 +170,90 @@ class TestCreate:
             BOARDS, json={"name": "또", "slug": slug}, headers=auth_headers
         )
         assert resp.status_code == 409
+        # 이유 · 대신 쓸 주소 · 칸 (T-210) — 만들기 화면이 주소 칸 단계로 돌아간다
+        error = resp.json()["error"]
+        assert error["field"] == "slug"
+        assert f"'{slug}'는" in error["message"]
+        assert f"{slug}-2" in error["message"]
+
+    async def test_duplicate_slug_has_field(self, client, auth_headers, standard):
+        await _create(client, auth_headers, slug="news")
+        resp = await client.post(
+            BOARDS, json={"name": "또", "slug": "news"}, headers=auth_headers
+        )
+        assert resp.json()["error"]["field"] == "slug"
+
+
+class TestSlugCheck:
+    """주소 이름 미리 확인 (T-210)."""
+
+    async def _check(self, client, headers, slug: str) -> dict:
+        resp = await client.get(
+            f"{BOARDS}/slug-check", params={"slug": slug}, headers=headers
+        )
+        assert resp.status_code == 200, resp.text
+        return resp.json()["data"]
+
+    async def test_available(self, client, auth_headers, standard):
+        assert await self._check(client, auth_headers, "news") == {
+            "available": True,
+            "reason": None,
+        }
+
+    @pytest.mark.parametrize(
+        ("slug", "reason"),
+        [
+            ("notice", "기본 '공지사항' 게시판"),
+            ("consult", "기본 '온라인 상담'"),
+            ("posts", "관리자 · 홈페이지 주소와 겹치는"),
+        ],
+    )
+    async def test_reserved_with_reason(
+        self, client, auth_headers, standard, slug, reason
+    ):
+        data = await self._check(client, auth_headers, slug)
+        assert data["available"] is False
+        assert reason in data["reason"]
+
+    @pytest.mark.parametrize("slug", ["A", "a", "with space", "end-", "한글"])
+    async def test_bad_format(self, client, auth_headers, standard, slug):
+        data = await self._check(client, auth_headers, slug)
+        assert data == {
+            "available": False,
+            "reason": "영문 소문자 · 숫자 · 하이픈으로 2자 이상 입력해 주세요.",
+        }
+
+    async def test_taken(self, client, auth_headers, standard):
+        await _create(client, auth_headers, slug="news")
+        data = await self._check(client, auth_headers, "news")
+        assert data["available"] is False
+        assert "이미 다른 게시판" in data["reason"]
+
+    async def test_other_tenant_slug_is_free(self, client, auth_headers, standard):
+        """다른 사업체가 쓰는 주소는 이 사업체에서 쓸 수 있다."""
+        other_id = str(uuid.uuid4())
+        await _sql(
+            "INSERT INTO tenants (id, name, slug, plan_type, is_active, created_at,"
+            " updated_at) VALUES (:id, 'o', :s, 'STANDARD', true, now(), now())",
+            id=other_id,
+            s=f"o-{other_id[:8]}",
+        )
+        await _sql(
+            "INSERT INTO boards (id, tenant_id, name, slug, board_type, status,"
+            " settings, created_at, updated_at) VALUES (gen_random_uuid(), :t,"
+            " 'o', 'shared-slug', 'LIST', 'ACTIVE', '{}', now(), now())",
+            t=other_id,
+        )
+        try:
+            data = await self._check(client, auth_headers, "shared-slug")
+            assert data["available"] is True
+        finally:
+            await _sql("DELETE FROM boards WHERE tenant_id = :t", t=other_id)
+            await _sql("DELETE FROM tenants WHERE id = :t", t=other_id)
+
+    async def test_unauthenticated_401(self, client):
+        resp = await client.get(f"{BOARDS}/slug-check", params={"slug": "news"})
+        assert resp.status_code == 401
 
     @pytest.mark.parametrize(
         "payload",
@@ -135,7 +265,7 @@ class TestCreate:
             {"name": "이름", "slug": "a"},
             {"name": "이름", "slug": "-start"},
             {"name": "이름", "slug": "a--b"},
-            {"name": "이름", "board_type": "QNA"},
+            {"name": "이름", "board_type": "ONE_TO_ONE"},
             {"name": "이름", "status": "HIDDEN"},
             {"name": "이름", "description": "가" * 201},
         ],
@@ -283,14 +413,43 @@ class TestSystemBoard:
         )
         assert resp.status_code == 409
 
-    @pytest.mark.parametrize("payload", [{"slug": "other"}, {"board_type": "GALLERY"}])
-    async def test_slug_and_type_locked(
-        self, client, auth_headers, notice_board, payload
-    ):
+    async def test_slug_locked(self, client, auth_headers, notice_board):
         resp = await client.patch(
-            f"{BOARDS}/{notice_board['id']}", json=payload, headers=auth_headers
+            f"{BOARDS}/{notice_board['id']}",
+            json={"slug": "other"},
+            headers=auth_headers,
         )
         assert resp.status_code == 409
+
+    async def test_type_and_design_changeable(self, client, auth_headers, notice_board):
+        """공지도 디자인을 바꾼다 (T-220) — 표시 옵션까지."""
+        design = {**notice_board["design"], "columns": 4, "show_search": False}
+        resp = await client.patch(
+            f"{BOARDS}/{notice_board['id']}",
+            json={"board_type": "GALLERY", "design": design},
+            headers=auth_headers,
+        )
+        assert resp.status_code == 200, resp.text
+        data = resp.json()["data"]
+        assert data["board_type"] == "GALLERY"
+        assert (data["design"]["columns"], data["design"]["show_search"]) == (4, False)
+        assert data["design"]["show_pagination"] is True
+
+    @pytest.mark.parametrize("board_type", ["REVIEW", "QNA"])
+    async def test_review_and_qna_blocked(
+        self, client, auth_headers, notice_board, board_type
+    ):
+        resp = await client.patch(
+            f"{BOARDS}/{notice_board['id']}",
+            json={"board_type": board_type},
+            headers=auth_headers,
+        )
+        assert resp.status_code == 400
+        error = resp.json()["error"]
+        assert error["field"] == "board_type"
+        assert "기본 게시판" in error["message"]
+        options = await client.get(f"{BOARDS}/type-options", headers=auth_headers)
+        assert set(options.json()["data"]["system_blocked"]) == {"REVIEW", "QNA"}
 
     async def test_same_values_and_name_allowed(
         self, client, auth_headers, notice_board
@@ -518,3 +677,109 @@ class TestAccess:
         await feature_service.invalidate_cache(standard["id"])
         resp = await client.post(BOARDS, json={"name": "x"}, headers=auth_headers)
         assert resp.status_code == 403
+
+
+class TestPresetFields:
+    """새 게시판 유형별 추천 칸 (T-183, BM-02)."""
+
+    async def test_presets_list(self, client, auth_headers, standard):
+        resp = await client.get(f"{BOARDS}/presets", headers=auth_headers)
+        assert resp.status_code == 200, resp.text
+        data = resp.json()["data"]
+        assert set(data) == {"LIST", "GALLERY", "FAQ", "CARD", "WEBZINE", "REVIEW"}
+        assert data["LIST"] == [] and data["FAQ"] == []
+        card = {p["key"]: p for p in data["CARD"]}
+        assert card["employment_type"]["choices"] == [
+            "정규직",
+            "계약직",
+            "아르바이트",
+            "인턴",
+        ]
+        assert card["deadline"]["show_in_list"] is True
+        # 웹진형 (T-217) — 태그를 목록에
+        assert [(p["key"], p["show_in_list"]) for p in data["WEBZINE"]] == [
+            ("tags", True)
+        ]
+        # 리뷰형 (T-218) — 별점은 늘 만든다
+        assert [(p["key"], p["always"]) for p in data["REVIEW"]] == [("rating", True)]
+        assert card["deadline"]["always"] is False
+
+    async def test_create_with_presets(self, client, auth_headers, standard):
+        board = await _create(
+            client,
+            auth_headers,
+            board_type="CARD",
+            preset_fields=["apply_url", "employment_type", "deadline", "deadline"],
+        )
+        fields = (
+            await client.get(f"{BOARDS}/{board['id']}/fields", headers=auth_headers)
+        ).json()["data"]
+        # 정의 순서대로, 겹친 키는 하나로
+        assert [f["field_key"] for f in fields] == [
+            "employment_type",
+            "deadline",
+            "apply_url",
+        ]
+        by_key = {f["field_key"]: f for f in fields}
+        assert [o["label"] for o in by_key["employment_type"]["options"]] == [
+            "정규직",
+            "계약직",
+            "아르바이트",
+            "인턴",
+        ]
+        assert by_key["employment_type"]["show_in_list"] is True
+        assert by_key["apply_url"]["show_in_list"] is False
+        assert all(not f["is_required"] for f in fields)
+        # 만든 칸에 값을 넣을 수 있다
+        resp = await client.post(
+            f"{BOARDS}/{board['id']}/posts",
+            json={
+                "title": "간호사 채용",
+                "status": "PUBLISHED",
+                "custom_data": {"employment_type": "opt_1", "deadline": "2026-12-31"},
+            },
+            headers=auth_headers,
+        )
+        assert resp.status_code == 201, resp.text
+
+    async def test_without_presets_has_no_fields(self, client, auth_headers, standard):
+        board = await _create(client, auth_headers, board_type="GALLERY")
+        fields = (
+            await client.get(f"{BOARDS}/{board['id']}/fields", headers=auth_headers)
+        ).json()["data"]
+        assert fields == []
+
+    @pytest.mark.parametrize(
+        ("board_type", "keys"),
+        [("LIST", ["deadline"]), ("GALLERY", ["deadline"]), ("CARD", ["nope"])],
+    )
+    async def test_other_type_keys_rejected_and_nothing_created(
+        self, client, auth_headers, standard, board_type, keys
+    ):
+        before = (await client.get(BOARDS, headers=auth_headers)).json()["data"]
+        resp = await client.post(
+            BOARDS,
+            json={"name": "x", "board_type": board_type, "preset_fields": keys},
+            headers=auth_headers,
+        )
+        assert resp.status_code == 400
+        assert resp.json()["error"]["field"] == "preset_fields"
+        after = (await client.get(BOARDS, headers=auth_headers)).json()["data"]
+        assert len(after) == len(before)
+
+    async def test_viewer_cannot_create(self, client, standard, test_user):
+        token = create_access_token(
+            user_id=uuid.UUID(test_user["id"]),
+            tenant_id=uuid.UUID(standard["id"]),
+            role="TENANT_VIEWER",
+        )
+        await _sql(
+            "UPDATE users SET role = 'TENANT_VIEWER' WHERE id = :i", i=test_user["id"]
+        )
+        resp = await client.post(
+            BOARDS,
+            json={"name": "x", "board_type": "CARD", "preset_fields": ["deadline"]},
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert resp.status_code == 403
+        assert (await client.get(f"{BOARDS}/presets")).status_code == 401

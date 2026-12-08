@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { canonicalMeta, robotsFrom } from '@/lib/seoMeta'
-import type { PublicSeoSettings, PublicSite } from '@/lib/publicSite.types'
+import type { PublicPage, PublicSeoSettings, PublicSite } from '@/lib/publicSite.types'
 
 // 검색 노출 · 대표 주소 (T-129)
 const site = (canonical_url: string | null, custom_domain: string | null = null) =>
@@ -44,6 +44,20 @@ describe('canonicalMeta', () => {
     })
     expect(canonicalMeta(site('https://a.com'), '/about')).toEqual({
       alternates: { canonical: 'https://a.com/about' },
+    })
+  })
+
+  it('페이지 고급 설정의 대표 주소가 먼저 (T-268)', () => {
+    const page = { canonical_url: 'https://b.com/landing' } as PublicPage
+    expect(canonicalMeta(site('https://a.com'), '/event', page)).toEqual({
+      alternates: { canonical: 'https://b.com/landing' },
+    })
+    expect(canonicalMeta(site(null), '/event', page)).toEqual({
+      alternates: { canonical: 'https://b.com/landing' },
+    })
+    const empty = { canonical_url: null } as PublicPage
+    expect(canonicalMeta(site('https://a.com'), '/event', empty)).toEqual({
+      alternates: { canonical: 'https://a.com/event' },
     })
   })
 })

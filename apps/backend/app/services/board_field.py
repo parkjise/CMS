@@ -17,8 +17,10 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.audit import log_action
 from app.models.board import Board, BoardField, BoardPost
-from app.schemas.board import FieldCreate, FieldOption, FieldUpdate
+from app.models.user import User
+from app.schemas.board import ChoiceRemapRequest, FieldCreate, FieldOption, FieldUpdate
 from app.schemas.rich_body import SAFE_IMAGE_URL
 from app.services import site_cache
 
@@ -69,10 +71,15 @@ MSG_OPTION_IN_USE = (
     "글에서 쓰고 있는 선택지는 지울 수 없습니다. 이름은 바꿀 수 있습니다."
 )
 MSG_NEED_OPTIONS = "선택지를 하나 이상 입력해주세요."
+MSG_NOT_CHOICE = "선택지가 있는 칸만 값을 옮길 수 있습니다."
+MSG_REMAP_SAME = "같은 선택지로는 옮길 수 없습니다."
+MSG_REMAP_REQUIRED = "필수 칸은 값을 비울 수 없습니다. 옮길 선택지를 골라 주세요."
 MSG_MIN_MAX = "최솟값은 최댓값보다 클 수 없습니다."
 MSG_ORDER_MISMATCH = "칸 목록이 바뀌었습니다. 화면을 새로 고쳐 주세요."
 MSG_UNKNOWN_FIELD = "없는 칸입니다. 화면을 새로 고쳐 주세요."
 MSG_REQUIRED = "필수 칸입니다."
+MSG_RATING_REQUIRED = "별점을 골라 주세요."
+REVIEW = "REVIEW"
 MSG_TEXT_TOO_LONG = "글자 수가 너무 많습니다."
 MSG_INVALID_TEXT = "글자를 입력해주세요."
 MSG_INVALID_NUMBER = "올바른 숫자가 아닙니다."
@@ -111,7 +118,7 @@ def _value_error(key: str, message: str) -> HTTPException:
 # ── 값 검사 ───────────────────────────────────────────────────────────────
 
 
-def _is_empty(value: Any) -> bool:
+def is_empty(value: Any) -> bool:
     return value is None or value == "" or value == []
 
 
@@ -243,12 +250,12 @@ def _merge_values(
         if field is None:
             raise _value_error(key, MSG_UNKNOWN_FIELD)
         cleaned = None
-        if not _is_empty(value):
+        if not is_empty(value):
             try:
                 cleaned = clean_value(field.field_type, field.field_options, value)
             except ValueError as e:
                 raise _value_error(key, str(e)) from e
-        if _is_empty(cleaned):
+        if is_empty(cleaned):
             merged.pop(key, None)
         else:
             merged[key] = cleaned
@@ -268,6 +275,21 @@ def _missing_required(
         if first or field.field_key in stored:
             return field
     return None
+
+
+def review_rating_field(fields: list[BoardField]) -> BoardField | None:
+    """리뷰형의 별점 칸 — 보이는 첫 별점 칸 (T-218)."""
+    return next((f for f in fields if f.field_type == "RATING" and f.is_visible), None)
+
+
+async def rating_input(
+    db: AsyncSession, board: Board, rating: int | None
+) -> dict[str, Any] | None:
+    """홈페이지 글쓰기 폼의 별점 → custom_data 값. 리뷰형이 아니면 무시한다."""
+    if rating is None or board.board_type != REVIEW:
+        return None
+    field = review_rating_field(await list_fields(db, board.id))
+    return {field.field_key: rating} if field else None
 
 
 async def resolve_custom_data(
@@ -291,10 +313,16 @@ async def resolve_custom_data(
         missing = _missing_required(fields, merged, stored, first)
         if missing is not None:
             raise _value_error(missing.field_key, MSG_REQUIRED)
+        # 리뷰형은 필수 표시 없이도 별점이 있어야 공개한다 (T-218)
+        board = await db.get(Board, board_id)
+        rating = review_rating_field(fields)
+        if board is not None and board.board_type == REVIEW and rating is not None:
+            if is_empty(merged.get(rating.field_key)):
+                raise _value_error(rating.field_key, MSG_RATING_REQUIRED)
     return merged
 
 
-def _public_value(field: BoardField, value: Any) -> Any:
+def public_value(field: BoardField, value: Any) -> Any:
     """내부 선택지 값 → 이름. 정의에서 사라진 선택지는 보여 주지 않는다."""
     labels = {
         choice["value"]: choice["label"]
@@ -313,8 +341,8 @@ def field_values(fields: list[BoardField], values: dict[str, Any]) -> list[dict]
     for field in fields:
         if not field.is_visible or field.field_key not in values:
             continue
-        value = _public_value(field, values[field.field_key])
-        if _is_empty(value):
+        value = public_value(field, values[field.field_key])
+        if is_empty(value):
             continue
         shown.append(
             {
@@ -335,10 +363,8 @@ async def public_fields(db: AsyncSession, post: BoardPost) -> list[dict[str, Any
     return field_values(await list_fields(db, post.board_id), values)
 
 
-async def card_fields(db: AsyncSession, board: Board) -> list[BoardField]:
-    """카드형 카드에 보여 줄 칸 — 글 목록에 표시로 고른 칸 (T-148)."""
-    if board.board_type != "CARD":
-        return []
+async def list_display_fields(db: AsyncSession, board: Board) -> list[BoardField]:
+    """공개 목록에 보여 줄 칸 — 글 목록에 표시로 고른 칸."""
     fields = await list_fields(db, board.id)
     return [f for f in fields if (f.field_options or {}).get(SHOW_IN_LIST_KEY)]
 
@@ -401,7 +427,7 @@ def _next_auto_key(used: set[str]) -> str:
     return f"{AUTO_KEY_PREFIX}{number}"
 
 
-def _build_options(
+def build_options(
     field_type: str,
     choices: list[FieldOption] | list[dict[str, str]] | None,
     low: float | None,
@@ -424,8 +450,8 @@ def _build_options(
     return {}
 
 
-def _clean_default(field_type: str, options: dict[str, Any], value: Any) -> Any:
-    if _is_empty(value):
+def clean_default(field_type: str, options: dict[str, Any], value: Any) -> Any:
+    if is_empty(value):
         return None
     try:
         return clean_value(field_type, options, value)
@@ -478,6 +504,114 @@ async def _option_in_use(
     return result.first() is not None
 
 
+async def choice_counts(
+    db: AsyncSession, board_id: UUID, fields: list[BoardField]
+) -> dict[UUID, dict[str, int]]:
+    """선택지 칸마다 {선택지 값: 그 값을 쓰는 글 수} — 휴지통 글도 센다 (T-180)."""
+    columns = []
+    for field in fields:
+        if field.field_type not in CHOICE_TYPES:
+            continue
+        for value in _choice_values(field.field_options):
+            needle: Any = [value] if field.field_type == "MULTI_SELECT" else value
+            columns.append(
+                (
+                    field.id,
+                    value,
+                    func.count().filter(
+                        BoardPost.custom_data.contains({field.field_key: needle})
+                    ),
+                )
+            )
+    if not columns:
+        return {}
+    row = (
+        await db.execute(
+            select(*(column for _, _, column in columns)).where(
+                BoardPost.board_id == board_id
+            )
+        )
+    ).one()
+    counts: dict[UUID, dict[str, int]] = {}
+    for i, (field_id, value, _) in enumerate(columns):
+        counts.setdefault(field_id, {})[value] = int(row[i])
+    return counts
+
+
+def _remapped(field: BoardField, value: Any, src: str, dst: str | None) -> Any:
+    """글 한 개의 칸 값을 옮긴 결과 — None 이면 값을 지운다."""
+    if field.field_type == "SELECT":
+        return dst if value == src else value
+    items = [dst if item == src else item for item in value or []]
+    kept = list(dict.fromkeys(item for item in items if item is not None))
+    return kept or None
+
+
+async def remap_choice(
+    db: AsyncSession,
+    board: Board,
+    field: BoardField,
+    data: ChoiceRemapRequest,
+    actor: User,
+) -> int:
+    """쓰고 있는 선택지를 다른 선택지로 옮긴다 (T-180, 기획서 8.4) — 옮긴 글 수.
+
+    휴지통 글도 옮긴다. 다중 선택은 겹치는 값을 하나로 합친다.
+    글 값 변경과 감사 기록을 한 번에 커밋한다 — 하나라도 실패하면 모두 취소.
+    """
+    if field.field_type not in CHOICE_TYPES:
+        raise _invalid(MSG_NOT_CHOICE, "field_type")
+    values = _choice_values(field.field_options)
+    src, dst = data.source, data.target
+    if src not in values:
+        raise _invalid(MSG_INVALID_OPTION, "source")
+    if dst is not None and dst not in values:
+        raise _invalid(MSG_INVALID_OPTION, "target")
+    if src == dst:
+        raise _invalid(MSG_REMAP_SAME, "target")
+    if dst is None and field.is_required:
+        raise _conflict(MSG_REMAP_REQUIRED, "target")
+    needle: Any = [src] if field.field_type == "MULTI_SELECT" else src
+    result = await db.execute(
+        select(BoardPost)
+        .where(
+            BoardPost.board_id == board.id,
+            BoardPost.tenant_id == board.tenant_id,
+            BoardPost.custom_data.contains({field.field_key: needle}),
+        )
+        .order_by(BoardPost.id)
+        .with_for_update()
+    )
+    posts = list(result.scalars())
+    for post in posts:
+        data_ = dict(post.custom_data or {})
+        value = _remapped(field, data_.get(field.field_key), src, dst)
+        if value is None:
+            data_.pop(field.field_key, None)
+        else:
+            data_[field.field_key] = value
+        # JSONB 는 새 dict 를 넣어야 바뀐 것으로 본다
+        post.custom_data = data_
+    # log_action 이 같은 세션의 글 변경과 감사 기록을 함께 커밋한다
+    await log_action(
+        db,
+        actor,
+        "BOARD_FIELD_CHOICE_REMAPPED",
+        "board_field",
+        field.id,
+        before={"source": src},
+        after={
+            "board_id": str(board.id),
+            "field_key": field.field_key,
+            "target": dst,
+            "moved_posts": len(posts),
+        },
+        tenant_id=board.tenant_id,
+    )
+    await site_cache.purge_site(db, board.tenant_id)
+    return len(posts)
+
+
 async def _commit_field(db: AsyncSession, board: Board) -> None:
     try:
         await db.commit()
@@ -518,7 +652,7 @@ async def create_field(db: AsyncSession, board: Board, data: FieldCreate) -> Boa
         raise _invalid(MSG_KEY_RESERVED, "field_key")
     if data.field_key in used:
         raise _conflict(MSG_KEY_TAKEN, "field_key")
-    options = _build_options(data.field_type, data.options, data.min, data.max)
+    options = build_options(data.field_type, data.options, data.min, data.max)
     if data.show_in_list:
         options[SHOW_IN_LIST_KEY] = True
     last_order = await db.execute(
@@ -536,7 +670,7 @@ async def create_field(db: AsyncSession, board: Board, data: FieldCreate) -> Boa
         is_visible=data.is_visible,
         help_text=data.help_text,
         placeholder=data.placeholder,
-        default_value=_clean_default(data.field_type, options, data.default_value),
+        default_value=clean_default(data.field_type, options, data.default_value),
         field_options=options,
         display_order=int(last_order.scalar_one()) + 1,
     )
@@ -567,7 +701,7 @@ async def update_field(
     ):
         raise _conflict(MSG_TYPE_IN_USE, "field_type")
     current = field.field_options or {}
-    options = _build_options(
+    options = build_options(
         field_type,
         data.options if "options" in sent else current.get("choices"),
         data.min if "min" in sent else current.get("min"),
@@ -583,7 +717,7 @@ async def update_field(
     if show_in_list:
         options[SHOW_IN_LIST_KEY] = True
     default = data.default_value if "default_value" in sent else field.default_value
-    field.default_value = _clean_default(field_type, options, default)
+    field.default_value = clean_default(field_type, options, default)
     field.field_type = field_type
     field.field_options = options
     for name in ("label", "is_required", "is_visible", "help_text", "placeholder"):

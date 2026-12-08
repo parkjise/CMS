@@ -1,47 +1,11 @@
-import { useState } from 'react'
-import { useParams } from 'react-router'
 import type { Board, BoardPermissions } from '@cms/types'
-import { Button, toast } from '@cms/ui'
-import { BoardDetailHeader } from '@/components/boards/BoardDetailHeader'
+import { PermissionMatrix } from '@/components/boards/PermissionMatrix'
 import { ReadOnlyFieldset } from '@/components/layout/ReadOnlyFieldset'
-import { useBoards, usePermissionOptions, useUpdateBoard } from '@/hooks/useBoards'
-import { useCanEdit } from '@/hooks/useCanEdit'
-import { pickErrorMessage } from '@/lib/errorMessages'
+import { usePermissionOptions } from '@/hooks/useBoards'
+import { type PermissionOption as Option, READ_OPTIONS, WRITE_OPTIONS } from '@/lib/boardPermissions'
 
 const LABEL_CLASS = 'mb-1.5 block text-sm font-medium text-slate-700'
-const CARD_CLASS = 'space-y-4 rounded-lg border border-slate-200 bg-white p-5 shadow-sm'
-
-interface Option<T extends string> {
-  value: T
-  label: string
-  hint: string
-}
-
-const READ_OPTIONS: Option<BoardPermissions['read']>[] = [
-  {
-    value: 'PUBLIC',
-    label: '누구나',
-    hint: '홈페이지 방문자 모두 글을 읽습니다. 검색 결과에도 나올 수 있습니다.',
-  },
-  {
-    value: 'MEMBER',
-    label: '회원만',
-    hint: '로그인한 방문자 회원만 글을 읽습니다. 검색 결과와 사이트맵에서 빠집니다.',
-  },
-]
-
-const WRITE_OPTIONS: Option<BoardPermissions['write']>[] = [
-  {
-    value: 'ADMIN',
-    label: '관리자만',
-    hint: '관리자 화면과 홈페이지의 [글쓰기] 버튼으로 관리자만 씁니다.',
-  },
-  {
-    value: 'MEMBER',
-    label: '회원도',
-    hint: '로그인한 방문자 회원도 홈페이지에서 글을 쓰고, 자기 글을 고치거나 지웁니다. 글은 바로 공개됩니다.',
-  },
-]
+const CARD_CLASS = 'space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm'
 
 interface ChoiceProps<T extends string> {
   name: string
@@ -54,15 +18,7 @@ interface ChoiceProps<T extends string> {
   onChange: (value: T) => void
 }
 
-function Choice<T extends string>({
-  name,
-  legend,
-  options,
-  value,
-  memberBlocked,
-  saved,
-  onChange,
-}: ChoiceProps<T>) {
+function Choice<T extends string>({ name, legend, options, value, memberBlocked, saved, onChange }: ChoiceProps<T>) {
   return (
     <fieldset>
       <legend className={LABEL_CLASS}>{legend}</legend>
@@ -96,34 +52,31 @@ function Choice<T extends string>({
   )
 }
 
-function PermissionsForm({ board }: { board: Board }) {
-  const canEdit = useCanEdit()
-  const updateBoard = useUpdateBoard()
+interface BoardPermissionFieldsProps {
+  board: Board
+  value: BoardPermissions
+  onChange: (value: BoardPermissions) => void
+  /** 운영 설정 구역에서 고친 비회원 글쓰기 — 표가 바로 따라간다 */
+  allowGuest: boolean
+}
+
+/** 권한 구역 (BM-10, T-150) — 저장은 게시판 설정 아래 저장 막대에서 한 번에 (T-228) */
+export function BoardPermissionFields({
+  board,
+  value: permissions,
+  onChange,
+  allowGuest,
+}: BoardPermissionFieldsProps) {
   // 못 읽었으면 막지 않는다 — 저장할 때 서버가 다시 확인한다
   const options = usePermissionOptions(board.id).data
   const readBlocked = options?.member_read_blocked ?? null
   const writeBlocked = options?.member_write_blocked ?? null
-  const [permissions, setPermissions] = useState<BoardPermissions>(board.permissions)
   const saved = board.permissions
-  const changed = permissions.read !== saved.read || permissions.write !== saved.write
-
-  const save = async () => {
-    try {
-      await updateBoard.mutateAsync({ id: board.id, payload: { permissions } })
-      toast.success('저장했습니다.')
-    } catch (err) {
-      toast.error(pickErrorMessage(err, '저장하지 못했습니다.'))
-    }
-  }
 
   return (
-    <form
-      className="mx-auto max-w-2xl space-y-5"
-      onSubmit={(e) => {
-        e.preventDefault()
-        save()
-      }}
-    >
+    <div className="space-y-5">
+      {/* 역할 × 동작 요약 — 아래에서 고르면 바로 바뀐다 (T-213) */}
+      <PermissionMatrix permissions={permissions} allowGuest={allowGuest} />
       <ReadOnlyFieldset>
         <div className={CARD_CLASS}>
           <Choice
@@ -133,7 +86,7 @@ function PermissionsForm({ board }: { board: Board }) {
             value={permissions.read}
             saved={saved.read}
             memberBlocked={readBlocked}
-            onChange={(read) => setPermissions((current) => ({ ...current, read }))}
+            onChange={(read) => onChange({ ...permissions, read })}
           />
           {readBlocked && (
             <p className="text-sm text-amber-700">
@@ -144,8 +97,7 @@ function PermissionsForm({ board }: { board: Board }) {
           )}
           {permissions.read === 'MEMBER' && (
             <p className="text-sm text-slate-500">
-              게시판은 상단 메뉴에 그대로 보이고, 로그인하지 않은 방문자에게는 로그인 안내가
-              나옵니다.
+              게시판은 상단 메뉴에 그대로 보이고, 로그인하지 않은 방문자에게는 로그인 안내가 나옵니다.
             </p>
           )}
         </div>
@@ -158,57 +110,21 @@ function PermissionsForm({ board }: { board: Board }) {
             value={permissions.write}
             saved={saved.write}
             memberBlocked={writeBlocked}
-            onChange={(write) => setPermissions((current) => ({ ...current, write }))}
+            onChange={(write) => onChange({ ...permissions, write })}
           />
           {writeBlocked && (
             <p className="text-sm text-amber-700">
-              {permissions.write === 'MEMBER'
-                ? `지금은 회원이 글을 쓸 수 없습니다. ${writeBlocked}`
-                : writeBlocked}
+              {permissions.write === 'MEMBER' ? `지금은 회원이 글을 쓸 수 없습니다. ${writeBlocked}` : writeBlocked}
             </p>
           )}
           {permissions.write === 'MEMBER' && (
             <p className="text-sm text-slate-500">
-              회원이 쓴 글은 글 관리에 회원 이름과 함께 보이고, 관리자가 비공개로 바꾸거나 지울 수
-              있습니다. 한 회원은 1시간에 10개까지 씁니다.
+              회원이 쓴 글은 글 관리에 회원 이름과 함께 보이고, 관리자가 비공개로 바꾸거나 지울 수 있습니다. 한 회원은
+              1시간에 10개까지 씁니다.
             </p>
           )}
         </div>
       </ReadOnlyFieldset>
-
-      {canEdit && (
-        <div className="flex justify-end">
-          <Button type="submit" loading={updateBoard.isPending} disabled={!changed}>
-            저장
-          </Button>
-        </div>
-      )}
-    </form>
-  )
-}
-
-/** 게시판 권한 (BM-10, T-150) */
-export function BoardPermissionsPage() {
-  const { boardId = '' } = useParams()
-  const boardsQuery = useBoards()
-  const board = boardsQuery.data?.find((b) => b.id === boardId)
-
-  return (
-    <div className="board-page space-y-6 p-6 md:p-8">
-      <BoardDetailHeader boardId={boardId} />
-      {boardsQuery.isLoading && (
-        <div className="h-40 animate-pulse rounded-lg border border-slate-200 bg-slate-50" />
-      )}
-      {boardsQuery.isError && <p className="text-sm text-red-600">게시판을 불러오지 못했습니다.</p>}
-      {boardsQuery.isSuccess && !board && (
-        <p className="text-sm text-slate-500">게시판을 찾을 수 없습니다.</p>
-      )}
-      {board?.system_key && (
-        <p className="text-sm text-slate-500">
-          기본 게시판은 누구나 읽을 수 있고 권한을 바꿀 수 없습니다.
-        </p>
-      )}
-      {board && !board.system_key && <PermissionsForm key={board.id} board={board} />}
     </div>
   )
 }

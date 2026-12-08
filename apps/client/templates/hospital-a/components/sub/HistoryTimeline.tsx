@@ -97,7 +97,7 @@ export function HistoryTimeline(props: CodeSectionProps) {
   const firstYearIn = (r: HistoryRange) => years.find((y) => y.year >= r.from && y.year <= r.to)?.year
 
   return (
-    <section className="history-timeline" aria-labelledby={id}>
+    <section data-section-root={props.section.id} className="history-timeline" aria-labelledby={id}>
       <SectionHead {...props} id={id} />
 
       {ranges.length > 0 && (

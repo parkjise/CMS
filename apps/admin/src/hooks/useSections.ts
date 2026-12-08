@@ -19,6 +19,8 @@ export interface Section {
   is_active: boolean
   /** 섹션이 속한 페이지 (기본 home) */
   page_key?: string
+  /** 공통 블록(참조형)으로 쓰는 섹션이면 그 블록 (T-260) */
+  block_id?: string | null
   settings: SectionSetting[]
   created_at: string
   updated_at: string
@@ -57,13 +59,17 @@ export function useReorderSections() {
       const previous = queryClient.getQueryData<Section[]>(SECTIONS_QUERY_KEY)
 
       if (previous) {
-        const map = new Map(previous.map((s) => [s.id, s]))
-        const reordered = orderedIds
-          .map((id, idx) => {
-            const s = map.get(id)
-            return s ? { ...s, display_order: idx } : null
-          })
-          .filter((s): s is Section => s !== null)
+        // 한 페이지의 섹션만 옮긴다 (T-238) — 다른 페이지 섹션은 그대로 두고 그 자리에 차례로
+        const moved = new Set(orderedIds)
+        const order = new Map(orderedIds.map((id, idx) => [id, idx]))
+        const byId = new Map(previous.map((s) => [s.id, s]))
+        let next = 0
+        const reordered = previous.map((s) => {
+          if (!moved.has(s.id)) return s
+          const id = orderedIds[next++]
+          const item = byId.get(id) ?? s
+          return { ...item, display_order: order.get(id) ?? item.display_order }
+        })
         queryClient.setQueryData<Section[]>(SECTIONS_QUERY_KEY, reordered)
       }
 
@@ -97,9 +103,7 @@ export function useToggleSection() {
       if (previous) {
         queryClient.setQueryData<Section[]>(
           SECTIONS_QUERY_KEY,
-          previous.map((s) =>
-            s.id === sectionId ? { ...s, is_active: !s.is_active } : s
-          )
+          previous.map((s) => (s.id === sectionId ? { ...s, is_active: !s.is_active } : s))
         )
       }
       return { previous }
@@ -126,27 +130,37 @@ export interface SectionLimits {
   can_delete: boolean
   /** 추가 · 삭제를 못 하는 이유 (요금제 고정 · 한도 · 코드형 템플릿) */
   reason: string | null
-  addable_types: Array<{ section_type: string; label: string }>
+  /** variant — 코드형 직접 페이지의 사진+글 배치 (T-241), 추가할 때 그대로 보낸다 */
+  addable_types: Array<{ section_type: string; label: string; variant?: string | null }>
+  /** 지울 수 있는 종류 — null 이면 모두. 코드형 기본 페이지는 연결 섹션만 (T-262) */
+  deletable_types?: string[] | null
 }
 
-const LIMITS_QUERY_KEY = ['sections', 'limits'] as const
-
-/** 요금제 판단은 서버가 한다 — 화면은 can_add · can_delete · reason 만 따른다 */
-export function useSectionLimits() {
+/** 요금제 판단은 서버가 한다 — 화면은 can_add · can_delete · reason 만 따른다. 페이지마다 (T-241) */
+export function useSectionLimits(pageKey = 'home') {
   return useQuery({
-    queryKey: LIMITS_QUERY_KEY,
+    queryKey: ['sections', 'limits', pageKey],
     queryFn: async (): Promise<SectionLimits> => {
-      const { data } = await api.get('/v1/sections/limits')
+      const { data } = await api.get('/v1/sections/limits', { params: { page_key: pageKey } })
       return data.data
     },
     staleTime: 60 * 1000,
+    // 스위치가 꺼진 직접 페이지는 404 — 추가 막대만 숨긴다
+    meta: { suppressGlobalError: true },
+    retry: false,
   })
 }
 
 export function useCreateSection() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (body: { section_type: string; label?: string }) => {
+    mutationFn: async (body: {
+      section_type: string
+      label?: string
+      /** 넣을 페이지 (T-241) — 없으면 홈 */
+      page_key?: string
+      variant?: string | null
+    }) => {
       const { data } = await api.post('/v1/sections', body)
       return data.data as Section
     },

@@ -8,9 +8,10 @@
  * - b/{게시판}[/{글}] 는 사용 중인 새 게시판만 (T-140-B) — 공지는 /notice 가 있어 /b/notice 는 404
  * - member/{page} 는 회원 화면을 직접 그리는 템플릿만 (T-124, 회원 기능 꺼져 있으면 404)
  */
+import ContentTracker from '@/components/analytics/ContentTracker'
 import { headers } from 'next/headers'
 import { CUSTOM_HOST_HEADER } from '@/lib/siteHost'
-import { boardSeoMeta, canonicalMeta } from '@/lib/seoMeta'
+import { boardSeoMeta, canonicalMeta, pageSeoMeta } from '@/lib/seoMeta'
 import type { PublicBoard } from '@cms/types'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
@@ -19,8 +20,16 @@ import { FloatingButtons } from '@/components/layout/FloatingButtons'
 import { isFormScreen, resolveBoardRoute } from '@/lib/boardRoute'
 import { buildLocalBusinessJsonLd, serializeJsonLd } from '@/lib/jsonLd'
 import { BOARD_PATH, NOTICE_BOARD, boardPageKey, fetchPublicPost } from '@/lib/publicPosts'
+import { fetchSitePolicy } from '@/lib/fetchSitePolicy'
+import { type PolicyKind, type SitePolicy, isPolicyKind, policyVersionParam } from '@/lib/sitePolicy'
 import { fetchPublicSite } from '@/lib/publicSite'
-import { memberEnabled, type PublicSite } from '@/lib/publicSite.types'
+import {
+  routePages,
+  memberEnabled,
+  pageHidden,
+  pageOf,
+  type PublicSite,
+} from '@/lib/publicSite.types'
 import { countSampleSettings } from '@/lib/sampleCount'
 import { CodeTemplateRenderer } from './CodeTemplateRenderer'
 import { MEMBER_PAGES, MEMBER_SCREEN_TEMPLATES, isMemberPage, type MemberPageKey } from './memberPages'
@@ -43,6 +52,8 @@ interface Resolved {
   board?: PublicBoard
   /** 새 게시판의 글 제목 — 메타 제목 */
   postTitle?: string
+  /** 이용약관 · 개인정보처리방침 (T-200) */
+  policy?: SitePolicy
 }
 
 /** 테넌트는 있는데 지금 다른 템플릿을 쓴다 — 방금 바꿨고 미들웨어가 아직 이전 템플릿을 기억하는 중 */
@@ -84,19 +95,54 @@ async function resolveBoard(
   }
 }
 
-async function resolve(entry: CodeTemplateEntry, params: CodeRouteParams): Promise<Resolution> {
-  if (params.path?.[0] === 'member') return resolveMember(entry, params)
-  if (params.path?.[0] === BOARD_PATH) return resolveBoard(entry, params)
-  const [pageKey = 'home', detailId, ...extra] = params.path ?? []
-  if (extra.length > 0 || pageKey === 'home' && params.path?.length) return null
-  const page = entry.manifest.pages.find((p) => p.key === pageKey)
-  if (!page) return null
-  if (detailId && !page.default_sections.includes('BOARD')) return null
-
+async function resolvePolicy(
+  entry: CodeTemplateEntry,
+  params: CodeRouteParams,
+  kind: PolicyKind,
+): Promise<Resolution> {
+  if ((params.path ?? []).length !== 1) return null
   const site = await fetchPublicSite(params.tenant_slug)
   if (!site) return null
   if (!usesTemplate(entry, site)) return SWITCHING
+  const policy = await fetchSitePolicy(params.tenant_slug, kind)
+  if (!policy) return null
+  return { site, pageKey: kind, pageTitle: policy.title, policy }
+}
 
+async function resolve(entry: CodeTemplateEntry, params: CodeRouteParams): Promise<Resolution> {
+  if (params.path?.[0] === 'member') return resolveMember(entry, params)
+  const first = params.path?.[0]
+  if (isPolicyKind(first)) return resolvePolicy(entry, params, first)
+  if (params.path?.[0] === BOARD_PATH) return resolveBoard(entry, params)
+  const [pageKey = 'home', detailId, ...extra] = params.path ?? []
+  const page = entry.manifest.pages.find((p) => p.key === pageKey)
+  // 여러 단계 직접 페이지 (T-267) — /about/team 처럼 전체 경로가 직접 만든 페이지 주소면 그 페이지.
+  // 게시판 페이지의 글 상세(/{page}/{글})는 아래 기존 규칙으로
+  const path = params.path ?? []
+  if (path.length > 1 && !(page && path.length === 2 && page.default_sections.includes('BOARD'))) {
+    const site = await fetchPublicSite(params.tenant_slug)
+    if (!site) return null
+    const fullKey = path.map((s) => decodeURIComponent(s)).join('/')
+    const nested = routePages(site).find((p) => p.page_key === fullKey)
+    if (!nested) return null
+    if (!usesTemplate(entry, site)) return SWITCHING
+    return { site, pageKey: nested.page_key, pageTitle: nested.title }
+  }
+  if (extra.length > 0 || pageKey === 'home' && params.path?.length) return null
+  if (page && detailId && !page.default_sections.includes('BOARD')) return null
+  // 매니페스트에 없는 주소는 직접 만든 페이지만 (T-239) — 상세 주소는 없다
+  if (!page && detailId) return null
+
+  const site = await fetchPublicSite(params.tenant_slug)
+  if (!site) return null
+  // 없는 주소는 템플릿 전환 안내가 아니라 404 — 직접 만든 페이지인지 먼저 본다
+  const custom = page ? null : routePages(site).find((p) => p.page_key === pageKey)
+  if (!page && !custom) return null
+  if (!usesTemplate(entry, site)) return SWITCHING
+
+  if (!page) return custom ? { site, pageKey, pageTitle: custom.title } : null
+  // 숨긴 템플릿 기본 페이지 (T-239)
+  if (pageHidden(site, pageKey)) return null
   return {
     site,
     pageKey,
@@ -120,9 +166,16 @@ export async function codeRouteMetadata(
     resolved.pageKey === NOTICE_BOARD && resolved.detailId
       ? await fetchPublicPost(params.tenant_slug, NOTICE_BOARD, resolved.detailId)
       : null
+  const title = `${resolved.postTitle ?? post?.title ?? resolved.pageTitle} | ${resolved.site.tenant.name}`
+  // 페이지별 검색 설정 (T-239) — 목록 화면에만, 글 · 상세 화면은 글 제목 그대로
+  const listPage =
+    !resolved.detailId && !resolved.board && !resolved.policy && !resolved.memberPage
+      ? pageOf(resolved.site, resolved.pageKey)
+      : null
+  const pageMeta = listPage !== null ? pageSeoMeta(listPage, title) : { title }
   return {
-    title: `${resolved.postTitle ?? post?.title ?? resolved.pageTitle} | ${resolved.site.tenant.name}`,
-    ...(resolved.memberPage ? {} : canonicalMeta(resolved.site, `/${path}`)),
+    ...pageMeta,
+    ...(resolved.memberPage ? {} : canonicalMeta(resolved.site, `/${path}`, listPage)),
     // 상담 상세(개인 문의) · 회원 화면은 검색엔진 색인 제외. 그 밖에는 키를 넣지 않는다 —
     // undefined 도 레이아웃의 검색 노출 설정(T-129)을 덮어써 서브 페이지가 숨겨지지 않는다
     ...((resolved.pageKey === 'consult' && resolved.detailId) || resolved.memberPage
@@ -148,6 +201,13 @@ export async function CodeRoutePage({
   if (resolved === SWITCHING) return <TemplateSwitching />
   const onCustomDomain = Boolean((await headers()).get(CUSTOM_HOST_HEADER))
   const { site, pageKey, detailId, memberPage, board } = resolved
+  // 이전 버전 (?v=2, T-224) — 없는 버전이면 404
+  const version = resolved.policy ? policyVersionParam(searchParams.v) : null
+  const policy =
+    resolved.policy && version !== null && version !== resolved.policy.version
+      ? await fetchSitePolicy(params.tenant_slug, resolved.policy.kind, version)
+      : resolved.policy
+  if (resolved.policy && !policy) notFound()
   const pageSections = site.sections.filter((s) => (s.page_key ?? 'home') === pageKey)
 
   return (
@@ -159,6 +219,8 @@ export async function CodeRoutePage({
         />
       )}
       {!memberPage && <EditToolbar sampleCount={countSampleSettings(pageSections)} />}
+      {/* 콘텐츠 성과 수집 (T-290) — 회원 · 약관 화면은 빼고 */}
+      {!memberPage && !policy && <ContentTracker slug={params.tenant_slug} pageKey={pageKey} />}
       <CodeTemplateRenderer
         entry={entry}
         site={site}
@@ -169,6 +231,7 @@ export async function CodeRoutePage({
         query={{ q: searchParams.q, p: searchParams.p, c: searchParams.c }}
         member={memberPage ? { page: memberPage, query: searchParams } : undefined}
         board={board}
+        policy={policy ?? undefined}
       />
       {/* 관리자 로그인 · 편집 모드 진입 (T-125-A — 예전엔 코드형 템플릿에 입구가 없었음).
           카카오 · 상단으로는 템플릿 퀵메뉴가 맡으므로 끄고, 오른쪽 퀵메뉴와 겹치지 않게 왼쪽 */}

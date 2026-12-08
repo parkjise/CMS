@@ -131,7 +131,7 @@ export function HeroSlider({ section, editable }: CodeSectionProps) {
   const autoplayLabel = running ? '자동 재생 정지' : '자동 재생 시작'
 
   return (
-    <section className="hero-slider" aria-roledescription="carousel" aria-label="메인 비주얼">
+    <section data-section-root={section.id} className="hero-slider" aria-roledescription="carousel" aria-label="메인 비주얼">
       <div className="hero-slider__viewport swiper" ref={viewportRef}>
         <HeroTrack section={section} slides={slides} />
 

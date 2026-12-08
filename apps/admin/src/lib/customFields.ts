@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { BoardField, FieldType } from '@cms/types'
+import type { BoardField, ContentGroupSubField, FieldType, GroupSubFieldType } from '@cms/types'
 
 /** 칸 값 다루기 (T-142-B) — 최종 판단은 서버(services/board_field.py), 여기는 바로 알려 주는 용도 */
 
@@ -18,8 +18,74 @@ export const FIELD_TYPES: { value: FieldType; label: string }[] = [
   { value: 'URL', label: '링크' },
 ]
 
+/** 콘텐츠 유형 칸에만 있는 종류 (T-277) — 게시판 칸 목록(FIELD_TYPES)에는 넣지 않는다 */
+export const RICH_TEXT_TYPE: { value: FieldType; label: string } = { value: 'RICH_TEXT', label: '서식 글' }
+export const CONTENT_ONLY_TYPES: { value: FieldType; label: string }[] = [
+  { value: 'VIDEO', label: '동영상' },
+  { value: 'FILE', label: '파일' },
+]
+
+/** 콘텐츠끼리 잇는 칸 (T-278) — 콘텐츠 유형 칸 목록 끝에 */
+export const CONTENT_LINK_TYPES: { value: FieldType; label: string }[] = [
+  { value: 'REFERENCE', label: '콘텐츠 참조' },
+  { value: 'GROUP', label: '반복 그룹' },
+]
+
+/** 반복 그룹 안 칸 종류 (T-278) — 서버 content_schema.GROUP_SUB_TYPES 와 같게 */
+export const GROUP_SUB_TYPES: { value: GroupSubFieldType; label: string }[] = [
+  { value: 'TEXT', label: '짧은 글' },
+  { value: 'TEXTAREA', label: '긴 글' },
+  { value: 'NUMBER', label: '숫자' },
+  { value: 'DATE', label: '날짜' },
+  { value: 'SELECT', label: '하나 고르기' },
+  { value: 'BOOLEAN', label: '예 / 아니오' },
+  { value: 'IMAGE', label: '사진' },
+  { value: 'URL', label: '링크' },
+]
+export const MAX_GROUP_SUB_FIELDS = 10
+export const MAX_GROUP_ROWS = 30
+export const MAX_REFERENCES = 20
+
 export const fieldTypeLabel = (value: string): string =>
-  FIELD_TYPES.find((t) => t.value === value)?.label ?? value
+  [...FIELD_TYPES, RICH_TEXT_TYPE, ...CONTENT_ONLY_TYPES, ...CONTENT_LINK_TYPES].find((t) => t.value === value)
+    ?.label ?? value
+
+export type GroupRow = Record<string, unknown>
+
+/** 반복 그룹 한 줄이 비었는지 */
+export const isEmptyRow = (row: GroupRow): boolean => Object.values(row).every((v) => isEmptyValue(v))
+
+/** 반복 그룹 줄마다 필수 칸 (서버 content_schema.clean_group 과 같은 메시지) */
+export function groupRowsError(subs: ContentGroupSubField[], rows: GroupRow[]): string | null {
+  const kept = rows.filter((row) => !isEmptyRow(row))
+  if (kept.length > MAX_GROUP_ROWS) return `반복 그룹은 ${MAX_GROUP_ROWS}줄까지 넣을 수 있어요.`
+  for (const [index, row] of kept.entries()) {
+    const missing = subs.find((sub) => sub.is_required && isEmptyValue(row[sub.key]))
+    if (missing) return `${index + 1}번째 줄 ${missing.label}: 필수 칸입니다.`
+  }
+  return null
+}
+
+/** 서버로 보낼 줄 — 빈 줄 · 빈 칸은 빼고, 숫자 칸은 숫자로 */
+export function cleanGroupRows(subs: ContentGroupSubField[], rows: GroupRow[]): GroupRow[] {
+  return rows
+    .map((row) =>
+      Object.fromEntries(
+        subs
+          .filter((sub) => !isEmptyValue(row[sub.key]))
+          .map((sub) => [sub.key, sub.field_type === 'NUMBER' ? Number(row[sub.key]) : row[sub.key]]),
+      ),
+    )
+    .filter((row) => Object.keys(row).length > 0)
+}
+
+/** 동영상 주소 — 유튜브 · 비메오 · mp4/webm (서버 content_item._VIDEO_PATTERNS 와 같은 규칙) */
+export const VIDEO_URL_PATTERNS = [
+  /^https:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)[A-Za-z0-9_-]{6,20}(?:[?&#]\S*)?$/,
+  /^https:\/\/(?:www\.|player\.)?vimeo\.com\/(?:video\/)?\d{5,12}(?:[?#]\S*)?$/,
+  /^https:\/\/[^\s/]+\/\S+\.(?:mp4|webm)(?:\?\S*)?$/i,
+]
+export const MSG_VIDEO_URL = '유튜브 · 비메오 주소나 mp4 · webm 파일 주소(https://)를 넣어 주세요.'
 
 export const usesChoices = (type: FieldType): boolean => type === 'SELECT' || type === 'MULTI_SELECT'
 
@@ -67,6 +133,24 @@ const schemaOf = (field: BoardField): z.ZodType => {
       return z.string().regex(/^\s*[^@\s]+@[^@\s]+\.[^@\s]+\s*$/, '올바른 이메일 주소가 아닙니다.')
     case 'URL':
       return z.string().regex(/^\s*https?:\/\/[^\s/]+\S*\s*$/i, 'http:// 또는 https:// 로 시작하는 주소를 입력해주세요.')
+    case 'RICH_TEXT':
+      // 노드 목록 — 허용 서식 · 길이는 서버가 본다
+      return z.array(z.unknown())
+    case 'VIDEO':
+      return z.string().refine((v) => VIDEO_URL_PATTERNS.some((p) => p.test(v.trim())), MSG_VIDEO_URL)
+    case 'FILE':
+      return z.object({ id: z.string() }).passthrough()
+    case 'REFERENCE':
+      // 콘텐츠 id 목록 (T-278) — 있는지는 서버가 본다
+      return z
+        .array(z.string())
+        .refine((v) => field.multiple || v.length <= 1, '이 칸은 콘텐츠를 하나만 고를 수 있어요.')
+        .refine((v) => v.length <= MAX_REFERENCES, `콘텐츠는 ${MAX_REFERENCES}개까지 고를 수 있어요.`)
+    case 'GROUP':
+      return z.array(z.record(z.unknown())).superRefine((rows, ctx) => {
+        const message = groupRowsError(field.sub_fields ?? [], rows)
+        if (message) ctx.addIssue({ code: z.ZodIssueCode.custom, message })
+      })
   }
 }
 
@@ -104,6 +188,11 @@ export function toCustomData(fields: BoardField[], values: CustomValues): Custom
     fields.map(({ field_key: key, field_type: type }) => {
       const value = values[key]
       if (isEmptyValue(value)) return [key, null]
+      if (type === 'GROUP') {
+        const field = fields.find((f) => f.field_key === key)
+        const rows = cleanGroupRows(field?.sub_fields ?? [], value as GroupRow[])
+        return [key, rows.length ? rows : null]
+      }
       return [key, type === 'NUMBER' || type === 'RATING' ? Number(value) : value]
     }),
   )
@@ -115,7 +204,7 @@ export function initialCustomValues(fields: BoardField[], stored: CustomValues |
     fields.map((field) => {
       const value = stored ? stored[field.field_key] : field.default_value
       if (value !== undefined && value !== null) return [field.field_key, value]
-      if (field.field_type === 'MULTI_SELECT') return [field.field_key, []]
+      if (['MULTI_SELECT', 'REFERENCE', 'GROUP'].includes(field.field_type)) return [field.field_key, []]
       if (field.field_type === 'BOOLEAN') return [field.field_key, null]
       return [field.field_key, '']
     }),
@@ -130,6 +219,8 @@ export function fieldValueLabel(field: BoardField, value: unknown): string {
   if (field.field_type === 'IMAGE') return '사진 있음'
   if (field.field_type === 'SELECT') return nameOf(value)
   if (field.field_type === 'MULTI_SELECT' && Array.isArray(value)) return value.map(nameOf).join(', ')
+  if (field.field_type === 'REFERENCE' && Array.isArray(value)) return `콘텐츠 ${value.length}개`
+  if (field.field_type === 'GROUP' && Array.isArray(value)) return `${value.length}줄`
   return String(value)
 }
 

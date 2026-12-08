@@ -13,15 +13,21 @@ import {
   Image as ImageIcon,
   Images,
   Layout,
+  Library,
   MapPin,
+  Newspaper,
   Phone,
   Trash2,
   Users,
+  Type,
+  LayoutGrid,
+  MousePointerClick,
 } from 'lucide-react'
 import { Link } from 'react-router'
 import { Toggle } from '@cms/ui'
 import type { Section } from '@/hooks/useSections'
 import { sampleKeys } from '@/lib/sampleContent'
+import { adminPagePath } from '@/lib/pageKey'
 
 const SECTION_ICONS: Record<string, LucideIcon> = {
   HERO_BANNER: ImageIcon,
@@ -34,6 +40,12 @@ const SECTION_ICONS: Record<string, LucideIcon> = {
   PORTFOLIO: FolderOpen,
   TEAM: Users,
   FAQ: HelpCircle,
+  BOARD_LATEST: Newspaper,
+  CONTENT_LIST: Library,
+  // 새 위젯 (T-273)
+  TEXT: Type,
+  CARD_GRID: LayoutGrid,
+  CTA: MousePointerClick,
 }
 
 const SECTION_TYPE_LABELS: Record<string, string> = {
@@ -47,6 +59,11 @@ const SECTION_TYPE_LABELS: Record<string, string> = {
   PORTFOLIO: '포트폴리오',
   TEAM: '팀 소개',
   FAQ: 'FAQ',
+  BOARD_LATEST: '게시판 연결',
+  CONTENT_LIST: '콘텐츠 연결',
+  TEXT: '텍스트',
+  CARD_GRID: '카드 그리드',
+  CTA: '행동 유도 (CTA)',
 }
 
 interface SectionListItemProps {
@@ -115,7 +132,7 @@ export function SectionListItem({
 
       {/* 라벨 + 타입 (클릭 시 상세 편집으로) */}
       <Link
-        to={`/admin/content/${section.id}`}
+        to={adminPagePath(section.page_key ?? 'home', `/sections/${section.id}`)}
         className="group flex min-w-0 flex-1 items-center gap-2 hover:text-blue-600"
       >
         <div className="min-w-0 flex-1">

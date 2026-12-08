@@ -10,6 +10,7 @@ from sqlalchemy import (
     Index,
     Integer,
     String,
+    Text,
     UniqueConstraint,
     text,
 )
@@ -37,6 +38,10 @@ class Board(Base, TimestampMixin, SoftDeleteMixin):
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="ACTIVE")
     # 템플릿 기본 게시판('notice') — 삭제 보호
     system_key: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    # 콘텐츠형 게시판 (CM-01, T-249) — 글 통합 목록의 '콘텐츠형 게시판만' 필터
+    is_content: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     settings: Mapped[dict[str, Any]] = mapped_column(
         JSONB, nullable=False, default=dict
     )
@@ -91,6 +96,14 @@ class BoardPost(Base, TimestampMixin, SoftDeleteMixin):
     # 비회원 글 (T-151-B) — 이름과 글 비밀번호(bcrypt). 회원 · 관리자 글은 비어 있다
     guest_name: Mapped[str | None] = mapped_column(String(20), nullable=True)
     guest_password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    # 문의형 관리자 답변 (T-219) — 글자만, 빈 줄로 문단. 답변한 관리자는 FK 없이
+    answer: Mapped[str | None] = mapped_column(Text, nullable=True)
+    answered_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    answered_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), nullable=True
+    )
     # 카테고리 (T-149) — 비워 둘 수 있다. 같은 게시판의 분류인지는 서비스가 본다
     category_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
@@ -136,11 +149,12 @@ class BoardField(Base, TimestampMixin, SoftDeleteMixin):
 
 
 class BoardCategory(Base, TimestampMixin, SoftDeleteMixin):
-    """게시판 카테고리 — 1단계 분류 (T-149, BM-09)."""
+    """게시판 카테고리 — 상위 · 하위 2단계 분류 (T-149, T-179, BM-09)."""
 
     __tablename__ = "board_categories"
     __table_args__ = (
         Index("ix_board_categories_tenant_id", "tenant_id"),
+        Index("ix_board_categories_parent_id", "parent_id"),
         Index(
             "uq_board_categories_name",
             "board_id",
@@ -158,6 +172,10 @@ class BoardCategory(Base, TimestampMixin, SoftDeleteMixin):
     )
     board_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("boards.id", ondelete="CASCADE"), nullable=False
+    )
+    # 상위 분류 — 비어 있으면 1단계. 하위의 하위는 없다 (T-179)
+    parent_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("board_categories.id"), nullable=True
     )
     name: Mapped[str] = mapped_column(String(30), nullable=False)
     # 끄면 홈페이지 분류 탭에서만 빠진다 — 글은 '전체'에 그대로
@@ -193,3 +211,79 @@ class BoardPostReport(Base, TimestampMixin, SoftDeleteMixin):
     reporter_key: Mapped[str] = mapped_column(String(64), nullable=False)
     # OPEN | CLOSED
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="OPEN")
+
+
+class BoardPostVersion(Base, TimestampMixin):
+    """글을 고치기 직전 내용 (T-191) — 관리자가 저장할 때마다 하나, 글마다 최근 20개.
+
+    saved_at 은 이 내용이 저장돼 있던 시각(고치기 전 글의 updated_at), created_at 은
+    바뀐 시각, edited_by 는 바꾼 관리자. 오래된 것은 지운다
+    (복구용 사본이라 소프트 삭제 없음).
+    """
+
+    __tablename__ = "board_post_versions"
+    __table_args__ = (
+        Index("ix_board_post_versions_post_created", "post_id", "created_at"),
+        Index("ix_board_post_versions_tenant_id", "tenant_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False
+    )
+    post_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("board_posts.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    body: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONB, nullable=False, default=list
+    )
+    custom_data: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, default=dict
+    )
+    category_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), nullable=True
+    )
+    status: Mapped[str] = mapped_column(String(20), nullable=False)
+    is_pinned: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    is_secret: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    saved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    edited_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+
+
+class BoardPostAttachment(Base, TimestampMixin, SoftDeleteMixin):
+    """글에 붙인 파일 (T-194) — 파일 자체는 uploaded_files, 여기는 글과의 연결 · 순서.
+
+    공개 첨부만 — 저장소가 익명 읽기라 주소를 알면 누구나 받는다. 그래서 비밀글 ·
+    회원만 읽는 게시판에는 붙이지 않는다 (비공개 첨부는 후속).
+    """
+
+    __tablename__ = "board_post_attachments"
+    __table_args__ = (
+        Index("ix_board_post_attachments_post", "post_id", "display_order"),
+        Index("ix_board_post_attachments_tenant_id", "tenant_id"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("tenants.id", ondelete="CASCADE"), nullable=False
+    )
+    post_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("board_posts.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    file_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("uploaded_files.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    display_order: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

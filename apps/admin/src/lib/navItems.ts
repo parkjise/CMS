@@ -1,13 +1,20 @@
+import { ADMIN_NAVIGATION } from '@/components/layout/navigation'
+import { useAuthStore } from '@/stores/authStore'
 import { useFeatureStore } from '@/stores/featureStore'
 
 /**
  * 라우트별로 요구되는 기능 플래그 키.
  * 여기에 없는 라우트(dashboard·sns·inquiries·billing)는 항상 노출된다.
+ * 2뎁스 메뉴도 같은 표로 거른다 — 사이트 관리의 검색 설정 3개 (T-221)
  */
 export const NAV_FEATURE_MAP: Record<string, string> = {
-  '/admin/content': 'SECTION_EDITOR',
+  '/admin/pages': 'SECTION_EDITOR',
+  '/admin/contents': 'CONTENT_MANAGE',
+  '/admin/contents/translations': 'SITE_LANGUAGES',
   '/admin/boards': 'BOARD_MANAGER',
-  '/admin/seo': 'SEO_WIZARD',
+  '/admin/site/seo': 'SEO_WIZARD',
+  '/admin/site/aeo': 'SEO_WIZARD',
+  '/admin/site/geo': 'SEO_WIZARD',
   '/admin/templates': 'TEMPLATE_SELECT',
   '/admin/analytics': 'NAVER_ANALYTICS',
   '/admin/reports': 'AI_MONTHLY_REPORT',
@@ -21,16 +28,33 @@ export type NavBadge = 'BETA' | 'NEW' | null
  * - featureStore 로드 전/실패 시(loaded=false)에는 모든 메뉴 노출 (graceful degradation)
  * - 로드 성공 후에는 isEnabled 로 게이팅
  */
+/** 콘텐츠 역할(작성자 · 검토자 · 발행자, T-286)이 쓰는 메뉴 — 나머지는 관리자 화면 */
+const CONTENT_ROLE_NAV = /^\/admin\/(dashboard|pages|contents|boards|posts|inquiries)(\/|$)/
+const CONTENT_ROLES = new Set(['TENANT_PUBLISHER', 'TENANT_REVIEWER', 'TENANT_EDITOR'])
+/** 관리자만 쓰는 메뉴 */
+const ADMIN_ONLY_NAV = new Set(['/admin/team'])
+
 export function useNavVisibility(): (to: string) => boolean {
   const loaded = useFeatureStore((s) => s.loaded)
   const flags = useFeatureStore((s) => s.flags)
+  const role = useAuthStore((s) => s.user?.role)
 
   return (to: string) => {
+    if (role && CONTENT_ROLES.has(role) && !CONTENT_ROLE_NAV.test(to)) return false
+    if (ADMIN_ONLY_NAV.has(to) && role !== 'TENANT_ADMIN') return false
     const feature = NAV_FEATURE_MAP[to]
     if (!feature) return true
     if (!loaded) return true
     return flags[feature] === true
   }
+}
+
+/** 사이드바에 보이는 메뉴 — 2뎁스까지 거른다 (T-221) */
+export function useVisibleNavigation() {
+  const isVisible = useNavVisibility()
+  return ADMIN_NAVIGATION.filter(({ to }) => isVisible(to)).map((item) =>
+    item.children ? { ...item, children: item.children.filter(({ to }) => isVisible(to)) } : item
+  )
 }
 
 /** 기능이 켜져 있는지 — 불러오기 전 · 실패 시에는 켜진 것으로 (서버가 다시 막는다) */

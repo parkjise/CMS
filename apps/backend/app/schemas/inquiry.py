@@ -36,6 +36,9 @@ class InquiryCreate(BaseModel):
     reserved_time: str | None = Field(None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
     # 업종별 추가 항목 (T-051-A) — 칸 검사는 services/inquiry_fields.clean_detail
     detail: dict[str, Any] | None = None
+    # 동의 체크박스가 있는 화면만 보낸다 — true 면 동의 기록을 남긴다 (T-224)
+    terms_agree: bool = False
+    privacy_agree: bool = False
 
     @field_validator("detail")
     @classmethod
@@ -68,6 +71,9 @@ class InquiryResponse(BaseModel):
     is_secret: bool = False
     answer: str | None = None
     answered_at: datetime | None = None
+    reply_message: str | None = None
+    reply_channel: str | None = None
+    replied_at: datetime | None = None
     reserved_date: date | None = None
     reserved_time: str | None = None
     detail: dict[str, Any] = {}
@@ -139,6 +145,8 @@ class InquiryListResponse(BaseModel):
     page: int
     limit: int
     items: list[InquiryListItem]
+    # 상태별 건수 (T-202, AD-04) — 상태 조건만 빼고 나머지 조건 안에서
+    status_counts: dict[str, int] = {}
 
 
 class InquiryUpdate(BaseModel):
@@ -147,6 +155,27 @@ class InquiryUpdate(BaseModel):
     admin_memo: str | None = None
     # 상담 게시판 답변 (빈 문자열이면 답변 삭제) — T-123
     answer: str | None = Field(None, max_length=5000)
+
+
+class InquiryReplyRequest(BaseModel):
+    """알림톡으로 답장 (T-203) — 알림톡 변수 · 장문 문자(LMS) 한도 안."""
+
+    message: str = Field(..., max_length=1000)
+
+    @field_validator("message")
+    @classmethod
+    def not_blank(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("답장 내용을 입력해주세요.")
+        return v
+
+
+class InquiryReplyResult(BaseModel):
+    inquiry: InquiryResponse
+    channel: str  # KAKAO | SMS
+    # 테스트 모드 — 실제로 발송하지 않고 기록만 (NOTIFICATION_MODE != live)
+    test_mode: bool
 
 
 InquiryResponse.model_rebuild()

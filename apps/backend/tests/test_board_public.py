@@ -95,6 +95,24 @@ async def _publish(client, headers, board_id: str, title: str, body: list) -> di
     return resp.json()["data"]
 
 
+async def _save_menu(client, headers, entries: list[dict]) -> None:
+    """예전 평평한 메뉴 저장값 → 메뉴 트리(T-223) 맨 위 칸으로"""
+    menu = (await client.get(MENU, headers=headers)).json()["data"]
+    labels = {i["key"]: i["default_label"] for i in menu["items"]}
+    nodes = [
+        {
+            "id": f"n{index}",
+            "label": entry.get("label") or labels[entry["key"]],
+            "type": "board" if entry["key"].startswith("board:") else "page",
+            "target": entry["key"].removeprefix("board:"),
+            "visible": entry.get("visible", True),
+        }
+        for index, entry in enumerate(entries)
+    ]
+    resp = await client.put(MENU, json={"nodes": nodes}, headers=headers)
+    assert resp.status_code == 200, resp.text
+
+
 async def _menu_items(client, headers) -> list[dict]:
     resp = await client.get(MENU, headers=headers)
     assert resp.status_code == 200, resp.text
@@ -143,17 +161,26 @@ class TestPublicSiteBoards:
                 "design": {
                     "columns": 3,
                     "image_ratio": "4:3",
+                    "list_layout": "inline",
+                    "list_column_layout": [],
                     "show_date": True,
                     "show_image": True,
                     "show_summary": True,
+                    "summary_length": 120,
                     "faq_single_open": False,
                     "faq_first_open": False,
+                    "show_pin_badge": True,
+                    "show_total": True,
+                    "show_search": True,
+                    "show_pagination": True,
                 },
                 "read_access": "PUBLIC",
                 "write_access": "ADMIN",
                 "allow_secret": False,
                 "allow_guest": False,
+                "menu_parent": "",
                 "categories": [],
+                "faq_jsonld": False,
             }
         ]
 
@@ -171,6 +198,65 @@ class TestPublicSiteBoards:
             assert await _public_boards(client, other_slug) == []
         finally:
             await _sql("DELETE FROM tenants WHERE id = :t", t=other_id)
+
+
+async def _add_notice(tenant_id: str, status: str = "ACTIVE") -> str:
+    """코드형에서 쓰던 공지 게시판 — 테마형으로 바꿔도 남아 있다."""
+    board_id = str(uuid.uuid4())
+    await _sql(
+        "INSERT INTO boards (id, tenant_id, name, slug, system_key, board_type,"
+        " status, settings, created_at, updated_at) VALUES (:id, :t, '공지사항',"
+        " 'notice', 'notice', 'LIST', :st, '{}', now(), now())",
+        id=board_id,
+        t=tenant_id,
+        st=status,
+    )
+    return board_id
+
+
+class TestThemeNotice:
+    """테마형에도 공지를 /notice 로 보여 준다 (T-176)."""
+
+    async def test_theme_site_and_menu_include_notice(
+        self, client, auth_headers, tenant
+    ):
+        notice_id = await _add_notice(tenant["id"])
+        news = await _create(client, auth_headers, slug="news")
+
+        boards = await _public_boards(client, tenant["slug"])
+        keys = [i["key"] for i in await _menu_items(client, auth_headers)]
+
+        assert [(b["slug"], b["write_access"]) for b in boards] == [
+            ("notice", "ADMIN"),
+            ("news", "ADMIN"),
+        ]
+        assert keys == [f"board:{notice_id}", _key(news)]
+
+    async def test_code_site_keeps_notice_page(self, client, auth_headers, code_tenant):
+        notice_id = await _add_notice(code_tenant["id"])
+
+        boards = await _public_boards(client, code_tenant["slug"])
+        keys = [i["key"] for i in await _menu_items(client, auth_headers)]
+
+        assert boards == []
+        assert keys == ["about", "notice"]
+        assert f"board:{notice_id}" not in keys
+        # 코드형 공지 페이지는 공지 게시판의 유형 · 디자인을 따른다 (T-220)
+        site = (await client.get(f"/api/public/site/{code_tenant['slug']}")).json()
+        notice = site["data"]["notice_board"]
+        assert (notice["slug"], notice["board_type"]) == ("notice", "LIST")
+        assert notice["design"]["show_total"] is True
+
+    async def test_theme_site_has_no_notice_board(self, client, tenant):
+        await _add_notice(tenant["id"])
+        site = (await client.get(f"/api/public/site/{tenant['slug']}")).json()
+        assert site["data"]["notice_board"] is None
+
+    async def test_inactive_notice_hidden(self, client, auth_headers, tenant):
+        await _add_notice(tenant["id"], status="INACTIVE")
+
+        assert await _public_boards(client, tenant["slug"]) == []
+        assert await _menu_items(client, auth_headers) == []
 
 
 class TestPublicPostFields:
@@ -277,9 +363,7 @@ class TestBoardMenu:
             {"key": "about", "label": None, "visible": True},
             {"key": "notice", "label": None, "visible": False},
         ]
-        assert (
-            await client.put(MENU, json={"items": saved}, headers=auth_headers)
-        ).status_code == 200
+        await _save_menu(client, auth_headers, saved)
 
         await client.patch(
             f"{BOARDS}/{board['id']}", json={"status": "INACTIVE"}, headers=auth_headers
@@ -305,10 +389,10 @@ class TestBoardMenu:
         self, client, auth_headers, code_tenant
     ):
         board = await _create(client, auth_headers, slug="news")
-        await client.put(
-            MENU,
-            json={"items": [{"key": _key(board), "label": "소식", "visible": False}]},
-            headers=auth_headers,
+        await _save_menu(
+            client,
+            auth_headers,
+            [{"key": _key(board), "label": "소식", "visible": False}],
         )
         await client.patch(
             f"{BOARDS}/{board['id']}", json={"slug": "news-2"}, headers=auth_headers
@@ -336,7 +420,8 @@ class TestBoardMenu:
         menu = resp.json()["data"]
 
         assert menu["mode"] == "theme"
-        assert menu["reorderable"] is False
+        # 메뉴 트리(T-223)는 테마형도 순서를 바꿀 수 있다
+        assert menu["reorderable"] is True
         assert [i["key"] for i in menu["items"]] == [
             section_id,
             _key(shown),

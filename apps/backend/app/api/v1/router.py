@@ -2,11 +2,14 @@ from fastapi import APIRouter, Depends
 
 from app.api.v1.endpoints import (
     ai,
+    ai_center,
     analytics,
     announcements,
+    audit_logs,
     auth,
     billing,
     boards,
+    contents,
     dashboard,
     domain,
     edit,
@@ -14,15 +17,25 @@ from app.api.v1.endpoints import (
     inquiries,
     notification_settings,
     notifications,
+    pages,
+    preferences,
+    reviews,
+    schedules,
     sections,
     seo,
     site_settings,
     sns,
+    team,
     templates,
     tenant_features,
     upload,
 )
-from app.core.deps import get_tenant_id, require_tenant_active, require_tenant_write
+from app.core.deps import (
+    get_tenant_id,
+    require_role_scope,
+    require_tenant_active,
+    require_tenant_write,
+)
 
 api_router = APIRouter()
 
@@ -35,11 +48,15 @@ _tenant_only = [
     Depends(get_tenant_id),
     Depends(require_tenant_active),
     Depends(require_tenant_write),
+    # 팀 역할 (T-286) — 작성자 · 검토자 · 발행자는 콘텐츠 · 페이지만
+    Depends(require_role_scope),
 ]
 
 api_router.include_router(auth.router)
 api_router.include_router(notifications.router)
 api_router.include_router(sections.router, dependencies=_tenant_only)
+api_router.include_router(pages.router, dependencies=_tenant_only)
+api_router.include_router(contents.router, dependencies=_tenant_only)
 api_router.include_router(inquiries.router, dependencies=_tenant_only)
 api_router.include_router(sns.router, dependencies=_tenant_only)
 api_router.include_router(seo.router, dependencies=_tenant_only)
@@ -52,12 +69,18 @@ api_router.include_router(upload.router, dependencies=_tenant_only)
 api_router.include_router(gallery.router, dependencies=_tenant_only)
 api_router.include_router(boards.router, dependencies=_tenant_only)
 api_router.include_router(boards.posts_router, dependencies=_tenant_only)
+api_router.include_router(ai_center.router, dependencies=_tenant_only)
 api_router.include_router(ai.router, dependencies=_tenant_only)
 api_router.include_router(templates.router, dependencies=_tenant_only)
 api_router.include_router(tenant_features.router, dependencies=_tenant_only)
 api_router.include_router(announcements.router, dependencies=_tenant_only)
 api_router.include_router(billing.router, dependencies=_tenant_only)
 api_router.include_router(domain.router, dependencies=_tenant_only)
+api_router.include_router(preferences.router, dependencies=_tenant_only)
+api_router.include_router(audit_logs.router, dependencies=_tenant_only)
+api_router.include_router(team.router, dependencies=_tenant_only)
+api_router.include_router(reviews.router, dependencies=_tenant_only)
+api_router.include_router(schedules.router, dependencies=_tenant_only)
 
 
 # 헬스체크 (인증 불필요)

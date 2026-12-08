@@ -5,7 +5,8 @@
  * 그래서 관리자 편집(AD-02)·인라인 편집(12)·AI 어시스턴트(13)는 템플릿 종류를 몰라도 동작한다.
  */
 import type { ComponentType } from 'react'
-import type { SectionType, TemplateManifest } from '@cms/types'
+import type { SitePolicy } from '@/lib/sitePolicy'
+import type { PublicMenuNode, SectionType, TemplateManifest } from '@cms/types'
 import type { PublicSection, PublicSite } from '@/lib/publicSite.types'
 import type { MemberPageKey } from '../memberPages'
 import type { PublicBoard, PublicPostList } from '@cms/types'
@@ -35,6 +36,8 @@ export interface CodeTemplateProps {
   preview: boolean
   /** 관리자 상단 메뉴 설정 (T-036-B) — 샘플 미리보기면 없음(템플릿 기본 메뉴) */
   menuItems?: MenuOverride[] | null
+  /** 메뉴 트리 (T-223) — 있으면 menuItems 대신 이것만, 하위 메뉴는 드롭다운 */
+  menuTree?: PublicMenuNode[] | null
   /**
    * 미리보기 링크용 쿼리 ('tpl=TPL_X&content=mine') — 있으면 페이지 링크를
    * /{slug}/preview?{query}&page={key} 로 만들어 미리보기 안에서 이동한다
@@ -46,6 +49,8 @@ export interface CodeTemplateProps {
   board?: PublicBoard
   /** 메인 최신 공지의 실제 글 (T-139) — 없으면 섹션의 샘플 글 */
   latestNotices?: PublicPostList | null
+  /** 메인 최신 글을 고객이 고른 게시판에서 읽을 때 (T-185) — 없으면 공지 */
+  latestFrom?: { pageKey: string; name: string } | null
   /** 게시판 상세·글쓰기 ('{글 id}' | 'write') — /{slug}/{page}/{id} */
   detailId?: string
   /** 목록 검색어(q) · 페이지(p) · 카테고리(c) */
@@ -55,6 +60,10 @@ export interface CodeTemplateProps {
    * 템플릿 디자인의 회원 화면을 헤더 · 서브 히어로 · 푸터 안에 그린다
    */
   member?: MemberRoute
+  /** 이용약관 · 개인정보처리방침 (/{slug}/terms · /privacy, T-200) — 있으면 섹션 대신 문서 */
+  policy?: SitePolicy
+  /** 저장 전 미리보기 토큰 — 콘텐츠 연결 섹션이 초안도 함께 (T-261 · T-263) */
+  draftToken?: string
 }
 
 export interface MemberRoute {

@@ -445,6 +445,9 @@ export default SectionCard
    - 앱은 일반 권한 계정(`DATABASE_URL`=cms_app)으로 접속 — 소유자 · 슈퍼유저 계정은 마이그레이션 · 시드 전용(`MIGRATION_DATABASE_URL`)
    - RLS 컨텍스트는 `set_rls_context` / `set_super_admin_context` 로만 설정 (직접 `set_config` 금지 — commit 뒤 사라지거나 다음 요청에 새어 나감)
 5. **소프트 삭제** 원칙: `deleted_at` 컬럼 추가, 실제 DELETE 금지
+   - **예외 (2026-11-11 사용자 결정, T-196):** 게시판 휴지통에 30일 넘게 있던 게시판 · 글은 매일 실제로 지운다 (`services/board_trash.py`). 고객이 휴지통에서 [영구 삭제]를 누를 때도 같다. 변경 기록(`audit_logs`)에는 제목만 남긴다. 다른 데이터는 여전히 소프트 삭제
+   - **예외 (2026-11-11 사용자 결정, T-198):** 해지 30일 · 정지 90일 지난 사업체는 예고 7일 뒤 데이터를 실제로 지운다 (`services/tenant_purge.py` — `PURGE_TABLES`). 결제 · 요금제 변경 기록 · 구독(빌링키 제외)과 사업체 이름 · 해지일만 5년 남긴다. **`tenant_id` 가 있는 새 표를 만들면 `PURGE_TABLES` 나 `KEPT_TABLES` 에 반드시 넣는다** (테스트가 막는다)
+   - 미사용 업로드 파일 · 변경 이력처럼 원래부터 실제 삭제하던 정리 작업(T-034 · T-064 등)은 그대로
 
 ### RLS 적용 패턴 (모든 테이블 동일)
 
@@ -1225,9 +1228,13 @@ TASK.md에서 T-XXX를 [x]로 체크하고 완료 선언해줘.
 
 | 필요한 정보 | 파일 경로 |
 |---|---|
+| 게시판 작업 인수인계 (2026-11-06, Codex) | `docs/04-report/codex-board-handoff.md` |
 | 전체 기획·API 스펙 | `docs/CMS_Admin_Specification_v1.5.md` |
 | 게시판 관리 모듈 기획 | `docs/CMS_Board_Module_Spec_v1.1.md` |
+| 페이지 · 콘텐츠 관리 기획 (원본 v3.0 전체) | `docs/CMS_Page_Content_Plan_v2.0.md` — 사용자 원본 `docs/source/` · TASK.md Phase 24 |
 | 게시판 관리 작업 목록 · 시작 안내 | `TASK.md` Phase 18 |
+| 사이트 관리 기획 | `docs/CMS_Site_Management_Spec_v1.0.md` |
+| 관리자 화면 개선 · AI 보조 기획 · 작업 목록 | `docs/CMS_Admin_UX_AI_Plan_v1.0.md` · `TASK.md` Phase 21 |
 | 개발 태스크 목록 | `TASK.md` |
 | 환경변수 목록 | `apps/backend/.env.example` |
 | DB 마이그레이션 | `apps/backend/alembic/versions/` |
