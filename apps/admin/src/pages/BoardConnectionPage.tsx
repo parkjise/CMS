@@ -28,11 +28,16 @@ function MenuToggle({ board }: { board: Board }) {
 
   const change = (visible: boolean) =>
     updateMenu.mutate(
-      items.map((i) => ({ key: i.key, label: i.label, visible: i.key === key ? visible : i.visible })),
+      items.map((i) => ({
+        key: i.key,
+        label: i.label,
+        visible: i.key === key ? visible : i.visible,
+      })),
       {
-        onSuccess: () => toast.success(visible ? '상단 메뉴에 표시합니다.' : '상단 메뉴에서 숨겼습니다.'),
+        onSuccess: () =>
+          toast.success(visible ? '상단 메뉴에 표시합니다.' : '상단 메뉴에서 숨겼습니다.'),
         onError: (error) => toast.error(pickErrorMessage(error, '메뉴를 저장하지 못했습니다.')),
-      },
+      }
     )
 
   return (
@@ -145,13 +150,15 @@ export function BoardConnectionPage() {
   const board = boardsQuery.data?.find((b) => b.id === boardId)
 
   return (
-    <div className="space-y-5 p-6 md:p-8">
+    <div className="board-page space-y-6 p-6 md:p-8">
       <BoardDetailHeader boardId={boardId} />
       {boardsQuery.isLoading && (
         <div className="h-40 animate-pulse rounded-lg border border-slate-200 bg-slate-50" />
       )}
       {boardsQuery.isError && <p className="text-sm text-red-600">게시판을 불러오지 못했습니다.</p>}
-      {boardsQuery.isSuccess && !board && <p className="text-sm text-slate-500">게시판을 찾을 수 없습니다.</p>}
+      {boardsQuery.isSuccess && !board && (
+        <p className="text-sm text-slate-500">게시판을 찾을 수 없습니다.</p>
+      )}
       {board && <ConnectionForm key={board.id} board={board} />}
     </div>
   )

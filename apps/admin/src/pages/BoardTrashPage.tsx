@@ -1,5 +1,5 @@
+import { BoardPageTitle } from '@/components/boards/BoardPageTitle'
 import dayjs from 'dayjs'
-import { Link } from 'react-router'
 import { Button, toast } from '@cms/ui'
 import { useCanEdit } from '@/hooks/useCanEdit'
 import { useRestoreBoard, useTrashedBoards } from '@/hooks/useBoards'
@@ -22,13 +22,11 @@ export function BoardTrashPage() {
   }
 
   return (
-    <div className="space-y-5 p-6 md:p-8">
-      <div>
-        <Link to="/admin/boards" className="text-sm text-slate-500 hover:text-slate-700">
-          ← 게시판 관리
-        </Link>
-        <h1 className="mt-1 text-2xl font-bold text-slate-900">게시판 휴지통</h1>
-      </div>
+    <div className="board-page space-y-6 p-6 md:p-8">
+      <BoardPageTitle
+        title="게시판 휴지통"
+        description="삭제한 게시판을 확인하고 복원하세요. 게시글 휴지통은 게시글 관리에서 확인할 수 있습니다."
+      />
 
       {trashQuery.isError && <p className="text-sm text-red-600">휴지통을 불러오지 못했습니다.</p>}
       {trashQuery.data?.length === 0 && (
@@ -48,7 +46,12 @@ export function BoardTrashPage() {
                 </p>
               </div>
               {canEdit && (
-                <Button type="button" variant="secondary" size="sm" onClick={() => restore(board.id)}>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => restore(board.id)}
+                >
                   복원
                 </Button>
               )}

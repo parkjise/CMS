@@ -58,7 +58,13 @@ const board: Board = {
 }
 const notice: Board = { ...board, id: 'n1', name: '공지사항', slug: 'notice', system_key: 'notice' }
 
-const openLimits: BoardLimits = { plan: 'STANDARD', limit: 5, used: 1, can_create: true, reason: null }
+const openLimits: BoardLimits = {
+  plan: 'STANDARD',
+  limit: 5,
+  used: 1,
+  can_create: true,
+  reason: null,
+}
 const closedLimits: BoardLimits = {
   plan: 'BASIC',
   limit: 0,
@@ -74,11 +80,17 @@ const mockApi = ({
   limits = openLimits,
   trash = [],
   mode = 'code',
-}: { boards?: Board[]; limits?: BoardLimits; trash?: Board[]; mode?: 'code' | 'theme' }) => {
+}: {
+  boards?: Board[]
+  limits?: BoardLimits
+  trash?: Board[]
+  mode?: 'code' | 'theme'
+}) => {
   get.mockImplementation((url: string, config?: { params?: { trash?: boolean } }) => {
     if (url === '/v1/boards/limits') return ok(limits)
     if (url === '/v1/boards') return ok(config?.params?.trash ? trash : boards)
-    if (url === '/v1/site-settings/menu') return ok({ mode, reorderable: mode === 'code', items: [] })
+    if (url === '/v1/site-settings/menu')
+      return ok({ mode, reorderable: mode === 'code', items: [] })
     return ok(undefined)
   })
 }
@@ -92,11 +104,13 @@ const renderAt = (path: string, page: React.ReactElement, route: string) =>
         <Route path={route} element={page} />
         <Route path="*" element={<Where />} />
       </Routes>
-    </MemoryRouter>,
+    </MemoryRouter>
   )
 
 const setRole = (role: string) =>
-  useAuthStore.setState({ user: { role } } as unknown as Parameters<typeof useAuthStore.setState>[0])
+  useAuthStore.setState({ user: { role } } as unknown as Parameters<
+    typeof useAuthStore.setState
+  >[0])
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -118,8 +132,14 @@ describe('게시판 목록', () => {
   it('한도 안이면 추가 버튼', async () => {
     mockApi({})
     renderList()
-    expect(await screen.findByRole('link', { name: '게시판 추가' })).toHaveAttribute('href', '/admin/boards/new')
-    expect(screen.getByRole('link', { name: '병원 소식 설정' })).toHaveAttribute('href', '/admin/boards/b1/settings')
+    expect(await screen.findByRole('link', { name: '게시판 만들기' })).toHaveAttribute(
+      'href',
+      '/admin/boards/new'
+    )
+    expect(screen.getByRole('link', { name: '병원 소식 설정' })).toHaveAttribute(
+      'href',
+      '/admin/boards/b1/settings'
+    )
   })
 
   it('테마형에서 공지 게시판은 지금 템플릿에 표시되지 않는다고 알린다', async () => {
@@ -140,8 +160,11 @@ describe('게시판 목록', () => {
     mockApi({ boards: [notice], limits: closedLimits })
     renderList()
     expect(await screen.findByText(/STANDARD 요금제부터/)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: '요금제 보기' })).toHaveAttribute('href', '/admin/billing')
-    expect(screen.queryByRole('link', { name: '게시판 추가' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '요금제 보기' })).toHaveAttribute(
+      'href',
+      '/admin/billing'
+    )
+    expect(screen.queryByRole('link', { name: '게시판 만들기' })).not.toBeInTheDocument()
   })
 
   it('보기 전용 계정에는 추가 버튼 · 한도 안내가 없다', async () => {
@@ -150,7 +173,7 @@ describe('게시판 목록', () => {
     renderList()
     await screen.findByRole('link', { name: '병원 소식 설정' })
     await waitFor(() => expect(get).toHaveBeenCalledWith('/v1/boards/limits'))
-    expect(screen.queryByRole('link', { name: '게시판 추가' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: '게시판 만들기' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: '요금제 보기' })).not.toBeInTheDocument()
   })
 })
@@ -164,7 +187,9 @@ describe('게시판 추가 마법사', () => {
     const user = useAuthStore.getState().user
     useAuthStore.setState({ user: { ...user, role: 'TENANT_VIEWER' } as typeof user })
     renderNew()
-    expect(await screen.findByText(/보기 전용 계정은 게시판을 추가할 수 없습니다/)).toBeInTheDocument()
+    expect(
+      await screen.findByText(/보기 전용 계정은 게시판을 추가할 수 없습니다/)
+    ).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '다음' })).not.toBeInTheDocument()
     useAuthStore.setState({ user })
   })
@@ -204,15 +229,15 @@ describe('게시판 추가 마법사', () => {
         board_type: 'GALLERY',
         status: 'INACTIVE',
         in_menu: true,
-      }),
+      })
     )
     expect(await screen.findByRole('link', { name: '첫 글 쓰기' })).toHaveAttribute(
       'href',
-      '/admin/boards/new1/posts/new',
+      '/admin/boards/new1/posts/new'
     )
     expect(screen.getByRole('link', { name: '칸 설정' })).toHaveAttribute(
       'href',
-      '/admin/boards/new1/fields',
+      '/admin/boards/new1/fields'
     )
     expect(screen.getByText(/상단 메뉴에 추가했습니다/)).toBeInTheDocument()
   })
@@ -233,7 +258,7 @@ describe('게시판 추가 마법사', () => {
     await userEvent.click(checkbox)
     await userEvent.click(screen.getByRole('button', { name: '만들기' }))
     await waitFor(() =>
-      expect(post).toHaveBeenCalledWith('/v1/boards', expect.objectContaining({ in_menu: false })),
+      expect(post).toHaveBeenCalledWith('/v1/boards', expect.objectContaining({ in_menu: false }))
     )
     expect(await screen.findByText(/상단 메뉴에는 넣지 않았습니다/)).toBeInTheDocument()
   })
@@ -246,9 +271,10 @@ describe('게시판 추가 마법사', () => {
     await userEvent.click(screen.getByRole('radio', { name: /사용 안 함/ }))
     expect(screen.queryByRole('checkbox', { name: /상단 메뉴에 추가/ })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: '만들기' }))
-    expect(await screen.findByText(/사용으로 바꾸면 홈페이지 상단 메뉴에 나옵니다/)).toBeInTheDocument()
+    expect(
+      await screen.findByText(/사용으로 바꾸면 홈페이지 상단 메뉴에 나옵니다/)
+    ).toBeInTheDocument()
   })
-
 
   it('이전으로 돌아가도 입력이 남는다', async () => {
     mockApi({})
@@ -281,7 +307,11 @@ describe('게시판 추가 마법사', () => {
 
 describe('기본 정보 탭', () => {
   const renderSettings = (id = 'b1') =>
-    renderAt(`/admin/boards/${id}/settings`, <BoardSettingsPage />, '/admin/boards/:boardId/settings')
+    renderAt(
+      `/admin/boards/${id}/settings`,
+      <BoardSettingsPage />,
+      '/admin/boards/:boardId/settings'
+    )
 
   it('이름 · 설명을 저장한다', async () => {
     mockApi({})
@@ -298,7 +328,7 @@ describe('기본 정보 탭', () => {
         seo_title: '',
         seo_description: '',
         seo_index: true,
-      }),
+      })
     )
   })
 
@@ -317,7 +347,7 @@ describe('기본 정보 탭', () => {
         seo_title: '소식 모음',
         seo_description: '병원 소식',
         seo_index: false,
-      }),
+      })
     )
   })
 
@@ -337,7 +367,11 @@ describe('기본 정보 탭', () => {
     renderSettings()
     const tabs = await screen.findByRole('navigation', { name: '게시판 상세' })
     await screen.findByLabelText(/게시판 이름/)
-    expect(within(tabs).getAllByRole('link').map((a) => a.textContent)).toEqual([
+    expect(
+      within(tabs)
+        .getAllByRole('link')
+        .map((a) => a.textContent)
+    ).toEqual([
       '글 관리',
       '기본 정보',
       '필드 관리',
@@ -347,10 +381,13 @@ describe('기본 정보 탭', () => {
       '운영 설정',
       '홈페이지 연결',
     ])
-    expect(within(tabs).getByRole('link', { name: '기본 정보' })).toHaveAttribute('aria-current', 'page')
+    expect(within(tabs).getByRole('link', { name: '기본 정보' })).toHaveAttribute(
+      'aria-current',
+      'page'
+    )
     expect(within(tabs).getByRole('link', { name: '필드 관리' })).toHaveAttribute(
       'href',
-      '/admin/boards/b1/fields',
+      '/admin/boards/b1/fields'
     )
   })
 
@@ -443,7 +480,7 @@ describe('게시판 디자인 탭 (T-148)', () => {
         page_size: 20,
         board_type: 'CARD',
         design: { ...board.design, columns: 4, image_ratio: '16:9', show_summary: false },
-      }),
+      })
     )
   })
 
@@ -477,7 +514,10 @@ describe('게시판 디자인 탭 (T-148)', () => {
     mockApi({ boards: [{ ...board, page_size: 30 }] })
     patch.mockResolvedValue({ data: { data: board } })
     renderDesign()
-    await userEvent.selectOptions(await screen.findByLabelText('페이지당 글 수'), '자동 (유형에 맞게)')
+    await userEvent.selectOptions(
+      await screen.findByLabelText('페이지당 글 수'),
+      '자동 (유형에 맞게)'
+    )
     await userEvent.click(screen.getByRole('button', { name: '저장' }))
     await waitFor(() => expect(patch.mock.calls[0][1]).toMatchObject({ page_size: null }))
   })
@@ -490,14 +530,18 @@ describe('게시판 디자인 탭 (T-148)', () => {
     expect(screen.queryByRole('radio')).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: '저장' }))
     await waitFor(() =>
-      expect(patch).toHaveBeenCalledWith('/v1/boards/n1', { sort_order: 'LATEST', page_size: null }),
+      expect(patch).toHaveBeenCalledWith('/v1/boards/n1', { sort_order: 'LATEST', page_size: null })
     )
   })
 })
 
 describe('홈페이지 연결 탭', () => {
   const renderConnection = (id = 'b1') =>
-    renderAt(`/admin/boards/${id}/connection`, <BoardConnectionPage />, '/admin/boards/:boardId/connection')
+    renderAt(
+      `/admin/boards/${id}/connection`,
+      <BoardConnectionPage />,
+      '/admin/boards/:boardId/connection'
+    )
 
   const withMenu = (visible: boolean) => {
     mockApi({})
@@ -512,7 +556,7 @@ describe('홈페이지 연결 탭', () => {
               { key: 'board:b1', default_label: '병원 소식', label: null, visible },
             ],
           })
-        : base(url, config),
+        : base(url, config)
     )
   }
 
@@ -526,7 +570,7 @@ describe('홈페이지 연결 탭', () => {
       expect(patch).toHaveBeenCalledWith('/v1/boards/b1', {
         slug: 'board-1',
         status: 'INACTIVE',
-      }),
+      })
     )
   })
 
@@ -560,7 +604,7 @@ describe('홈페이지 연결 탭', () => {
           { key: 'about', label: '회사', visible: true },
           { key: 'board:b1', label: null, visible: false },
         ],
-      }),
+      })
     )
   })
 
@@ -581,7 +625,8 @@ describe('홈페이지 연결 탭', () => {
 
 describe('게시판 휴지통', () => {
   const trashed = { ...board, deleted_at: '2026-11-02T00:00:00Z' }
-  const renderTrash = () => renderAt('/admin/boards/trash', <BoardTrashPage />, '/admin/boards/trash')
+  const renderTrash = () =>
+    renderAt('/admin/boards/trash', <BoardTrashPage />, '/admin/boards/trash')
 
   it('복원한다', async () => {
     mockApi({ trash: [trashed] })
@@ -594,10 +639,14 @@ describe('게시판 휴지통', () => {
 
   it('주소가 바뀌면 알려 준다', async () => {
     mockApi({ trash: [trashed] })
-    post.mockResolvedValue({ data: { data: { board: { ...board, slug: 'board-1-2' }, slug_changed: true } } })
+    post.mockResolvedValue({
+      data: { data: { board: { ...board, slug: 'board-1-2' }, slug_changed: true } },
+    })
     renderTrash()
     await userEvent.click(await screen.findByRole('button', { name: '복원' }))
-    await waitFor(() => expect(toast.info).toHaveBeenCalledWith(expect.stringContaining('board-1-2')))
+    await waitFor(() =>
+      expect(toast.info).toHaveBeenCalledWith(expect.stringContaining('board-1-2'))
+    )
   })
 
   it('요금제 한도로 실패하면 이유를 보여 준다', async () => {
@@ -621,5 +670,73 @@ describe('게시판 휴지통', () => {
     renderTrash()
     await screen.findByText('병원 소식')
     expect(screen.queryByRole('button', { name: '복원' })).not.toBeInTheDocument()
+  })
+})
+
+describe('게시판 목록 UI 필터와 선택', () => {
+  const renderList = () => renderAt('/admin/boards', <BoardsPage />, '/admin/boards')
+
+  it('이름·코드 검색, 상태 탭, 유형 필터를 조합하고 초기화한다', async () => {
+    mockApi({
+      boards: [
+        notice,
+        board,
+        {
+          ...board,
+          id: 'b2',
+          name: '작업 사례',
+          slug: 'work',
+          board_type: 'GALLERY',
+          status: 'INACTIVE',
+        },
+      ],
+    })
+    renderList()
+    await screen.findByRole('link', { name: '작업 사례 설정' })
+    await userEvent.selectOptions(screen.getByLabelText('게시판 유형'), 'GALLERY')
+    expect(screen.queryByRole('link', { name: '병원 소식 설정' })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '작업 사례 설정' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /운영 중/ }))
+    expect(screen.getByText('검색 결과가 없습니다.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: '필터 초기화' }))
+    await userEvent.type(
+      screen.getByRole('textbox', { name: '게시판 이름 또는 코드 검색' }),
+      'work'
+    )
+    await userEvent.click(screen.getByRole('button', { name: /^검색$/ }))
+    expect(screen.getByRole('link', { name: '작업 사례 설정' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: '공지사항 설정' })).not.toBeInTheDocument()
+  })
+
+  it('기본 게시판을 일괄 삭제에서 제외하고 취소하면 요청하지 않는다', async () => {
+    mockApi({ boards: [notice, board] })
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    renderList()
+    expect(await screen.findByLabelText('공지사항 선택')).toBeDisabled()
+    await userEvent.click(screen.getByRole('checkbox', { name: '현재 페이지 게시판 모두 선택' }))
+    expect(screen.getByLabelText('병원 소식 선택')).toBeChecked()
+    await userEvent.click(screen.getByRole('button', { name: '휴지통 이동 (1)' }))
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('병원 소식'))
+    expect(del).not.toHaveBeenCalled()
+    confirm.mockRestore()
+  })
+
+  it('일괄 이동이 일부 실패하면 실패한 항목만 선택한 채 알린다', async () => {
+    mockApi({ boards: [board, { ...board, id: 'b2', name: '두 번째' }] })
+    del.mockImplementation((url: string) =>
+      url.endsWith('/b2') ? Promise.reject(new Error('실패')) : Promise.resolve({})
+    )
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    renderList()
+    await userEvent.click(
+      await screen.findByRole('checkbox', { name: '현재 페이지 게시판 모두 선택' })
+    )
+    await userEvent.click(screen.getByRole('button', { name: '휴지통 이동 (2)' }))
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('1개 게시판'))
+    )
+    expect(screen.getByLabelText('병원 소식 선택')).not.toBeChecked()
+    expect(screen.getByLabelText('두 번째 선택')).toBeChecked()
+    confirm.mockRestore()
   })
 })

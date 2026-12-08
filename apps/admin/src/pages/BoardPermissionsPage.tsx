@@ -18,7 +18,11 @@ interface Option<T extends string> {
 }
 
 const READ_OPTIONS: Option<BoardPermissions['read']>[] = [
-  { value: 'PUBLIC', label: '누구나', hint: '홈페이지 방문자 모두 글을 읽습니다. 검색 결과에도 나올 수 있습니다.' },
+  {
+    value: 'PUBLIC',
+    label: '누구나',
+    hint: '홈페이지 방문자 모두 글을 읽습니다. 검색 결과에도 나올 수 있습니다.',
+  },
   {
     value: 'MEMBER',
     label: '회원만',
@@ -27,7 +31,11 @@ const READ_OPTIONS: Option<BoardPermissions['read']>[] = [
 ]
 
 const WRITE_OPTIONS: Option<BoardPermissions['write']>[] = [
-  { value: 'ADMIN', label: '관리자만', hint: '관리자 화면과 홈페이지의 [글쓰기] 버튼으로 관리자만 씁니다.' },
+  {
+    value: 'ADMIN',
+    label: '관리자만',
+    hint: '관리자 화면과 홈페이지의 [글쓰기] 버튼으로 관리자만 씁니다.',
+  },
   {
     value: 'MEMBER',
     label: '회원도',
@@ -46,7 +54,15 @@ interface ChoiceProps<T extends string> {
   onChange: (value: T) => void
 }
 
-function Choice<T extends string>({ name, legend, options, value, memberBlocked, saved, onChange }: ChoiceProps<T>) {
+function Choice<T extends string>({
+  name,
+  legend,
+  options,
+  value,
+  memberBlocked,
+  saved,
+  onChange,
+}: ChoiceProps<T>) {
   return (
     <fieldset>
       <legend className={LABEL_CLASS}>{legend}</legend>
@@ -128,7 +144,8 @@ function PermissionsForm({ board }: { board: Board }) {
           )}
           {permissions.read === 'MEMBER' && (
             <p className="text-sm text-slate-500">
-              게시판은 상단 메뉴에 그대로 보이고, 로그인하지 않은 방문자에게는 로그인 안내가 나옵니다.
+              게시판은 상단 메뉴에 그대로 보이고, 로그인하지 않은 방문자에게는 로그인 안내가
+              나옵니다.
             </p>
           )}
         </div>
@@ -145,13 +162,15 @@ function PermissionsForm({ board }: { board: Board }) {
           />
           {writeBlocked && (
             <p className="text-sm text-amber-700">
-              {permissions.write === 'MEMBER' ? `지금은 회원이 글을 쓸 수 없습니다. ${writeBlocked}` : writeBlocked}
+              {permissions.write === 'MEMBER'
+                ? `지금은 회원이 글을 쓸 수 없습니다. ${writeBlocked}`
+                : writeBlocked}
             </p>
           )}
           {permissions.write === 'MEMBER' && (
             <p className="text-sm text-slate-500">
-              회원이 쓴 글은 글 관리에 회원 이름과 함께 보이고, 관리자가 비공개로 바꾸거나 지울 수 있습니다. 한 회원은
-              1시간에 10개까지 씁니다.
+              회원이 쓴 글은 글 관리에 회원 이름과 함께 보이고, 관리자가 비공개로 바꾸거나 지울 수
+              있습니다. 한 회원은 1시간에 10개까지 씁니다.
             </p>
           )}
         </div>
@@ -175,12 +194,20 @@ export function BoardPermissionsPage() {
   const board = boardsQuery.data?.find((b) => b.id === boardId)
 
   return (
-    <div className="space-y-5 p-6 md:p-8">
+    <div className="board-page space-y-6 p-6 md:p-8">
       <BoardDetailHeader boardId={boardId} />
-      {boardsQuery.isLoading && <div className="h-40 animate-pulse rounded-lg border border-slate-200 bg-slate-50" />}
+      {boardsQuery.isLoading && (
+        <div className="h-40 animate-pulse rounded-lg border border-slate-200 bg-slate-50" />
+      )}
       {boardsQuery.isError && <p className="text-sm text-red-600">게시판을 불러오지 못했습니다.</p>}
-      {boardsQuery.isSuccess && !board && <p className="text-sm text-slate-500">게시판을 찾을 수 없습니다.</p>}
-      {board?.system_key && <p className="text-sm text-slate-500">기본 게시판은 누구나 읽을 수 있고 권한을 바꿀 수 없습니다.</p>}
+      {boardsQuery.isSuccess && !board && (
+        <p className="text-sm text-slate-500">게시판을 찾을 수 없습니다.</p>
+      )}
+      {board?.system_key && (
+        <p className="text-sm text-slate-500">
+          기본 게시판은 누구나 읽을 수 있고 권한을 바꿀 수 없습니다.
+        </p>
+      )}
       {board && !board.system_key && <PermissionsForm key={board.id} board={board} />}
     </div>
   )

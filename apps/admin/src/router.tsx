@@ -1,3 +1,4 @@
+import { BoardWorkspacePage } from '@/components/boards/BoardWorkspacePage'
 import { Suspense, type ReactNode } from 'react'
 import { createBrowserRouter, Navigate } from 'react-router'
 import { PrivateRoute } from '@/components/PrivateRoute'
@@ -16,12 +17,24 @@ const SectionEditorPage = lazyPage(() => import('@/pages/SectionEditorPage'), 'S
 const SnsPage = lazyPage(() => import('@/pages/SnsPage'), 'SnsPage')
 const InquiriesPage = lazyPage(() => import('@/pages/InquiriesPage'), 'InquiriesPage')
 const BoardsPage = lazyPage(() => import('@/pages/BoardsPage'), 'BoardsPage')
-const BoardConnectionPage = lazyPage(() => import('@/pages/BoardConnectionPage'), 'BoardConnectionPage')
+const BoardConnectionPage = lazyPage(
+  () => import('@/pages/BoardConnectionPage'),
+  'BoardConnectionPage'
+)
 const BoardFieldsPage = lazyPage(() => import('@/pages/BoardFieldsPage'), 'BoardFieldsPage')
 const BoardDesignPage = lazyPage(() => import('@/pages/BoardDesignPage'), 'BoardDesignPage')
-const BoardCategoriesPage = lazyPage(() => import('@/pages/BoardCategoriesPage'), 'BoardCategoriesPage')
-const BoardPermissionsPage = lazyPage(() => import('@/pages/BoardPermissionsPage'), 'BoardPermissionsPage')
-const BoardOperationPage = lazyPage(() => import('@/pages/BoardOperationPage'), 'BoardOperationPage')
+const BoardCategoriesPage = lazyPage(
+  () => import('@/pages/BoardCategoriesPage'),
+  'BoardCategoriesPage'
+)
+const BoardPermissionsPage = lazyPage(
+  () => import('@/pages/BoardPermissionsPage'),
+  'BoardPermissionsPage'
+)
+const BoardOperationPage = lazyPage(
+  () => import('@/pages/BoardOperationPage'),
+  'BoardOperationPage'
+)
 const ReportedPostsPage = lazyPage(() => import('@/pages/ReportedPostsPage'), 'ReportedPostsPage')
 const PostsOverviewPage = lazyPage(() => import('@/pages/PostsOverviewPage'), 'PostsOverviewPage')
 const BoardNewPage = lazyPage(() => import('@/pages/BoardNewPage'), 'BoardNewPage')
@@ -139,6 +152,12 @@ export const router = createBrowserRouter([
             path: '/admin/boards/trash',
             element: withFeature('BOARD_MANAGER', <BoardTrashPage />),
           },
+          ...(
+            ['design', 'fields', 'categories', 'permissions', 'operation', 'settings'] as const
+          ).map((section) => ({
+            path: `/admin/boards/${section}`,
+            element: withFeature('BOARD_MANAGER', <BoardWorkspacePage section={section} />),
+          })),
           {
             path: '/admin/boards/:boardId/settings',
             element: withFeature('BOARD_MANAGER', <BoardSettingsPage />),

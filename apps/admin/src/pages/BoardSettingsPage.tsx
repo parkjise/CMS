@@ -36,7 +36,11 @@ function BoardSettingsForm({ board }: { board: Board }) {
           // 기본 게시판은 화면이 템플릿 페이지라 검색 설정을 쓰지 않는다
           ...(isSystem
             ? {}
-            : { seo_title: seoTitle.trim(), seo_description: seoDescription.trim(), seo_index: seoIndex }),
+            : {
+                seo_title: seoTitle.trim(),
+                seo_description: seoDescription.trim(),
+                seo_index: seoIndex,
+              }),
         },
       })
       toast.success('저장했습니다.')
@@ -56,8 +60,16 @@ function BoardSettingsForm({ board }: { board: Board }) {
   }
 
   const remove = async () => {
-    const posts = board.post_count > 0 ? `글 ${board.post_count.toLocaleString()}개도 함께 보이지 않게 되고, ` : ''
-    if (!window.confirm(`'${board.name}' 을(를) 휴지통으로 옮길까요? ${posts}홈페이지 메뉴와 주소에서 빠집니다.`)) return
+    const posts =
+      board.post_count > 0
+        ? `글 ${board.post_count.toLocaleString()}개도 함께 보이지 않게 되고, `
+        : ''
+    if (
+      !window.confirm(
+        `'${board.name}' 을(를) 휴지통으로 옮길까요? ${posts}홈페이지 메뉴와 주소에서 빠집니다.`
+      )
+    )
+      return
     try {
       await deleteBoard.mutateAsync(board.id)
       toast.success('휴지통으로 옮겼습니다.')
@@ -133,7 +145,12 @@ function BoardSettingsForm({ board }: { board: Board }) {
 
       {canEdit && (
         <div className="flex flex-wrap gap-2 border-t border-slate-200 pt-4">
-          <Button type="button" variant="secondary" loading={duplicateBoard.isPending} onClick={duplicate}>
+          <Button
+            type="button"
+            variant="secondary"
+            loading={duplicateBoard.isPending}
+            onClick={duplicate}
+          >
             복제
           </Button>
           {!isSystem && (
@@ -154,14 +171,16 @@ export function BoardSettingsPage() {
   const board = boardsQuery.data?.find((b) => b.id === boardId)
 
   return (
-    <div className="space-y-5 p-6 md:p-8">
+    <div className="board-page space-y-6 p-6 md:p-8">
       <BoardDetailHeader boardId={boardId} />
 
       {boardsQuery.isLoading && (
         <div className="h-40 animate-pulse rounded-lg border border-slate-200 bg-slate-50" />
       )}
       {boardsQuery.isError && <p className="text-sm text-red-600">게시판을 불러오지 못했습니다.</p>}
-      {boardsQuery.isSuccess && !board && <p className="text-sm text-slate-500">게시판을 찾을 수 없습니다.</p>}
+      {boardsQuery.isSuccess && !board && (
+        <p className="text-sm text-slate-500">게시판을 찾을 수 없습니다.</p>
+      )}
       {board && <BoardSettingsForm key={board.id} board={board} />}
     </div>
   )

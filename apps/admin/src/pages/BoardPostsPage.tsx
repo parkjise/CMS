@@ -52,16 +52,21 @@ export function BoardPostsPage() {
   const publishedId = (useLocation().state as { publishedId?: string } | null)?.publishedId
   // 테마형에는 공지 페이지가 없고, 사용 안 함 게시판은 열리지 않아 링크를 두지 않는다
   const publishedUrl =
-    publishedId && board && tenantSlug && board.status === 'ACTIVE' && !(board.system_key && isTheme)
+    publishedId &&
+    board &&
+    tenantSlug &&
+    board.status === 'ACTIVE' &&
+    !(board.system_key && isTheme)
       ? `${CLIENT_BASE_URL}/${tenantSlug}/${board.system_key ?? `b/${board.slug}`}/${publishedId}`
       : null
   const postsQuery = usePosts(boardId, filters)
   // 기본 게시판에는 칸 · 분류가 없다
-  const categories = useBoardCategories(boardId, { enabled: Boolean(board && !board.system_key) }).data ?? []
+  const categories =
+    useBoardCategories(boardId, { enabled: Boolean(board && !board.system_key) }).data ?? []
   const categoryName = new Map(categories.map((c) => [c.id, c.name]))
-  const listFields = (useBoardFields(boardId, { enabled: Boolean(board && !board.system_key) }).data ?? []).filter(
-    (field) => field.show_in_list,
-  )
+  const listFields = (
+    useBoardFields(boardId, { enabled: Boolean(board && !board.system_key) }).data ?? []
+  ).filter((field) => field.show_in_list)
   const updatePost = useUpdatePost(boardId)
   const deletePost = useDeletePost(boardId)
   const restorePost = useRestorePost(boardId)
@@ -73,13 +78,13 @@ export function BoardPostsPage() {
   const togglePin = (post: PostListItem) =>
     updatePost.mutate(
       { id: post.id, payload: { is_pinned: !post.is_pinned } },
-      { onError: fail('상단 고정을 바꾸지 못했습니다.') },
+      { onError: fail('상단 고정을 바꾸지 못했습니다.') }
     )
 
   const toggleVisible = (post: PostListItem) =>
     updatePost.mutate(
       { id: post.id, payload: { status: post.status === 'PUBLISHED' ? 'PRIVATE' : 'PUBLISHED' } },
-      { onError: fail('공개 여부를 바꾸지 못했습니다.') },
+      { onError: fail('공개 여부를 바꾸지 못했습니다.') }
     )
 
   const handleDelete = (post: PostListItem) =>
@@ -107,7 +112,7 @@ export function BoardPostsPage() {
   const totalPages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1
 
   return (
-    <div className="space-y-5 p-6 md:p-8">
+    <div className="board-page space-y-6 p-6 md:p-8">
       <BoardDetailHeader
         boardId={boardId}
         actions={
@@ -126,7 +131,12 @@ export function BoardPostsPage() {
       {publishedUrl && (
         <p className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
           글을 공개했습니다.
-          <a href={publishedUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-medium underline">
+          <a
+            href={publishedUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 font-medium underline"
+          >
             <ExternalLink className="h-4 w-4" aria-hidden />
             홈페이지에서 보기
           </a>
@@ -195,7 +205,9 @@ export function BoardPostsPage() {
             aria-label="카테고리"
             className="h-10 rounded-md border border-slate-300 bg-white px-3 text-sm"
             value={filters.category_id ?? ''}
-            onChange={(e) => setFilters({ ...filters, page: 1, category_id: e.target.value || undefined })}
+            onChange={(e) =>
+              setFilters({ ...filters, page: 1, category_id: e.target.value || undefined })
+            }
           >
             <option value="">모든 카테고리</option>
             {categories.map((c) => (
@@ -211,7 +223,9 @@ export function BoardPostsPage() {
       </form>
 
       <div className="rounded-lg border border-slate-200 bg-white shadow-sm">
-        {postsQuery.isLoading && <p className="p-8 text-center text-sm text-slate-400">불러오는 중…</p>}
+        {postsQuery.isLoading && (
+          <p className="p-8 text-center text-sm text-slate-400">불러오는 중…</p>
+        )}
         {postsQuery.isError && (
           <p className="p-8 text-center text-sm text-red-600">글을 불러오지 못했습니다.</p>
         )}
@@ -225,7 +239,9 @@ export function BoardPostsPage() {
             <li key={post.id} className="flex flex-wrap items-center gap-3 p-4">
               <div className="min-w-0 flex-1 basis-60">
                 <div className="flex items-center gap-2">
-                  {post.is_pinned && <Pin className="h-4 w-4 shrink-0 text-blue-600" aria-label="상단 고정" />}
+                  {post.is_pinned && (
+                    <Pin className="h-4 w-4 shrink-0 text-blue-600" aria-label="상단 고정" />
+                  )}
                   {post.deleted_at ? (
                     <span className="truncate font-medium text-slate-500">{post.title}</span>
                   ) : (
@@ -241,9 +257,15 @@ export function BoardPostsPage() {
                   <span className={`rounded px-1.5 py-0.5 ${STATUS_STYLES[post.status]}`}>
                     {STATUS_LABELS[post.status]}
                   </span>
-                  {post.is_secret && <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-600">비밀글</span>}
+                  {post.is_secret && (
+                    <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-600">
+                      비밀글
+                    </span>
+                  )}
                   {post.guest_name && (
-                    <span className="rounded bg-amber-50 px-1.5 py-0.5 text-amber-700">비회원 · {post.guest_name}</span>
+                    <span className="rounded bg-amber-50 px-1.5 py-0.5 text-amber-700">
+                      비회원 · {post.guest_name}
+                    </span>
                   )}
                   {post.author_member_id && (
                     <span className="rounded bg-violet-50 px-1.5 py-0.5 text-violet-700">
@@ -276,7 +298,12 @@ export function BoardPostsPage() {
               </div>
 
               {canEdit && post.deleted_at && (
-                <Button type="button" variant="secondary" size="sm" onClick={() => handleRestore(post)}>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => handleRestore(post)}
+                >
                   복원
                 </Button>
               )}
@@ -285,10 +312,20 @@ export function BoardPostsPage() {
                   <Button type="button" variant="ghost" size="sm" onClick={() => togglePin(post)}>
                     {post.is_pinned ? '고정 해제' : '상단 고정'}
                   </Button>
-                  <Button type="button" variant="ghost" size="sm" onClick={() => toggleVisible(post)}>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => toggleVisible(post)}
+                  >
                     {post.status === 'PUBLISHED' ? '비공개로' : '공개하기'}
                   </Button>
-                  <Button type="button" variant="ghost" size="sm" onClick={() => handleDelete(post)}>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => handleDelete(post)}
+                  >
                     삭제
                   </Button>
                 </div>

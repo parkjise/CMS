@@ -32,7 +32,12 @@ import {
   useRestoreField,
 } from '@/hooks/useBoardFields'
 import { useCanEdit } from '@/hooks/useCanEdit'
-import { type CustomValues, MAX_FIELDS, fieldTypeLabel, initialCustomValues } from '@/lib/customFields'
+import {
+  type CustomValues,
+  MAX_FIELDS,
+  fieldTypeLabel,
+  initialCustomValues,
+} from '@/lib/customFields'
 import { pickErrorMessage } from '@/lib/errorMessages'
 
 interface FieldRowProps {
@@ -71,7 +76,9 @@ function FieldRow({ field, index, count, canEdit, onEdit, onMove, onDelete }: Fi
         <p className="truncate text-sm font-medium text-slate-900">
           {field.label}
           {field.is_required && <span className="ml-1.5 text-xs text-red-600">필수</span>}
-          {!field.is_visible && <span className="ml-1.5 text-xs text-slate-500">홈페이지에 안 보임</span>}
+          {!field.is_visible && (
+            <span className="ml-1.5 text-xs text-slate-500">홈페이지에 안 보임</span>
+          )}
         </p>
         <p className="mt-0.5 text-xs text-slate-500">
           {fieldTypeLabel(field.field_type)} · 값 있는 글 {field.value_count.toLocaleString()}개
@@ -120,15 +127,21 @@ function FieldRow({ field, index, count, canEdit, onEdit, onMove, onDelete }: Fi
 }
 
 function FormPreview({ fields }: { fields: BoardField[] }) {
-  const { control, formState } = useForm<CustomValues>({ defaultValues: initialCustomValues(fields, null) })
+  const { control, formState } = useForm<CustomValues>({
+    defaultValues: initialCustomValues(fields, null),
+  })
   return (
     <div className="space-y-4 rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
       <p className="text-sm font-semibold text-slate-900">글쓰기 폼 미리보기</p>
-      <p className="text-sm text-slate-500">제목 · 내용 칸은 항상 있습니다. 여기서 입력한 값은 저장되지 않습니다.</p>
+      <p className="text-sm text-slate-500">
+        제목 · 내용 칸은 항상 있습니다. 여기서 입력한 값은 저장되지 않습니다.
+      </p>
       {fields.length > 0 ? (
         <CustomFieldInputs fields={fields} control={control} errors={formState.errors} />
       ) : (
-        <p className="rounded-md bg-slate-50 p-4 text-center text-sm text-slate-500">추가한 칸이 없습니다.</p>
+        <p className="rounded-md bg-slate-50 p-4 text-center text-sm text-slate-500">
+          추가한 칸이 없습니다.
+        </p>
       )}
     </div>
   )
@@ -151,14 +164,14 @@ function FieldBuilder({ boardId }: { boardId: string }) {
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   )
 
   const applyOrder = (next: BoardField[]) => {
     setFields(next)
     reorder.mutate(
       next.map((f) => f.id),
-      { onError: (error) => toast.error(pickErrorMessage(error, '순서를 바꾸지 못했습니다.')) },
+      { onError: (error) => toast.error(pickErrorMessage(error, '순서를 바꾸지 못했습니다.')) }
     )
   }
 
@@ -196,12 +209,42 @@ function FieldBuilder({ boardId }: { boardId: string }) {
   const atLimit = fields.length >= MAX_FIELDS
 
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-2">
-      <div className="space-y-4">
+    <div className="board-fields-grid grid items-start gap-5 lg:grid-cols-2">
+      <section className="board-system-fields" aria-label="기본·시스템 필드">
+        <h2>
+          기본 · 시스템 필드 <small>기본 제공</small>
+        </h2>
+        {[
+          ['제목', 'title'],
+          ['본문', 'body'],
+          ['작성자', 'author'],
+          ['작성일', 'created_at'],
+          ['공개 상태', 'status'],
+          ['공지 지정', 'is_pinned'],
+        ].map(([label, key]) => (
+          <div key={key}>
+            <strong>{label}</strong>
+            <code>{key}</code>
+            <span>기본 제공 · 삭제 불가</span>
+          </div>
+        ))}
+      </section>
+      <div className="board-custom-fields space-y-4">
+        <h2 className="text-sm font-semibold text-slate-900">
+          사용자 정의 필드{' '}
+          <span className="ml-2 text-xs font-normal text-slate-400">{fields.length}개</span>
+        </h2>
         {fields.length > 0 ? (
           <div className="overflow-hidden rounded-lg border border-slate-200 shadow-sm">
-            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-              <SortableContext items={fields.map((f) => f.id)} strategy={verticalListSortingStrategy}>
+            <DndContext
+              sensors={sensors}
+              collisionDetection={closestCenter}
+              onDragEnd={handleDragEnd}
+            >
+              <SortableContext
+                items={fields.map((f) => f.id)}
+                strategy={verticalListSortingStrategy}
+              >
                 <ul className="divide-y divide-slate-100">
                   {fields.map((field, index) => (
                     <FieldRow
@@ -221,7 +264,7 @@ function FieldBuilder({ boardId }: { boardId: string }) {
           </div>
         ) : (
           <p className="rounded-lg border border-dashed border-slate-200 p-8 text-center text-sm text-slate-500">
-            아직 칸이 없습니다. 제목 · 내용 외에 더 받고 싶은 값이 있으면 칸을 추가하세요.
+            추가된 사용자 정의 필드가 없습니다. 기본 필드만으로 게시판을 사용할 수 있습니다.
           </p>
         )}
 
@@ -236,17 +279,27 @@ function FieldBuilder({ boardId }: { boardId: string }) {
 
         {canEdit && !editing && (
           <div>
-            <Button type="button" variant="secondary" disabled={atLimit} onClick={() => setEditing('new')}>
-              <Plus className="h-4 w-4" aria-hidden />
-              칸 추가
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={atLimit}
+              onClick={() => setEditing('new')}
+            >
+              <Plus className="h-4 w-4" aria-hidden />칸 추가
             </Button>
-            {atLimit && <p className="mt-1.5 text-sm text-slate-500">칸은 게시판당 {MAX_FIELDS}개까지 만들 수 있습니다.</p>}
+            {atLimit && (
+              <p className="mt-1.5 text-sm text-slate-500">
+                칸은 게시판당 {MAX_FIELDS}개까지 만들 수 있습니다.
+              </p>
+            )}
           </div>
         )}
 
         {trashed.length > 0 && (
           <details className="rounded-lg border border-slate-200 bg-white p-4 text-sm">
-            <summary className="cursor-pointer font-medium text-slate-700">삭제한 칸 {trashed.length}개</summary>
+            <summary className="cursor-pointer font-medium text-slate-700">
+              삭제한 칸 {trashed.length}개
+            </summary>
             <ul className="mt-3 space-y-2">
               {trashed.map((field) => (
                 <li key={field.id} className="flex items-center justify-between gap-3">
@@ -283,10 +336,14 @@ export function BoardFieldsPage() {
   const board = boardsQuery.data?.find((b) => b.id === boardId)
 
   return (
-    <div className="space-y-5 p-6 md:p-8">
+    <div className="board-page space-y-6 p-6 md:p-8">
       <BoardDetailHeader boardId={boardId} />
-      {boardsQuery.isSuccess && !board && <p className="text-sm text-slate-500">게시판을 찾을 수 없습니다.</p>}
-      {board?.system_key && <p className="text-sm text-slate-500">기본 게시판에는 칸을 추가할 수 없습니다.</p>}
+      {boardsQuery.isSuccess && !board && (
+        <p className="text-sm text-slate-500">게시판을 찾을 수 없습니다.</p>
+      )}
+      {board?.system_key && (
+        <p className="text-sm text-slate-500">기본 게시판에는 칸을 추가할 수 없습니다.</p>
+      )}
       {board && !board.system_key && <FieldBuilder boardId={boardId} />}
     </div>
   )

@@ -24,7 +24,9 @@ const { get, post, patch, del, toast } = vi.hoisted(() => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
 }))
 
-vi.mock('@/components/boards/RichTextEditor', () => ({ RichTextEditor: () => <div>본문 편집기</div> }))
+vi.mock('@/components/boards/RichTextEditor', () => ({
+  RichTextEditor: () => <div>본문 편집기</div>,
+}))
 vi.mock('@/lib/api', () => ({ api: { get, post, patch, delete: del } }))
 vi.mock('@cms/ui', async (original) => ({
   ...(await original<typeof import('@cms/ui')>()),
@@ -79,7 +81,14 @@ const fieldOf = (over: Partial<BoardField> & { id: string; field_key: string }):
   ...over,
 })
 
-const rating = fieldOf({ id: 'f1', field_key: 'rating', label: '별점', field_type: 'RATING', is_required: true, value_count: 3 })
+const rating = fieldOf({
+  id: 'f1',
+  field_key: 'rating',
+  label: '별점',
+  field_type: 'RATING',
+  is_required: true,
+  value_count: 3,
+})
 const memo = fieldOf({ id: 'f2', field_key: 'memo', label: '메모' })
 
 const ok = (data: unknown) => Promise.resolve({ data: { data } })
@@ -108,7 +117,7 @@ const renderFields = (id = 'b1') =>
       <Routes>
         <Route path="/admin/boards/:boardId/fields" element={<BoardFieldsPage />} />
       </Routes>
-    </MemoryRouter>,
+    </MemoryRouter>
   )
 
 const renderEdit = (path = '/admin/boards/b1/posts/new') =>
@@ -119,7 +128,7 @@ const renderEdit = (path = '/admin/boards/b1/posts/new') =>
         <Route path="/admin/boards/:boardId/posts/:postId/edit" element={<BoardPostEditPage />} />
         <Route path="*" element={<Where />} />
       </Routes>
-    </MemoryRouter>,
+    </MemoryRouter>
   )
 
 beforeEach(() => {
@@ -139,7 +148,7 @@ describe('필드 관리', () => {
   it('칸이 없으면 안내', async () => {
     mockApi({ fields: [] })
     renderFields()
-    expect(await screen.findByText(/아직 칸이 없습니다/)).toBeInTheDocument()
+    expect(await screen.findByText(/추가된 사용자 정의 필드가 없습니다/)).toBeInTheDocument()
   })
 
   it('칸 추가 — 하나 고르기는 선택지를 받고, 내부 값은 이름과 따로', async () => {
@@ -147,7 +156,10 @@ describe('필드 관리', () => {
     post.mockResolvedValue({ data: { data: memo } })
     renderFields()
     await userEvent.click(await screen.findByRole('button', { name: '칸 추가' }))
-    await userEvent.type(screen.getByLabelText(/칸 이름/, { selector: 'input[required]' }), ' 진료 과목 ')
+    await userEvent.type(
+      screen.getByLabelText(/칸 이름/, { selector: 'input[required]' }),
+      ' 진료 과목 '
+    )
     await userEvent.selectOptions(screen.getByLabelText('유형'), 'SELECT')
     await userEvent.click(screen.getByRole('button', { name: '선택지 추가' }))
     await userEvent.type(screen.getByLabelText('선택지 1'), '내과')
@@ -161,8 +173,8 @@ describe('필드 관리', () => {
           field_type: 'SELECT',
           options: [{ value: 'opt_1', label: '내과' }],
           field_key: undefined,
-        }),
-      ),
+        })
+      )
     )
     expect(toast.success).toHaveBeenCalled()
   })
@@ -184,8 +196,8 @@ describe('필드 관리', () => {
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith(
         '/v1/boards/b1/fields',
-        expect.objectContaining({ default_value: '둘째 값', show_in_list: true }),
-      ),
+        expect.objectContaining({ default_value: '둘째 값', show_in_list: true })
+      )
     )
   })
 
@@ -193,7 +205,10 @@ describe('필드 관리', () => {
     mockApi({ fields: [] })
     renderFields()
     await userEvent.click(await screen.findByRole('button', { name: '칸 추가' }))
-    await userEvent.type(screen.getByLabelText(/칸 이름/, { selector: 'input[required]' }), '홈페이지')
+    await userEvent.type(
+      screen.getByLabelText(/칸 이름/, { selector: 'input[required]' }),
+      '홈페이지'
+    )
     await userEvent.selectOptions(screen.getByLabelText('유형'), 'URL')
     await userEvent.type(screen.getByLabelText('기본값'), 'javascript:alert(1)')
     const form = screen.getByRole('button', { name: '취소' }).parentElement!
@@ -240,12 +255,18 @@ describe('필드 관리', () => {
   it('수정 저장은 PATCH, 서버 거부를 알린다', async () => {
     mockApi()
     patch.mockRejectedValue({
-      response: { data: { error: { code: 'CONFLICT', message: '글에서 쓰고 있는 선택지는 지울 수 없습니다.' } } },
+      response: {
+        data: {
+          error: { code: 'CONFLICT', message: '글에서 쓰고 있는 선택지는 지울 수 없습니다.' },
+        },
+      },
     })
     renderFields()
     await userEvent.click(await screen.findByRole('button', { name: '메모 수정' }))
     await userEvent.click(screen.getByRole('button', { name: '칸 저장' }))
-    await waitFor(() => expect(patch).toHaveBeenCalledWith('/v1/boards/b1/fields/f2', expect.anything()))
+    await waitFor(() =>
+      expect(patch).toHaveBeenCalledWith('/v1/boards/b1/fields/f2', expect.anything())
+    )
     await waitFor(() => expect(toast.error).toHaveBeenCalled())
   })
 
@@ -270,7 +291,7 @@ describe('필드 관리', () => {
     expect(await screen.findByRole('button', { name: '별점 위로' })).toBeDisabled()
     await userEvent.click(screen.getByRole('button', { name: '메모 위로' }))
     await waitFor(() =>
-      expect(patch).toHaveBeenCalledWith('/v1/boards/b1/fields/order', { field_ids: ['f2', 'f1'] }),
+      expect(patch).toHaveBeenCalledWith('/v1/boards/b1/fields/order', { field_ids: ['f2', 'f1'] })
     )
   })
 
@@ -285,7 +306,9 @@ describe('필드 관리', () => {
   })
 
   it('20개면 더 추가할 수 없다', async () => {
-    mockApi({ fields: Array.from({ length: 20 }, (_, i) => fieldOf({ id: `x${i}`, field_key: `k${i}` })) })
+    mockApi({
+      fields: Array.from({ length: 20 }, (_, i) => fieldOf({ id: `x${i}`, field_key: `k${i}` })),
+    })
     renderFields()
     expect(await screen.findByRole('button', { name: '칸 추가' })).toBeDisabled()
     expect(screen.getByText(/20개까지/)).toBeInTheDocument()
@@ -336,8 +359,8 @@ describe('글쓰기 폼', () => {
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith(
         '/v1/boards/b1/posts',
-        expect.objectContaining({ status: 'DRAFT', custom_data: { rating: null, memo: null } }),
-      ),
+        expect.objectContaining({ status: 'DRAFT', custom_data: { rating: null, memo: null } })
+      )
     )
   })
 
@@ -364,8 +387,8 @@ describe('글쓰기 폼', () => {
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith(
         '/v1/boards/b1/posts',
-        expect.objectContaining({ status: 'PUBLISHED', custom_data: { rating: 5, memo: '좋아요' } }),
-      ),
+        expect.objectContaining({ status: 'PUBLISHED', custom_data: { rating: 5, memo: '좋아요' } })
+      )
     )
     expect(await screen.findByText('이동한 화면')).toBeInTheDocument()
   })
@@ -379,21 +402,27 @@ describe('글쓰기 폼', () => {
     await waitFor(() =>
       expect(patch).toHaveBeenCalledWith(
         '/v1/boards/b1/posts/p1',
-        expect.objectContaining({ custom_data: { rating: null, memo: '있던 값' } }),
-      ),
+        expect.objectContaining({ custom_data: { rating: null, memo: '있던 값' } })
+      )
     )
   })
 
   it('서버가 거부한 칸 아래에 메시지', async () => {
     mockApi()
     post.mockRejectedValue({
-      response: { data: { error: { code: 'VALIDATION_ERROR', message: '서버 오류 문구', field: 'custom_data.memo' } } },
+      response: {
+        data: {
+          error: { code: 'VALIDATION_ERROR', message: '서버 오류 문구', field: 'custom_data.memo' },
+        },
+      },
     })
     renderEdit()
     await typeTitle()
     await userEvent.click(screen.getByRole('button', { name: '임시저장' }))
     await waitFor(() => expect(toast.error).toHaveBeenCalled())
-    await waitFor(() => expect(screen.getByLabelText('메모')).toHaveAttribute('aria-invalid', 'true'))
+    await waitFor(() =>
+      expect(screen.getByLabelText('메모')).toHaveAttribute('aria-invalid', 'true')
+    )
   })
 
   it('칸이 없는 게시판은 custom_data 를 보내지 않는다', async () => {
@@ -410,11 +439,13 @@ describe('글쓰기 폼', () => {
     mockApi()
     const base = get.getMockImplementation()!
     get.mockImplementation((url: string, config?: { params?: { trash?: boolean } }) =>
-      url.endsWith('/fields') ? Promise.reject(new Error('x')) : base(url, config),
+      url.endsWith('/fields') ? Promise.reject(new Error('x')) : base(url, config)
     )
     post.mockResolvedValue({ data: { data: stored } })
     renderEdit()
-    expect(await screen.findByText(/추가 칸을 불러오지 못했습니다/, {}, { timeout: 5000 })).toBeInTheDocument()
+    expect(
+      await screen.findByText(/추가 칸을 불러오지 못했습니다/, {}, { timeout: 5000 })
+    ).toBeInTheDocument()
     await typeTitle()
     await userEvent.click(screen.getByRole('button', { name: '임시저장' }))
     await waitFor(() => expect(post).toHaveBeenCalled())
@@ -428,9 +459,13 @@ describe('칸 값 규칙', () => {
   it('필수: 처음 공개하는 글만 빈 칸을 막고, 공개했던 글은 있던 값을 비울 때만', () => {
     const f = [required('a')]
     expect(validateCustomValues(f, {}, { publishing: false, first: true, stored: {} })).toEqual({})
-    expect(validateCustomValues(f, {}, { publishing: true, first: true, stored: {} })).toHaveProperty('a')
+    expect(
+      validateCustomValues(f, {}, { publishing: true, first: true, stored: {} })
+    ).toHaveProperty('a')
     expect(validateCustomValues(f, {}, { publishing: true, first: false, stored: {} })).toEqual({})
-    expect(validateCustomValues(f, { a: '' }, { publishing: true, first: false, stored: { a: 'x' } })).toHaveProperty('a')
+    expect(
+      validateCustomValues(f, { a: '' }, { publishing: true, first: false, stored: { a: 'x' } })
+    ).toHaveProperty('a')
   })
 
   it.each([
@@ -442,7 +477,11 @@ describe('칸 값 규칙', () => {
     [{ field_type: 'TEXT' }, 'x'.repeat(201), /200자/],
   ] as const)('%o 에 %s 는 오류', (over, value, pattern) => {
     const field = fieldOf({ id: 'k', field_key: 'k', ...(over as Partial<BoardField>) })
-    const errors = validateCustomValues([field], { k: value }, { publishing: false, first: true, stored: {} })
+    const errors = validateCustomValues(
+      [field],
+      { k: value },
+      { publishing: false, first: true, stored: {} }
+    )
     expect(errors.k).toMatch(pattern)
   })
 
@@ -463,7 +502,9 @@ describe('칸 값 규칙', () => {
   })
 
   it('서버 오류에서 칸 이름을 꺼낸다', () => {
-    expect(customFieldOfError({ response: { data: { error: { field: 'custom_data.k' } } } })).toBe('k')
+    expect(customFieldOfError({ response: { data: { error: { field: 'custom_data.k' } } } })).toBe(
+      'k'
+    )
     expect(customFieldOfError({ response: { data: { error: { field: 'title' } } } })).toBeNull()
     expect(customFieldOfError(new Error('x'))).toBeNull()
   })
@@ -474,7 +515,8 @@ describe('칸 값 규칙', () => {
 })
 
 describe('연락처 · 이메일 · 링크 값 (T-147)', () => {
-  const contact = (field_type: BoardField['field_type']) => fieldOf({ id: 'c', field_key: 'c', field_type })
+  const contact = (field_type: BoardField['field_type']) =>
+    fieldOf({ id: 'c', field_key: 'c', field_type })
   const check = (field: BoardField, c: unknown) =>
     validateCustomValues([field], { c }, { publishing: false, first: true, stored: {} }).c
 
@@ -503,7 +545,11 @@ describe('연락처 · 이메일 · 링크 값 (T-147)', () => {
       options: [{ value: 'opt_1', label: '내과' }],
     })
     expect(fieldValueLabel(select, 'opt_1')).toBe('내과')
-    expect(fieldValueLabel(fieldOf({ id: 'r', field_key: 'r', field_type: 'RATING' }), 4)).toBe('★4')
-    expect(fieldValueLabel(fieldOf({ id: 'b', field_key: 'b', field_type: 'BOOLEAN' }), false)).toBe('아니오')
+    expect(fieldValueLabel(fieldOf({ id: 'r', field_key: 'r', field_type: 'RATING' }), 4)).toBe(
+      '★4'
+    )
+    expect(
+      fieldValueLabel(fieldOf({ id: 'b', field_key: 'b', field_type: 'BOOLEAN' }), false)
+    ).toBe('아니오')
   })
 })

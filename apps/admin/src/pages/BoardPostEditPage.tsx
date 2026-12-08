@@ -173,7 +173,12 @@ function PostForm({ boardId, post, fields, categories }: PostFormProps) {
           </Link>
           {status === 'PUBLISHED' ? (
             <>
-              <Button type="button" variant="secondary" disabled={saving} onClick={() => save('PRIVATE')}>
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={saving}
+                onClick={() => save('PRIVATE')}
+              >
                 비공개로 저장
               </Button>
               <Button type="button" loading={saving} onClick={() => save('PUBLISHED')}>
@@ -182,7 +187,12 @@ function PostForm({ boardId, post, fields, categories }: PostFormProps) {
             </>
           ) : (
             <>
-              <Button type="button" variant="secondary" disabled={saving} onClick={() => save(status)}>
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={saving}
+                onClick={() => save(status)}
+              >
                 {status === 'PRIVATE' ? '비공개로 저장' : '임시저장'}
               </Button>
               <Button type="button" loading={saving} onClick={() => save('PUBLISHED')}>
@@ -204,9 +214,12 @@ export function BoardPostEditPage() {
   const categoriesQuery = useBoardCategories(boardId)
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5 p-6 md:p-8">
+    <div className="board-page space-y-6 p-6 md:p-8">
       <div>
-        <Link to={`/admin/boards/${boardId}/posts`} className="text-sm text-slate-500 hover:text-slate-700">
+        <Link
+          to={`/admin/boards/${boardId}/posts`}
+          className="text-sm text-slate-500 hover:text-slate-700"
+        >
           ← 글 목록
         </Link>
         <h1 className="mt-1 text-2xl font-bold text-slate-900">{postId ? '글 수정' : '글쓰기'}</h1>

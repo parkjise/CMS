@@ -1,3 +1,4 @@
+import { BoardPageTitle } from '@/components/boards/BoardPageTitle'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import type { Board, BoardStatus, BoardType } from '@cms/types'
@@ -53,7 +54,7 @@ export function BoardNewPage() {
 
   if (created) {
     return (
-      <div className="mx-auto max-w-2xl space-y-5 p-6 md:p-8">
+      <div className="board-page board-create-page space-y-6 p-6 md:p-8">
         <h1 className="text-2xl font-bold text-slate-900">게시판을 만들었습니다</h1>
         <p className="text-sm text-slate-600">
           <strong className="text-slate-900">{created.name}</strong> 의 주소 이름은{' '}
@@ -98,13 +99,11 @@ export function BoardNewPage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-5 p-6 md:p-8">
-      <div>
-        <Link to="/admin/boards" className="text-sm text-slate-500 hover:text-slate-700">
-          ← 게시판 관리
-        </Link>
-        <h1 className="mt-1 text-2xl font-bold text-slate-900">게시판 추가</h1>
-      </div>
+    <div className="board-page board-create-page space-y-6 p-6 md:p-8">
+      <BoardPageTitle
+        title="게시판 만들기"
+        description="기본정보와 유형, 공개 여부를 차례로 설정해 게시판을 만드세요."
+      />
 
       {!canEdit ? (
         <p className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
@@ -170,7 +169,9 @@ export function BoardNewPage() {
 
             {step === 1 && (
               <fieldset className="space-y-2">
-                <legend className="mb-2 text-sm font-medium text-slate-700">어떤 모양으로 보여 줄까요?</legend>
+                <legend className="mb-2 text-sm font-medium text-slate-700">
+                  어떤 모양으로 보여 줄까요?
+                </legend>
                 {BOARD_TYPES.map((type) => (
                   <label
                     key={type.value}
@@ -194,7 +195,9 @@ export function BoardNewPage() {
 
             {step === 2 && (
               <fieldset className="space-y-2">
-                <legend className="mb-2 text-sm font-medium text-slate-700">바로 사용할까요?</legend>
+                <legend className="mb-2 text-sm font-medium text-slate-700">
+                  바로 사용할까요?
+                </legend>
                 <label className="flex cursor-pointer items-center gap-3 rounded-md border border-slate-200 p-3">
                   <input
                     type="radio"
@@ -215,7 +218,11 @@ export function BoardNewPage() {
                 </label>
                 {status === 'ACTIVE' && (
                   <label className="flex cursor-pointer items-center gap-3 pt-2">
-                    <input type="checkbox" checked={inMenu} onChange={(e) => setInMenu(e.target.checked)} />
+                    <input
+                      type="checkbox"
+                      checked={inMenu}
+                      onChange={(e) => setInMenu(e.target.checked)}
+                    />
                     <span className="text-sm text-slate-900">홈페이지 상단 메뉴에 추가</span>
                   </label>
                 )}

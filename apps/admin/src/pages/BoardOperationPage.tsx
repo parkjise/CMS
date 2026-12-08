@@ -22,7 +22,8 @@ function OperationForm({ board }: { board: Board }) {
     operation.allow_secret !== board.operation.allow_secret ||
     operation.notify_new_post !== board.operation.notify_new_post ||
     operation.allow_guest !== board.operation.allow_guest
-  const change = (next: Partial<BoardOperation>) => setOperation((current) => ({ ...current, ...next }))
+  const change = (next: Partial<BoardOperation>) =>
+    setOperation((current) => ({ ...current, ...next }))
 
   const save = async () => {
     try {
@@ -43,7 +44,8 @@ function OperationForm({ board }: { board: Board }) {
     >
       {!memberWrite && (
         <p className="rounded-md bg-slate-50 p-3 text-sm text-slate-600">
-          아래 설정은 회원이 홈페이지에서 쓰는 글에 쓰입니다. 권한 탭에서 글쓰기를 회원도로 바꾸면 적용됩니다.
+          아래 설정은 회원이 홈페이지에서 쓰는 글에 쓰입니다. 권한 탭에서 글쓰기를 회원도로 바꾸면
+          적용됩니다.
         </p>
       )}
       <ReadOnlyFieldset>
@@ -55,7 +57,9 @@ function OperationForm({ board }: { board: Board }) {
             onChange={(e) => change({ allow_secret: e.target.checked })}
           />
           {board.operation.allow_secret && !operation.allow_secret && (
-            <p className="text-sm text-amber-700">끄더라도 이미 쓴 비밀글은 그대로 비밀글로 남습니다.</p>
+            <p className="text-sm text-amber-700">
+              끄더라도 이미 쓴 비밀글은 그대로 비밀글로 남습니다.
+            </p>
           )}
         </div>
         <div className={`mt-5 ${CARD_CLASS}`}>
@@ -68,7 +72,9 @@ function OperationForm({ board }: { board: Board }) {
           />
           {guestBlocked && <p className="text-sm text-amber-700">{guestBlocked}</p>}
           {operation.allow_guest && memberOnlyRead && (
-            <p className="text-sm text-amber-700">글 읽기가 회원만이라 비회원은 글을 쓸 수 없습니다.</p>
+            <p className="text-sm text-amber-700">
+              글 읽기가 회원만이라 비회원은 글을 쓸 수 없습니다.
+            </p>
           )}
         </div>
         <div className={`mt-5 ${CARD_CLASS}`}>
@@ -98,12 +104,18 @@ export function BoardOperationPage() {
   const board = boardsQuery.data?.find((b) => b.id === boardId)
 
   return (
-    <div className="space-y-5 p-6 md:p-8">
+    <div className="board-page space-y-6 p-6 md:p-8">
       <BoardDetailHeader boardId={boardId} />
-      {boardsQuery.isLoading && <div className="h-40 animate-pulse rounded-lg border border-slate-200 bg-slate-50" />}
+      {boardsQuery.isLoading && (
+        <div className="h-40 animate-pulse rounded-lg border border-slate-200 bg-slate-50" />
+      )}
       {boardsQuery.isError && <p className="text-sm text-red-600">게시판을 불러오지 못했습니다.</p>}
-      {boardsQuery.isSuccess && !board && <p className="text-sm text-slate-500">게시판을 찾을 수 없습니다.</p>}
-      {board?.system_key && <p className="text-sm text-slate-500">기본 게시판에는 운영 설정이 없습니다.</p>}
+      {boardsQuery.isSuccess && !board && (
+        <p className="text-sm text-slate-500">게시판을 찾을 수 없습니다.</p>
+      )}
+      {board?.system_key && (
+        <p className="text-sm text-slate-500">기본 게시판에는 운영 설정이 없습니다.</p>
+      )}
       {board && !board.system_key && <OperationForm key={board.id} board={board} />}
     </div>
   )
