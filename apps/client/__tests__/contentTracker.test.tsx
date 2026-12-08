@@ -1,12 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, render } from '@testing-library/react'
 import ContentTracker from '@/components/analytics/ContentTracker'
+import SiteVisitTracker from '@/components/analytics/SiteVisitTracker'
 import { useClientAuthStore } from '@/lib/authStore'
 import {
   clickEvent,
   flushEvents,
   optedOut,
   resetTracker,
+  currentPageKey,
   setTrackingPage,
   track,
   trackConversion,
@@ -127,6 +129,27 @@ describe('ContentTracker', () => {
   it('사업체 계정으로 로그인했으면 세지 않는다', () => {
     useClientAuthStore.setState({ isInitialized: true, isLoggedIn: true })
     const view = render(<ContentTracker slug="clinic" pageKey="home" />)
+    view.unmount()
+    expect(beacon).not.toHaveBeenCalled()
+  })
+})
+
+describe('SiteVisitTracker (T-297)', () => {
+  it('게시판 · 공지 화면 — 사이트 방문으로만 보내고, 전환이 붙을 페이지는 비운다', async () => {
+    useClientAuthStore.setState({ isInitialized: true, isLoggedIn: false })
+    setTrackingPage('clinic', 'about')
+    const view = render(<SiteVisitTracker slug="clinic" siteKey="b/free" />)
+    expect(currentPageKey()).toBeNull()
+    trackConversion()
+    view.unmount()
+    const bodies = await sentBodies()
+    expect(bodies.flatMap((b) => b.events)).toEqual([{ type: 'view', kind: 'site', key: 'b/free' }])
+    expect(beacon.mock.calls[0][0]).toContain('/public/analytics/site/clinic/events')
+  })
+
+  it('사업체 계정으로 로그인했으면 세지 않는다', () => {
+    useClientAuthStore.setState({ isInitialized: true, isLoggedIn: true })
+    const view = render(<SiteVisitTracker slug="clinic" siteKey="notice" />)
     view.unmount()
     expect(beacon).not.toHaveBeenCalled()
   })
