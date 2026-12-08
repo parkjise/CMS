@@ -10,7 +10,8 @@ class ContentEvent(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
     type: Literal["view", "click", "conversion"]
-    kind: Literal["page", "content_item"]
+    # site — 게시판 · 공지처럼 페이지 표에 없는 화면, 사이트 전체 조회에만 (T-297)
+    kind: Literal["page", "content_item", "site"]
     key: str = Field(min_length=1, max_length=200)
 
 

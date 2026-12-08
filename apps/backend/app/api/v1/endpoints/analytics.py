@@ -25,77 +25,8 @@ from app.services import content_metrics
 router = APIRouter(prefix="/analytics", tags=["analytics"])
 public_router = APIRouter(prefix="/analytics", tags=["public"])
 
-# 1×1 투명 GIF
-_1PX_GIF = bytes(
-    [
-        0x47,
-        0x49,
-        0x46,
-        0x38,
-        0x39,
-        0x61,
-        0x01,
-        0x00,
-        0x01,
-        0x00,
-        0x80,
-        0x00,
-        0x00,
-        0xFF,
-        0xFF,
-        0xFF,
-        0x00,
-        0x00,
-        0x00,
-        0x21,
-        0xF9,
-        0x04,
-        0x00,
-        0x00,
-        0x00,
-        0x00,
-        0x00,
-        0x2C,
-        0x00,
-        0x00,
-        0x00,
-        0x00,
-        0x01,
-        0x00,
-        0x01,
-        0x00,
-        0x00,
-        0x02,
-        0x02,
-        0x44,
-        0x01,
-        0x00,
-        0x3B,
-    ]
-)
-
-
-@public_router.post("/pageview")
-async def record_pageview(
-    request: Request,
-    tenant_id: str,
-    db: AsyncSession = Depends(get_db),
-):
-    """1px 비콘 방식 페이지뷰 수집. tenant_id 쿼리 파라미터 필수."""
-    ip = client_ip(request) or "unknown"
-    ua = request.headers.get("User-Agent", "")
-    referrer = request.headers.get("Referer", "")
-
-    try:
-        await analytics_service.record_pageview(tenant_id, ip, ua, referrer)
-    except Exception:
-        pass  # 수집 실패가 서비스를 막아서는 안 됨
-
-    return Response(
-        content=_1PX_GIF,
-        media_type="image/gif",
-        headers={"Cache-Control": "no-cache, no-store"},
-    )
+# 사이트 전체 방문 수집은 따로 받지 않는다 — 아래 콘텐츠 성과 이벤트(`/events`)가
+# 조회를 셀 때 site_analytics 도 같이 올린다 (T-297, 옛 /pageview 비콘은 삭제).
 
 
 @router.get(

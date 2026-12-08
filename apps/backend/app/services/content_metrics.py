@@ -1,7 +1,8 @@
 """콘텐츠 성과 이벤트 수집 · 일별 집계 (T-290, 계획서 V3-26 · 원본 CM-09 ①).
 
 수집 (홈페이지 → `POST /api/public/site/{slug}/events`, 한 번에 최대 20개):
-- view: 페이지를 열었을 때(page) · 콘텐츠 목록에 항목이 보였을 때(content_item)
+- view: 페이지를 열었을 때(page) · 콘텐츠 목록에 항목이 보였을 때(content_item) ·
+  테마형 게시판 · 공지 화면을 열었을 때(site — 사이트 전체 숫자에만)
 - click: CTA 버튼 · 링크(page) · 콘텐츠 항목 링크(content_item)
 - conversion: 문의 접수 성공(page)
 
@@ -16,6 +17,10 @@
 - 없는 페이지 · 공개되지 않은 콘텐츠는 세지 않는다(아무 이름으로 칸을 늘릴 수 없게)
 - IP 마다 1분에 120개까지
 
+사이트 전체 방문 (T-297): page · site 조회는 site_analytics 카운터도 올린다
+(services/analytics.record_pageview — 대시보드 · 분석 화면 · AI 리포트). 페이지 표에
+없는 page 조회(코드형 템플릿의 게시판 · 공지 화면)도 사이트 방문으로는 센다.
+
 집계: Redis 카운터 → 매시 정각 content_metrics_daily (오늘 · 어제), 보관 기간은
 site_analytics 와 같다(요금제별, workers/scheduled.py).
 """
@@ -29,7 +34,6 @@ from collections.abc import Awaitable
 from datetime import UTC, date, datetime, timedelta
 from typing import Any, cast
 from uuid import UUID
-from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -40,13 +44,15 @@ from app.models.analytics import ContentMetricDaily
 from app.models.content import ContentItem
 from app.models.page import Page
 from app.models.tenant import Tenant
-from app.services.analytics import classify_referrer
+from app.services.analytics import SITE_TZ, classify_referrer, record_pageview
 
 logger = logging.getLogger(__name__)
 
 KIND_PAGE = "page"
 KIND_CONTENT = "content_item"
-KINDS = (KIND_PAGE, KIND_CONTENT)
+# 페이지 표에 없는 화면(게시판 · 공지) — 사이트 전체 조회에만 센다 (T-297)
+KIND_SITE = "site"
+KINDS = (KIND_PAGE, KIND_CONTENT, KIND_SITE)
 TYPES = ("view", "click", "conversion")
 HOME = "home"
 EVENTS_MAX = 20
@@ -61,10 +67,6 @@ _BOT_RE = re.compile(
     re.IGNORECASE,
 )
 _PAGE_KEY_RE = re.compile(r"^[a-z0-9][a-z0-9/_-]{0,199}$")
-
-
-# 하루의 경계 — 한국 사업체라 한국 날짜로 센다 (UTC 면 아침 9시에 날이 바뀐다)
-SITE_TZ = ZoneInfo("Asia/Seoul")
 
 
 def _today() -> date:
@@ -116,7 +118,9 @@ def clean_events(raw: list[dict]) -> list[dict]:
         key = str(event.get("key") or "").strip().strip("/").lower()
         if kind not in KINDS or kind_of not in TYPES or not key or len(key) > KEY_MAX:
             continue
-        if kind == KIND_PAGE and not _PAGE_KEY_RE.match(key):
+        if kind in (KIND_PAGE, KIND_SITE) and not _PAGE_KEY_RE.match(key):
+            continue
+        if kind == KIND_SITE and kind_of != "view":
             continue
         if kind == KIND_CONTENT:
             try:
@@ -182,11 +186,23 @@ async def record(
     events = clean_events(raw_events)
     if not events or not await _rate_ok(ip):
         return 0
-    events = await _known(db, tenant_id, events)
-    if not events:
+    # 사이트 전체 조회 — 페이지 표에 없는 화면(코드형 템플릿의 게시판 · 공지 등)도
+    # 사이트 방문이라 센다. 이름 모양은 clean_events 가 이미 확인했다
+    site_only = sum(1 for e in events if e["kind"] == KIND_SITE)
+    site_views = sum(
+        1 for e in events if e["type"] == "view" and e["kind"] in (KIND_PAGE, KIND_SITE)
+    )
+    events = await _known(db, tenant_id, [e for e in events if e["kind"] != KIND_SITE])
+    if not events and not site_views:
         return 0
     day = _today()
     visitor = visitor_hash(await _salt(day), ip, user_agent)
+    if site_views:
+        await record_pageview(
+            str(tenant_id), visitor, user_agent, referrer, views=site_views
+        )
+    if not events:
+        return site_only
     source = classify_referrer(referrer)
     base = (str(tenant_id), day.isoformat())
     redis = await get_redis()
@@ -207,7 +223,7 @@ async def record(
                     pipe.hincrby(ref, source, 1)
                     pipe.expire(ref, _TTL)
         await pipe.execute()
-    return len(events)
+    return len(events) + site_only
 
 
 # ── 집계 (Celery, 매시 정각) ──────────────────────────────────────────────

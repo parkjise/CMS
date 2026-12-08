@@ -2,7 +2,6 @@
 공개 API 통합 테스트:
   - /api/public/site/{slug} 데이터 정합성
   - /api/public/inquiries 테넌트 격리
-  - /api/public/analytics/pageview 수집
   - 비활성 테넌트 차단
 """
 import uuid
