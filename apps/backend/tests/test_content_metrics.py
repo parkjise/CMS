@@ -47,11 +47,15 @@ class TestClean:
                 {"type": "conversion", "kind": "content_item", "key": item},
                 {"type": "click", "kind": "content_item", "key": item},
                 {"type": "hover", "kind": "page", "key": "home"},
+                {"type": "view", "kind": "site", "key": "b/notice"},
+                {"type": "click", "kind": "site", "key": "b/notice"},  # 조회만
+                {"type": "view", "kind": "site", "key": "../etc"},
             ]
         )
         assert events == [
             {"type": "view", "kind": "page", "key": "about"},
             {"type": "click", "kind": "content_item", "key": item},
+            {"type": "view", "kind": "site", "key": "b/notice"},
         ]
 
     def test_privacy_helpers(self):
@@ -194,3 +198,119 @@ class TestCollect:
         today = content_metrics._today().isoformat()
         counted = await redis.hget(f"cm:{contents_on['id']}:{today}:view", "page|home")
         assert counted is None
+
+
+class TestSiteVisits:
+    """사이트 전체 방문(site_analytics)도 같은 이벤트로 쌓인다 (T-297)."""
+
+    async def _site_row(self, tenant_id: str):
+        async with _TestSession() as session:
+            await session.execute(
+                text("SELECT set_config('app.is_super_admin', 'true', true)")
+            )
+            return (
+                await session.execute(
+                    text(
+                        "SELECT date, page_views, unique_visitors, mobile_views,"
+                        " referrers FROM site_analytics WHERE tenant_id = :t"
+                    ),
+                    {"t": tenant_id},
+                )
+            ).all()
+
+    async def test_events_fill_site_analytics(
+        self, client: AsyncClient, auth_headers: dict, contents_on: dict
+    ):
+        slug, tenant_id = contents_on["slug"], contents_on["id"]
+        t = await _type(client, auth_headers)
+        item = await _item(client, auth_headers, t["id"], title="공개")
+        # 페이지 조회 1 + 게시판 화면 1 + 페이지 표에 없는 화면 1(코드형 게시판)
+        # — 콘텐츠 항목 조회 · 클릭은 사이트 조회가 아니다
+        await _send(
+            client,
+            slug,
+            [
+                {"type": "view", "kind": "page", "key": "home"},
+                {"type": "view", "kind": "site", "key": "b/notice"},
+                {"type": "view", "kind": "content_item", "key": item["id"]},
+                {"type": "click", "kind": "page", "key": "home"},
+                {"type": "view", "kind": "page", "key": "no-such-page"},
+            ],
+        )
+        # 같은 사람이 공지를 다시 · 다른 사람(휴대폰)이 홈을
+        await _send(client, slug, [{"type": "view", "kind": "site", "key": "notice"}])
+        await _send(
+            client,
+            slug,
+            [{"type": "view", "kind": "page", "key": "home"}],
+            ip="1.1.1.1",
+            ua="Mozilla/5.0 (iPhone; CPU iPhone OS 17_0) Mobile/15E148",
+        )
+        # 세지 않음 — 추적 거부 · 로봇
+        await _send(
+            client, slug, [{"type": "view", "kind": "site", "key": "notice"}], DNT="1"
+        )
+        await _send(
+            client,
+            slug,
+            [{"type": "view", "kind": "page", "key": "home"}],
+            ua="Googlebot/2.1",
+        )
+
+        await analytics_worker._flush()
+        rows = await self._site_row(tenant_id)
+        assert len(rows) == 1
+        day, views, visitors, mobile, referrers = rows[0]
+        assert day == content_metrics._today()
+        assert (views, visitors, mobile) == (5, 2, 1)
+        assert referrers == {"naver": 5}
+
+        # site 조회는 콘텐츠 성과 표에 들어가지 않는다
+        async with _TestSession() as session:
+            await session.execute(
+                text("SELECT set_config('app.is_super_admin', 'true', true)")
+            )
+            kinds = (
+                await session.execute(
+                    text(
+                        "SELECT DISTINCT target_kind FROM content_metrics_daily"
+                        " WHERE tenant_id = :t"
+                    ),
+                    {"t": tenant_id},
+                )
+            ).all()
+        assert {k for (k,) in kinds} == {"page", "content_item"}
+
+        # 대시보드 · 분석 화면이 이 숫자를 읽는다 (다시 모아도 같은 값)
+        await analytics_worker._flush()
+        stats = (
+            await client.get("/api/v1/dashboard/stats", headers=auth_headers)
+        ).json()["data"]
+        assert stats["today_page_views"] == 5
+        assert stats["today_unique_visitors"] == 2
+
+        await _sql_cleanup(tenant_id)
+
+    async def test_site_only_batch_counts_without_pages(
+        self, client: AsyncClient, contents_on: dict
+    ):
+        slug, tenant_id = contents_on["slug"], contents_on["id"]
+        resp = await _send(
+            client, slug, [{"type": "view", "kind": "site", "key": "b/free"}]
+        )
+        assert resp.status_code == 204
+        await analytics_worker._flush()
+        rows = await self._site_row(tenant_id)
+        assert rows and rows[0][1] == 1
+        await _sql_cleanup(tenant_id)
+
+
+async def _sql_cleanup(tenant_id: str) -> None:
+    async with _TestSession() as session:
+        await session.execute(
+            text("SELECT set_config('app.is_super_admin', 'true', true)")
+        )
+        await session.execute(
+            text("DELETE FROM site_analytics WHERE tenant_id = :t"), {"t": tenant_id}
+        )
+        await session.commit()

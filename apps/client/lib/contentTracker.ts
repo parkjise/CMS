@@ -9,7 +9,8 @@ import { browserApiBase } from './apiBase'
  */
 
 export type EventType = 'view' | 'click' | 'conversion'
-export type TargetKind = 'page' | 'content_item'
+/** site — 테마형 게시판 · 공지처럼 페이지가 아닌 화면, 사이트 전체 방문 숫자에만 (T-297) */
+export type TargetKind = 'page' | 'content_item' | 'site'
 
 export interface ContentEvent {
   type: EventType
@@ -37,6 +38,13 @@ export function optedOut(
 export function setTrackingPage(nextSlug: string, nextPageKey: string, on = true): void {
   slug = nextSlug
   pageKey = nextPageKey
+  enabled = on
+}
+
+/** 페이지가 아닌 화면(게시판 · 공지) — 전환이 그 화면의 페이지로 잘못 붙지 않게 페이지는 비운다 */
+export function setTrackingSite(nextSlug: string, on = true): void {
+  slug = nextSlug
+  pageKey = null
   enabled = on
 }
 

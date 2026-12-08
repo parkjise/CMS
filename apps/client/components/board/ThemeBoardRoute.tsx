@@ -5,6 +5,7 @@
 import type { Metadata } from 'next'
 import { headers } from 'next/headers'
 import { notFound } from 'next/navigation'
+import SiteVisitTracker from '@/components/analytics/SiteVisitTracker'
 import { ThemeBoardDetail, ThemeBoardList } from '@/components/board/ThemeBoard'
 import { ThemeBoardMember } from '@/components/board/ThemeBoardMember'
 import { ThemeBoardSecret } from '@/components/board/ThemeBoardSecret'
@@ -137,6 +138,8 @@ export async function renderThemeBoard(tenant_slug: string, path: string[], sear
         showKakao={site.sns_settings?.show_floating ?? true}
         kakaoPosition={site.sns_settings?.floating_position ?? 'BOTTOM_RIGHT'}
       />
+      {/* 사이트 방문 수집 (T-297) — 대시보드 · 분석 화면의 방문 숫자 */}
+      <SiteVisitTracker slug={tenant_slug} siteKey={key} />
     </div>
   )
 }

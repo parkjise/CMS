@@ -310,6 +310,7 @@ async def get_db_with_rls(
 
 **※ 구현 주의사항:**
 - 방문자 데이터는 자체 수집 vs GA4 Reporting API 중 결정 필요 (→ 10. 오픈 이슈 #1)
+  - **구현 (T-297, 2026-12-08):** 자체 수집. 홈페이지의 콘텐츠 성과 이벤트(`POST /api/public/analytics/site/{slug}/events`, sendBeacon)가 페이지 · 게시판 · 공지 조회를 셀 때 `site_analytics`(페이지뷰 · 순방문자 · 모바일 조회 · 유입 경로)도 Redis 카운터로 올리고 매시 정각 DB 에 모은다(어제 · 오늘). 추적 거부(DNT · GPC) · 검색 로봇 · 로그인한 사업체 계정은 세지 않고, 순방문자는 IP 원문 대신 하루마다 바뀌는 비밀값 해시로 센다. 날짜는 한국 날짜. 옛 1px 비콘(`/api/public/analytics/pageview`)은 삭제
 - 미확인 문의 실시간성: SSE(Server-Sent Events) 권장, WebSocket은 오버스펙
 
 ---
@@ -1323,6 +1324,8 @@ CREATE TABLE site_analytics (
 
 CREATE INDEX idx_analytics_tenant_date ON site_analytics(tenant_id, date DESC);
 ```
+
+> 수집 (T-297): 콘텐츠 성과 이벤트가 조회를 셀 때 함께 올린다 — 위 대시보드 구현 메모 참조. `date` 는 한국 날짜, `bounce_rate` · `avg_session_duration` 은 아직 채우지 않는다.
 
 #### uploaded_files (파일 메타데이터)
 

@@ -31,6 +31,7 @@ import ThemeNoticePage, {
   generateMetadata as noticeMetadata,
 } from '@/app/[tenant_slug]/notice/[[...path]]/page'
 import { TemplateSwitching } from '@/templates/shared/TemplateSwitching'
+import SiteVisitTracker from '@/components/analytics/SiteVisitTracker'
 
 const boardOf = (board_type: BoardType, slug = 'news', description = ''): PublicBoard => ({
   id: `id-${slug}`,
@@ -325,6 +326,17 @@ describe('테마형 게시판 목록 (T-141)', () => {
       expect(within(sub).getByRole('link', { name: '전체' })).toHaveAttribute('href', '/demo/b/news?c=c1')
       expect(within(sub).getByRole('link', { name: '임플란트' })).toHaveAttribute('aria-current', 'page')
     })
+  })
+})
+
+describe('사이트 방문 수집 (T-297)', () => {
+  it('게시판 화면은 b/{게시판} 이름으로 사이트 방문을 센다', async () => {
+    fetchPublicSite.mockResolvedValue(siteWith([boardOf('LIST', 'news')]))
+    const tree = (await ThemeBoardPage(props(['news']))) as React.ReactElement<{
+      children: React.ReactElement[]
+    }>
+    const tracker = tree.props.children.find((c) => c?.type === SiteVisitTracker)
+    expect(tracker?.props).toEqual({ slug: 'demo', siteKey: 'b/news' })
   })
 })
 

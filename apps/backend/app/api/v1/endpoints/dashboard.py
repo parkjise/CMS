@@ -1,4 +1,4 @@
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, timedelta
 
 from fastapi import APIRouter, Depends
 from sqlalchemy import func, select
@@ -10,12 +10,14 @@ from app.models.inquiry import Inquiry
 from app.models.user import User
 from app.schemas.common import ApiResponse
 from app.services import section as section_service
+from app.services.analytics import site_today
 
 router = APIRouter(prefix="/dashboard", tags=["dashboard"])
 
 
 def _today() -> date:
-    return datetime.now(UTC).date()
+    # site_analytics 와 같은 한국 날짜 (T-297)
+    return site_today()
 
 
 def _week_start() -> date:
@@ -58,7 +60,7 @@ async def get_stats(
         select(func.count()).where(
             Inquiry.tenant_id == tid,
             Inquiry.deleted_at.is_(None),
-            func.date(Inquiry.created_at) == today,
+            func.date(func.timezone("Asia/Seoul", Inquiry.created_at)) == today,
         )
     )
     pending_inquiries = await db.execute(
