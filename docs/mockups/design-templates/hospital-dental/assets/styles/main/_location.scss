@@ -1,0 +1,212 @@
+.dental-location {
+  padding: 140px 0;
+  @media (max-width: 820px) {
+    padding: 88px 0;
+  }
+
+  &__inner {
+    display: grid;
+    grid-template-columns: 6fr 5fr;
+    gap: clamp(40px, 6vw, 110px);
+    align-items: start;
+    @media (max-width: 1024px) {
+      grid-template-columns: 1fr;
+      gap: 48px;
+    }
+  }
+  &__mapwrap {
+    position: sticky;
+    top: calc(var(--header-h) + 24px);
+    @media (max-width: 1024px) {
+      position: static;
+    }
+  }
+  &__map {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3.4;
+    overflow: hidden;
+    border-radius: 24px;
+    background: var(--color-sand);
+    iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+    @media (max-width: 640px) {
+      aspect-ratio: 1;
+    }
+  }
+  &__desc {
+    margin-top: 20px;
+    color: #3a3a3a;
+  }
+  &__addr {
+    margin-top: 40px;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.6;
+    color: var(--color-navy);
+    span {
+      display: block;
+    }
+  }
+  &__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 22px 0 8px;
+    list-style: none;
+    padding: 0;
+
+    a {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      height: 42px;
+      padding: 0 18px 0 14px;
+      border-radius: 999px;
+      background: var(--color-white);
+      border: 1px solid var(--color-border);
+      color: var(--color-navy);
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+      transition:
+        background-color 0.25s var(--ease),
+        border-color 0.25s var(--ease),
+        transform 0.25s var(--ease),
+        box-shadow 0.25s var(--ease);
+
+      &:hover {
+        background: #ffffff;
+        border-color: var(--color-indigo);
+        color: var(--color-indigo);
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(73, 60, 117, 0.12);
+      }
+    }
+
+    .dental-map-ico {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 0;
+      flex-shrink: 0;
+
+      svg {
+        display: block;
+        border-radius: 4px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+      }
+    }
+  }
+  &__row {
+    display: grid;
+    grid-template-columns: 110px 1fr;
+    gap: 16px;
+    padding: 28px 0;
+    border-bottom: 1px solid var(--color-border);
+    &:first-of-type {
+      margin-top: 32px;
+    }
+    dt {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--color-navy);
+    }
+    dd {
+      color: #3a3a3a;
+    }
+    &--tel dd a {
+      font-size: clamp(30px, 3vw, 44px);
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      line-height: 1.1;
+      color: var(--color-navy);
+    }
+    @media (max-width: 480px) {
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+  }
+  &__notes {
+    margin-top: 16px;
+    li {
+      font-size: 13px;
+      color: var(--color-text-muted);
+      line-height: 1.9;
+      &::before {
+        content: '* ';
+      }
+    }
+  }
+}
+
+.dental-hours {
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    padding: 7px 12px;
+    margin: 0 -12px;
+    border-radius: 10px;
+    transition: background-color 0.4s var(--ease);
+    b {
+      min-width: 108px;
+      font-weight: 700;
+      color: var(--color-navy);
+    }
+    span {
+      font-weight: 500;
+      color: #3a3a3a;
+      font-variant-numeric: tabular-nums;
+    }
+    &.is-today {
+      background: var(--color-indigo-soft);
+      b::after {
+        content: 'TODAY';
+        margin-left: 8px;
+        padding: 2px 7px;
+        border-radius: 999px;
+        background: var(--color-indigo);
+        color: var(--color-white);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        vertical-align: 2px;
+      }
+    }
+  }
+}
+
+.dental-badge {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--color-indigo-soft);
+  color: var(--color-indigo);
+  font-size: 12px;
+  font-weight: 700;
+  font-style: normal;
+  &--solid {
+    background: var(--color-indigo);
+    color: var(--color-white);
+  }
+}
+
+// 카카오맵 커스텀 오버레이 핀
+.dental-map-pin span {
+  display: inline-block;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--color-indigo);
+  color: var(--color-white);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 8px 20px rgba(73, 60, 117, 0.35);
+}

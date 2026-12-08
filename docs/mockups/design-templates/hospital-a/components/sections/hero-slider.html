@@ -1,0 +1,94 @@
+<!-- HERO SLIDER: 전체 화면 비주얼 슬라이드 + 메인 카피 (CMS 기본 매핑: HERO_BANNER) -->
+<section class="hero-slider" aria-roledescription="carousel" aria-label="메인 비주얼">
+  <div class="hero-slider__viewport swiper">
+    <div class="hero-slider__track swiper-wrapper">
+      <div class="hero-slider__slide hero-slider__slide--video swiper-slide">
+        <video
+          class="hero-slider__video"
+          src="./assets/images/movie.mp4"
+          autoplay
+          muted
+          loop
+          playsinline
+          preload="auto"
+          aria-hidden="true"
+        ></video>
+      </div>
+      <div class="hero-slider__slide swiper-slide">
+        <img
+          class="hero-slider__image"
+          src="./assets/images/head_slide2.jpg"
+          alt="글로벌 네트워크와 첨단 디지털 기술 인프라"
+        />
+      </div>
+      <div class="hero-slider__slide swiper-slide">
+        <img
+          class="hero-slider__image"
+          src="./assets/images/head_slide1.jpg"
+          alt="미래를 여는 차세대 인공지능(AI)과 첨단 로보틱스 기술"
+        />
+      </div>
+    </div>
+
+    <div class="hero-slider__layout">
+      <!-- 불릿 페이지네이션 (Swiper 가 채움) -->
+      <div class="hero-slider__bullets"></div>
+
+      <div class="hero-slider__content">
+        <h2 class="hero-slider__title"><span class="corporate-mobile-only">당신의 하루에 알맞은 온도</span><span class="corporate-desktop-only">초정밀 기술로 미래 산업의 기준을 만듭니다</span></h2>
+        <p class="hero-slider__copy" lang="en">
+          <span class="hero-slider__copy-line hero-slider__copy-line--primary"><span class="corporate-mobile-only">Warm Moments</span><span class="corporate-desktop-only">Precision Engineering</span></span>
+          <span class="hero-slider__copy-line hero-slider__copy-line--secondary"><span class="corporate-mobile-only">Crafted with Care</span><span class="corporate-desktop-only">Innovation for Tomorrow</span></span>
+        </p>
+      </div>
+
+      <div class="hero-slider__content" hidden>
+        <h2 class="hero-slider__title"><span class="corporate-mobile-only">오래 머물고 싶은 경험을 설계합니다</span><span class="corporate-desktop-only">검증된 기술과 품질로 신뢰를 완성합니다</span></h2>
+        <p class="hero-slider__copy" lang="en">
+          <span class="hero-slider__copy-line hero-slider__copy-line--primary"><span class="corporate-mobile-only">Timeless Value</span><span class="corporate-desktop-only">Technology &amp; Trust</span></span>
+          <span class="hero-slider__copy-line hero-slider__copy-line--secondary"><span class="corporate-mobile-only">Designed to Last</span><span class="corporate-desktop-only">Quality in Every Detail</span></span>
+        </p>
+      </div>
+
+      <div class="hero-slider__content" hidden>
+        <h2 class="hero-slider__title"><span class="corporate-mobile-only">작은 차이가 만드는 깊은 신뢰</span><span class="corporate-desktop-only">고객과 함께 더 넓은 가능성을 만듭니다</span></h2>
+        <p class="hero-slider__copy" lang="en">
+          <span class="hero-slider__copy-line hero-slider__copy-line--primary"><span class="corporate-mobile-only">Quiet Confidence</span><span class="corporate-desktop-only">Global Partnership</span></span>
+          <span class="hero-slider__copy-line hero-slider__copy-line--secondary"><span class="corporate-mobile-only">In Every Detail</span><span class="corporate-desktop-only">Growing Together</span></span>
+        </p>
+      </div>
+
+      <div class="hero-slider__controls">
+        <!-- 진행 표시: 시각 장식용 (슬라이드 위치는 Swiper a11y 가 스크린리더에 안내) -->
+        <div class="hero-slider__progress" aria-hidden="true">
+          <strong class="hero-slider__progress-current">1</strong>
+          <span class="hero-slider__progress-track">
+            <span class="hero-slider__progress-fill"></span>
+          </span>
+          <span class="hero-slider__progress-total">3</span>
+        </div>
+        <button
+          class="hero-slider__button hero-slider__button--autoplay"
+          type="button"
+          aria-label="자동 재생 정지"
+        >
+          <i class="ri-pause-line" aria-hidden="true"></i>
+        </button>
+        <button
+          class="hero-slider__button hero-slider__button--prev"
+          type="button"
+          aria-label="이전 슬라이드"
+        >
+          <i class="ri-arrow-left-s-line" aria-hidden="true"></i>
+        </button>
+        <button
+          class="hero-slider__button hero-slider__button--next"
+          type="button"
+          aria-label="다음 슬라이드"
+        >
+          <i class="ri-arrow-right-s-line" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+</section>

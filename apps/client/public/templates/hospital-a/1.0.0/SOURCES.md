@@ -1,6 +1,6 @@
 # hospital-a 1.0.0 샘플 이미지 출처
 
-원본: `docs/mockups/hospital/templates/assets/images` (목업에서 복사, head_slide2·3 은 웹용 JPG 로 변환)
+원본: `docs/mockups/design-templates/hospital-a/assets/images` (목업에서 복사, head_slide2·3 은 웹용 JPG 로 변환)
 
 | 파일 | 출처 | 상업 이용 |
 |---|---|---|

@@ -1,0 +1,75 @@
+/* corp-cert: shared component styling, preserving the existing mobile values. */
+.corp-cert__group {
+  margin-bottom: 56px;
+}
+
+.corp-cert__group--2 {
+  text-align: center;
+  padding: 24px 16px;
+}
+
+.corp-cert__icon-box {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  background: #EFF6FF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-primary);
+  font-size: 28px;
+}
+
+.corp-cert__title {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 8px 0 6px;
+}
+
+.corp-cert__text {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  margin: 0 0 10px;
+}
+
+.corp-cert__label {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.corp-cert__icon-box--2 {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  background: #F0FDF4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #16A34A;
+  font-size: 28px;
+}
+
+.corp-cert__label--2 {
+  background: #F0FDF4;
+  color: #16A34A;
+}
+
+.corp-cert__icon-box--3 {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  background: #FEF3C7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #D97706;
+  font-size: 28px;
+}
+
+.corp-cert__label--3 {
+  background: #FEF3C7;
+  color: #D97706;
+}

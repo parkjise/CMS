@@ -2619,7 +2619,7 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
 
 ### T-113: 홈페이지 방문자 인증 화면 (apps/client) ✅
 - **담당:** 프론트엔드
-- **참조:** `기획서 섹션 16.3 ~ 16.6`, 목업 `docs/mockups/hospital/templates/` (T-116)
+- **참조:** `기획서 섹션 16.3 ~ 16.6`, 목업 `docs/mockups/design-templates/hospital-a/` (T-116)
 - **작업 내용:**
   - [x] `apps/client/lib/memberStore.ts` — 방문자 전용 Zustand 스토어 (어드민 authStore 와 분리)
   - [x] `app/[tenant_slug]/member/login`, `join`, `find-email`, `find-password`, `reset-password` 페이지
@@ -2700,11 +2700,11 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
 
 ## Phase 16: 코드형 템플릿 & 목업 이식
 
-> **목표:** 템플릿별로 SCSS / Tailwind 를 골라 쓰는 코드형 템플릿 엔진을 만들고, 디자인 목업(`docs/mockups/hospital/templates`)을 첫 코드형 템플릿으로 테넌트 홈페이지에 입힌다. 처음 적용 시 템플릿 샘플 문구·이미지로 시작한다.
+> **목표:** 템플릿별로 SCSS / Tailwind 를 골라 쓰는 코드형 템플릿 엔진을 만들고, 디자인 목업(`docs/mockups/design-templates/hospital-a`)을 첫 코드형 템플릿으로 테넌트 홈페이지에 입힌다. 처음 적용 시 템플릿 샘플 문구·이미지로 시작한다.
 > **예상 소요:** 8일
 > **선행 조건:** Phase 8 (템플릿 시스템), Phase 9 (인라인 편집) 완료 / 회원 화면은 T-113·T-114 와 함께 진행
 > **참조:** `기획서 섹션 11.7 ~ 11.11`
-> **원칙:** 목업 폴더(`docs/mockups/hospital/templates`)는 디자인 원본 — **읽기만 하고 수정하지 않는다.** 필요한 SCSS·이미지는 `apps/client` 로 복사해서 쓴다.
+> **원칙:** 목업 폴더(`docs/mockups/design-templates/hospital-a`)는 디자인 원본 — **읽기만 하고 수정하지 않는다.** 필요한 SCSS·이미지는 `apps/client` 로 복사해서 쓴다.
 
 ---
 

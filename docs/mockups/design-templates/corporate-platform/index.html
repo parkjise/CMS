@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>다음(Daum) | AI 기반 콘텐츠·검색 플랫폼 기업</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Crect width='12' height='12' rx='4' fill='%231E84FF'/%3E%3Crect x='16' width='12' height='12' rx='6' fill='%2318BB68'/%3E%3Crect y='16' width='12' height='12' rx='6' fill='%23FDA313'/%3E%3Crect x='16' y='16' width='12' height='12' rx='4' fill='%23F95F65'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="assets/vendor/swiper/swiper-bundle.min.css" />
+    <link rel="stylesheet" href="assets/css/template.css" />
+    <link rel="stylesheet" href="./assets/vendor/remixicon/remixicon.css" />
+    <link rel="stylesheet" href="assets/css/daum-theme.css?v=3" />
+
+    <script src="assets/vendor/swiper/swiper-bundle.min.js" defer></script>
+    <script src="assets/js/include.js" defer></script>
+    <script src="./assets/js/header.js" defer></script>
+  </head>
+  <body class="daum-body">
+    <div data-include="components/header.html"></div>
+
+    <main class="main daum-main" id="main" tabindex="-1">
+      <div data-include="components/sections/hero-slider.html"></div>
+      <div class="daum-blue-canvas">
+        <div data-include="components/sections/brand-intro.html"></div>
+        <div data-include="components/sections/service-cards.html"></div>
+        <div data-include="components/sections/notice.html"></div>
+        <div data-include="components/sections/recruit-cta.html"></div>
+      </div>
+    </main>
+
+    <div data-include="components/footer.html"></div>
+
+    <script>
+      document.addEventListener('click', function (e) {
+        const tab = e.target.closest('.daum-news-tab');
+        if (tab) {
+          const allTabs = document.querySelectorAll('.daum-news-tab');
+          allTabs.forEach((t) => {
+            t.classList.remove('is-active');
+            t.setAttribute('aria-selected', 'false');
+          });
+          tab.classList.add('is-active');
+          tab.setAttribute('aria-selected', 'true');
+          const filter = tab.getAttribute('data-filter');
+          document.querySelectorAll('.daum-news-card').forEach((card) => {
+            const match = filter === 'all' || card.getAttribute('data-cat') === filter;
+            card.style.display = match ? 'flex' : 'none';
+          });
+        }
+        const toggle = e.target.closest('.header__mobile-btn');
+        if (toggle) {
+          const nav = document.getElementById('header-nav');
+          if (nav) {
+            const opened = nav.classList.toggle('is-open');
+            toggle.setAttribute('aria-expanded', String(opened));
+          }
+        }
+      });
+    </script>
+  </body>
+</html>

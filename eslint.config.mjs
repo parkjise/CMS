@@ -17,14 +17,17 @@ export default tseslint.config(
       '**/.vite/**',
       '**/playwright-report/**',
       '**/vendor/**',
+      // 목업이 원본 사이트에서 그대로 가져온 스크립트 (vendor-fcoach 등)
+      'docs/mockups/**/vendor-*/**',
       '**/*.min.js',
       '**/*.config.{js,ts,mjs,cjs}',
       '**/vite-env.d.ts',
       '**/next-env.d.ts',
       // 저장소에 올리지 않는 디자인 참고 목업 (.gitignore 와 동일)
-      'docs/mockups/hospital/aigocy/**',
-      'docs/mockups/hospital/rayo/**',
-      'docs/mockups/hospital/mobbin/**',
+      'docs/mockups/design-templates/references/aigocy/**',
+      'docs/mockups/design-templates/references/rayo/**',
+      'docs/mockups/design-templates/references/mobbin/**',
+      'docs/mockups/design-templates/hospital-obgyn/**',
     ],
   },
 
@@ -36,7 +39,21 @@ export default tseslint.config(
   {
     files: ['docs/mockups/**/assets/js/**/*.js'],
     languageOptions: {
-      globals: { ...globals.browser },
+      // 목업이 <script> 로 불러 쓰는 라이브러리 전역
+      globals: {
+        ...globals.browser,
+        gsap: 'readonly',
+        ScrollTrigger: 'readonly',
+        Flip: 'readonly',
+        Swiper: 'readonly',
+        kakao: 'readonly',
+      },
+    },
+    rules: {
+      // 파일 머리의 /* global gsap */ 주석과 겹쳐도 오류로 보지 않는다
+      'no-redeclare': ['error', { builtinGlobals: false }],
+      // 함수 인자로 받는 라이브러리(gsap, ScrollTrigger)는 안 써도 둔다
+      '@typescript-eslint/no-unused-vars': ['error', { args: 'none' }],
     },
   },
 

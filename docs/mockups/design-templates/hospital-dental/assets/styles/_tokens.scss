@@ -1,0 +1,36 @@
+// ELEV 클리닉 무드 — 잉크 블랙 · 딥 인디고 · 쿨 화이트 & 뉴트럴 그레이 (베이지 전면 배제)
+:root {
+  --color-navy: #1c1c1c; // 메인 잉크(텍스트·버튼)
+  --color-navy-deep: #111111;
+  --color-navy-soft: #2d2d2d;
+  --color-indigo: #493c75; // ELEV 시그니처 딥 인디고
+  --color-indigo-deep: #1f1a33;
+  --color-indigo-soft: #f4f2f8;
+  --color-sand: #f8f9fa; // 쿨 뉴트럴 오프화이트 (기존 베이지 제거)
+  --color-sand-deep: #eef0f3;
+  --color-bg-soft: #f8f9fa;
+  --color-accent: #493c75; // 인디고 액센트
+  --color-white: #ffffff;
+  --color-text: #1c1c1c;
+  --color-text-muted: #71717a;
+  --color-border: #e5e7eb;
+  --color-border-dark: rgba(255, 255, 255, 0.16);
+
+  // 전체 폰트 Pretendard 통일 (영문·숫자 포함)
+  --font-sans: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', 'Noto Sans KR', sans-serif;
+  --font-serif: var(--font-sans);
+
+  --container-max-width: 1600px;
+  --gutter: 48px;
+  --header-h: 84px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  @media (max-width: 1024px) {
+    --gutter: 32px;
+    --header-h: 72px;
+  }
+  @media (max-width: 640px) {
+    --gutter: 20px;
+    --header-h: 64px;
+  }
+}

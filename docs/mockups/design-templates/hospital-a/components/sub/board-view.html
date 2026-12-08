@@ -1,0 +1,52 @@
+<!-- BOARD VIEW: 게시판 상세 — 분류 배지·제목·날짜 + 본문(에디터 영역) + 이전/목록/다음 (서브 공통)
+  용도 예: 공지사항 상세, 이벤트 상세
+  - 본문(.board-view__content)은 CMS 에디터 HTML 이 그대로 들어가는 자리 (p, img, ul 등 기본 스타일 제공)
+  - 이전/다음 글이 없으면 해당 링크를 빼고 .board-view__nav-item--empty 로 자리만 유지
+-->
+<section class="board-view" aria-labelledby="board-view-title">
+  <div class="container">
+    <article class="board-view__article">
+      <header class="board-view__head">
+        <h2 class="board-view__title" id="board-view-title">
+          <span class="board-view__badge">공지사항</span>
+          [공지] 다이나텍 글로벌 공식 웹사이트 및 B2B 고객 포털 리뉴얼 오픈 안내
+        </h2>
+        <time class="board-view__date" datetime="2026-10-08">2026. 10. 08</time>
+      </header>
+
+      <div class="board-view__content">
+        <figure>
+          <img src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1200&q=80" alt="다이나텍 본사 전경 및 글로벌 포털 리뉴얼" />
+        </figure>
+        <p>
+          안녕하십니까, 주식회사 다이나텍(DYNATECH)입니다.<br />
+          저희 다이나텍을 성원해 주시는 국내외 고객사 및 협력사 임직원 여러분께 깊은 감사를 드립니다.
+        </p>
+        <p>
+          당사는 글로벌 친환경 모빌리티 및 첨단 반도체 부품 시장 진출 가속화에 발맞추어, 고객 여러분께 보다 신속하고 투명한 기술 정보와 원스톱 B2B 견적 상담을 제공해 드리고자 공식 홈페이지와 엔지니어링 포털을 전면 개편하였습니다.
+        </p>
+        <p><strong>주요 리뉴얼 특징 및 개선 사항</strong></p>
+        <ul>
+          <li><strong>제품 카탈로그 &amp; 기술 사양서 다운로드:</strong> 3대 핵심 사업(모빌리티, 반도체, 로봇 자동화)별 상세 규격서와 CAD 도면 제공</li>
+          <li><strong>신속한 B2B 견적 및 기술 문의:</strong> 온라인 맞춤형 문의 접수 시 전담 FAE 기술 엔지니어 24시간 내 회신 프로세스 구축</li>
+          <li><strong>글로벌 사용자 경험 최적화:</strong> PC, 태블릿, 모바일 등 모든 디바이스에 최적화된 고해상도 반응형 인터페이스 적용</li>
+          <li><strong>지식재산권 및 인증 현황 투명 공개:</strong> IATF 16949, ISO 4대 인증 및 120여 건의 국내외 특허 현황 실시간 업데이트</li>
+        </ul>
+        <p>
+          웹사이트 이용 중 궁금하신 점이나 개선 의견이 있으시면 고객지원센터(02-555-8890) 또는 온라인 문의창구를 통해 언제든 문의해 주시기 바랍니다.<br />
+          감사합니다.
+        </p>
+      </div>
+    </article>
+
+    <nav class="board-view__nav" aria-label="게시글 이동">
+      <a class="board-view__nav-item board-view__nav-item--prev" href="notice-view.html">
+        <i class="ri-arrow-left-line" aria-hidden="true"></i>이전 게시글
+      </a>
+      <a class="board-view__list-button" href="notice.html">목록보기</a>
+      <a class="board-view__nav-item board-view__nav-item--next" href="notice-view.html">
+        다음 게시글<i class="ri-arrow-right-line" aria-hidden="true"></i>
+      </a>
+    </nav>
+  </div>
+</section>

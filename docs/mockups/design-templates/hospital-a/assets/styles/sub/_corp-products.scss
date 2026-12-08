@@ -1,0 +1,30 @@
+/* corp-products: shared component styling, preserving the existing mobile values. */
+.corp-products__panel {
+  background: #F8FAFC;
+  border-radius: 8px;
+  padding: 12px;
+  font-size: 13px;
+  line-height: 1.6;
+  margin-bottom: 16px;
+}
+
+.corp-products__link {
+  color: var(--color-primary);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.corp-products__link--2 {
+  color: var(--color-text-secondary);
+  text-decoration: none;
+}
+
+.corp-products__label {
+  background: #F0FDF4;
+  color: #16A34A;
+}
+
+.corp-products__label--2 {
+  background: #FEF3C7;
+  color: #D97706;
+}

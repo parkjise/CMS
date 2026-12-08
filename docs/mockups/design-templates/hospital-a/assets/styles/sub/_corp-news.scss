@@ -1,0 +1,14 @@
+/* corp-news: shared component styling, preserving the existing mobile values. */
+.corp-news__group {
+  margin-bottom: 48px;
+}
+
+.corp-news__group--2 {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.corp-news__link {
+  padding: 8px 16px;
+}

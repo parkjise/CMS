@@ -1,0 +1,221 @@
+@use '../tokens' as *;
+
+.oliva-location {
+  width: 100%;
+  background-color: var(--color-bg-dark);
+
+  &__inner {
+    padding: 88px 104px 48px;
+    width: 100%;
+    box-sizing: border-box;
+
+    @media (max-width: 1180px) {
+      padding: 80px 48px 40px;
+    }
+
+    @media (max-width: 820px) {
+      padding: 64px 32px 32px;
+    }
+
+    @media (max-width: 640px) {
+      padding: 64px 20px 24px;
+    }
+  }
+
+  &__info {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 56px;
+    width: 100%;
+
+    @media (max-width: 820px) {
+      flex-wrap: wrap;
+      gap: 40px;
+    }
+
+    @media (max-width: 640px) {
+      flex-direction: column;
+      gap: 44px;
+    }
+  }
+
+  &__col {
+    display: flex;
+    flex-direction: column;
+
+    &--address {
+      width: 401px;
+      gap: 22px;
+      flex-shrink: 0;
+
+      @media (max-width: 820px) {
+        width: 46%;
+      }
+
+      @media (max-width: 640px) {
+        width: 100%;
+      }
+    }
+
+    &--hours {
+      width: 384px;
+      gap: 32px;
+      flex-shrink: 0;
+
+      @media (max-width: 820px) {
+        width: 46%;
+      }
+
+      @media (max-width: 640px) {
+        width: 100%;
+      }
+    }
+
+    &--sns {
+      display: flex;
+      align-items: flex-start;
+      justify-content: flex-end;
+      flex-shrink: 0;
+
+      @media (max-width: 820px) {
+        width: 100%;
+        justify-content: flex-start;
+      }
+    }
+  }
+
+  &__title {
+    font-family: var(--font-serif-kr);
+    font-weight: 400;
+    font-size: 30px;
+    line-height: 1.65;
+    letter-spacing: -1px;
+    color: var(--color-text-light);
+
+    @media (max-width: 640px) {
+      font-size: 26px;
+    }
+  }
+
+  &__address {
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.95;
+    color: var(--color-text-light-sub);
+  }
+
+  &__map-btn {
+    align-self: flex-start;
+
+    @media (max-width: 640px) {
+      width: 100%;
+      align-self: stretch;
+    }
+  }
+
+  &__notice {
+    font-family: var(--font-sans);
+    font-size: 11px;
+    line-height: 1.9;
+    color: var(--color-text-light-sub);
+  }
+
+  &__hours-group {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    width: 100%;
+  }
+
+  &__contact-divider {
+    width: 100%;
+    height: 1px;
+    background-color: var(--color-border-dark);
+  }
+
+  &__contact-group {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  &__phone {
+    font-family: var(--font-sans);
+    font-size: 17px;
+    color: var(--color-text-light);
+  }
+
+  &__instagram {
+    font-family: var(--font-sans);
+    font-size: 12px;
+    color: var(--color-text-light);
+    transition: opacity 160ms ease;
+
+    &:hover {
+      opacity: 0.7;
+    }
+  }
+}
+
+.oliva-service-times {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+
+  &__closed {
+    font-family: var(--font-sans);
+    font-size: 12px;
+    color: var(--color-text-light-sub);
+    margin-top: 4px;
+  }
+}
+
+.oliva-service-time {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  width: 100%;
+
+  &__label {
+    font-family: var(--font-serif);
+    font-size: 25px;
+    color: var(--color-text-light);
+
+    @media (max-width: 640px) {
+      font-size: 22px;
+    }
+  }
+
+  &__value {
+    font-family: var(--font-sans);
+    font-size: 12px;
+    color: var(--color-text-light-sub);
+  }
+}
+
+.oliva-sns {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+
+  &__link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    transition: transform 160ms ease, opacity 160ms ease;
+
+    &:hover {
+      transform: translateY(-2px);
+      opacity: 0.8;
+    }
+  }
+
+  &__icon {
+    width: 32px;
+    height: 32px;
+  }
+}

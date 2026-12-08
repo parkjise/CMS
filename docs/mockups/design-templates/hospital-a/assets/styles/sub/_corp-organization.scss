@@ -1,0 +1,52 @@
+/* corp-organization: shared component styling, preserving the existing mobile values. */
+.corp-organization__label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #38BDF8;
+  letter-spacing: 0.1em;
+}
+
+.corp-organization__icon-box {
+  width: 36px;
+  height: 36px;
+  margin: 0 auto 10px;
+  border-radius: 8px;
+  background: #EFF6FF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-primary);
+}
+
+.corp-organization__icon {
+  font-size: 20px;
+}
+
+.corp-organization__group {
+  border-top-color: #0EA5E9;
+}
+
+.corp-organization__icon-box--2 {
+  width: 36px;
+  height: 36px;
+  margin: 0 auto 10px;
+  border-radius: 8px;
+  background: #F0F9FF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #0284C7;
+}
+
+.corp-organization__group--2 {
+  margin-top: 64px;
+}
+
+/* Organization layout and typography: desktop only. */
+@media (min-width: 1024px) {
+  .corp-org { width: 100%; max-width: none; }
+  .corp-org__node { width: 100%; min-width: 0; }
+  .corp-org__node h5 { font-size: 18px; }
+  .corp-org__node p { font-size: 16px; }
+  .corp-organization__icon { font-size: 24px; }
+}

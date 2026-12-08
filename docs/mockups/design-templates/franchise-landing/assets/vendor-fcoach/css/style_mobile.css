@@ -1,0 +1,3293 @@
+@media screen and (max-width: 599px) {
+    .pc-mobile {
+        display: none !important;
+    }
+
+    .mobile-pc {
+        display: flex !important;
+    }
+
+    #modalImage {
+        width: 96%;
+        margin: -4% 0% 0% 0%;
+    }
+
+    .main_06_01 {
+        left: -2%;
+        width: 33.4252% !important;
+    }
+
+    .main_06_02 {
+        left: 62%;
+        width: 42.1076% !important;
+    }
+
+    .main_09_01_div {
+        top: 2%;
+        mix-blend-mode: plus-lighter;
+    }
+
+    .main_div {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        margin: 10% 0% 0% 0%;
+    }
+
+    .main_01 {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 71%;
+        font-family: "Pretendard";
+        font-weight: 600;
+        font-size: 7vw;
+        color: #fff;
+        margin: 15% 0% 3% 0%;
+        text-align: center;
+    }
+
+    .main_01_div {
+        margin: 0% 1.5% 0% 0%;
+        width: 59.4829% !important;
+    }
+
+    .main_02_div {
+        width: 31.60892% !important;
+        margin: 0% 0% -7% 0%;
+    }
+
+    .main_03 {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        margin: 5.5% 0% 6.5% 0%;
+    }
+
+    .main_03_box {
+        background-color: #0000004a;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        font-family: "Pretendard";
+        font-weight: 400;
+        font-size: 2.9vw;
+        color: #fff;
+        padding: 7% 8%;
+        border-radius: 20px;
+    }
+
+    .main_04 {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        margin: 0% 0% 5% 0%;
+    }
+
+    .main_04_box {
+        background-color: #2242c8;
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        font-family: "Pretendard";
+        font-weight: 400;
+        font-size: 3vw;
+        color: #fff;
+        padding: 2% 8%;
+        border-radius: 10px;
+        white-space: nowrap;
+        cursor: pointer;
+        pointer-events: all;
+        z-index: 10;
+    }
+
+    .main_05 {
+        background: url(../../images/main_07.png) no-repeat center / cover;
+        object-fit: cover;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 31.5vw;
+        font-family: "Pretendard";
+        font-weight: 600;
+        font-size: 3.3vw;
+        color: #fff;
+        z-index: 1;
+    }
+
+    .main_05>div:nth-of-type(1) {
+        margin: 0% 0% 1.7% 0%;
+    }
+
+    .main_08_div {
+        width: 57.7953% !important;
+    }
+
+    .main_swiper_m {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        margin: 0% 0% -5% 0%;
+        overflow: hidden;
+    }
+
+    .main_swiper_slide_m {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+    }
+
+    .main_sd_div_m {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+    }
+
+    .main_sd_img_m1 {
+        width: 70% !important;
+        margin: 0% 0% 0% -25%;
+    }
+
+    .main_sd_img_m2 {
+        width: 70% !important;
+        margin: 0% -25% 0% 0%;
+    }
+
+    .main_text_01 {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: flex-end;
+        font-family: "Pretendard";
+        font-weight: 500;
+        font-size: 3.1vw;
+        color: #fff;
+        left: 62%;
+        top: 41%;
+        white-space: nowrap;
+    }
+
+    .main_text_01>p:nth-of-type(2) {
+        font-size: 2.9vw;
+        color: #ffffff91;
+    }
+
+    .main_text_02 {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: flex-start;
+        font-family: "Pretendard";
+        font-weight: 400;
+        font-size: 3vw;
+        color: #fff;
+        right: 61%;
+        top: 40%;
+        white-space: nowrap;
+    }
+
+    .main_text_02>p:nth-of-type(2) {
+        font-size: 2.9vw;
+        color: #ffffff91;
+    }
+
+    .con01 {
+        background: url(../../images/con01_04.png) no-repeat center / cover;
+        object-fit: cover;
+        flex-direction: column;
+        background-position: center -125px;
+    }
+
+    .con01_content {
+        margin: 35% 0% 0% 0%;
+    }
+
+    .con01_absol {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        font-family: "Pretendard";
+        font-weight: 800;
+        font-size: 3.3vw;
+        color: #2242c7;
+    }
+
+    .con01_01_div {
+        width: 49.9764% !important;
+    }
+
+    .con01_02_div {
+        width: 22.0709% !important;
+        margin: 0% 0% 3.7% 0%;
+    }
+
+    .con01_div_03 {
+        font-size: 5vw;
+        margin: 8% 0% 5% 0%;
+    }
+
+    .con01_div_04_box {
+        background-color: #2242c8;
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        font-family: "Pretendard";
+        font-weight: 400;
+        font-size: 3vw;
+        color: #fff;
+        padding: 3% 7.5%;
+        border-radius: 15px;
+        white-space: nowrap;
+        cursor: pointer;
+        pointer-events: all;
+        z-index: 10;
+    }
+
+    .con01_div_02 {
+        height: 62vw;
+        margin: -28% 0% 0% 0%;
+    }
+
+    .con01_sd_img_div {
+        width: 75.468% !important;
+        border-radius: 15px;
+    }
+
+    .con01_swiper {
+        width: 145%;
+    }
+
+    .con01_swiper_slide.swiper-slide-next {
+        transform: translateY(32%);
+        transition: all 1s;
+    }
+
+    .con01_left_text {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        width: 72%;
+        top: -19%;
+        left: unset;
+        z-index: 10;
+        white-space: nowrap;
+    }
+
+    .con01_text_rltv1 {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        font-family: "Pretendard";
+        font-weight: 400;
+        font-size: 4vw;
+        color: #fff;
+        scale: 1;
+    }
+
+    .con01_right_text {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        width: 72%;
+        top: -10%;
+        right: unset;
+        z-index: 10;
+        white-space: nowrap;
+    }
+
+    .con01_text_rltv2 {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        font-family: "Pretendard";
+        font-weight: 400;
+        font-size: 4vw;
+        color: #fff;
+        scale: 1;
+    }
+
+    .con02_div_01_s {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        font-family: "Pretendard";
+        font-weight: 800;
+        font-size: 7vw;
+        color: #000;
+    }
+
+    .con02_div_02 {
+        font-size: 3.2vw;
+        margin: 3.5% 0% 9.5% 0%;
+    }
+
+    .con02_mid>div {
+        margin: 0% 0% 0% 0%;
+    }
+
+    .con02_mid {
+        display: flex;
+        flex-direction: column-reverse;
+        justify-content: center;
+        align-items: center;
+        width: 98%;
+    }
+
+    .con02_left {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+    }
+
+    .con02_left_div {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+    }
+
+    .con02_box {
+        background-color: #2242c7;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 29.5vw;
+        border-radius: 15px;
+        overflow: hidden;
+    }
+
+    .con02_button {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        margin: 0% 0% 5% 0%;
+    }
+
+    .con02_button>div {
+        width: 9.2%;
+        cursor: pointer;
+        pointer-events: all;
+    }
+
+    .con02_right {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+    }
+
+    .con02_right_div {
+        background-color: #f1f1f1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100vw;
+        border-radius: 15px;
+        overflow: hidden;
+    }
+
+    .con02_div {
+        margin: 17% 0% 14% 0%;
+    }
+
+    .con02_box_div {
+        width: 100%;
+        height: calc(20vw * 2 + 1.4vw);
+        overflow: hidden;
+        position: relative;
+        display: none;
+    }
+
+    .con02_box {
+        height: 40.5vw;
+    }
+
+    .con02_box>p:nth-of-type(1) {
+        font-weight: 700;
+        font-size: 4.5vw;
+        top: 68%;
+        left: 10%;
+        width: 13%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .con02_box>p:nth-of-type(2) {
+        font-weight: 700;
+        font-size: 3vw;
+        top: 72%;
+        left: 28%;
+        width: 31%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .con02_left_div>div:nth-of-type(2) {
+        margin: 5% 0% 0% 0%;
+    }
+
+    .con02_right_box {
+        display: flex !important;
+        margin: -6% -13% 0% 0%;
+        overflow: unset !important;
+    }
+
+    .con02_right_box_01>p:nth-of-type(1) {
+        font-weight: 800;
+        font-size: 5.6vw;
+        width: 17%;
+        padding: 0% 2% 0% 0%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .con02_right_box_01>p:nth-of-type(2) {
+        font-weight: 700;
+        font-size: 3vw;
+    }
+
+    .con02_right_box_02_s {
+        background-color: #2242c7;
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        font-family: "Pretendard";
+        font-weight: 600;
+        font-size: 3vw;
+        color: #fff;
+        padding: 2.5% 4.5%;
+        border-radius: 10px;
+    }
+
+    .con02_right_box_03 {
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-start;
+        align-items: flex-start;
+        width: 100%;
+        height: 48vw;
+        font-family: "Pretendard";
+        font-weight: 400;
+        font-size: 3.2vw;
+        color: #000;
+        line-height: 6vw;
+    }
+
+    .con02_right_img {
+        width: 58% !important;
+        bottom: -4%;
+        right: -5%;
+    }
+
+    .con02_right_box_03>p {
+        width: 60%;
+    }
+
+    .con02_swiper_m {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+    }
+
+    .con02_swiper_slide_m {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+    }
+
+    .con02_sd_div_m {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+    }
+
+    .con03_div {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 95%;
+        margin: 15% 0% 0% 0%;
+    }
+
+    .con03_div_01 {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: unset;
+    }
+
+    .con03_left {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+    }
+
+    .con03_left_div {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        margin: 0% 0% 0% 0%;
+    }
+
+    .con03_left_01 {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        font-family: "Pretendard";
+        font-weight: 800;
+        font-size: 7vw;
+        color: #000;
+    }
+
+    .con03_left_02 {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        font-family: "Pretendard";
+        font-weight: 400;
+        font-size: 3.2vw;
+        color: #000;
+        margin: 8% 0% 3% 0%;
+    }
+
+    .con03_right {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+    }
+
+    .con03_right_div {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 90%;
+        height: 100%;
+        margin: 7% 0% 9% 0%;
+    }
+
+    .con03_01_div {
+        width: 60.5616% !important;
+    }
+
+    .con03_02_div {
+        opacity: 0.6;
+        left: -6%;
+        bottom: -2%;
+        width: 41.0316% !important;
+    }
+
+    .con03_03_div {
+        opacity: 0.6;
+        right: -6%;
+        bottom: -2%;
+        width: 41.0316% !important;
+    }
+
+    .con03_04_div {
+        z-index: 5;
+        left: -8%;
+        bottom: -11%;
+        width: 34.1693% !important;
+    }
+
+    .con03_div_02 {
+        flex-wrap: wrap;
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 110vw;
+        margin: 8% 0% 3% 0%;
+    }
+
+    .con03_div_02_s {
+        background-color: #fff;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 95%;
+        height: 30%;
+        border-radius: 25px;
+    }
+
+    .con03_text_01_01 {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: flex-start;
+        width: 100%;
+        font-family: "Pretendard";
+        font-weight: 800;
+        font-size: 4.5vw;
+        color: #000;
+        margin: 0% 0% 11% 0%;
+    }
+
+    .con03_text_01_02 {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: flex-start;
+        width: 100%;
+        font-family: "Pretendard";
+        font-weight: 400;
+        font-size: 3vw;
+        color: #000;
+    }
+
+    .con03_05_div {
+        bottom: 11%;
+        right: 9%;
+        width: 17.5831% !important;
+    }
+
+    .con03_06_div {
+        bottom: 11%;
+        right: 7%;
+        width: 23.9638% !important;
+    }
+
+    .con03_07_div {
+        bottom: 11%;
+        right: 6%;
+        width: 21.625% !important;
+    }
+
+    .con03_text_02 {
+        position: relative !important;
+        width: 100%;
+    }
+
+    .con03_text_02_01 {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        font-family: "Pretendard";
+        font-weight: 800;
+        font-size: 4.5vw;
+        color: #000;
+        margin: 0% 0% 7% 0%;
+    }
+
+    .con03_text_02_02 {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: flex-start;
+        width: 70%;
+        font-family: "Pretendard";
+        font-weight: 400;
+        font-size: 3vw;
+        color: #000;
+        text-align: center;
+    }
+
+    .con03_div_03 {
+        background-color: #fff;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 95%;
+        height: 83vw;
+        border-radius: 25px;
+    }
+
+    .con03_img_absol {
+        position: relative !important;
+        left: unset;
+    }
+
+    .con03_img_absol>div {
+        margin: 6% -1.5% 0% -1.5%;
+        width: 30% !important;
+    }
+
+    .con04_button {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        margin: 5% 0% 0% 0%;
+    }
+
+    .con04_button>div {
+        margin: 0% 1% 0% 1%;
+    }
+
+    .con04-button-prev_m {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 8%;
+        cursor: pointer;
+        pointer-events: all;
+    }
+
+    .con04-button-next_m {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 8%;
+        transform: rotate(180deg);
+        cursor: pointer;
+        pointer-events: all;
+    }
+
+    .con04_button_img_div {
+        width: 100% !important;
+    }
+
+    .con04_button_img_div_h {
+        width: 100% !important;
+        opacity: 1;
+    }
+
+    .con04_content {
+        margin: 12% 0% 0% 0%;
+    }
+
+    .con04_div_01 {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 65%;
+        font-family: "Pretendard";
+        font-weight: 800;
+        font-size: 7vw;
+        color: #000;
+        text-align: center;
+    }
+
+    .con04_div_02_m_01 {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        font-family: "Pretendard";
+        font-weight: 800;
+        font-size: 7vw;
+        color: #000;
+    }
+
+   .con04_div_02_m_02 {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        font-family: "Pretendard";
+        font-weight: 800;
+        font-size: 7vw;
+        color: #2242c8;
+        margin: 20% 0% 0% 0%;
+    }
+
+    .con04_div_02_m_02>p:nth-of-type(1) {
+        color: #000;
+    }
+
+    .con04_div_02_m_02>p:nth-of-type(3) {
+        color: #00000000;
+    }
+
+    .con04_div_02_m_02>p:nth-of-type(4) {
+        margin: 0% 1% 0% 1%;
+    }
+
+    .con04_ct_m {
+        color: #2242c8;
+        right: 27.5%;
+    }
+
+    .con04_01_div {
+        width: 6.52502% !important;
+        margin: 0% 1.5% 0% 1.5%;
+    }
+
+    .con04_div_02_m_03 {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        font-family: "Pretendard";
+        font-weight: 800;
+        font-size: 7vw;
+        color: #000;
+    }
+
+    .con04_div_03 {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        font-family: "Pretendard";
+        font-weight: 800;
+        font-size: 7vw;
+        color: #000;
+    }
+
+    .con04_top {
+        background: linear-gradient(to bottom, #f7f7f7 0%, #f1f1f1 50%, #eaeaea 100%);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 11vw;
+    }
+
+    .con04_div_04_div {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        border-radius: 0px;
+        overflow: hidden;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+    }
+
+    .con04_02_div {
+        width: 26.0152% !important;
+    }
+
+    .con04_03_div {
+        width: 33.1955% !important;
+        margin: 0% -22% -0.5% 0%;
+    }
+
+    .con04_04_div {
+        width: 3.24327% !important;
+    }
+
+    .con04_div {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        margin: 3% 0% 11% 0%;
+    }
+
+    .con04_div_04 {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        margin: 6% 0% 0% 0%;
+    }
+
+    .con04_bottom_m {
+        background-color: #fff;
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        padding: 7.5% 0%;
+    }
+
+    .con04_left_m {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 12%;
+    }
+
+    .con04_left_m>div:nth-of-type(1) {
+        background-color: #f1f1f1;
+        height: 8vw;
+    }
+
+    .con04_left_s_m {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 6vw;
+    }
+
+    .con04_right_m {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 88%;
+        overflow: hidden;
+    }
+
+    .con04_swiper_m {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+    }
+
+    .con04_swiper_slide_m {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+    }
+
+    .con04_sd_div_m {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+    }
+
+    .con04_sd_div_m>div:nth-of-type(1) {
+        height: 8vw;
+    }
+
+    .con04_right_s_m {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 6vw;
+    }
+
+    .con04_right_s_m_div {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 33.3333%;
+        height: 100%;
+        font-family: "Pretendard";
+        font-weight: 400;
+        font-size: 3vw;
+        text-align: center;
+    }
+
+    .con04_button.mobile-pc {
+        display: none;
+    }
+
+    .con04_bg_m {
+        background-color: #f1f1f1;
+    }
+
+    .con04_text_m_01 {
+        color: #4d4d4d;
+    }
+
+    .con04_text_m_02 {
+        color: #2242c8;
+    }
+
+    .con04_text_m_03 {
+        color: red;
+    }
+
+    .con04_06_div_m {
+        width: 99.9246% !important;
+    }
+
+    .con04_07_div_m {
+        width: 54.2893% !important;
+    }
+
+    .con04_08_div_m {
+        width: 62.0027% !important;
+    }
+
+    .con04_09_div_m {
+        width: 78.8748% !important;
+    }
+
+    .con04_10_div_m {
+        width: 67.0027% !important;
+    }
+
+    .con04_11_div_m {
+        width: 69.0027% !important;
+    }
+
+    .con04_12_div_m {
+        width: 68.0525% !important;
+    }
+
+    .con04_13_div_m {
+        width: 68.0027% !important;
+    }
+
+    .con04_14_div_m {
+        width: 70.0525% !important;
+    }
+
+    .con05_30_div {
+        margin: -30% 0% 0% -56%;
+        width: 24.59773% !important;
+    }
+
+    .con05_31_div {
+        margin: -37% -86% 0% 0%;
+        width: 24.59773% !important;
+    }
+
+    .con05_div {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        margin: 13% 0% 10% 0%;
+    }
+
+    .con05_div_01 {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        font-family: "Pretendard";
+        font-weight: 700;
+        font-size: 7vw;
+        color: #fff;
+    }
+
+    .con05_div_02 {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        font-family: "Pretendard";
+        font-weight: 700;
+        font-size: 7vw;
+        color: #fff;
+    }
+
+    .con05_01_div {
+        margin: 0% 1.7% 0% 1.7%;
+        width: 7.78215% !important;
+    }
+
+    .con05_div_03 {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 95%;
+        height: 75vw;
+    }
+
+    .con05_left {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+    }
+
+    .con05_left_div {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+    }
+
+    .con05_right {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+    }
+
+    .con05_right_div {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+    }
+
+    .con05_div_03_m {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        margin: 8% 0% 5% 0%;
+    }
+
+    .con05_sd_bottom_m {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+    }
+
+    .con05_text_01 {
+        display: flex;
+        opacity: 1;
+        margin: 0% 0% 4% 0%;
+    }
+
+    .con05_text_02 {
+        display: flex;
+        opacity: 1;
+        margin: 8% 0% 4% 0%;
+    }
+
+    .con05_text_03 {
+        display: flex;
+        opacity: 1;
+        margin: 8% 0% 4% 0%;
+    }
+
+    .con05_div_03_m_title {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        margin-top: 5rem;
+    }
+
+    .con05_div_03_m_01 {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+    }
+
+    .con05_text_01_01 {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        font-family: "Pretendard";
+        font-weight: 600;
+        font-size: 4.8vw;
+        color: #fff;
+        margin: 0% 0% 1% 0%;
+    }
+
+    .con05_text_01_02 {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        font-family: "Pretendard";
+        font-weight: 600;
+        font-size: 4.8vw;
+        color: #fff;
+    }
+
+    .con05_div_03_m_02 {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+    }
+
+    .con05_text_02_01 {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        font-family: "Pretendard";
+        font-weight: 600;
+        font-size: 4.8vw;
+        color: #fff;
+        margin: 0% 0% 1% 0%;
+    }
+
+    .con05_text_02_02 {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        font-family: "Pretendard";
+        font-weight: 600;
+        font-size: 4.8vw;
+        color: #fff;
+    }
+
+    .con05_div_03_m_03 {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+    }
+
+    .con05_text_03_01 {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        font-family: "Pretendard";
+        font-weight: 600;
+        font-size: 4.8vw;
+        color: #fff;
+        margin: 0% 0% 1% 0%;
+    }
+
+    .con05_text_03_02 {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        font-family: "Pretendard";
+        font-weight: 600;
+        font-size: 4.8vw;
+        color: #fff;
+    }
+
+    .con05_div_03_m_01_02 {
+        background-color: #f1f1f1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 95%;
+        border-radius: 15px;
+    }
+
+    .con05-button-prev_m {
+        width: 9.81536% !important;
+        z-index: 10;
+        left: 5.5%;
+    }
+
+    .con05-button-next_m {
+        width: 9.81536% !important;
+        z-index: 10;
+        right: 5.5%;
+        transform: rotate(180deg);
+    }
+
+    .con05-button-prev_m2 {
+        width: 9.81536% !important;
+        z-index: 10;
+        left: 5.5%;
+    }
+
+    .con05-button-next_m2 {
+        width: 9.81536% !important;
+        z-index: 10;
+        right: 5.5%;
+        transform: rotate(180deg);
+    }
+
+    .con05_swiper_m_01 {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        overflow: hidden;
+    }
+
+    .con05_swiper_slide_m {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+    }
+
+    .con05_sd_div_m {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+    }
+
+    .con05_box_01_left {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+    }
+
+    .con05_box_01_left_div {
+        margin: 0% 0% 0% 0%;
+    }
+
+    .con05_box_img_div {
+        width: 78.4853% !important;
+    }
+
+    .con05_box_01_left_01 {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        font-family: "Pretendard";
+        font-weight: 800;
+        font-size: 4.5vw;
+        color: #000;
+        margin: 10% 0% 4% 0%;
+    }
+
+    .con05_box_01_left_02 {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        margin: 0% 0% 11% 0%;
+    }
+
+    .con05_05_div {
+        width: 57% !important;
+    }
+
+    .con05_06_div {
+        width: 57% !important;
+    }
+
+    .con05_07_div {
+        width: 57% !important;
+    }
+
+    .con05_08_div {
+        width: 57% !important;
+    }
+
+    .con05_box_01_right {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+    }
+
+    .con05_box_01_right_div {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        margin: 0% 0% 0% 0%;
+    }
+
+    .con05_box_01_right_01 {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        font-family: "Pretendard";
+        font-weight: 800;
+        font-size: 4.5vw;
+        color: #000;
+        margin: 10% 0% 4% 0%;
+    }
+
+    .con05_10_div {
+        width: 57% !important;
+    }
+
+    .con05_11_div {
+        width: 57% !important;
+    }
+
+    .con05_12_div {
+        width: 57% !important;
+    }
+
+    .con05_13_div {
+        width: 57% !important;
+    }
+
+    .con05_div_03_m_02_02 {
+        background-color: #f1f1f1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 95%;
+        border-radius: 15px;
+    }
+
+    .con05_swiper_m_02 {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        overflow: hidden;
+    }
+
+    .con05_box_02_top_01 {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        font-family: "Pretendard";
+        font-weight: 800;
+        font-size: 3.5vw;
+        color: #000;
+        margin: 0% 0% 4% 0%;
+    }
+
+    .con05_box_02_top_02 {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        margin: 3% 0% 6% 0%;
+    }
+
+    .con05_text_box_01 {
+        background-color: #000;
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        font-family: "Pretendard";
+        font-weight: 800;
+        font-size: 3vw;
+        color: #fff;
+        padding: 0.8% 3.5%;
+        border-radius: 5px;
+        margin: 0% 0% 0% 6%;
+    }
+
+    .con05_box_02_top_03_div {
+        flex-wrap: wrap;
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        width: 95%;
+        padding: 7% 0%;
+    }
+
+    .con05_box_02_top_03s {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 49%;
+        margin: 3% 0% 7% 0%;
+    }
+
+    .con05_box_02_top {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 80%;
+        margin: 10% 0% 10% 0%;
+    }
+
+    .right_line {
+        border-right: 0px solid #dbdbdb;
+    }
+
+    .con05_box_div_01 {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        font-family: "Pretendard";
+        font-weight: 500;
+        font-size: 3vw;
+        margin: 9% 0% 5% 0%;
+    }
+
+    .con05_box_div_02 {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        font-family: "Pretendard";
+        font-weight: 700;
+        font-size: 3.5vw;
+    }
+
+    .con05_box_div_02>p:nth-of-type(2) {
+        font-size: 3vw;
+        margin: 0% 3% -1% 0%;
+    }
+
+    .con05_text_size {
+        font-size: 3.3vw !important;
+        margin: 0% 0% 0% 0% !important;
+    }
+
+    .con05_20_div {
+        width: 17.98942% !important;
+    }
+
+    .con05_21_div {
+        width: 9.81215% !important;
+    }
+
+    .con05_box_02_top_03s>div:nth-of-type(1) {
+        height: 13vw;
+    }
+
+    .con05_15_div {
+        width: 38.216% !important;
+    }
+
+    .con05_16_div {
+        width: 31.8036% !important;
+    }
+
+    .con05_17_div {
+        width: 34.3346% !important;
+    }
+
+    .con05_18_div {
+        width: 41.4479% !important;
+    }
+
+    .con05_19_div {
+        right: -5%;
+        width: 9.77609% !important;
+    }
+
+    .con05_box_02_bottom {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 80%;
+        margin: 0% 0% 10% 0%;
+    }
+
+    .con05_box_02_bottom_01 {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        font-family: "Pretendard";
+        font-weight: 800;
+        font-size: 3.5vw;
+        color: #2242c7;
+        margin: 0% 0% 4% 0%;
+    }
+
+    .con05_text_box_02 {
+        background-color: #2242c7;
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        font-family: "Pretendard";
+        font-weight: 800;
+        font-size: 3vw;
+        color: #fff;
+        padding: 0.8% 3.5%;
+        border-radius: 5px;
+    }
+
+    .con05_box_02_bottom_01>p {
+        margin: 0% 3% 0% 3%;
+    }
+
+    .con05_02_div {
+        width: 8.5556% !important;
+        margin: -1.5% 0% 0% 0%;
+    }
+
+    .con05_box_02_bottom_03 {
+        background-color: #fff;
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        border-radius: 25px;
+        border: 1px solid #2242c7;
+    }
+
+    .con05_box_02_bottom_03_div {
+        flex-wrap: wrap;
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        width: 95%;
+        padding: 7% 0%;
+    }
+
+    .con05_box_02_bottom_03s {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 49%;
+        margin: 3% 0% 7% 0%;
+    }
+
+    .con05_box_02_bottom_03s>div:nth-of-type(1) {
+        height: 13vw;
+    }
+
+    .con05_24_div {
+        top: 79%;
+        right: -13%;
+        width: 28.97914% !important;
+    }
+
+    .con05_28_div {
+        top: 73%;
+        right: -3%;
+        width: 4.690703% !important;
+    }
+
+    .con05_27_div {
+        top: 69%;
+        right: 2%;
+        width: 3.759773% !important;
+    }
+
+    .con05_26_div {
+        top: 64%;
+        right: -1%;
+        width: 2.897914% !important;
+    }
+
+    .con05_22_div {
+        width: 17.98942% !important;
+    }
+
+    .con05_23_div {
+        width: 7.96016% !important;
+    }
+
+    .con05_div_03_m_03_02 {
+        background-color: #f1f1f1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 95%;
+        border-radius: 15px;
+        padding: 0% 0% 12% 0%;
+    }
+
+    .con05_32_div {
+        width: 114.046% !important;
+    }
+
+    .con05_box_03_01 {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        width: 80%;
+        font-family: "Pretendard";
+        font-weight: 700;
+        font-size: 4vw;
+        margin: 7% 0% 15% 0%;
+    }
+
+    .con05_text_s {
+        font-family: "Pretendard";
+        font-weight: 500;
+        font-size: 2.9vw;
+        color: #898989;
+        margin: -68% -76% 0% 0%;
+    }
+
+    .con05_29_div {
+        width: 109.2141% !important;
+    }
+
+    .con06_div_01 {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        width: 70%;
+        font-family: "Pretendard";
+        font-weight: 700;
+        font-size: 7vw;
+        color: #fff;
+        text-align: center;
+    }
+
+    .con06_div_02 {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        font-family: "Pretendard";
+        font-weight: 700;
+        font-size: 7vw;
+        color: #fff;
+        margin: 0% 0% 0.2% 0%;
+    }
+
+    .con06_01_div {
+        margin: 0% 1.5% 0% 1.7%;
+        width: 6.20472% !important;
+    }
+
+    .con06_div_03 {
+        display: flex;
+        flex-direction: column-reverse;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        margin: 10% 0% 0% 0%;
+    }
+
+    .con06_03_div_div {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        margin: 0% 0% 8% 0%;
+        overflow: hidden;
+        z-index: 1;
+    }
+
+    .con06_swiper {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 80%;
+        margin: 6% 0% 0% 0%;
+        overflow: hidden;
+    }
+
+    .con06_02_div {
+        width: 64.4436% !important;
+        bottom: 0%;
+    }
+
+    .con06_03_div {
+        width: 63.3911% !important;
+    }
+
+    .con06_04_div {
+        width: 49.5171% !important;
+    }
+
+    .con06_05_div {
+        bottom: -29%;
+        left: 24.5%;
+        width: 63.2362% !important;
+    }
+
+    .con06_sd_title {
+        background-color: #0a1a58;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 40%;
+        height: 6.3vw;
+        font-family: "Pretendard";
+        font-weight: 400;
+        font-size: 2.9vw;
+        color: #fff;
+        border-radius: 10px 10px 0px 0px;
+        margin: 0% -50% 0% 0%;
+    }
+
+    .con06_sd_content {
+        background-color: #fff;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        padding: 12% 0%;
+        border-radius: 25px;
+    }
+
+    .con06_sd_01 {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: flex-start;
+        width: 100%;
+        font-family: "Pretendard";
+        font-weight: 900;
+        font-size: 3.9vw;
+        color: #0a1a58;
+        margin: 0% -20% 0% 0%;
+    }
+
+    .con06_sd_02 {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: flex-start;
+        width: 100%;
+        font-family: "Pretendard";
+        font-weight: 900;
+        font-size: 4.5vw;
+        color: #2242c7;
+        margin: 6% -20% 9% 0%;
+    }
+
+    .con06_sd_03 {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: flex-start;
+        width: 100%;
+        font-family: "Pretendard";
+        font-weight: 500;
+        font-size: 3.2vw;
+        color: #000;
+        margin: 0% -20% 0% 0%;
+    }
+
+    .con06_sd_04 {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: flex-start;
+        width: 100%;
+        margin: 10% -20% 10% 0%;
+    }
+
+    .con06_07_div {
+        width: 80.811% !important;
+    }
+
+    .con06_div_04 {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        font-family: "Pretendard";
+        font-weight: 400;
+        font-size: 3.2vw;
+        color: #fff;
+        margin: 6% 0% 0% 0%;
+    }
+
+    .con06_div {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        margin: 0% 0% 14% 0%;
+    }
+
+    .con06_sd_04>p {
+        font-size: 2.9vw;
+    }
+
+    .con06_sd_text_01 {
+        margin: -13% 0% 0% 12%;
+    }
+
+    .con06_sd_text_02 {
+        margin: -13% 0% 0% 20%;
+    }
+
+    .con06_sd_text_03 {
+        margin: -13% 0% 0% 57%;
+    }
+
+    .con06_sd_text_04 {
+        margin: -13% 0% 0% 28%;
+    }
+
+    .con06_08_div {
+        width: 61.3018% !important;
+    }
+
+    .con06_09_div {
+        width: 39.6798% !important;
+        margin: 0% 0% -21% 33%;
+    }
+
+    .con06_14_div {
+        width: 25.13386% !important;
+    }
+
+    .con06_15_div {
+        width: 31.05512% !important;
+        margin: 0% 0% -21% 10%;
+    }
+
+    .con06_12_div {
+        width: 16.62467% !important;
+    }
+
+    .con06_13_div {
+        margin: 0% 0% -21% 5%;
+        width: 40.2205% !important;
+    }
+
+    .con06_10_div {
+        width: 33.51181% !important;
+    }
+
+    .con06_11_div {
+        width: 29.05512% !important;
+        margin: 0% 0% -21% 19%;
+    }
+
+    .con06_swiper_slide.swiper-slide-next+div {
+        margin: 0% 0% 0% 0%;
+    }
+
+    .con06_swiper_slide.swiper-slide-next+div+div {
+        margin: 0% 0% 0% 0%;
+    }
+
+    .con07_div {
+        margin: 12% 0% 25% 0%;
+    }
+
+    .con07_div_01 {
+        font-size: 7vw;
+    }
+
+    .con07_div_02 {
+        font-size: 7vw;
+    }
+
+    .con07_div_03 {
+        font-size: 3.2vw;
+        margin: 5% 0% 6% 0%;
+    }
+
+    .con07_div_04 {
+        height: 95vw;
+    }
+
+    .con07_div_04s {
+        width: 46%;
+        height: 50%;
+        margin: 1% 1% 1% 1%;
+        border-radius: 15px;
+    }
+
+    .con07_text_01 {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: flex-start;
+        width: 100%;
+        font-family: "Pretendard";
+        font-weight: 500;
+        font-size: 3vw;
+        left: 16%;
+        top: 20%;
+    }
+
+    .con07_text_01>p:nth-of-type(2) {
+        font-weight: 800;
+        font-size: 7.5vw;
+    }
+
+    .con07_text_s {
+        font-family: "Pretendard";
+        font-weight: 400;
+        font-size: 3vw;
+        bottom: 16%;
+        left: 16%;
+    }
+
+    .con07_01_div {
+        width: 29.0684% !important;
+        bottom: 16%;
+        left: 59%;
+    }
+
+    .con07_02_div {
+        width: 28.6048% !important;
+        bottom: 16%;
+        left: 59%;
+    }
+
+    .con07_03_div {
+        width: 24.2987% !important;
+        bottom: 16%;
+        left: 59%;
+    }
+
+    .con07_04_div {
+        width: 24.9139% !important;
+        bottom: 16%;
+        left: 59%;
+    }
+
+    .con07_div_05 {
+        flex-wrap: wrap;
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 110vw;
+        margin: 4.5% 0% 0% 0%;
+    }
+
+    .con07_div_05s {
+        background-color: #f0f0f0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 93.3%;
+        height: 35%;
+        margin: 1% 1% 1% 1%;
+        border-radius: 15px;
+    }
+
+    .con07_text_02 {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: flex-start;
+        width: 100%;
+        font-family: "Pretendard";
+        font-weight: 500;
+        font-size: 3vw;
+        color: #000;
+        left: 16%;
+        top: 15%;
+    }
+
+    .con07_text_02>p:nth-of-type(3) {
+        font-weight: 800;
+        font-size: 5vw;
+        margin: 7% 0% 1% 0%;
+    }
+
+    .con07_text_02>p:nth-of-type(4) {
+        font-weight: 800;
+        font-size: 5vw;
+    }
+
+    .con07_05_div {
+        width: 20.6123% !important;
+        top: 25%;
+        right: 13%;
+    }
+
+    .con07_06_div {
+        width: 25.6123% !important;
+        top: 25%;
+        right: 13%;
+    }
+
+    .con07_07_div {
+        width: 25.9477% !important;
+        top: 25%;
+        right: 13%;
+    }
+
+    .con08_div {
+        height: unset;
+        padding: 12% 0% 12% 0%;
+    }
+
+    .con08_absol {
+        position: relative !important;
+    }
+
+    .con08_title {
+        font-size: 7vw;
+    }
+
+    .con08-button-prev_y {
+        width: 8.62205% !important;
+    }
+
+    .con08-button-next_y {
+        width: 8.62205% !important;
+    }
+
+    .con08_swiper_div_m {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 93%;
+    }
+
+    .con08_swiper_m {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        overflow: hidden;
+    }
+
+    .con08_swiper_slide_m {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+    }
+
+    .con08_sd_div_m {
+        background-color: #fff;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 80vw;
+        border-radius: 10px;
+    }
+
+    .con08_button {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        margin: 0% 0% 5% 0%;
+    }
+
+    .con08_text_01 {
+        width: 63%;
+        font-size: 4.5vw;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .con08_text_02_box {
+        background-color: #eae9ee;
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        white-space: nowrap;
+        padding: 2.5% 3% 2.5% 6%;
+        border-radius: 5px;
+    }
+
+    .con08_text_02_box>p {
+        font-family: "Pretendard";
+        font-weight: 600;
+        font-size: 2.9vw;
+        color: #2242c7;
+    }
+
+    .con08_03_div {
+        width: 2.60694% !important;
+        left: 3%;
+    }
+
+    .con08_text_03 {
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-start;
+        align-items: flex-start;
+        width: 70%;
+        height: 32vw;
+        font-family: "Pretendard";
+        font-weight: 400;
+        font-size: 3vw;
+        color: #000;
+        line-height: 4.5vw;
+    }
+
+    .con09_div {
+        margin: 12% 0% 12% 0%;
+    }
+
+    .con09_div>div {
+        margin: 0% 0% 0% 0%;
+    }
+
+    .con09_div_01 {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+    }
+
+    .con09_div_01>div:nth-of-type(1) {
+        text-align: center;
+        width: 75%;
+    }
+
+    .con09_div_01s {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        font-family: "Pretendard";
+        font-weight: 800;
+        font-size: 7vw;
+        color: #000;
+    }
+
+    .con09_div_01s>p:nth-of-type(2) {
+        margin: 0% 0% 0% 1.5%;
+    }
+
+    .con09_swiper {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        overflow: hidden;
+        margin: 7.5% 0% 4.5% 0%;
+    }
+
+    .con09_sd_div {
+        background-color: #f0f0f0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 48vw;
+        border-radius: 15px;
+    }
+
+    .con09_div_02 {
+        display: flex;
+        flex-direction: row;
+        justify-content: flex-start;
+        align-items: center;
+        width: 80%;
+    }
+
+    .con09_text>p:nth-of-type(1) {
+        font-weight: 700;
+        font-size: 4.3vw;
+        margin: 0% 0% 5% 0%;
+    }
+
+    .con09_text {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: flex-start;
+        width: 100%;
+        font-family: "Pretendard";
+        font-weight: 400;
+        font-size: 3.2vw;
+        color: #000;
+        left: 8%;
+        bottom: 11%;
+        line-height: 4.5vw;
+    }
+
+    .con09_img_div {
+        top: 11%;
+        right: 10%;
+        width: 26.71129% !important;
+    }
+
+    .con09_div_03 {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+    }
+
+    .con09_div_03>div {
+        width: 8.62205% !important;
+        margin: 0% 2% 0% 0%;
+    }
+
+    .con10_content {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        margin: 12% 0% 12% 0%;
+    }
+
+    .con10_div_01 {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        font-family: "Pretendard";
+        font-weight: 800;
+        font-size: 7vw;
+        color: #fff;
+    }
+
+    .con10_div_01>p:nth-of-type(2) {
+        color: #ffffffb8;
+        margin: 0% 0% 0% 1.5%;
+    }
+
+    .con10_div_02 {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        font-family: "Pretendard";
+        font-weight: 800;
+        font-size: 7vw;
+        color: #fff;
+    }
+
+    .con10_01_div {
+        z-index: 1;
+        width: 78.811% !important;
+    }
+
+    .con10_div_03 {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        margin: 6% 0% 0% 0%;
+    }
+
+    .con10_div_04 {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        margin: 7% 0% 7% 0%;
+    }
+
+    .con10_div_04_box {
+        background-color: #07134d;
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        width: 55%;
+        height: 9vw;
+        border-radius: 5px;
+        font-family: "Pretendard";
+        font-weight: 400;
+        font-size: 3.2vw;
+        color: #fff;
+        cursor: pointer;
+        pointer-events: all;
+    }
+
+    .con10_div_04_box>p:nth-of-type(2) {
+        font-family: "SUIT";
+        font-weight: 500;
+        font-size: 3vw;
+        margin: 0% 0% 0% 6%;
+    }
+
+    .con10_div_05 {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 65%;
+        font-family: "Pretendard";
+        font-weight: 400;
+        font-size: 3vw;
+        color: #fff;
+        text-align: center;
+    }
+
+    .con10_div_05>p {
+        line-height: 4.5vw;
+    }
+
+    .con10_coin_01_div {
+        width: 6.04724% !important;
+        left: -1%;
+    }
+
+    .con10_coin_02_div {
+        width: 6.31234% !important;
+    }
+
+    .con10_coin_03_div {
+        width: 6.73228% !important;
+    }
+
+    .con10_coin_04_div {
+        width: 6.09974% !important;
+    }
+
+    .con10_coin_05_div {
+        width: 6.04724% !important;
+    }
+
+    .con10_coin_06_div {
+        width: 6.31234% !important;
+    }
+
+    .con10_coin_07_div {
+        width: 6.73228% !important;
+    }
+
+    .con10_coin_08_div {
+        width: 6.09974% !important;
+    }
+
+    .form_div {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        margin: 12% 0% 12% 0%;
+    }
+
+    .form_left {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+    }
+
+    .form_left_text {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        font-family: "Pretendard";
+        font-weight: 800;
+        font-size: 7vw;
+        color: #000;
+        margin: 0% 0% 0% 0%;
+        line-height: 7.8vw;
+    }
+
+    .form_right {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+    }
+
+    .form_right_div {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        margin: 0% 0% 0% 0%;
+    }
+
+    .form_frame {
+        background-color: #fff;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 93%;
+        z-index: 1;
+        overflow: hidden;
+        border-radius: 15px;
+        margin: 6% 0% 0% 0%;
+    }
+
+    .form_div_01 {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        font-family: "Pretendard";
+        font-weight: 700;
+        font-size: 4.5vw;
+        color: #000;
+        line-height: 6vw;
+        margin: 0% 0% 0% 0%;
+    }
+
+    .form_submit_div {
+        background-color: #3855cd;
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 9.5vw;
+        border-radius: 5px;
+        cursor: pointer;
+        pointer-events: all;
+    }
+
+    .form_submit_box {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        font-family: "Pretendard";
+        font-weight: 400;
+        font-size: 3.2vw;
+        color: #fff;
+    }
+
+    .form_check_box {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        width: 5%;
+        margin: 0% 2% 0% 0%;
+    }
+
+    .form_agree_div>p {
+        font-family: "Pretendard";
+        font-weight: 400;
+        font-size: 3vw;
+        color: #000;
+    }
+
+    .form_input_text {
+        display: flex;
+        flex-direction: row;
+        justify-content: flex-start;
+        align-items: center;
+        width: 20%;
+        font-family: "Pretendard";
+        font-weight: 600;
+        font-size: 3.3vw;
+        color: #000;
+    }
+
+    .form_input_text>p:nth-of-type(1) {
+        color: #b61219;
+        font-size: 3vw;
+        margin: -6% 8% 0% 0%;
+    }
+
+    .form_input {
+        background-color: #ffffff00;
+        font-family: "Pretendard";
+        font-weight: 400;
+        font-size: 3vw;
+        border: none;
+        outline: none;
+        padding: 1%;
+        box-sizing: border-box;
+        width: 95%;
+        height: 6vw;
+        color: #000;
+        margin: 0% 0% 0% 0%;
+        border: 1px solid #00000030;
+    }
+
+    .form_div_02 {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: flex-start;
+        width: 100%;
+        font-family: "Pretendard";
+        font-weight: 500;
+        font-size: 3vw;
+        color: #000000b0;
+        line-height: 6.5vw;
+        margin: 8% -13% 8% 0%;
+    }
+
+    .form_select_box {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 30%;
+        top: -16%;
+        left: 71%;
+    }
+
+    .form_select_check {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        width: 20%;
+        margin: 0% 0% 0% 76%;
+    }
+
+    .form_checkbox {
+        width: 3vw;
+        height: 3vw;
+        z-index: 1;
+        border: 1px solid #000;
+        background-color: transparent;
+        appearance: none;
+        border-radius: 50vw;
+        cursor: pointer;
+        position: relative;
+    }
+
+    .form_checkbox:checked::before {
+        content: "✔";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 100%;
+        height: 100%;
+        background-color: #2242c7;
+        border-radius: 50vw;
+        color: #fff;
+        scale: 1;
+        font-size: 2.7vw;
+        font-weight: 500;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        border: 1px solid #2242c7;
+    }
+
+    .form_agree_div {
+        display: flex;
+        flex-direction: row;
+        justify-content: flex-start;
+        align-items: center;
+        width: 100%;
+        margin: 6% 0% 7% 0%;
+    }
+
+    .checkbox_div {
+        width: 18.0526% !important;
+    }
+
+    .checkbox_h_div {
+        width: 18.0526% !important;
+    }
+
+    /* 
+    background: url("../../images/con3_bg.jpg") no-repeat center / cover; 
+    object-fit: cover;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+
+    flex-wrap: wrap;
+
+    font-family: 'LOTTERIACHAB';
+
+    font-family: "Pretendard";
+    font-weight: 400;
+    font-size: 1vw;
+    color: #000;
+
+    . p:nth-of-type(1)
+
+    .con08_swiper_m{
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        overflow: hidden;
+    }
+    .con08_swiper_slide_m{
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+    }
+    .con08_sd_div_m{
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+    }
+    .con08_sd_img_m{
+        width: 100%;
+    }
+    .con08_swiper_slide.swiper-slide-next > div {
+
+    }
+*/
+
+    /* ------- renew ----------- */
+    /* -----------------main------------------- */
+    .renew__main {
+        background: linear-gradient(to bottom, color-mix(var(--primary), #000 50%), #000);
+        height: 100svh;
+    }
+
+    .main__bg {
+        top: auto;
+        left: 0;
+        filter: brightness(1);
+        bottom: 0;
+
+        &::after{
+            background: linear-gradient(to bottom, #000 10%, transparent 25%, transparent 80%, rgba(0,0,0,.5) 100%);
+        }
+        video {
+            width: auto;
+            height: 50svh;
+        }
+    }
+
+    .renew__main .button--wrap {
+        margin-top: 3rem;
+    }
+
+    .main__container {
+        margin-left: auto;
+        margin-right: auto;
+        padding-top: 13rem;
+        text-align: center;
+
+        h4 {
+            margin-top: 5rem;
+        }
+    }
+
+    .renew__main .button {
+        margin: 0 auto;
+    }
+
+    .renew__main .r_main_01 {
+        justify-content: center;
+        margin: 0 auto;
+    }
+
+    .r_main_01 img {
+        width: 36rem !important;
+    }
+
+    /* ---- con01 ---- */
+
+    .renew__con01 {
+        background:
+            url(../../images/r_con01_15.webp) no-repeat top center / 100% auto,
+            linear-gradient(to bottom, #d7e4f4 50%, #fff) no-repeat;
+        height: auto;
+        padding-top: 10rem;
+        padding-bottom: 10rem;
+
+        .r_con01_01 img {
+            width: 21rem !important;
+        }
+        .r_con01_05 {
+            bottom: 0rem;
+        }
+
+        .r_con01_02 img {
+            width: 53rem !important;
+        }
+
+        .r_con01_03 img {
+            width: 18.9rem !important;
+        }
+
+        .r_con01_04 {
+            margin-top: -1.5rem;
+        }
+
+        .r_con01_04 img {
+            width: 18.9rem !important;
+        }
+
+        .scale__bg {
+            bottom: 0;
+            left: -3rem;
+        }
+        .scale__bg img {
+            width: 100% !important;
+        }
+        .r_con01_06 img {
+            width: 7.1rem !important;
+        }
+
+        .r_con01_07 img {
+            width: 8.3rem !important;
+        }
+
+        .r_con01_08 img,
+        .r_con01_09 img,
+        .r_con01_10 img,
+        .r_con01_11 img,
+        .r_con01_12 img {
+            width: 7rem !important;
+        }
+
+        .r_con01_13 img {
+            width: 11rem !important;
+        }
+
+        .r_con01_06,
+        .r_con01_07 {
+            bottom: 1.2rem;
+        }
+
+        .r_con01_16 img {
+            width: 52rem !important;
+        }
+
+        .r_con01_08 {
+            top: 5.1rem;
+            left: 12rem;
+        }
+
+        .r_con01_09 {
+            top: -0.2rem;
+            left: 3.2rem;
+        }
+
+        .r_con01_10 {
+            top: 0.3rem;
+            left: 9rem;
+        }
+
+        .r_con01_11 {
+            top: 4.9rem;
+            left: 0rem;
+        }
+
+        .r_con01_12 {
+            top: 5.3rem;
+            left: 6.1rem;
+        }
+
+        .r_con01_13 {
+            top: 3rem;
+        }
+    }
+
+    .renew__con01 .head--right {
+        right: 0.6rem;
+        top: 14.8rem;
+    }
+
+    .renew__con01 .head--left {
+        left: 1rem;
+        top: 17.5rem;
+    }
+
+    /* --- con02 --- */
+    .con02__table .base__table {
+        opacity: 0.7;
+
+        .table__head {
+            width: 37.5rem;
+            height: 7.5rem;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .table__body {
+            width: fit-content;
+            padding: 4rem 8rem 4rem;
+            border-radius: 4rem;
+        }
+    }
+
+    .con02__table .highlight__table {
+        position: static;
+        width: 100%;
+        margin-top: 4rem;
+    }
+
+    .table__deco {
+        bottom: -9rem;
+        right: -4rem;
+    }
+    .con02__table {
+        margin-top: 6rem;
+    }
+
+    /* --- con03 --- */
+    .renew__con03 .bubble--wrap {
+        padding: 0 3rem;
+        box-sizing: border-box;
+    }
+
+    .renew__con03 .bubble--wrap [class^="bubble--"] {
+        span {
+            padding: 0 5rem;
+        }
+    }
+
+    .renew__con03 .bubble--left:nth-of-type(3) .bubble__ico {
+        top: -3rem;
+        right: -5rem;
+    }
+
+    .renew__con03 .bubble--left:nth-of-type(5) .bubble__ico {
+        bottom: -4rem;
+        left: -2rem;
+    }
+
+    .r_con03_06 img {
+        width: 100vw !important;
+    }
+
+    .r_con03_08 img {
+        width: 49rem !important;
+    }
+
+    .renew__con03 .bottom__text {
+        gap: 0;
+    }
+
+    .renew__con03 .bottom--wrap {
+        padding: 20rem 0 10rem;
+    }
+    .bubble__ico img {
+        width: 8rem !important;
+    }
+    .r_con03_07 {
+        top: -6rem;
+    }
+
+    /* --- con04 ---  */
+    .renew__con04 {
+        padding: 10rem 0;
+        background: linear-gradient(to bottom, #fff 80%, #f1f1f1);
+    }
+
+    .renew__con04 .card__wrap {
+        gap: 4rem;
+    }
+
+    .con04__bottom--text {
+        padding: 0 3rem;
+    }
+
+    /* --- con05 --- */
+    .r_con06_08 {
+        position: absolute;
+        z-index: 3;
+    }
+
+    .renew__con05 {
+        text-align: center;
+    }
+
+    .renew__con05 .card--wrap {
+        height: auto;
+        margin-top: 12rem;
+        gap: 3rem;
+        padding: 0 2rem;
+        box-sizing: border-box;
+    }
+
+    .renew__con05 .card--wrap [class^="card-"] {
+        border-radius: 5rem;
+        display: grid;
+        grid-template-columns: 4fr 1fr;
+        text-align-last: left;
+        gap: 0;
+        width: 100%;
+        padding: 0;
+        padding-left: 5rem;
+        padding-right: 3rem;
+        height: 25rem;
+        flex: auto;
+
+        h4 {
+            display: flex;
+            align-items: end;
+        }
+
+        p {
+            grid-row: 2 / 3;
+            margin-top: 2rem;
+            text-align: start;
+            line-height: 1.3;
+        }
+
+        .card__img {
+            justify-content: center;
+            grid-row: span 2;
+            min-width: 15rem;
+        }
+    }
+
+    .con08 .button--wrap {
+        margin-bottom: 3rem;
+    }
+
+    /* mobile renew (con05) - box 1과 동일 swiper 패턴 */
+    .con05_div_03_m_renew {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+    }
+
+    .con05_text_renew {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        opacity: 1;
+        margin: 0% 0% 4% 0%;
+    }
+
+    .con05_text_renew_01 {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        font-family: "Pretendard";
+        font-weight: 600;
+        font-size: 4.8vw;
+        color: #fff;
+        margin: 0% 0% 1% 0%;
+    }
+
+    .con05_text_renew_02 {
+        display: flex;
+        flex-direction: row;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        font-family: "Pretendard";
+        font-weight: 600;
+        font-size: 4.8vw;
+        color: #fff;
+    }
+
+    .con05_div_03_m_renew_02 {
+        background-color: #f1f1f1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        width: 95%;
+        border-radius: 15px;
+    }
+
+    .con05-button-prev_m_renew {
+        width: 9.81536% !important;
+        z-index: 10;
+        left: 5.5%;
+    }
+
+    .con05-button-next_m_renew {
+        width: 9.81536% !important;
+        z-index: 10;
+        right: 5.5%;
+        transform: rotate(180deg);
+    }
+
+    .con05-button-prev_m_renew .con04_button_img,
+    .con05-button-next_m_renew .con04_button_img {
+        width: 100% !important;
+    }
+
+    .con05_swiper_m_renew {
+        width: 100%;
+        overflow: hidden;
+    }
+
+    .con05_swiper_m_renew .con05_swiper_slide_m {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 12% 6% 4%;
+        box-sizing: border-box;
+    }
+
+    .con05_swiper_m_renew .left__box,
+    .con05_swiper_m_renew .right__box {
+        width: 100%;
+        /* background: #fff; */
+        border-radius: 15px;
+        padding: 6% 4%;
+        box-sizing: border-box;
+    }
+
+    .con05_swiper_m_renew h3 {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 1.5vw;
+        font-size: 5vw !important;
+    }
+
+    .con05_swiper_m_renew .box__inner {
+        width: 100%;
+        aspect-ratio: 1 / 1;
+        /* max-width: 70vw; */
+        margin: 0 auto;
+    }
+
+    .con05_swiper_m_renew .box__bg {
+        width: 100% !important;
+    }
+
+    .con05_swiper_m_renew .box__bg img {
+        width: 100% !important;
+        height: auto !important;
+    }
+
+    .con05_swiper_m_renew .box__content {
+        width: 100% !important;
+        padding: 10%;
+        box-sizing: border-box;
+        padding-top: 11rem;
+    }
+
+    .con05_swiper_m_renew .box__content img {
+        width: 100% !important;
+        height: auto !important;
+    }
+
+    .con05_swiper_m_renew .box__deco {
+        width: 25% !important;
+        right: 0;
+        bottom: 0;
+    }
+
+    .con05_swiper_m_renew .ico {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 5vw;
+        flex-shrink: 0;
+    }
+
+    .con05_swiper_m_renew .ico img {
+        width: 100% !important;
+    }
+
+    .con08_04_div {
+        bottom: 0%;
+    }
+
+    .con04 .bottom__right .img__box img {
+        width: 56rem !important;
+    }
+}

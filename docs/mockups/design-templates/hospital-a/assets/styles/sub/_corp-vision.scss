@@ -1,0 +1,97 @@
+/* corp-vision: shared component styling, preserving the existing mobile values. */
+.corp-vision__group {
+  margin-bottom: 64px;
+}
+
+.corp-vision__panel {
+  background: linear-gradient(135deg, #0F2942 0%, #1E3A8A 100%);
+  color: #fff;
+  padding: 48px 36px;
+  border-radius: var(--radius-xl);
+  box-shadow: 0 12px 32px rgba(15, 41, 66, 0.15);
+}
+
+.corp-vision__label {
+  font-size: 13px;
+  font-weight: 700;
+  color: #38BDF8;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.corp-vision__title {
+  font-size: 24px;
+  font-weight: 800;
+  margin: 12px 0 16px;
+}
+
+.corp-vision__text {
+  font-size: 16px;
+  line-height: 1.7;
+  color: #E2E8F0;
+  margin: 0;
+}
+
+.corp-vision__panel--2 {
+  background: #F8FAFC;
+  border: 2px solid var(--color-primary);
+  padding: 48px 36px;
+  border-radius: var(--radius-xl);
+}
+
+.corp-vision__label--2 {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-primary);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.corp-vision__title--2 {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--color-text-primary);
+  margin: 12px 0 16px;
+}
+
+.corp-vision__text--2 {
+  font-size: 16px;
+  line-height: 1.7;
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+.corp-vision__group--2 {
+  text-align: left;
+  padding: 32px 24px;
+}
+
+.corp-vision__icon-box {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: #EFF6FF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+
+.corp-vision__icon {
+  font-size: 24px;
+  color: var(--color-primary);
+}
+
+.corp-vision__title--3 {
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  margin: 0 0 10px;
+}
+
+.corp-vision__text--3 {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+  margin: 0;
+}
