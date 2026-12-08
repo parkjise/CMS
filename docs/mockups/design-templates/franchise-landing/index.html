@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="BAZZAR MOBILE 휴대폰 판매 대리점 콘셉트. 휴대폰, 요금제, 매장 방문과 가맹 상담을 한곳에서."
+    />
+    <meta name="theme-color" content="#2242c7" />
+    <title>BAZZAR MOBILE | 나에게 맞는 새로운 연결</title>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
+    />
+    <link rel="stylesheet" href="assets/css/mobile-store.css" />
+    <script src="assets/js/mobile-store.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">본문 바로가기</a>
+    <header class="header">
+      <div class="container header__inner">
+        <h1 class="header__logo">
+          <a href="#home">BAZZAR<span>mobile.</span></a>
+        </h1>
+        <button
+          class="header__toggle"
+          aria-label="메뉴 열기"
+          aria-expanded="false"
+          aria-controls="navigation"
+        >
+          ☰
+        </button>
+        <nav id="navigation" class="header__nav" aria-label="주 메뉴">
+          <a href="#phones">추천 휴대폰</a><a href="#plans">요금제 안내</a
+          ><a href="#service">안심 개통</a><a href="#partner">가맹 안내</a>
+        </nav>
+        <a class="button button--small" href="#inquiry">내게 맞는 상담 ↗</a>
+      </div>
+    </header>
+    <main id="main">
+      <section class="hero" id="home" aria-labelledby="hero-title">
+        <div class="container hero__grid">
+          <div class="hero__copy">
+            <p class="eyebrow">YOUR NEXT MOBILE, MADE SIMPLE</p>
+            <h2 id="hero-title">휴대폰 바꾸는 일,<br />이제 <span>쉽고 명확하게.</span></h2>
+            <p class="hero__desc">
+              새로운 휴대폰부터 나에게 맞는 요금제까지.<br />복잡한 조건은 덜고, 필요한 선택만
+              함께합니다.
+            </p>
+            <div class="hero__actions">
+              <a class="button" href="#phones">내 휴대폰 찾아보기 <span>↗</span></a
+              ><a class="hero__link" href="#inquiry">전문 상담 받기 →</a>
+            </div>
+            <ul class="hero__checks">
+              <li>✓ 통신사별 조건 비교</li>
+              <li>✓ 개통 전 총비용 안내</li>
+              <li>✓ 개통 후에도 매장 케어</li>
+            </ul>
+          </div>
+          <div
+            class="hero__visual"
+            role="img"
+            aria-label="블루와 실버 색상의 휴대폰 콘셉트 일러스트"
+          >
+            <span class="hero__orbit"></span
+            ><span class="hero__visual-label">A BETTER CONNECTION.</span>
+            <div class="device device--back"><i></i><i></i><i></i><b>BAZZAR</b></div>
+            <div class="device device--front">
+              <div class="device__screen">
+                <span class="device__island"></span
+                ><span class="device__time">09:41<small>당신의 새로운 일상</small></span
+                ><span class="device__word">hello<span>새로운 연결.</span></span>
+              </div>
+            </div>
+            <div class="hero__tag">
+              <span>JUST FOR YOU</span><strong>취향도, 요금도<br />나에게 맞게.</strong><b>↗</b>
+            </div>
+            <span class="hero__visual-note">모바일 콘셉트 이미지</span>
+          </div>
+        </div>
+      </section>
+      <div class="carrier">
+        <div class="container carrier__inner">
+          <p>통신사는 달라도,<br /><strong>선택은 한곳에서.</strong></p>
+          <ul>
+            <li>SK telecom</li>
+            <li>kt <span>olleh</span></li>
+            <li>LG U<span>+</span></li>
+            <li>알뜰폰 <span>MVNO</span></li>
+          </ul>
+          <span class="carrier__note">취급 통신사는 매장별로 다를 수 있습니다.</span>
+        </div>
+      </div>
+      <section class="section" id="phones" aria-labelledby="phones-title">
+        <div class="container">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">FIND YOUR PHONE</p>
+              <h2 id="phones-title">어떤 휴대폰을 찾으세요?</h2>
+            </div>
+            <p>나의 취향과 사용 방식에 맞춰 골라보세요.</p>
+          </div>
+          <div class="filters" role="group" aria-label="휴대폰 종류">
+            <button
+              class="filters__button filters__button--active"
+              data-filter="all"
+              aria-pressed="true"
+            >
+              전체 보기</button
+            ><button class="filters__button" data-filter="galaxy" aria-pressed="false">
+              갤럭시</button
+            ><button class="filters__button" data-filter="iphone" aria-pressed="false">
+              아이폰</button
+            ><button class="filters__button" data-filter="value" aria-pressed="false">
+              실속형
+            </button>
+          </div>
+          <ul class="products">
+            <li class="product" data-category="galaxy">
+              <div class="product__image product__image--blue">
+                <span class="product__badge">PREMIUM</span>
+                <div class="mini-phone"><i></i><i></i><i></i></div>
+              </div>
+              <div class="product__body">
+                <p>넓은 화면, 여유로운 일상</p>
+                <h3>Galaxy 프리미엄</h3>
+                <div class="product__bottom">
+                  <span>기종·재고 상담 안내</span
+                  ><button data-model="Galaxy 프리미엄" aria-label="Galaxy 프리미엄 상담 선택">
+                    ↗
+                  </button>
+                </div>
+              </div>
+            </li>
+            <li class="product" data-category="iphone">
+              <div class="product__image product__image--silver">
+                <span class="product__badge">STYLE</span>
+                <div class="mini-phone"><i></i><i></i><i></i></div>
+              </div>
+              <div class="product__body">
+                <p>취향이 담긴 나만의 선택</p>
+                <h3>iPhone 스타일</h3>
+                <div class="product__bottom">
+                  <span>기종·재고 상담 안내</span
+                  ><button data-model="iPhone 스타일" aria-label="iPhone 스타일 상담 선택">
+                    ↗
+                  </button>
+                </div>
+              </div>
+            </li>
+            <li class="product" data-category="galaxy">
+              <div class="product__image product__image--violet">
+                <span class="product__badge">FOLDABLE</span>
+                <div class="mini-phone"><i></i><i></i><i></i></div>
+              </div>
+              <div class="product__body">
+                <p>접으면 가볍게, 펼치면 새롭게</p>
+                <h3>Galaxy 폴더블</h3>
+                <div class="product__bottom">
+                  <span>기종·재고 상담 안내</span
+                  ><button data-model="Galaxy 폴더블" aria-label="Galaxy 폴더블 상담 선택">
+                    ↗
+                  </button>
+                </div>
+              </div>
+            </li>
+            <li class="product" data-category="value">
+              <div class="product__image product__image--green">
+                <span class="product__badge">ESSENTIAL</span>
+                <div class="mini-phone"><i></i><i></i><i></i></div>
+              </div>
+              <div class="product__body">
+                <p>필요한 기능을 알맞게</p>
+                <h3>실속형 스마트폰</h3>
+                <div class="product__bottom">
+                  <span>기종·재고 상담 안내</span
+                  ><button data-model="실속형 스마트폰" aria-label="실속형 스마트폰 상담 선택">
+                    ↗
+                  </button>
+                </div>
+              </div>
+            </li>
+          </ul>
+          <p class="section__note">
+            제품명과 이미지는 유형을 보여주는 예시입니다. 실제 판매 모델·색상·재고 및 개통 조건은
+            매장 상담 시 확인해 주세요.
+          </p>
+        </div>
+      </section>
+      <section class="section section--soft" id="plans" aria-labelledby="plans-title">
+        <div class="container">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow">A PLAN THAT FITS YOU</p>
+              <h2 id="plans-title">많이 쓰는 만큼,<br />필요한 만큼.</h2>
+            </div>
+            <p>데이터 사용량부터 가족 결합까지.<br />생활 패턴에 맞는 요금제를 함께 찾습니다.</p>
+          </div>
+          <ul class="plans">
+            <li>
+              <span class="plans__icon">↗</span>
+              <p>콘텐츠를 마음껏</p>
+              <h3>데이터 중심</h3>
+              <p>영상·게임·스트리밍을 자주 즐긴다면<br />데이터 제공량을 먼저 비교해 보세요.</p>
+              <a href="#inquiry" data-plan="데이터 중심">요금제 상담하기 →</a>
+            </li>
+            <li>
+              <span class="plans__icon">◎</span>
+              <p>매달 알뜰하게</p>
+              <h3>실속 중심</h3>
+              <p>와이파이를 주로 사용한다면<br />내 사용량에 맞춰 부담을 줄여보세요.</p>
+              <a href="#inquiry" data-plan="실속 중심">요금제 상담하기 →</a>
+            </li>
+            <li>
+              <span class="plans__icon">⌘</span>
+              <p>함께 쓰는 혜택</p>
+              <h3>가족·인터넷 결합</h3>
+              <p>가족의 통신사와 인터넷까지 확인해<br />적용 가능한 결합 혜택을 살펴보세요.</p>
+              <a href="#inquiry" data-plan="가족·인터넷 결합">결합 상담하기 →</a>
+            </li>
+          </ul>
+        </div>
+      </section>
+      <section class="section service" id="service" aria-labelledby="service-title">
+        <div class="container service__grid">
+          <div>
+            <p class="eyebrow">CLEAR FROM START TO FINISH</p>
+            <h2 id="service-title">좋은 선택의 시작은<br /><span>명확한 설명</span>이니까.</h2>
+            <p>
+              개통하는 순간뿐 아니라 사용하는 동안에도.<br />가까운 매장에서 차근차근 도와드립니다.
+            </p>
+            <a class="button" href="#inquiry">개통 상담하기 ↗</a>
+          </div>
+          <ol class="service__steps">
+            <li>
+              <span>01</span>
+              <div>
+                <h3>내 사용 패턴부터 확인</h3>
+                <p>데이터 사용량, 예산, 기존 약정과 결합을 함께 확인합니다.</p>
+              </div>
+            </li>
+            <li>
+              <span>02</span>
+              <div>
+                <h3>월 납부액을 나누어 설명</h3>
+                <p>단말 할부금·통신 요금·부가서비스와 적용 조건을 안내합니다.</p>
+              </div>
+            </li>
+            <li>
+              <span>03</span>
+              <div>
+                <h3>개통부터 데이터 이동까지</h3>
+                <p>개통 절차와 데이터 이전 가능 범위를 매장에서 안내합니다.</p>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </section>
+      <section class="partner" id="partner" aria-labelledby="partner-title" data-new="true">
+        <div class="container partner__grid">
+          <div>
+            <p class="eyebrow">GROW WITH BAZZAR</p>
+            <h2 id="partner-title">우리 동네의 새로운 연결,<br />함께 만들어갈 파트너.</h2>
+            <p>
+              휴대폰 판매점 창업을 준비 중이신가요?<br />매장 운영과 가맹 절차에 대해 상담해 보세요.
+            </p>
+          </div>
+          <div class="partner__side">
+            <span>BAZZAR<span class="partner__mobile">mobile.</span></span
+            ><a href="#inquiry" class="button button--white" data-plan="가맹·창업 문의"
+              >가맹·창업 문의하기 ↗</a
+            >
+            <p>가맹 조건과 지원 범위는 별도 상담으로 안내합니다.</p>
+          </div>
+        </div>
+      </section>
+      <section class="section visit" aria-labelledby="visit-title">
+        <div class="container visit__grid">
+          <div class="visit__art" role="img" aria-label="BAZZAR 모바일 매장 콘셉트 일러스트">
+            <div class="visit__sign">BAZZAR<span>mobile.</span></div>
+            <div class="visit__window">
+              <span>hello,<br />neighbor.</span>
+              <div class="visit__counter"><i></i><i></i><i></i></div>
+            </div>
+            <small>STORE CONCEPT</small>
+          </div>
+          <div>
+            <p class="eyebrow">YOUR NEIGHBORHOOD MOBILE STORE</p>
+            <h2 id="visit-title">온라인에서 살펴보고,<br />매장에서 안심하고.</h2>
+            <p>
+              직접 보고 궁금한 점을 물어보세요.<br />방문 전 상담으로 취급 모델과 재고를 확인하면<br />더
+              편하게 휴대폰을 만나볼 수 있습니다.
+            </p>
+            <a href="#inquiry" class="text-link" data-plan="매장 방문 상담">방문 상담 준비하기 ↗</a>
+          </div>
+        </div>
+      </section>
+      <section
+        class="customer-stories"
+        id="customer-stories"
+        aria-labelledby="customer-stories-title"
+        data-new="true"
+      >
+        <div class="customer-stories__layout">
+          <div class="customer-stories__intro">
+            <p class="eyebrow">CONNECTED WITH BAZZAR</p>
+            <h2 id="customer-stories-title">새로운 연결,<br /><span>함께한 이야기.</span></h2>
+            <p class="customer-stories__desc">
+              휴대폰을 고르는 순간부터<br />우리 동네 매장을 준비하는 순간까지.
+            </p>
+            <a class="button" href="#inquiry">나에게 맞는 상담 받기 ↗</a>
+            <p class="customer-stories__notice">
+              후기 레이아웃을 위한 예시 콘텐츠입니다.<br />실제 고객 후기로 교체해 사용하세요.
+            </p>
+            <button class="customer-stories__pause" type="button" aria-pressed="false">
+              카드 움직임 멈추기 Ⅱ
+            </button>
+          </div>
+          <div class="customer-stories__rail customer-stories__rail--left">
+            <div class="customer-stories__track">
+              <ul class="customer-stories__group">
+                <li class="customer-stories__card">
+                  <div class="customer-stories__card-top">
+                    <span>기기 변경</span><span aria-hidden="true">↗</span>
+                  </div>
+                  <h3>매달 내는 금액부터,<br />알기 쉽게.</h3>
+                  <p class="customer-stories__profile">
+                    <span class="customer-stories__avatar" aria-hidden="true">01</span>휴대폰 구매
+                    상담 예시
+                  </p>
+                  <p class="customer-stories__body">
+                    기기값과 통신 요금, 할인 적용 조건을 따로 살펴보는 상담 장면입니다. 월 납부액의
+                    구성을 확인하고 기종을 선택하는 경험을 담았습니다.
+                  </p>
+                  <span class="customer-stories__example">ILLUSTRATIVE STORY · 예시 콘텐츠</span>
+                </li>
+                <li class="customer-stories__card">
+                  <div class="customer-stories__card-top">
+                    <span>가족 결합</span><span aria-hidden="true">↗</span>
+                  </div>
+                  <h3>우리 가족의 통신비를<br />함께 살펴보는 시간.</h3>
+                  <p class="customer-stories__profile">
+                    <span class="customer-stories__avatar" aria-hidden="true">02</span>결합 요금
+                    상담 예시
+                  </p>
+                  <p class="customer-stories__body">
+                    가족이 사용하는 통신사와 인터넷 가입 현황을 함께 확인합니다. 결합 가능한 항목과
+                    적용 조건을 차근차근 알아보는 경험입니다.
+                  </p>
+                  <span class="customer-stories__example">ILLUSTRATIVE STORY · 예시 콘텐츠</span>
+                </li>
+                <li class="customer-stories__card">
+                  <div class="customer-stories__card-top">
+                    <span>매장 케어</span><span aria-hidden="true">↗</span>
+                  </div>
+                  <h3>새 휴대폰의 첫 시작,<br />차근차근 함께.</h3>
+                  <p class="customer-stories__profile">
+                    <span class="customer-stories__avatar" aria-hidden="true">03</span>방문 개통
+                    상담 예시
+                  </p>
+                  <p class="customer-stories__body">
+                    개통에 필요한 준비 사항부터 데이터 이전 가능 범위까지 확인합니다. 새로운 기기를
+                    사용하는 데 필요한 안내를 받는 경험을 담았습니다.
+                  </p>
+                  <span class="customer-stories__example">ILLUSTRATIVE STORY · 예시 콘텐츠</span>
+                </li>
+              </ul>
+              <ul class="customer-stories__group customer-stories__group--copy" aria-hidden="true">
+                <li class="customer-stories__card">
+                  <div class="customer-stories__card-top">
+                    <span>기기 변경</span><span aria-hidden="true">↗</span>
+                  </div>
+                  <h3>매달 내는 금액부터,<br />알기 쉽게.</h3>
+                  <p class="customer-stories__profile">
+                    <span class="customer-stories__avatar" aria-hidden="true">01</span>휴대폰 구매
+                    상담 예시
+                  </p>
+                  <p class="customer-stories__body">
+                    기기값과 통신 요금, 할인 적용 조건을 따로 살펴보는 상담 장면입니다. 월 납부액의
+                    구성을 확인하고 기종을 선택하는 경험을 담았습니다.
+                  </p>
+                  <span class="customer-stories__example">ILLUSTRATIVE STORY · 예시 콘텐츠</span>
+                </li>
+                <li class="customer-stories__card">
+                  <div class="customer-stories__card-top">
+                    <span>가족 결합</span><span aria-hidden="true">↗</span>
+                  </div>
+                  <h3>우리 가족의 통신비를<br />함께 살펴보는 시간.</h3>
+                  <p class="customer-stories__profile">
+                    <span class="customer-stories__avatar" aria-hidden="true">02</span>결합 요금
+                    상담 예시
+                  </p>
+                  <p class="customer-stories__body">
+                    가족이 사용하는 통신사와 인터넷 가입 현황을 함께 확인합니다. 결합 가능한 항목과
+                    적용 조건을 차근차근 알아보는 경험입니다.
+                  </p>
+                  <span class="customer-stories__example">ILLUSTRATIVE STORY · 예시 콘텐츠</span>
+                </li>
+                <li class="customer-stories__card">
+                  <div class="customer-stories__card-top">
+                    <span>매장 케어</span><span aria-hidden="true">↗</span>
+                  </div>
+                  <h3>새 휴대폰의 첫 시작,<br />차근차근 함께.</h3>
+                  <p class="customer-stories__profile">
+                    <span class="customer-stories__avatar" aria-hidden="true">03</span>방문 개통
+                    상담 예시
+                  </p>
+                  <p class="customer-stories__body">
+                    개통에 필요한 준비 사항부터 데이터 이전 가능 범위까지 확인합니다. 새로운 기기를
+                    사용하는 데 필요한 안내를 받는 경험을 담았습니다.
+                  </p>
+                  <span class="customer-stories__example">ILLUSTRATIVE STORY · 예시 콘텐츠</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+          <div class="customer-stories__rail customer-stories__rail--right">
+            <div class="customer-stories__track">
+              <ul class="customer-stories__group">
+                <li class="customer-stories__card">
+                  <div class="customer-stories__card-top">
+                    <span>요금제 선택</span><span aria-hidden="true">↗</span>
+                  </div>
+                  <h3>많이 쓰는 만큼,<br />나에게 맞는 선택.</h3>
+                  <p class="customer-stories__profile">
+                    <span class="customer-stories__avatar" aria-hidden="true">04</span>사용 패턴
+                    상담 예시
+                  </p>
+                  <p class="customer-stories__body">
+                    평소 사용하는 데이터와 통화량을 돌아보고 요금제를 비교합니다. 필요한 서비스를
+                    중심으로 선택하는 상담 경험입니다.
+                  </p>
+                  <span class="customer-stories__example">ILLUSTRATIVE STORY · 예시 콘텐츠</span>
+                </li>
+                <li class="customer-stories__card">
+                  <div class="customer-stories__card-top">
+                    <span>번호 이동</span><span aria-hidden="true">↗</span>
+                  </div>
+                  <h3>번호는 그대로,<br />선택은 새롭게.</h3>
+                  <p class="customer-stories__profile">
+                    <span class="customer-stories__avatar" aria-hidden="true">05</span>통신사 변경
+                    상담 예시
+                  </p>
+                  <p class="customer-stories__body">
+                    기존 약정과 위약금 여부를 먼저 확인하고 통신사별 가입 조건을 비교합니다. 변경 전
+                    확인할 사항을 정리하는 경험을 담았습니다.
+                  </p>
+                  <span class="customer-stories__example">ILLUSTRATIVE STORY · 예시 콘텐츠</span>
+                </li>
+                <li class="customer-stories__card">
+                  <div class="customer-stories__card-top">
+                    <span>가맹 상담</span><span aria-hidden="true">↗</span>
+                  </div>
+                  <h3>막연했던 매장 창업,<br />질문부터 하나씩.</h3>
+                  <p class="customer-stories__profile">
+                    <span class="customer-stories__avatar" aria-hidden="true">06</span>가맹·창업
+                    상담 예시
+                  </p>
+                  <p class="customer-stories__body">
+                    희망 지역과 준비 상황을 바탕으로 매장 운영과 가맹 절차를 알아봅니다. 계약 조건과
+                    지원 범위를 확인하는 상담 장면입니다.
+                  </p>
+                  <span class="customer-stories__example">ILLUSTRATIVE STORY · 예시 콘텐츠</span>
+                </li>
+              </ul>
+              <ul class="customer-stories__group customer-stories__group--copy" aria-hidden="true">
+                <li class="customer-stories__card">
+                  <div class="customer-stories__card-top">
+                    <span>요금제 선택</span><span aria-hidden="true">↗</span>
+                  </div>
+                  <h3>많이 쓰는 만큼,<br />나에게 맞는 선택.</h3>
+                  <p class="customer-stories__profile">
+                    <span class="customer-stories__avatar" aria-hidden="true">04</span>사용 패턴
+                    상담 예시
+                  </p>
+                  <p class="customer-stories__body">
+                    평소 사용하는 데이터와 통화량을 돌아보고 요금제를 비교합니다. 필요한 서비스를
+                    중심으로 선택하는 상담 경험입니다.
+                  </p>
+                  <span class="customer-stories__example">ILLUSTRATIVE STORY · 예시 콘텐츠</span>
+                </li>
+                <li class="customer-stories__card">
+                  <div class="customer-stories__card-top">
+                    <span>번호 이동</span><span aria-hidden="true">↗</span>
+                  </div>
+                  <h3>번호는 그대로,<br />선택은 새롭게.</h3>
+                  <p class="customer-stories__profile">
+                    <span class="customer-stories__avatar" aria-hidden="true">05</span>통신사 변경
+                    상담 예시
+                  </p>
+                  <p class="customer-stories__body">
+                    기존 약정과 위약금 여부를 먼저 확인하고 통신사별 가입 조건을 비교합니다. 변경 전
+                    확인할 사항을 정리하는 경험을 담았습니다.
+                  </p>
+                  <span class="customer-stories__example">ILLUSTRATIVE STORY · 예시 콘텐츠</span>
+                </li>
+                <li class="customer-stories__card">
+                  <div class="customer-stories__card-top">
+                    <span>가맹 상담</span><span aria-hidden="true">↗</span>
+                  </div>
+                  <h3>막연했던 매장 창업,<br />질문부터 하나씩.</h3>
+                  <p class="customer-stories__profile">
+                    <span class="customer-stories__avatar" aria-hidden="true">06</span>가맹·창업
+                    상담 예시
+                  </p>
+                  <p class="customer-stories__body">
+                    희망 지역과 준비 상황을 바탕으로 매장 운영과 가맹 절차를 알아봅니다. 계약 조건과
+                    지원 범위를 확인하는 상담 장면입니다.
+                  </p>
+                  <span class="customer-stories__example">ILLUSTRATIVE STORY · 예시 콘텐츠</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="section section--soft" aria-labelledby="faq-title">
+        <div class="container faq__grid">
+          <div>
+            <p class="eyebrow">BEFORE YOU VISIT</p>
+            <h2 id="faq-title">궁금한 점,<br />먼저 확인하세요.</h2>
+          </div>
+          <div class="faq">
+            <details>
+              <summary>번호를 바꾸지 않고 통신사만 변경할 수 있나요?</summary>
+              <p>
+                번호이동은 기존 번호를 유지하며 통신사를 변경하는 방식입니다. 가입 상태와
+                약정·위약금 등을 확인한 뒤 진행 가능 여부를 안내합니다.
+              </p>
+            </details>
+            <details>
+              <summary>정확한 월 납부액은 어떻게 알 수 있나요?</summary>
+              <p>
+                선택한 기종, 요금제, 할부 기간, 할인 및 결합 조건을 확인한 뒤 단말기 대금과 통신
+                요금을 구분해 안내합니다. 상담 시 총 납부 조건을 확인해 주세요.
+              </p>
+            </details>
+            <details>
+              <summary>매장 방문 전에 준비할 것이 있나요?</summary>
+              <p>
+                구매를 원하는 기종과 현재 사용 중인 통신사·요금제를 알려주시면 상담에 도움이 됩니다.
+                개통에 필요한 서류는 명의자와 가입 유형에 따라 별도 안내합니다.
+              </p>
+            </details>
+            <details>
+              <summary>가맹·창업 상담도 가능한가요?</summary>
+              <p>
+                하단 상담 유형에서 가맹·창업 문의를 선택해 주세요. 희망 지역과 준비 상황을 바탕으로
+                가맹 절차 및 조건을 상담합니다.
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
+      <section class="section inquiry" id="inquiry" aria-labelledby="inquiry-title">
+        <div class="container inquiry__grid">
+          <div>
+            <p class="eyebrow">LET’S FIND YOUR NEXT</p>
+            <h2 id="inquiry-title">당신에게 맞는 선택,<br />함께 찾아드릴게요.</h2>
+            <p>구매 상담부터 가맹 문의까지.<br />궁금한 내용을 남겨보세요.</p>
+            <span class="inquiry__deco" aria-hidden="true">↗</span>
+          </div>
+          <form class="inquiry__form">
+            <label for="kind">어떤 상담이 필요하세요?</label
+            ><select id="kind" name="kind">
+              <option>휴대폰 구매 상담</option>
+              <option>데이터 중심</option>
+              <option>실속 중심</option>
+              <option>가족·인터넷 결합</option>
+              <option>매장 방문 상담</option>
+              <option>가맹·창업 문의</option></select
+            ><label for="model">관심 기종 <span>(선택)</span></label
+            ><input
+              id="model"
+              name="model"
+              placeholder="예: 갤럭시, 아이폰 또는 아직 고민 중"
+            /><label for="message">궁금한 내용 <span>(선택)</span></label
+            ><textarea
+              id="message"
+              name="message"
+              rows="3"
+              placeholder="예산이나 사용 패턴, 희망 지역을 알려주세요."
+            ></textarea
+            ><button class="button" type="submit">상담 내용 미리보기 <span>↗</span></button>
+            <p class="inquiry__notice">디자인 시안입니다. 입력 내용은 전송·저장되지 않습니다.</p>
+          </form>
+        </div>
+      </section>
+      <dialog class="consult-dialog" aria-labelledby="dialog-title">
+        <h2 id="dialog-title">상담 내용 미리보기</h2>
+        <p class="consult-dialog__content"></p>
+        <p>현재는 디자인 시안으로, 상담이 접수되지 않았습니다.</p>
+        <button class="button" type="button">닫기</button>
+      </dialog>
+    </main>
+    <footer class="footer">
+      <div class="container">
+        <div class="footer__top">
+          <a class="footer__logo" href="#home">BAZZAR<span>mobile.</span></a>
+          <p>더 쉬운 선택. 더 가까운 연결.</p>
+          <a href="#home">맨 위로 ↑</a>
+        </div>
+        <div class="footer__bottom">
+          <p>
+            BAZZAR MOBILE은 휴대폰 판매 대리점 콘셉트를 위한 가상 브랜드입니다.<br />사업자
+            정보·매장 주소·상담 연락처는 실제 운영 정보로 교체 후 사용하세요.
+          </p>
+          <span>© BAZZAR MOBILE. CONCEPT DESIGN.</span>
+        </div>
+      </div>
+    </footer>
+    <a class="mobile-cta" href="#inquiry">내게 맞는 휴대폰 상담 ↗</a>
+  </body>
+</html>

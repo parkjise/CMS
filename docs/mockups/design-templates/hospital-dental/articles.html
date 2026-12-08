@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="건강한 치아를 위한 일상 속 관리 이야기를 전합니다." />
+    <title>건강정보·치과 칼럼 | ALBA DENTAL</title>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"
+    />
+    <link rel="stylesheet" href="assets/css/template.css" />
+    <link rel="stylesheet" href="assets/css/sub.css?v=20261112-cases" />
+    <script src="../hospital-a/assets/vendor/gsap/gsap.min.js" defer></script>
+    <script src="../hospital-a/assets/vendor/gsap/ScrollTrigger.min.js" defer></script>
+    <script src="assets/js/include.js" defer></script>
+    <script src="assets/js/main.js" defer></script>
+    <script src="assets/js/sub.js?v=20261112-community" defer></script>
+  </head>
+  <body class="dental-page dental-sub-page" data-sub-page="articles">
+    <a class="dental-sub-skip" href="#main">본문 바로가기</a>
+    <div data-include="components/header.html"></div>
+    <main id="main" class="main main--sub dental-main dental-main--sub" tabindex="-1">
+      <nav class="dental-sub-top-menu" aria-label="현재 페이지 경로">
+        <div class="dental-sub-top-menu__inner">
+          <a href="index.html" class="dental-sub-home" aria-label="홈으로"
+            ><svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              aria-hidden="true"
+            >
+              <path d="m3 10 9-7 9 7M5 9v12h14V9M10 21v-8h4v8" /></svg
+          ></a>
+          <div
+            class="dental-sub-top-menu__location dental-sub-top-menu__location--primary"
+            data-location-dropdown
+          >
+            <button
+              class="dental-sub-top-menu__button"
+              type="button"
+              aria-expanded="false"
+              aria-controls="dental-location-primary"
+              aria-label="상위 메뉴: 커뮤니티"
+            >
+              <span>커뮤니티</span
+              ><svg
+                class="dental-sub-top-menu__arrow"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.4"
+                aria-hidden="true"
+              >
+                <path d="m4 6 4 4 4-4" />
+              </svg>
+            </button>
+            <div
+              class="dental-sub-top-menu__panel"
+              id="dental-location-primary"
+              aria-hidden="true"
+              inert
+            >
+              <div class="dental-sub-top-menu__overflow">
+                <ul class="dental-sub-top-menu__list">
+                  <li><a href="about.html">병원 소개</a></li>
+                  <li><a href="cosmetic.html">심미치료</a></li>
+                  <li><a href="implant.html">임플란트</a></li>
+                  <li><a href="ortho.html">교정치료</a></li>
+                  <li><a href="general.html">일반진료</a></li>
+                  <li><a href="cases.html">치료사례</a></li>
+                  <li class="is-current"><a href="notice.html" aria-current="page">커뮤니티</a></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <div
+            class="dental-sub-top-menu__location dental-sub-top-menu__location--secondary"
+            data-location-dropdown
+          >
+            <button
+              class="dental-sub-top-menu__button"
+              type="button"
+              aria-expanded="false"
+              aria-controls="dental-location-secondary"
+              aria-label="서브페이지: 건강정보·치과 칼럼"
+            >
+              <span>건강정보·치과 칼럼</span
+              ><svg
+                class="dental-sub-top-menu__arrow"
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.4"
+                aria-hidden="true"
+              >
+                <path d="m4 6 4 4 4-4" />
+              </svg>
+            </button>
+            <div
+              class="dental-sub-top-menu__panel"
+              id="dental-location-secondary"
+              aria-hidden="true"
+              inert
+            >
+              <div class="dental-sub-top-menu__overflow">
+                <ul class="dental-sub-top-menu__list">
+                  <li><a href="notice.html">공지사항</a></li>
+                  <li><a href="media.html">미디어룸</a></li>
+                  <li><a href="reservation.html">온라인 예약·상담</a></li>
+                  <li class="is-current">
+                    <a href="articles.html" aria-current="page">건강정보·치과 칼럼</a>
+                  </li>
+                  <li><a href="faq.html">FAQ</a></li>
+                  <li><a href="fees.html">비급여 진료비·제증명</a></li>
+                  <li><a href="privacy.html">개인정보처리방침</a></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </nav>
+      <div data-include="components/sub/dental-articles.html"></div>
+    </main>
+    <div data-include="components/footer.html"></div>
+    <div data-include="components/quick-menu.html"></div>
+    <div data-include="components/mobile-bar.html"></div>
+  </body>
+</html>

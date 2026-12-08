@@ -1,7 +1,7 @@
 import type { TemplateManifest } from '@cms/types'
 
 /**
- * hospital-a — 디자인 목업(docs/mockups/hospital/templates) 이식 템플릿 (기획서 11.7)
+ * hospital-a — 디자인 목업(docs/mockups/design-templates/hospital-a) 이식 템플릿 (기획서 11.7)
  * 이름·ID 는 오픈 이슈 #25 결정: TPL_HOSPITAL_A
  *
  * css_variables 는 색상·폰트·모서리만 둔다 (theme.ts 짧은 키).

@@ -1,0 +1,75 @@
+/* Corporate headers share the history page's section-head markup and desktop styling. */
+@media (min-width: 1024px) {
+  .corp-section .section-head__title { text-wrap: balance; }
+  .corp-section .section-head__title br { display: none; }
+  .corp-section .section-head__desc { max-width: 1100px; margin-inline: auto; text-wrap: balance; }
+  .corp-section .section-head__desc br { display: none; }
+  .corp-section .section-head--left .section-head__desc { margin-inline: 0; }
+}
+/* Preserve the existing mobile presentation while using the same semantic header. */
+@media (max-width: 1023.98px) {
+  .corp-section .section-head { margin-bottom: 48px; }
+  .corp-section .section-head__eyebrow {
+    display: inline;
+    font-size: 16px;
+    font-weight: 400;
+    line-height: 1.6;
+    letter-spacing: normal;
+    text-transform: none;
+  }
+  .corp-section .section-head__title {
+    max-width: none;
+    margin: 0 0 16px;
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.35;
+  }
+  .corp-section .section-head__desc { max-width: 680px; margin: 0 auto; font-size: 16px; line-height: 1.7; }
+  .corp-section .section-head--left .section-head__desc { margin-inline: 0; }
+  .corp-recruit .section-head--left .section-head__title { font-size: 26px; }
+}
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .corp-section .section-head { margin-bottom: 64px; }
+  .corp-section .section-head__title { font-size: 38px; }
+  .corp-recruit .section-head--left .section-head__title { font-size: 26px; }
+}
+
+/* Editorial line breaks for longer desktop subpage headings. */
+@media (min-width: 1024px) {
+  .corp-section .section-head__title-line { display: block; white-space: nowrap; }
+  .corp-section .section-head__title--long { font-size: clamp(34px, 3.8vw, 54px); }
+}
+
+/* Secondary corporate headings: a compact hierarchy below the primary section-head. */
+@media (min-width: 1024px) {
+  .corp-section .section-head--sub {
+    margin-bottom: 32px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--color-border);
+    text-align: left;
+  }
+  .corp-section .section-head--sub .section-head__eyebrow {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: .06em;
+    color: var(--color-text-muted);
+  }
+  .corp-section .section-head--sub .section-head__title {
+    margin: 10px 0 0;
+    font-size: 30px;
+    font-weight: 600;
+    line-height: 1.4;
+    text-wrap: balance;
+  }
+  .corp-section .section-head--sub .section-head__desc {
+    max-width: none;
+    margin: 12px 0 0;
+    font-size: 16px;
+    text-wrap: pretty;
+  }
+}
+
+.corp-section .section-head--sub .section-head__eyebrow { color: var(--color-text-muted); }
+@media (min-width: 1024px) {
+  .corp-section .section-head--sub .section-head__title-line { display: inline; white-space: normal; }
+}

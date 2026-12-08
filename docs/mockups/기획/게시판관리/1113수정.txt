@@ -1,0 +1,18 @@
+1. 휴지통 영구삭제 버튼
+2. 게시판 만들기 스텝별로 진행시 마지막에 에러나면 에러난 위치로 이동가능 ? 
+3. 게시판 만들시 1뎁스 메뉴 말고 2뎁스에도 만들 수 있는지  그리고 컨테츠 중간에 넣을 수 있는지 
+4. 기본정보  : 주소이름 사용할 수 없는 경우는 왜 그런건지 알려줘  예시 ) notice라고 적으면 쓸수 없는 주소입니다 다른주소를 입력하세요 라고 나와
+5. 게시판 목록 : **이런 게시판으로 시작해 보세요 분분 4열로 변경**
+6. 신규로 가입한 고객이 가져온  데이터정보를 엑셀이나 다른파일로 넣을수 있는지 예)회원정보등 
+7. 게시판 만들기 게시판유형 웹진형 / 문의형 / 리뷰형 없는 이유
+8. 게시판 만들기 하다가 다른 메뉴 이동시 어떻게 되는건지 ?
+9. 게시판 만들기에서 필드 구성 권한 운영은 선택을 할수 가 없는거야 ? 이유가 뭐야 ? 
+10.  게시판 만들기 에서 검토에서 오류나면 한단계씩  이전으로 클릭해야 하는데 너무 불편해 다른방법 없어 ?
+11.  게시판 컬럼 넓이 수정은 할 수 없는거야 ? 
+12.  권한관리 file:///Users/Js/Work/CMS/docs/mockups/%EA%B8%B0%ED%9A%8D/%EA%B2%8C%EC%8B%9C%ED%8C%90%EA%B4%80%EB%A6%AC/CMS_%EA%B2%8C%EC%8B%9C%ED%8C%90%EA%B4%80%EB%A6%AC_%EC%99%80%EC%9D%B4%EC%96%B4%ED%94%84%EB%A0%88%EC%9E%84_v2.html
+여기처럼 해주는데 검은색 동그라미 말고 이쁜 체크발스 로 표시 해줘 
+13. <nav aria-label="게시판 상세" class="flex gap-4 overflow-x-auto border-b border-slate-200"><a class="-mb-px whitespace-nowrap border-b-2 px-1 py-3 text-sm border-transparent text-slate-500 hover:text-slate-800" href="/admin/boards/8824d68a-aa33-4b3d-874c-e61d574f3c94/posts" data-discover="true">글 관리</a><a class="-mb-px whitespace-nowrap border-b-2 px-1 py-3 text-sm border-transparent text-slate-500 hover:text-slate-800" href="/admin/boards/8824d68a-aa33-4b3d-874c-e61d574f3c94/settings" data-discover="true">기본 정보</a><a aria-current="page" class="-mb-px whitespace-nowrap border-b-2 px-1 py-3 text-sm border-blue-600 font-semibold text-blue-700" href="/admin/boards/8824d68a-aa33-4b3d-874c-e61d574f3c94/fields" data-discover="true">필드 관리</a><a class="-mb-px whitespace-nowrap border-b-2 px-1 py-3 text-sm border-transparent text-slate-500 hover:text-slate-800" href="/admin/boards/8824d68a-aa33-4b3d-874c-e61d574f3c94/categories" data-discover="true">카테고리</a><a class="-mb-px whitespace-nowrap border-b-2 px-1 py-3 text-sm border-transparent text-slate-500 hover:text-slate-800" href="/admin/boards/8824d68a-aa33-4b3d-874c-e61d574f3c94/design" data-discover="true">게시판 디자인</a><a class="-mb-px whitespace-nowrap border-b-2 px-1 py-3 text-sm border-transparent text-slate-500 hover:text-slate-800" href="/admin/boards/8824d68a-aa33-4b3d-874c-e61d574f3c94/permissions" data-discover="true">권한</a><a class="-mb-px whitespace-nowrap border-b-2 px-1 py-3 text-sm border-transparent text-slate-500 hover:text-slate-800" href="/admin/boards/8824d68a-aa33-4b3d-874c-e61d574f3c94/operation" data-discover="true">운영 설정</a><a class="-mb-px whitespace-nowrap border-b-2 px-1 py-3 text-sm border-transparent text-slate-500 hover:text-slate-800" href="/admin/boards/8824d68a-aa33-4b3d-874c-e61d574f3c94/connection" data-discover="true">홈페이지 연결</a></nav>
+탭들이 필요할까 ? 
+14. 게시글관리 도 컨텐츠 영역을 file:///Users/Js/Work/CMS/docs/mockups/%EA%B8%B0%ED%9A%8D/%EA%B2%8C%EC%8B%9C%ED%8C%90%EA%B4%80%EB%A6%AC/CMS_%EA%B2%8C%EC%8B%9C%ED%8C%90%EA%B4%80%EB%A6%AC_%EC%99%80%EC%9D%B4%EC%96%B4%ED%94%84%EB%A0%88%EC%9E%84_v2.html
+여기 참고해줘
+검색영역은 그대로 두고  2줄로 표시되게  처음엔 한줄이였다가  오른쪽 상세보기 버튼 추가 후 클릭시 2줄로 표시되게   상세보기 초기화 휴지통  검색 버튼은 우측에 위치

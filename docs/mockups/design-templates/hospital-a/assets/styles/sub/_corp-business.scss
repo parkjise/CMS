@@ -1,0 +1,42 @@
+/* corp-business: shared component styling, preserving the existing mobile values. */
+.corp-business__list {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  line-height: 1.8;
+  padding-left: 18px;
+  margin: 0 0 16px;
+}
+
+.corp-business__link {
+  color: var(--color-primary);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.corp-business__layout {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.corp-business__group {
+  text-align: left;
+  padding: 28px;
+}
+
+.corp-business__label {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--color-primary);
+}
+
+.corp-business__title {
+  font-size: 18px;
+  font-weight: 700;
+  margin: 8px 0 10px;
+}
+
+.corp-business__text {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  line-height: 1.6;
+  margin: 0;
+}

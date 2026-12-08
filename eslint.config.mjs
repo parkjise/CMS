@@ -22,9 +22,10 @@ export default tseslint.config(
       '**/vite-env.d.ts',
       '**/next-env.d.ts',
       // 저장소에 올리지 않는 디자인 참고 목업 (.gitignore 와 동일)
-      'docs/mockups/hospital/aigocy/**',
-      'docs/mockups/hospital/rayo/**',
-      'docs/mockups/hospital/mobbin/**',
+      'docs/mockups/design-templates/references/aigocy/**',
+      'docs/mockups/design-templates/references/rayo/**',
+      'docs/mockups/design-templates/references/mobbin/**',
+      'docs/mockups/design-templates/hospital-obgyn/**',
     ],
   },
 

@@ -1,0 +1,38 @@
+<section class="section inquiry" id="inquiry" aria-labelledby="inquiry-title">
+  <div class="container inquiry__grid">
+    <div>
+      <p class="eyebrow">LET’S FIND YOUR NEXT</p>
+      <h2 id="inquiry-title">당신에게 맞는 선택,<br />함께 찾아드릴게요.</h2>
+      <p>구매 상담부터 가맹 문의까지.<br />궁금한 내용을 남겨보세요.</p>
+      <span class="inquiry__deco" aria-hidden="true">↗</span>
+    </div>
+    <form class="inquiry__form">
+      <label for="kind">어떤 상담이 필요하세요?</label
+      ><select id="kind" name="kind">
+        <option>휴대폰 구매 상담</option>
+        <option>데이터 중심</option>
+        <option>실속 중심</option>
+        <option>가족·인터넷 결합</option>
+        <option>매장 방문 상담</option>
+        <option>가맹·창업 문의</option></select
+      ><label for="model">관심 기종 <span>(선택)</span></label
+      ><input id="model" name="model" placeholder="예: 갤럭시, 아이폰 또는 아직 고민 중" /><label
+        for="message"
+        >궁금한 내용 <span>(선택)</span></label
+      ><textarea
+        id="message"
+        name="message"
+        rows="3"
+        placeholder="예산이나 사용 패턴, 희망 지역을 알려주세요."
+      ></textarea
+      ><button class="button" type="submit">상담 내용 미리보기 <span>↗</span></button>
+      <p class="inquiry__notice">디자인 시안입니다. 입력 내용은 전송·저장되지 않습니다.</p>
+    </form>
+  </div>
+</section>
+<dialog class="consult-dialog" aria-labelledby="dialog-title">
+  <h2 id="dialog-title">상담 내용 미리보기</h2>
+  <p class="consult-dialog__content"></p>
+  <p>현재는 디자인 시안으로, 상담이 접수되지 않았습니다.</p>
+  <button class="button" type="button">닫기</button>
+</dialog>
