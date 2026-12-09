@@ -97,6 +97,7 @@ async def _cleanup_orphan_files(age_days: int = ORPHAN_AGE_DAYS) -> int:
       - seo_settings.og_image_url 로 쓰이지 않음 (SEO 공유 이미지 — T-037-C)
       - pages.og_image_url 로 쓰이지 않음 (페이지 공유 이미지, 휴지통 포함 — T-245)
       - site_settings 의 로고 · 파비콘이 아님 (T-193)
+      - 지우지 않은 팝업 사진이 아님 (T-299)
       - 글에 붙인 첨부 파일이 아님 (휴지통 글 포함, T-194)
       - 같은 사업체 게시글 본문 · 사진 칸(custom_data) · 이전 버전에 없음 — 휴지통 글
         포함, 되살릴 수 있으므로 (T-193)
@@ -137,6 +138,10 @@ async def _cleanup_orphan_files(age_days: int = ORPHAN_AGE_DAYS) -> int:
                       SELECT 1 FROM site_settings site
                       WHERE site.logo_url = uf.file_url
                          OR site.favicon_url = uf.file_url
+                  )
+                  AND NOT EXISTS (
+                      SELECT 1 FROM popups pp
+                      WHERE pp.image_url = uf.file_url AND pp.deleted_at IS NULL
                   )
                   AND NOT EXISTS (
                       SELECT 1 FROM board_post_attachments ba

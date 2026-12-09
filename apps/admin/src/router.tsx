@@ -80,6 +80,7 @@ const SeoPage = lazyPage(() => import('@/pages/SeoPage'), 'SeoPage')
 const AeoPage = lazyPage(() => import('@/pages/AeoPage'), 'AeoPage')
 const GeoPage = lazyPage(() => import('@/pages/GeoPage'), 'GeoPage')
 const PoliciesPage = lazyPage(() => import('@/pages/PoliciesPage'), 'PoliciesPage')
+const PopupsPage = lazyPage(() => import('@/pages/PopupsPage'), 'PopupsPage')
 const TemplatesPage = lazyPage(() => import('@/pages/TemplatesPage'), 'TemplatesPage')
 const BillingPage = lazyPage(() => import('@/pages/BillingPage'), 'BillingPage')
 const TeamPage = lazyPage(() => import('@/pages/TeamPage'), 'TeamPage')
@@ -125,6 +126,7 @@ const ROUTE_PAGES: [RegExp, LazyPage][] = [
   [/^\/admin\/site\/info\/?$/, SiteInfoPage],
   [/^\/admin\/site\/menu\/?$/, SiteMenuPage],
   [/^\/admin\/site\/policies\/?$/, PoliciesPage],
+  [/^\/admin\/site\/popups\/?$/, PopupsPage],
   [/^\/admin\/site\/seo\/?$/, SeoPage],
   [/^\/admin\/site\/aeo\/?$/, AeoPage],
   [/^\/admin\/site\/geo\/?$/, GeoPage],
@@ -319,6 +321,7 @@ export const router = createBrowserRouter([
           { path: SITE_HOME, element: withSuspense(<SiteInfoPage />) },
           { path: '/admin/site/menu', element: withSuspense(<SiteMenuPage />) },
           { path: '/admin/site/policies', element: withSuspense(<PoliciesPage />) },
+          { path: '/admin/site/popups', element: withSuspense(<PopupsPage />) },
           { path: '/admin/site/seo', element: withFeature('SEO_WIZARD', <SeoPage />) },
           { path: '/admin/site/aeo', element: withFeature('SEO_WIZARD', <AeoPage />) },
           { path: '/admin/site/geo', element: withFeature('SEO_WIZARD', <GeoPage />) },

@@ -7,6 +7,12 @@ from app.core.deps import get_current_user, get_db_with_rls, get_tenant_id
 from app.models.tenant import Tenant
 from app.models.user import User
 from app.schemas.common import ApiResponse
+from app.schemas.popup import (
+    PopupCreate,
+    PopupOrderUpdate,
+    PopupResponse,
+    PopupUpdate,
+)
 from app.schemas.site import (
     MenuResponse,
     MenuTreeUpdate,
@@ -20,6 +26,7 @@ from app.schemas.site import (
     SiteSettingsUpdate,
 )
 from app.schemas.site_locale import SiteLocalesUpdate, SiteLocalesView
+from app.services import popup as popup_service
 from app.services import site_locale
 from app.services import site_policy as policy_service
 from app.services import site_settings as site_settings_service
@@ -228,3 +235,81 @@ async def get_policy_version(
     if doc is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
     return ApiResponse.ok(doc)
+
+
+# ── 홈페이지 팝업 (T-299) ───────────────────────────────────────────────
+
+
+def _popup_error(e: popup_service.PopupError) -> HTTPException:
+    return HTTPException(status_code=e.status, detail=e.message)
+
+
+@router.get("/popups", response_model=ApiResponse[list[PopupResponse]])
+async def list_popups(
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    popups = await popup_service.list_popups(db, tenant_id)
+    return ApiResponse.ok([PopupResponse.model_validate(p) for p in popups])
+
+
+@router.post(
+    "/popups",
+    response_model=ApiResponse[PopupResponse],
+    status_code=status.HTTP_201_CREATED,
+)
+async def create_popup(
+    body: PopupCreate,
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    try:
+        popup = await popup_service.create_popup(db, tenant_id, body)
+    except popup_service.PopupError as e:
+        raise _popup_error(e)
+    return ApiResponse.ok(PopupResponse.model_validate(popup))
+
+
+@router.put("/popups/order", response_model=ApiResponse[list[PopupResponse]])
+async def reorder_popups(
+    body: PopupOrderUpdate,
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    try:
+        popups = await popup_service.reorder_popups(db, tenant_id, body.ids)
+    except popup_service.PopupError as e:
+        raise _popup_error(e)
+    return ApiResponse.ok([PopupResponse.model_validate(p) for p in popups])
+
+
+@router.put("/popups/{popup_id}", response_model=ApiResponse[PopupResponse])
+async def update_popup(
+    popup_id: UUID,
+    body: PopupUpdate,
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    try:
+        popup = await popup_service.update_popup(db, tenant_id, popup_id, body)
+    except popup_service.PopupError as e:
+        raise _popup_error(e)
+    return ApiResponse.ok(PopupResponse.model_validate(popup))
+
+
+@router.delete("/popups/{popup_id}", response_model=ApiResponse[None])
+async def delete_popup(
+    popup_id: UUID,
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    try:
+        await popup_service.delete_popup(db, tenant_id, popup_id)
+    except popup_service.PopupError as e:
+        raise _popup_error(e)
+    return ApiResponse.ok(None)

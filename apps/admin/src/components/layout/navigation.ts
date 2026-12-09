@@ -36,6 +36,8 @@ export const ADMIN_NAVIGATION = [
       { to: SITE_HOME, label: '사이트 기본정보' },
       { to: '/admin/site/menu', label: '메뉴 관리' },
       { to: '/admin/site/policies', label: '약관 · 정책 관리' },
+      // 홈페이지 팝업 (T-299)
+      { to: '/admin/site/popups', label: '팝업 관리' },
       { to: '/admin/site/seo', label: 'SEO 설정', hint: SITE_HINTS.seo },
       { to: '/admin/site/aeo', label: 'AEO 설정', hint: SITE_HINTS.aeo },
       { to: '/admin/site/geo', label: 'GEO 설정', hint: SITE_HINTS.geo },

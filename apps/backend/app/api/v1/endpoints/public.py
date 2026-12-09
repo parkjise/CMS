@@ -19,6 +19,7 @@ from app.models.template import Template, TenantTemplateOverride
 from app.models.tenant import Tenant
 from app.schemas.board import PublicBoardResponse
 from app.schemas.common import ApiResponse
+from app.schemas.popup import PublicPopupResponse
 from app.schemas.public_site import (
     PublicDomainResponse,
     PublicLocale,
@@ -42,6 +43,7 @@ from app.services import board as board_service
 from app.services import data_binding, member_features, page_version, section_draft
 from app.services import domain as domain_service
 from app.services import page as page_service
+from app.services import popup as popup_service
 from app.services import seo as seo_service
 from app.services import site_policy as policy_service
 from app.services import site_settings as site_settings_service
@@ -213,6 +215,10 @@ async def _build_site_data(
         locales=[
             PublicLocale.model_validate(item)
             for item in await page_service.public_locale_links(db, tid)
+        ],
+        popups=[
+            PublicPopupResponse.model_validate(p)
+            for p in await popup_service.public_popups(db, tid)
         ],
     )
 
