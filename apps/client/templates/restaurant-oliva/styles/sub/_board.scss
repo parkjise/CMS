@@ -1,0 +1,61 @@
+// ── 공용 화면을 oliva 안에 놓기 (T-304) ─────────────────────────────
+// 게시판 · 회원 · 약관 · 연결 섹션은 templates/shared 화면 · 스타일을 그대로 쓰고(색 · 글꼴은 토큰),
+// 여기에는 이 템플릿에만 필요한 것 — 섹션 머리글(.section-head) · 예약 폼 안내 줄 · 사진 없는 상단 — 만 둔다.
+
+// 연결 섹션 머리글 (shared/connect — hospital-a 는 _base.scss 에 같은 블록)
+.section-head {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 40px;
+
+  &__eyebrow {
+    color: var(--color-text-muted);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+
+  &__title {
+    color: var(--color-text);
+    font-family: var(--font-serif-kr);
+    font-size: 32px;
+    font-weight: 500;
+    line-height: 1.4;
+
+    @media (max-width: 640px) {
+      font-size: 26px;
+    }
+  }
+
+  &__desc {
+    color: var(--color-text-muted);
+    font-size: 15px;
+    line-height: 1.7;
+  }
+}
+
+// 사진 없는 상단 (회원 · 약관 · 새 게시판 · 소식) — 제목 아래 여백만
+.oliva-sub-hero--plain {
+  .oliva-sub-hero__header {
+    padding-bottom: 8px;
+  }
+}
+
+// 예약 폼 접수 결과 줄 (목업은 alert)
+.oliva-res-form__status {
+  min-height: 1.5em;
+  color: #9b3b2f;
+  font-size: 14px;
+  line-height: 1.6;
+
+  &:empty {
+    display: none;
+  }
+
+  &.is-success {
+    color: var(--color-text);
+  }
+}

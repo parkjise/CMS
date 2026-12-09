@@ -2,11 +2,11 @@ import type { PublicBoard, PublicSectionPost } from '@cms/types'
 import { CONNECT_MAX_COUNT, connectOptions, latestBoard, latestCount } from '@/lib/latestBoard'
 import { boardPageKey, fetchSectionPosts, fieldValueText, postDate } from '@/lib/publicPosts'
 import { getString } from '@/lib/sectionSettings'
-import type { CodeSectionProps } from '../../../shared/contracts'
-import { RichBody } from '../../../shared/RichBody'
-import { TemplateText } from '../../../shared/TemplateText'
-import { dotDate } from '../../../shared/board/format'
-import { titleId } from './ids'
+import type { CodeSectionProps } from '../contracts'
+import { RichBody } from '../RichBody'
+import { TemplateText } from '../TemplateText'
+import { dotDate } from '../board/format'
+import { titleId } from '../ids'
 
 const DEFAULT_COUNT = 5
 /** 템플릿의 공지 페이지 키 — 매니페스트 pages 의 'notice' */

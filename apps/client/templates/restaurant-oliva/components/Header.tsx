@@ -18,6 +18,8 @@ interface HeaderProps {
   homeHref: string
   menu: OlivaNavLink[]
   reservationHref: string
+  /** 지금 페이지 주소 — 같은 메뉴에 밑줄(목업 is-active) · aria-current */
+  currentHref?: string
   hours?: string
   phone?: string
 }
@@ -26,7 +28,7 @@ interface HeaderProps {
  * 헤더 — 목업 components/header.html (T-303)
  * 스크롤하면 is-scrolled, 좁은 화면은 오른쪽 드로어(Esc · 배경 · 닫기 버튼, 열린 동안 스크롤 잠금)
  */
-export function Header({ brandName, brandSub, homeHref, menu, reservationHref, hours, phone }: HeaderProps) {
+export function Header({ brandName, brandSub, homeHref, menu, reservationHref, currentHref, hours, phone }: HeaderProps) {
   const [scrolled, setScrolled] = useState(false)
   const [open, setOpen] = useState(false)
 
@@ -52,6 +54,8 @@ export function Header({ brandName, brandSub, homeHref, menu, reservationHref, h
   }, [open])
 
   const close = () => setOpen(false)
+  const current = (link: OlivaNavLink) =>
+    link.href === currentHref ? ({ 'aria-current': 'page' } as const) : {}
   const external = (link: OlivaNavLink) =>
     link.newWindow ? { target: '_blank', rel: 'noopener noreferrer' } : {}
 
@@ -69,7 +73,12 @@ export function Header({ brandName, brandSub, homeHref, menu, reservationHref, h
           <ul className="oliva-nav-list">
             {menu.map((link) => (
               <li className="oliva-nav-list__item" key={link.href}>
-                <a href={link.href} className="oliva-nav-link" {...external(link)}>
+                <a
+                  href={link.href}
+                  className={`oliva-nav-link${link.href === currentHref ? ' is-active' : ''}`}
+                  {...current(link)}
+                  {...external(link)}
+                >
                   {link.title}
                 </a>
               </li>
@@ -125,7 +134,13 @@ export function Header({ brandName, brandSub, homeHref, menu, reservationHref, h
           <ul className="oliva-drawer__list">
             {menu.map((link) => (
               <li className="oliva-drawer__item" key={link.href}>
-                <a href={link.href} className="oliva-drawer__link" onClick={close} {...external(link)}>
+                <a
+                  href={link.href}
+                  className={`oliva-drawer__link${link.href === currentHref ? ' is-active' : ''}`}
+                  onClick={close}
+                  {...current(link)}
+                  {...external(link)}
+                >
                   {link.titleIt && <span className="oliva-drawer__link-it">{link.titleIt}</span>}
                   <span className="oliva-drawer__link-kr">{link.title}</span>
                 </a>

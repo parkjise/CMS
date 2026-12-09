@@ -126,8 +126,8 @@ describe('restaurant-oliva 메인 화면 (T-303)', () => {
     const guests = within(form).getByLabelText('방문 인원')
     expect(guests).toHaveValue('2')
     expect(within(guests).getAllByRole('option')).toHaveLength(6)
-    // 예약 페이지(T-304) 전에는 메인의 예약 섹션
-    expect(form.getAttribute('action')).toBe('/demo#reservation')
+    // 예약 · 문의 페이지로 (T-304) — 고른 값은 주소 뒤 ?date=&time=&guests= 로 넘어가 폼에 미리 채워진다
+    expect(form.getAttribute('action')).toBe('/demo/reservation')
     expect(screen.getByRole('link', { name: /전화로 예약하기/ })).toHaveAttribute('href', 'tel:020000000')
   })
 

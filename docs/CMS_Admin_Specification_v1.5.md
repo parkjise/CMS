@@ -2247,13 +2247,14 @@ apps/client/templates/
 │   ├── Template*.tsx            ← 인라인 편집 래퍼 재사용 (섹션 12)
 │   ├── board/ · member/         ← 게시판 · 방문자 회원 화면 (T-302, 모든 코드형 템플릿 공용)
 │   ├── policy/ · popup/         ← 약관 문서 · 관리자 팝업 + popupGate (T-302)
-│   └── styles/                  ← 공용 화면 SCSS(board · member · policy · popup) · _mixins · _breakpoints · 아이콘 축소본
+│   ├── connect/                 ← 연결 섹션 화면 CONTENT_LIST · BOARD_LATEST (T-304, hospital-a 에서 옮김)
+│   └── styles/                  ← 공용 화면 SCSS(board · member · policy · popup · connect) · _mixins · _breakpoints · 아이콘 축소본
 ├── hospital-a/                  ← 코드형 · SCSS (목업 이식)
 │   ├── manifest.ts              ← TemplateManifest
 │   ├── sample-content.ts        ← 처음 적용 시 넣을 샘플 문구·이미지 (11.8)
 │   ├── components/              ← Header · HeroSlider · BrandIntro … (목업 partial 1:1)
 │   └── styles/                  ← 목업 SCSS (BEM 클래스 유지)
-├── restaurant-oliva/            ← 코드형 · SCSS · 음식점 업종 (T-303, 목업 restaurant-oliva)
+├── restaurant-oliva/            ← 코드형 · SCSS · 음식점 업종 (T-303 메인 · T-304 서브, 목업 restaurant-oliva)
 └── {다른 키}/                   ← 코드형 · Tailwind 도 같은 구조 (styles/ 대신 클래스 직접 사용)
 ```
 
@@ -2283,9 +2284,13 @@ export interface TemplateManifest {
 4. **편집 가능 요소:** 텍스트·이미지는 `EditableText` / `EditableImage` 로 감싼다 (BEM 클래스는 `className` 으로 그대로 전달).
 5. **접근성·반응형 기준은 목업 그대로:** 1440 / 390 폭에서 가로 스크롤 없음, 키보드 조작 가능.
 
-6. **공용 화면 (T-302):** 게시판 · 회원 · 약관 · 팝업은 `templates/shared` 의 화면과 SCSS 를 모든 코드형 템플릿이 함께 쓴다. 템플릿은 자기 `_scoped.scss` 에서 `shared/styles/{board,member,policy,popup}/*` 를 `@use` 하고, 공용 화면이 기대하는 `.page-container` · `.sr-only` 와 아이콘 축소본(`shared/styles/remixicon-subset.css`)을 준비한다. 색 · 글꼴은 위 2번 CSS 변수로 템플릿마다 달라진다. 공용 폴더는 특정 템플릿 폴더를 불러오지 않는다 (테스트로 검사).
+6. **공용 화면 (T-302):** 게시판 · 회원 · 약관 · 팝업은 `templates/shared` 의 화면과 SCSS 를 모든 코드형 템플릿이 함께 쓴다. 템플릿은 자기 `_scoped.scss` 에서 `shared/styles/{board,member,policy,popup,connect}/*` 를 `@use` 하고, 공용 화면이 기대하는 `.page-container` · `.sr-only` 와 아이콘 축소본(`shared/styles/remixicon-subset.css`)을 준비한다. 색 · 글꼴은 위 2번 CSS 변수로 템플릿마다 달라진다. 공용 폴더는 특정 템플릿 폴더를 불러오지 않는다 (테스트로 검사).
 
-7. **restaurant-oliva (T-303):** 템플릿 코드 `TPL_RESTAURANT_OLIVA`, 업종 RESTAURANT, 전용 라우트 `app/(code)/tpl-restaurant-oliva`. 메인 11개 섹션 = HERO_SLIDER(아치형 사진 `hero_photos` · 인용 글, 팝업 · 편집 · 움직임 줄이기면 멈춤) · CONTENT_BLOCK `layout`(service-bar · menu-showcase · handmade-story · seasonal-table · wine-selection · space-gallery · guest-review) · INTRO · RESERVATION(날짜 · 시간 · 인원 → 예약 페이지로 `date · time · guests`) · MAP(사업체 주소 · 전화 · 운영 시간이 먼저, SNS 는 주소가 있는 것만). 목업 변수(--color-bg 등)는 공통 토큰(--color-primary 등)에서 받아 관리자 색상 설정이 적용된다. 서브 페이지 · 게시판 · 회원 · 약관 화면은 T-304.
+7. **restaurant-oliva (T-303):** 템플릿 코드 `TPL_RESTAURANT_OLIVA`, 업종 RESTAURANT, 전용 라우트 `app/(code)/tpl-restaurant-oliva`. 메인 11개 섹션 = HERO_SLIDER(아치형 사진 `hero_photos` · 인용 글, 팝업 · 편집 · 움직임 줄이기면 멈춤) · CONTENT_BLOCK `layout`(service-bar · menu-showcase · handmade-story · seasonal-table · wine-selection · space-gallery · guest-review) · INTRO · RESERVATION(날짜 · 시간 · 인원 → 예약 페이지로 `date · time · guests`) · MAP(사업체 주소 · 전화 · 운영 시간이 먼저, SNS 는 주소가 있는 것만). 목업 변수(--color-bg 등)는 공통 토큰(--color-primary 등)에서 받아 관리자 색상 설정이 적용된다.
+   - **서브 페이지 (T-304):** 상단 메뉴 = 우리의 이야기(story) · 메뉴(menu) · 공간(space) · 오시는 길(location) · 소식(notice), 예약 · 문의(reservation)는 메뉴 대신 헤더 [테이블 예약] 버튼 · 메인 예약 띠 · 서브 예약 안내로 들어간다. 지금 페이지 메뉴는 밑줄(aria-current), 좁은 화면 드로어는 이탈리아어 이름을 함께.
+   - 각 페이지 = SUB_HERO(`variant`: 없음 · menu(카테고리 바로가기) · panorama · reservation · plain) + CONTENT_BLOCK `layout` + 끝에 예약 안내(`reservation-cta`) · 오시는 길(MAP). 배치: 이야기 story-intro · kitchen-story · season-story · story-moments / 메뉴 menu-signature · menu-carte(이어진 같은 묶음끼리 모아 두 개씩 한 줄, 묶음 원어 이름이 바로가기 id, 이름 끝 '†' 는 제안 메뉴 표시) · drink-list · course-feature · dining-guide / 공간 space-materials · seat-cards · light-time · photo-collection / 오시는 길 map-detail(사업체 주소 · 전화 · 운영 시간이 먼저, 주소로 네이버 · 카카오 지도) · transit-guide · visit-checklist / 예약 booking-steps · visit-faq. 관리자 '섹션 추가'에는 배치 이름(`section_manage.LAYOUT_LABELS`)으로 보인다.
+   - **예약 · 문의 폼 (BOARD `board=reservation`):** [예약 신청] = `inquiry_type=RESERVATION` + 날짜 · 시간(섹션 `times`) · `detail.guests`(섹션 `min_guests`~`max_guests`) · `detail.occasion`(음식점 문의 칸, T-301) — 로그인한 방문자는 회원 예약(식사)으로 연결. 요청사항이 비면 예약 내용을 접수 내용으로 적는다. [일반 문의] = `GENERAL` + 제목 · 내용(10자 이상). 메인 예약 띠의 `?date=&time=&guests=` 를 미리 채운다. 오른쪽 안내의 전화 · 영업시간은 사업체 정보가 먼저, 인스타그램 카드는 SNS 주소가 있을 때만.
+   - 소식(BOARD `notice`) · 새 게시판 · 회원 · 약관 · 연결 섹션은 공용 화면(위 6번)을 이 템플릿 색 · 글꼴로, 위에는 사진 없는 상단(plain). `.page-container` 는 서브 상단과 같은 여백(88 · 40 · 20px).
 
 #### 스타일링 규칙
 

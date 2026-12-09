@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import type { PublicContentItem, User } from '@cms/types'
-import { ContentList } from '@/templates/hospital-a/components/sub/ContentList'
+import { ContentList } from '@/templates/shared/connect/ContentList'
 import { useClientAuthStore } from '@/lib/authStore'
 import type { PublicSection } from '@/lib/publicSite.types'
 

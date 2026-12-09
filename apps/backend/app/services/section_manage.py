@@ -225,6 +225,26 @@ LAYOUT_LABELS: dict[str, str] = {
     "banner-split": "배너 + 글",
     "criteria-cards": "기준 카드",
     "value-circles": "가치 소개",
+    # restaurant-oliva 서브 페이지 (T-304)
+    "story-intro": "소개 글",
+    "kitchen-story": "주방 이야기",
+    "season-story": "계절 이야기",
+    "story-moments": "장면 소개",
+    "menu-signature": "대표 메뉴",
+    "menu-carte": "메뉴판",
+    "drink-list": "음료 목록",
+    "course-feature": "코스 소개",
+    "dining-guide": "식사 안내",
+    "space-materials": "공간 소재",
+    "seat-cards": "자리 소개",
+    "light-time": "시간대 소개",
+    "photo-collection": "사진 모음",
+    "map-detail": "위치 안내",
+    "transit-guide": "찾아오는 방법",
+    "visit-checklist": "방문 안내",
+    "booking-steps": "예약 과정",
+    "visit-faq": "방문 문답",
+    "reservation-cta": "예약 안내",
 }
 
 

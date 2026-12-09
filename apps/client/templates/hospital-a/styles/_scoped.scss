@@ -41,7 +41,7 @@
 @use '../../shared/styles/board/board-faq'; // 새 게시판 FAQ형 (T-140-B)
 @use '../../shared/styles/board/board-card'; // 새 게시판 카드형 (T-148)
 @use '../../shared/styles/board/board-webzine'; // 새 게시판 웹진형 (T-217)
-@use 'sub/content-list'; // 콘텐츠 연결 섹션 (T-263) — 게시판 스타일 뒤에
+@use '../../shared/styles/connect/content-list'; // 연결 섹션 (T-263 · T-264, 공용 T-304) — 게시판 스타일 뒤에
 @use '../../shared/styles/board/board-review'; // 새 게시판 리뷰형 (T-218)
 @use '../../shared/styles/board/board-tabs'; // 새 게시판 카테고리 탭 (T-149)
 @use '../../shared/styles/board/board-gate'; // 회원만 읽는 게시판의 로그인 안내 (T-150)

@@ -1,7 +1,7 @@
 import { getString } from '@/lib/sectionSettings'
 import type { CodeSectionProps } from '../../../shared/contracts'
 import { StoryText } from './StoryText'
-import { titleId } from './ids'
+import { titleId } from '../../../shared/ids'
 import { TemplateImage } from '../../../shared/TemplateImage'
 
 /**

@@ -5,7 +5,7 @@ import { getJson } from '@/lib/sectionSettings'
 import type { CodeSectionProps } from '../../../shared/contracts'
 import { TemplateListText } from '../../../shared/TemplateListText'
 import { SectionHead } from './SectionHead'
-import { titleId } from './ids'
+import { titleId } from '../../../shared/ids'
 
 interface HistoryEvent {
   text: string

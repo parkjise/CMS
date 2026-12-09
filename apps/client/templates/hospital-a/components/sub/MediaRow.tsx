@@ -2,7 +2,7 @@ import { getString } from '@/lib/sectionSettings'
 import type { CodeSectionProps } from '../../../shared/contracts'
 import { TemplateText } from '../../../shared/TemplateText'
 import { SectionHead } from './SectionHead'
-import { titleId } from './ids'
+import { titleId } from '../../../shared/ids'
 import { TemplateImage } from '../../../shared/TemplateImage'
 
 /**
