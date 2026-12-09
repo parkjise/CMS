@@ -82,6 +82,14 @@ describe('IndustryFilterTabs', () => {
     await user.click(screen.getByRole('tab', { name: '전체' }))
     expect(onChange).toHaveBeenCalledWith(null)
   })
+
+  it('음식점 업종 탭 (T-301)', async () => {
+    const user = userEvent.setup()
+    const onChange = vi.fn()
+    render(<IndustryFilterTabs value={null} onChange={onChange} />)
+    await user.click(screen.getByRole('tab', { name: '음식점·카페' }))
+    expect(onChange).toHaveBeenCalledWith('RESTAURANT')
+  })
 })
 
 describe('ApplyConfirmDialog', () => {

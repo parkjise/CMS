@@ -14,7 +14,7 @@ from pydantic import BaseModel, EmailStr, Field, field_validator, model_validato
 SocialProvider = Literal["KAKAO", "NAVER"]
 # MYPAGE: 마이페이지 연락처 변경 · 소셜 가입자 첫 비밀번호 설정 (T-111)
 VerificationPurpose = Literal["REGISTER", "FIND_EMAIL", "RESET_PW", "MYPAGE"]
-ReservationType = Literal["MEDICAL", "LODGING", "GENERAL"]
+ReservationType = Literal["MEDICAL", "LODGING", "DINING", "GENERAL"]
 ReservationStatus = Literal["PENDING", "CONFIRMED", "COMPLETED", "CANCELLED"]
 
 _PHONE_RE = re.compile(r"^01[016789]-?\d{3,4}-?\d{4}$")

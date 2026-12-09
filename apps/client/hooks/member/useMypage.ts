@@ -127,6 +127,14 @@ const text = (value: unknown): string | null =>
 const num = (value: unknown): number | null =>
   typeof value === 'number' && Number.isFinite(value) ? value : null
 const VISIT_TYPES: Record<string, string> = { FIRST: '초진', REVISIT: '재진' }
+// 음식점 예약 칸 (T-301) — 백엔드 inquiry_fields._RESTAURANT 와 같은 값
+const SEATING: Record<string, string> = { ANY: '좌석 무관', HALL: '홀', ROOM: '룸', TERRACE: '테라스' }
+const OCCASIONS: Record<string, string> = {
+  MEAL: '식사',
+  ANNIVERSARY: '기념일 · 생일',
+  BUSINESS: '비즈니스 모임',
+  FAMILY: '가족 모임',
+}
 
 export interface ReservationView {
   /** 큰 글씨 — 일시 또는 (일반) 제목 */
@@ -140,7 +148,7 @@ export interface ReservationView {
   cancellable: boolean
 }
 
-/** 업종별 예약 카드 내용 (기획서 16.7 — 병원: 일시 · 진료과 · 초진/재진, 펜션: 기간 · 객실 · 인원 · 금액) */
+/** 업종별 예약 카드 내용 (기획서 16.7 — 병원: 일시 · 진료과 · 초진/재진, 펜션: 기간 · 객실 · 인원 · 금액, 음식점: 일시 · 인원 · 좌석 · 목적) */
 export const describeReservation = (r: MemberReservation): ReservationView => {
   const d = r.detail
   const cancellable =
@@ -163,6 +171,23 @@ export const describeReservation = (r: MemberReservation): ReservationView => {
     }
   }
   const when = r.reserved_at ? `${formatDate(r.reserved_at)} ${formatTime(r.reserved_at)}` : null
+  if (r.reservation_type === 'DINING') {
+    const guests = num(d.guests)
+    const seating = text(d.seating)
+    const occasion = text(d.occasion)
+    const facts = [
+      guests && `${guests}명`,
+      seating && (SEATING[seating] ?? seating),
+      occasion && (OCCASIONS[occasion] ?? occasion),
+    ].filter(Boolean)
+    return {
+      title: when,
+      when: null,
+      meta: facts.length ? facts.join(' · ') : text(d.subject),
+      amount: null,
+      cancellable,
+    }
+  }
   if (r.reservation_type === 'MEDICAL') {
     const visit = text(d.visit_type)
     const facts = [text(d.department), visit && (VISIT_TYPES[visit] ?? visit)].filter(Boolean)

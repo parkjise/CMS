@@ -296,6 +296,44 @@ class TestReservations:
             (date.today() + timedelta(days=3)).isoformat() + "T01:30"
         )
 
+    async def test_restaurant_dining_reservation(
+        self, client: AsyncClient, member: dict
+    ):
+        """T-301: 음식점 예약 — 식사(DINING), 인원 · 좌석 · 방문 목적을 예약 카드에"""
+        await _sql(
+            "UPDATE tenants SET template_type = 'RESTAURANT' WHERE id = :t",
+            {"t": member["id"]},
+        )
+        when = date.today() + timedelta(days=2)
+        resp = await client.post(
+            "/api/public/inquiries",
+            params={"tenant_slug": member["slug"]},
+            headers=member["auth"],
+            json={
+                "inquiry_type": "RESERVATION",
+                "name": "홍길동",
+                "phone": PHONE,
+                "subject": "저녁 예약",
+                "message": "창가 자리면 좋겠습니다.",
+                "reserved_date": when.isoformat(),
+                "reserved_time": "19:00",
+                "detail": {"guests": 4, "seating": "ROOM", "occasion": "ANNIVERSARY"},
+            },
+        )
+        assert resp.status_code == 200, resp.text
+        items = (
+            await client.get(
+                f"{_members(member['slug'])}/reservations", headers=member["auth"]
+            )
+        ).json()["data"]["items"]
+        assert len(items) == 1
+        item = items[0]
+        assert item["reservation_type"] == "DINING"
+        assert item["detail"]["guests"] == 4
+        assert item["detail"]["seating"] == "ROOM"
+        assert item["detail"]["occasion"] == "ANNIVERSARY"
+        assert item["detail"]["reserved_time"] == "19:00"
+
     async def test_filters(self, client: AsyncClient, member: dict):
         await _reserve(client, member, days=2)
         await _reserve(client, member, days=5)

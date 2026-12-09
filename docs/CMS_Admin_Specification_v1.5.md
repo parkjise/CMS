@@ -57,7 +57,7 @@
 | 용어 | 정의 |
 |---|---|
 | 테넌트(Tenant) | 시스템을 사용하는 개별 사업체 (예: OO의원, 강원펜션) |
-| 템플릿 타입(Template Type) | 테넌트 업종 분류 (HOSPITAL / PENSION / STARTUP / GENERAL) |
+| 템플릿 타입(Template Type) | 테넌트 업종 분류 (HOSPITAL / PENSION / RESTAURANT / STARTUP / GENERAL — RESTAURANT 는 T-301) |
 | 섹션(Section) | 홈페이지 메인 화면을 구성하는 독립적 콘텐츠 블록 |
 | 슈퍼 어드민 | 시스템 전체를 관리하는 운영사(우리 회사) 계정 |
 | 테넌트 어드민 | 개별 사업체의 홈페이지 관리자 계정 |
@@ -1075,7 +1075,7 @@ CREATE TABLE tenants (
   slug            VARCHAR(100) UNIQUE NOT NULL,  -- URL 식별자 (예: oo-hospital)
   name            VARCHAR(200) NOT NULL,
   template_type   VARCHAR(20) NOT NULL
-                  CHECK (template_type IN ('HOSPITAL','PENSION','STARTUP','GENERAL')),
+                  CHECK (template_type IN ('HOSPITAL','PENSION','RESTAURANT','STARTUP','GENERAL')),
   plan_type       VARCHAR(20) NOT NULL DEFAULT 'BASIC'
                   CHECK (plan_type IN ('BASIC','STANDARD','PREMIUM')),
   plan_expires_at TIMESTAMPTZ,
@@ -1217,7 +1217,7 @@ CREATE TABLE inquiries (
 );
 
 -- 값 제약 (마이그레이션 0034, T-131)
--- tenants.template_type: HOSPITAL · PENSION · STARTUP · GENERAL
+-- tenants.template_type: HOSPITAL · PENSION · RESTAURANT · STARTUP · GENERAL (RESTAURANT 는 0082, T-301)
 -- tenants.plan_type: FREE · BASIC · STANDARD · PREMIUM
 -- users.role: SUPER_ADMIN · TENANT_ADMIN · TENANT_VIEWER
 -- inquiries.inquiry_type: GENERAL · CONSULT · RESERVATION · PARTNERSHIP · SYMPTOM
@@ -4163,18 +4163,20 @@ OO의원.com    → 환자가 회원가입 → 진료 예약, 내 예약 확인
 
 ### 16.2 업종별 기능 차이
 
-| 기능 | 병원/의원 | 펜션/숙박 | 스타트업/일반 |
-|---|---|---|---|
-| 회원가입 | ✅ | ✅ | ✅ |
-| 소셜 로그인 (카카오/네이버) | ✅ | ✅ | ✅ |
-| 예약 신청 | ✅ 진료 예약 | ✅ 객실 예약 | ❌ |
-| 예약 내역 조회 | ✅ | ✅ | ❌ |
-| 문의 내역 조회 | ✅ | ✅ | ✅ |
-| 알림 수신 설정 | ✅ 예약 확정/취소 | ✅ 예약 확정/취소 | ✅ 소식/이벤트 |
-| 마이페이지 | ✅ 풀 구성 | ✅ 풀 구성 | ✅ 간소화 |
-| 회원 탈퇴 | ✅ | ✅ | ✅ |
+| 기능 | 병원/의원 | 펜션/숙박 | 음식점/카페 (T-301) | 스타트업/일반 |
+|---|---|---|---|---|
+| 회원가입 | ✅ | ✅ | ✅ | ✅ |
+| 소셜 로그인 (카카오/네이버) | ✅ | ✅ | ✅ | ✅ |
+| 예약 신청 | ✅ 진료 예약 | ✅ 객실 예약 | ✅ 식사 예약 | ❌ |
+| 예약 내역 조회 | ✅ | ✅ | ✅ | ❌ |
+| 문의 내역 조회 | ✅ | ✅ | ✅ | ✅ |
+| 알림 수신 설정 | ✅ 예약 확정/취소 | ✅ 예약 확정/취소 | ✅ 예약 확정/취소 | ✅ 소식/이벤트 |
+| 마이페이지 | ✅ 풀 구성 | ✅ 풀 구성 | ✅ 풀 구성 | ✅ 간소화 |
+| 회원 탈퇴 | ✅ | ✅ | ✅ | ✅ |
 
-> 업종 구분은 테넌트 생성 시 설정한 `TEMPLATE_TYPE` (HOSPITAL / PENSION / STARTUP) 값을 기준으로  
+> 음식점 문의 폼 칸(T-301): 문의 유형 일반 · 예약, 인원(1~50) · 희망 좌석(상관없음 · 홀 · 룸 · 테라스) · 방문 목적(식사 · 기념일/생일 · 비즈니스 · 가족 모임). AI 문구 가이드: 맛 · 재료 · 분위기를 구체적으로, 과장 없이. schema.org 타입 `Restaurant`.
+>
+> 업종 구분은 테넌트 생성 시 설정한 `TEMPLATE_TYPE` (HOSPITAL / PENSION / RESTAURANT / STARTUP) 값을 기준으로  
 > Feature Flag가 자동 적용되어 홈페이지 메뉴와 기능이 동적으로 렌더링된다.
 
 ---
@@ -4721,7 +4723,7 @@ CREATE TABLE member_reservations (
     member_id        UUID NOT NULL REFERENCES site_members(id),
     inquiry_id       UUID REFERENCES inquiries(id) ON DELETE SET NULL,
     reservation_type VARCHAR(30) NOT NULL,
-                     -- MEDICAL(진료), LODGING(숙박), GENERAL(일반)
+                     -- MEDICAL(진료), LODGING(숙박), DINING(식사, T-301), GENERAL(일반)
     status           VARCHAR(20) NOT NULL DEFAULT 'PENDING',
                      -- PENDING(대기), CONFIRMED(확정), COMPLETED(완료), CANCELLED(취소)
     reserved_at      TIMESTAMPTZ,
@@ -4860,7 +4862,7 @@ CREATE POLICY site_members_tenant_isolation ON site_members
 - `GET/PATCH /members/me/notification` — 보낸 항목만 변경
 - `GET /members/reservations?status=&months=3|6|12` · `POST /members/reservations/{id}/cancel` — 대기 · 확정이면서 예약 시각 전만 취소 (그 외 409 `RESERVATION_NOT_CANCELLABLE`), 연결된 문의 관리자 메모에 `[회원 취소]` 기록 + 관리자 실시간 알림
 - `GET /members/inquiries` (+ `/{id}`) — 내가 남긴 문의 · 상담 글 · 예약, `answered`(답변 있음 또는 처리 완료), 상세에 답변
-- 로그인한 방문자가 공개 접수 API(문의 · 상담 게시판 · 예약)를 호출하면 `inquiries.member_id` 기록, 예약은 `member_reservations` 생성 — 업종(HOSPITAL → MEDICAL, PENSION → LODGING, 그 외 GENERAL), `reserved_at` 은 희망 날짜 · 시각(한국 시간). 비회원 접수는 그대로 (#23 옵션 A)
+- 로그인한 방문자가 공개 접수 API(문의 · 상담 게시판 · 예약)를 호출하면 `inquiries.member_id` 기록, 예약은 `member_reservations` 생성 — 업종(HOSPITAL → MEDICAL, PENSION → LODGING, RESTAURANT → DINING(문의 칸 인원 · 좌석 · 방문 목적을 `detail` 에 복사, T-301), 그 외 GENERAL), `reserved_at` 은 희망 날짜 · 시각(한국 시간). 비회원 접수는 그대로 (#23 옵션 A)
 
 #### 구현 메모 (T-113 — 홈페이지 화면)
 
@@ -4874,15 +4876,15 @@ CREATE POLICY site_members_tenant_isolation ON site_members
 #### 구현 메모 (T-114 — 마이페이지 화면)
 
 - 화면: `app/[tenant_slug]/member/mypage?tab=reservations|inquiries|notifications|profile`, `member/withdraw` — 비로그인이면 `login?next=` 로 이동
-- 탭 구성: `GET /auth/options.reservations` 가 false 면 "내 예약" 탭과 예약 알림 항목을 숨긴다. 지금은 업종 기준(HOSPITAL · PENSION = true), T-115 에서 `MEMBER_RESERVATION` 플래그로 교체
-- 예약 카드: MEDICAL(일시 · 진료과 · 초진/재진) / LODGING(체크인 ~ 체크아웃(`detail.nights`) · 객실 · 인원 · 금액) / GENERAL(제목 · 일시), 상태 배지 4종, 대기 · 확정이면서 예약 시각 전만 취소 버튼
+- 탭 구성: `GET /auth/options.reservations` 가 false 면 "내 예약" 탭과 예약 알림 항목을 숨긴다. 지금은 업종 기준(HOSPITAL · PENSION · RESTAURANT = true), T-115 에서 `MEMBER_RESERVATION` 플래그로 교체
+- 예약 카드: MEDICAL(일시 · 진료과 · 초진/재진) / LODGING(체크인 ~ 체크아웃(`detail.nights`) · 객실 · 인원 · 금액) / DINING(일시 · 인원 · 좌석 · 방문 목적, 비면 제목) / GENERAL(제목 · 일시), 상태 배지 4종, 대기 · 확정이면서 예약 시각 전만 취소 버튼
 - 알림 설정은 토글 즉시 저장(낙관적 업데이트, 실패 시 되돌림). 내 정보 수정 · 비밀번호 변경(새 토큰 적용) · 소셜 연결/해제(`?linked=` 안내)
 - 인증 호출은 401 이면 refresh 후 1회 재시도, 실패하면 세션 정리
 - 탈퇴 성공 → 완료 화면 후 자동 로그아웃 (서버 세션 · 쿠키는 이미 종료)
 
 #### 구현 메모 (T-115 — 기능 플래그 · 관리자 연동)
 
-- 플래그: `SITE_MEMBER`(회원 기능 전체, 기본 ON) · `MEMBER_SOCIAL_LOGIN`(기본 ON) · `MEMBER_RESERVATION`(HOSPITAL · PENSION 만 기본 ON). 하위 기능은 SITE_MEMBER 가 켜져 있을 때만 유효. 마이그레이션 0024 가 등록 + 기존 테넌트 업종별 활성화, 슈퍼 어드민 SA-04 "기능 관리" 탭의 "방문자 회원" 분류에서 테넌트별 ON/OFF
+- 플래그: `SITE_MEMBER`(회원 기능 전체, 기본 ON) · `MEMBER_SOCIAL_LOGIN`(기본 ON) · `MEMBER_RESERVATION`(HOSPITAL · PENSION · RESTAURANT 만 기본 ON). 하위 기능은 SITE_MEMBER 가 켜져 있을 때만 유효. 마이그레이션 0024 가 등록 + 기존 테넌트 업종별 활성화, 슈퍼 어드민 SA-04 "기능 관리" 탭의 "방문자 회원" 분류에서 테넌트별 ON/OFF
 - 판정 규칙: 슈퍼 어드민이 정한 값(tenant_features 행)이 우선, 행이 없으면 업종 기본값 (`app/services/member_features.py`)
 - **테넌트 생성 시 기본 기능 켜기** (`feature_service.apply_defaults`) — `default_enabled` · `required_plan` · 업종별 회원 기능. (이전에는 시드에서만 켜져 슈퍼 어드민이 만든 테넌트는 모든 기능 OFF)
 - SITE_MEMBER OFF: 방문자 인증 · 마이페이지 · 소셜 API 403 `FEATURE_DISABLED`(`GET /auth/options` 만 예외 — `enabled=false`), 공개 사이트 `member.enabled=false` → 헤더 회원 메뉴 숨김, `/{slug}/member/*` 는 미들웨어가 404 (경량 조회 `GET /site/{slug}/template` 에 `member_enabled`). MEMBER_RESERVATION OFF: 내 예약 · 예약 취소 API 403, 마이페이지 "내 예약" 탭 숨김. 회원 데이터는 그대로 (다시 켜면 복구)

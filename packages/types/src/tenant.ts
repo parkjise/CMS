@@ -1,4 +1,4 @@
-export type TemplateType = 'HOSPITAL' | 'PENSION' | 'STARTUP' | 'GENERAL'
+export type TemplateType = 'HOSPITAL' | 'PENSION' | 'RESTAURANT' | 'STARTUP' | 'GENERAL'
 
 export type PlanType = 'BASIC' | 'STANDARD' | 'PREMIUM'
 

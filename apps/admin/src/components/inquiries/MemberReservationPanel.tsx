@@ -25,7 +25,7 @@ const ACTION_LABELS: Record<Exclude<MemberReservationStatus, 'PENDING'>, string>
   COMPLETED: '완료 처리',
   CANCELLED: '예약 취소',
 }
-const TYPE_LABELS = { MEDICAL: '진료', LODGING: '숙박', GENERAL: '일반' } as const
+const TYPE_LABELS = { MEDICAL: '진료', LODGING: '숙박', DINING: '식사', GENERAL: '일반' } as const
 
 interface MemberReservationPanelProps {
   inquiry: InquiryDetail

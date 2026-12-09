@@ -133,7 +133,7 @@ class MemberReservation(Base, TimestampMixin, SoftDeleteMixin):
         ForeignKey("inquiries.id", ondelete="SET NULL"),
         nullable=True,
     )
-    # MEDICAL(진료), LODGING(숙박), GENERAL(일반)
+    # MEDICAL(진료), LODGING(숙박), DINING(식사 · T-301), GENERAL(일반)
     reservation_type: Mapped[str] = mapped_column(String(30), nullable=False)
     # PENDING, CONFIRMED, COMPLETED, CANCELLED
     status: Mapped[str] = mapped_column(

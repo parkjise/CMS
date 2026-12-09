@@ -31,7 +31,7 @@ class TenantListResponse(BaseModel):
 
 
 # DB 제약과 같은 값 (마이그레이션 0034, T-131)
-TemplateType = Literal["HOSPITAL", "PENSION", "STARTUP", "GENERAL"]
+TemplateType = Literal["HOSPITAL", "PENSION", "RESTAURANT", "STARTUP", "GENERAL"]
 # 사업체 목록 정렬 (T-205, SA-02) — 만료 · 방문자 · 문의는 계산 값
 TenantSort = Literal[
     "created_desc",

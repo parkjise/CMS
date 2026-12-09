@@ -105,6 +105,22 @@ class TestFieldsFor:
             "room",
         ]
 
+    def test_restaurant_fields(self):
+        """T-301: 음식점 — 일반 · 예약 문의, 인원 · 희망 좌석 · 방문 목적"""
+        form = fields_for("RESTAURANT")
+        assert [t["value"] for t in form["inquiry_types"]] == ["GENERAL", "RESERVATION"]
+        assert [f["key"] for f in form["fields"]] == ["guests", "seating", "occasion"]
+        guests = form["fields"][0]
+        assert (guests["type"], guests["min"], guests["max"]) == ("number", 1, 50)
+        assert clean_detail("RESTAURANT", {"guests": 4, "seating": "ROOM"}) == {
+            "guests": 4,
+            "seating": "ROOM",
+        }
+        with pytest.raises(InquiryFieldError):
+            clean_detail("RESTAURANT", {"seating": "ROOFTOP"})
+        with pytest.raises(InquiryFieldError):
+            clean_detail("RESTAURANT", {"guests": 0})
+
     def test_unknown_industry_falls_back_to_business(self):
         assert fields_for("GENERAL") == fields_for("STARTUP")
         assert fields_for(None) == fields_for("STARTUP")

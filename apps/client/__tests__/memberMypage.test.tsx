@@ -252,6 +252,22 @@ describe('ReservationCard — 업종별', () => {
     expect(screen.getByText('대기중')).toBeInTheDocument()
   })
 
+  it('음식점 (T-301): 일시 · 인원 · 좌석 · 방문 목적', () => {
+    renderCard(
+      reservation({
+        reservation_type: 'DINING',
+        detail: { guests: 4, seating: 'ROOM', occasion: 'ANNIVERSARY', subject: '저녁 예약' },
+      }),
+    )
+    expect(screen.getByText(`${formatDate(FUTURE)} ${formatTime(FUTURE)}`)).toBeInTheDocument()
+    expect(screen.getByText('4명 · 룸 · 기념일 · 생일')).toBeInTheDocument()
+  })
+
+  it('음식점: 칸이 비면 예약 제목', () => {
+    renderCard(reservation({ reservation_type: 'DINING', detail: { subject: '점심 예약' } }))
+    expect(screen.getByText('점심 예약')).toBeInTheDocument()
+  })
+
   it('일반: 제목 · 일시', () => {
     renderCard(reservation({ reservation_type: 'GENERAL', detail: { subject: '첫 상담' } }))
     expect(screen.getByText('첫 상담')).toBeInTheDocument()
