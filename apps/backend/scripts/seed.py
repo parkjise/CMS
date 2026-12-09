@@ -210,6 +210,43 @@ CODE_TEMPLATES = [
         "min_plan": "BASIC",
         "sample_content": load_sample("TPL_HOSPITAL_A"),
     },
+    # 레스토랑 (Phase 26, T-303) — 음식점 업종, 목업 restaurant-oliva
+    {
+        "code": "TPL_RESTAURANT_OLIVA",
+        "renderer": "code",
+        "styling": "scss",
+        "version": "1.0.0",
+        "template_type": "RESTAURANT",
+        "name": "레스토랑 올리바",
+        "description": "아치형 사진과 크림 · 올리브 색의 이탈리안 레스토랑 템플릿",
+        "thumbnail_url": "/templates/restaurant-oliva/1.0.0/dining-room.webp",
+        "css_variables": {
+            "primary": "#303c2b",
+            "primary_hover": "#242d20",
+            "on_primary": "#fffcf3",
+            "secondary": "#ebe5d7",
+            "accent": "#747767",
+            "background": "#f5f1e7",
+            "surface": "#ebe5d7",
+            "text_primary": "#303c2b",
+            "text_secondary": "#747767",
+            "border": "#cdcdbd",
+            "font_heading": "'Cormorant Garamond', 'Noto Serif KR', Georgia, serif",
+            "font_body": (
+                "'Noto Sans KR', -apple-system, BlinkMacSystemFont,"
+                " 'Segoe UI', Roboto, sans-serif"
+            ),
+            "border_radius_base": "0px",
+            "border_radius_card": "0px",
+        },
+        "section_layouts": [
+            "HERO_SLIDER", "CONTENT_BLOCK", "INTRO", "CONTENT_BLOCK",
+            "CONTENT_BLOCK", "CONTENT_BLOCK", "CONTENT_BLOCK", "CONTENT_BLOCK",
+            "CONTENT_BLOCK", "RESERVATION", "MAP",
+        ],
+        "min_plan": "BASIC",
+        "sample_content": load_sample("TPL_RESTAURANT_OLIVA"),
+    },
 ]
 # fmt: on
 

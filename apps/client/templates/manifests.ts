@@ -3,8 +3,9 @@
  */
 import type { PublicSite } from '@/lib/publicSite.types'
 import { hospitalAManifest } from './hospital-a/manifest'
+import { restaurantOlivaManifest } from './restaurant-oliva/manifest'
 
-export const CODE_TEMPLATE_MANIFESTS = [hospitalAManifest]
+export const CODE_TEMPLATE_MANIFESTS = [hospitalAManifest, restaurantOlivaManifest]
 
 /** 템플릿 전용 내부 라우트 접두어 — app/(code)/tpl-{key} (미들웨어 rewrite 대상, 직접 접근은 404) */
 export const CODE_ROUTE_PREFIX = 'tpl-'

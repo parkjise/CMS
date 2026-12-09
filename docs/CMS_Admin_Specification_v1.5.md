@@ -2253,6 +2253,7 @@ apps/client/templates/
 │   ├── sample-content.ts        ← 처음 적용 시 넣을 샘플 문구·이미지 (11.8)
 │   ├── components/              ← Header · HeroSlider · BrandIntro … (목업 partial 1:1)
 │   └── styles/                  ← 목업 SCSS (BEM 클래스 유지)
+├── restaurant-oliva/            ← 코드형 · SCSS · 음식점 업종 (T-303, 목업 restaurant-oliva)
 └── {다른 키}/                   ← 코드형 · Tailwind 도 같은 구조 (styles/ 대신 클래스 직접 사용)
 ```
 
@@ -2283,6 +2284,8 @@ export interface TemplateManifest {
 5. **접근성·반응형 기준은 목업 그대로:** 1440 / 390 폭에서 가로 스크롤 없음, 키보드 조작 가능.
 
 6. **공용 화면 (T-302):** 게시판 · 회원 · 약관 · 팝업은 `templates/shared` 의 화면과 SCSS 를 모든 코드형 템플릿이 함께 쓴다. 템플릿은 자기 `_scoped.scss` 에서 `shared/styles/{board,member,policy,popup}/*` 를 `@use` 하고, 공용 화면이 기대하는 `.page-container` · `.sr-only` 와 아이콘 축소본(`shared/styles/remixicon-subset.css`)을 준비한다. 색 · 글꼴은 위 2번 CSS 변수로 템플릿마다 달라진다. 공용 폴더는 특정 템플릿 폴더를 불러오지 않는다 (테스트로 검사).
+
+7. **restaurant-oliva (T-303):** 템플릿 코드 `TPL_RESTAURANT_OLIVA`, 업종 RESTAURANT, 전용 라우트 `app/(code)/tpl-restaurant-oliva`. 메인 11개 섹션 = HERO_SLIDER(아치형 사진 `hero_photos` · 인용 글, 팝업 · 편집 · 움직임 줄이기면 멈춤) · CONTENT_BLOCK `layout`(service-bar · menu-showcase · handmade-story · seasonal-table · wine-selection · space-gallery · guest-review) · INTRO · RESERVATION(날짜 · 시간 · 인원 → 예약 페이지로 `date · time · guests`) · MAP(사업체 주소 · 전화 · 운영 시간이 먼저, SNS 는 주소가 있는 것만). 목업 변수(--color-bg 등)는 공통 토큰(--color-primary 등)에서 받아 관리자 색상 설정이 적용된다. 서브 페이지 · 게시판 · 회원 · 약관 화면은 T-304.
 
 #### 스타일링 규칙
 

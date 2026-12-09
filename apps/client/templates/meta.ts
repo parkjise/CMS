@@ -4,10 +4,13 @@
  */
 import { hospitalAManifest } from './hospital-a/manifest'
 import { hospitalASample } from './hospital-a/sample-content'
+import { restaurantOlivaManifest } from './restaurant-oliva/manifest'
+import { restaurantOlivaSample } from './restaurant-oliva/sample-content'
 import type { CodeTemplateMeta } from './shared/contracts'
 
 export const CODE_TEMPLATE_META: CodeTemplateMeta[] = [
   { manifest: hospitalAManifest, sample: hospitalASample },
+  { manifest: restaurantOlivaManifest, sample: restaurantOlivaSample },
 ]
 
 /** 템플릿 ID('TPL_HOSPITAL_A') 또는 폴더 키('hospital-a')로 찾는다 */

@@ -56,19 +56,15 @@ def test_plan_gating_coverage():
 
 
 def test_code_templates_match_client_registry():
-    """코드형 템플릿 code 는 클라이언트 매니페스트 id 와 같아야 한다 (T-117)."""
-    manifest = (
-        Path(__file__).resolve().parents[3]
-        / "apps"
-        / "client"
-        / "templates"
-        / "hospital-a"
-        / "manifest.ts"
-    ).read_text(encoding="utf-8")
+    """코드형 템플릿 code 는 클라이언트 매니페스트 id 와 같아야 한다 (T-117 · T-303)."""
+    templates = Path(__file__).resolve().parents[3] / "apps" / "client" / "templates"
     codes = {t["code"] for t in CODE_TEMPLATES}
-    assert codes == {"TPL_HOSPITAL_A"}
-    assert "id: 'TPL_HOSPITAL_A'" in manifest
+    assert codes == {"TPL_HOSPITAL_A", "TPL_RESTAURANT_OLIVA"}
     for t in CODE_TEMPLATES:
+        key = t["code"].removeprefix("TPL_").lower().replace("_", "-")
+        manifest = (templates / key / "manifest.ts").read_text(encoding="utf-8")
+        assert f"id: '{t['code']}'" in manifest
+        assert t["template_type"] in VALID_INDUSTRIES
         assert t["renderer"] == "code"
         assert t["styling"] in {"scss", "tailwind"}
         assert t["min_plan"] in VALID_PLANS
