@@ -1,0 +1,21 @@
+// 템플릿 루트 아래로 중첩될 규칙 모음 (index.scss 의 meta.load-css 대상)
+// 목업 assets/styles/template.scss 순서 — 파일명 = 컴포넌트 BEM 블록
+@use 'reset';
+@use 'base'; // .oliva-eyebrow · .oliva-btn · .oliva-link-arrow · 공용 화면 클래스
+
+@use 'header/header'; // Header.tsx
+
+@use 'main/hero'; // sections/Hero.tsx (HERO_SLIDER)
+@use 'main/daily-service'; // blocks/ServiceBar.tsx (CONTENT_BLOCK service-bar)
+@use 'main/philosophy'; // sections/Philosophy.tsx (INTRO)
+@use 'main/signature-menu'; // blocks/SignatureMenu.tsx (menu-showcase)
+@use 'main/handmade-story'; // blocks/HandmadeStory.tsx (handmade-story)
+@use 'main/seasonal-table'; // blocks/SeasonalTable.tsx (seasonal-table)
+@use 'main/wine-selection'; // blocks/WineSelection.tsx (wine-selection)
+@use 'main/space-gallery'; // blocks/SpaceGallery.tsx (space-gallery)
+@use 'main/guest-review'; // blocks/GuestReview.tsx (guest-review)
+@use 'main/reservation'; // sections/ReservationBar.tsx (RESERVATION)
+@use 'main/location'; // sections/Location.tsx (MAP)
+@use '../../shared/styles/popup/popup'; // 관리자 팝업 (공용, T-299 · T-302)
+
+@use 'footer/footer'; // Footer.tsx

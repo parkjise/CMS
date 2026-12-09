@@ -131,6 +131,31 @@ describe('GenericForm 목록 칸', () => {
     expect(screen.getAllByLabelText(/배경 동영상 주소 \(mp4\)$/, { selector: 'input' }).length).toBeGreaterThan(0)
   })
 
+  it('레스토랑 템플릿 목록 칸 — 새 요리 · 대표 사진도 같은 칸으로, 읽기 쉬운 이름 (T-303)', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined)
+    const user = userEvent.setup()
+    renderWithQuery(
+      <GenericForm
+        section={section('CONTENT_BLOCK', {
+          layout: 'menu-showcase',
+          dishes: JSON.stringify([{ name: '라구 파파르델레', price: '29,000' }]),
+          hero_photos: JSON.stringify([{ image_url: '/a.webp' }]),
+        })}
+        isSaving={false}
+        onSubmit={onSubmit}
+      />,
+    )
+    await user.click(screen.getByRole('button', { name: '대표 요리 추가' }))
+    await user.click(screen.getByRole('button', { name: '대표 사진 추가' }))
+    expect(screen.getAllByLabelText(/원어 이름$/, { selector: 'input' }).length).toBeGreaterThan(0)
+    await user.click(screen.getByRole('button', { name: /저장/ }))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled())
+    const saved = (key: string) =>
+      JSON.parse(onSubmit.mock.calls[0][0].find((s: { field_key: string }) => s.field_key === key).field_value)
+    expect(Object.keys(saved('dishes')[1]).sort()).toEqual(['description', 'image_url', 'name', 'name_it', 'price'])
+    expect(Object.keys(saved('hero_photos')[1]).sort()).toEqual(['alt', 'image_url', 'quote'])
+  })
+
   it('게시판 샘플 글은 편집 칸으로 보이지 않고 게시판 관리로 안내한다 (T-139)', () => {
     renderWithQuery(
       <GenericForm

@@ -1,0 +1,54 @@
+// ════════════════════════════════════════════════════════════════
+// restaurant-oliva 토큰 (목업 assets/styles/_tokens.scss)
+// ────────────────────────────────────────────────────────────────
+// 목업 변수 이름(--color-bg · --color-text …)은 그대로 쓰되, 값은 CMS 공통 토큰
+// (theme.ts KEY_MAP — --color-primary · --color-background …)에서 받는다.
+// → 관리자 색상 · 글꼴 설정이 이 템플릿에도 적용된다. 기본값은 manifest.css_variables.
+// ════════════════════════════════════════════════════════════════
+
+@mixin root-tokens {
+  // CMS 공통 토큰 기본값 (manifest.css_variables 와 같게) — 사업체 설정이 있으면 렌더러가 덮어쓴다
+  --color-primary: #303c2b;
+  --color-primary-hover: #242d20;
+  --color-on-primary: #fffcf3;
+  --color-secondary: #ebe5d7;
+  --color-accent: #747767;
+  --color-background: #f5f1e7;
+  --color-surface: #ebe5d7;
+  --color-text-primary: #303c2b;
+  --color-text-secondary: #747767;
+  --color-border: #cdcdbd;
+  --font-heading: 'Cormorant Garamond', 'Noto Serif KR', Georgia, serif;
+  --font-body: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --border-radius-base: 0px;
+  --border-radius-card: 0px;
+  --spacing-gutter: 24px;
+  --spacing-container: 1600px;
+  --spacing-section: 120px;
+
+  // 목업 변수 — 공통 토큰에서
+  --color-bg: var(--color-background);
+  --color-bg-dark: var(--color-primary);
+  --color-bg-warm: var(--color-secondary);
+  --color-text: var(--color-text-primary);
+  --color-text-muted: var(--color-text-secondary);
+  --color-text-light: var(--color-background);
+  --color-text-light-sub: #d6d1c4;
+  --color-text-dark-sub: #d7d9c9;
+  --color-border-dark: #4b5248;
+  --color-border-dark-sub: #69705c;
+
+  --font-serif: var(--font-heading);
+  --font-serif-kr: 'Noto Serif KR', 'Cormorant Garamond', Georgia, serif;
+  --font-sans: var(--font-body);
+
+  --canvas-min-width: 320px;
+  --container-max-width: 1600px;
+
+  @media (max-width: 640px) {
+    & {
+      --spacing-gutter: 20px;
+      --spacing-section: 80px;
+    }
+  }
+}

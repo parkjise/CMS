@@ -12,6 +12,7 @@ import type { CodeTemplateEntry } from './shared/contracts'
 
 const LOADERS: Record<string, CodeTemplateEntry['load']> = {
   'hospital-a': () => import('./hospital-a/Template'),
+  'restaurant-oliva': () => import('./restaurant-oliva/Template'),
 }
 
 export const CODE_TEMPLATES: CodeTemplateEntry[] = CODE_TEMPLATE_META.map((meta) => ({
