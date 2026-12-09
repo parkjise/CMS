@@ -91,6 +91,42 @@
         }
       },
       {
+        "section_type": "STATS",
+        "label": "숫자로 보는 병원",
+        "settings": {
+          "eyebrow": "Data & Trust",
+          "title": "숫자로 보는 우리 병원",
+          "description": "한자리에서 오래 쌓아 온 경험으로\n환자 한 분 한 분을 끝까지 책임집니다.",
+          "stats": [
+            {
+              "number": "15+",
+              "label": "한자리에서 쌓아 온 15년 이상의 진료 경험",
+              "icon_url": "/templates/hospital-a/1.0.0/stat-icon-01.webp"
+            },
+            {
+              "number": "12",
+              "label": "분야별 전문의가 함께 보는 협진 의료진",
+              "icon_url": "/templates/hospital-a/1.0.0/stat-icon-02.webp"
+            },
+            {
+              "number": "1:1",
+              "label": "상담부터 사후 관리까지 한 의료진이 맡는 1:1 진료",
+              "icon_url": "/templates/hospital-a/1.0.0/stat-icon-04.webp"
+            },
+            {
+              "number": "365",
+              "label": "주말 · 공휴일에도 열려 있는 진료 시간",
+              "icon_url": "/templates/hospital-a/1.0.0/stat-icon-03.webp"
+            },
+            {
+              "number": "30분",
+              "label": "첫 진료 상담에 충분히 들이는 평균 시간",
+              "icon_url": "/templates/hospital-a/1.0.0/stat-icon-05.webp"
+            }
+          ]
+        }
+      },
+      {
         "section_type": "SERVICES",
         "label": "서비스",
         "settings": {

@@ -18,6 +18,8 @@ interface HeroSlide {
   title: string
   copy_primary?: string
   copy_secondary?: string
+  /** 배경 동영상 주소 (mp4, 목업 hero-slider--video) — 있으면 사진 위에 겹쳐 재생, 사진은 첫 화면 · 대체 화면 */
+  video_url?: string
 }
 
 // 슬라이드 목록은 Swiper 가 DOM 순서를 바꾸므로(loop) 상태 변경 때 다시 그리지 않게 분리
@@ -26,7 +28,10 @@ const HeroTrack = memo(function HeroTrack({ section, slides }: { section: Public
   return (
     <div className="hero-slider__track swiper-wrapper">
       {slides.map((slide, i) => (
-        <div className="hero-slider__slide swiper-slide" key={`${slide.image_url}-${i}`}>
+        <div
+          className={`hero-slider__slide swiper-slide${slide.video_url ? ' hero-slider__slide--video' : ''}`}
+          key={`${slide.image_url}-${i}`}
+        >
           <TemplateImage
             section={section}
             // 편집 버튼은 슬라이드 위 글자 · 조작 영역에 가리지 않게 아래 layout 에 (지금 슬라이드)
@@ -40,6 +45,19 @@ const HeroTrack = memo(function HeroTrack({ section, slides }: { section: Public
             fetchPriority={i === 0 ? 'high' : 'low'}
             loading={i === 0 ? 'eager' : 'lazy'}
           />
+          {slide.video_url && (
+            // 소리 없는 배경 영상 — 재생 · 정지는 지금 슬라이드일 때만 (syncVideos)
+            <video
+              className="hero-slider__video"
+              src={slide.video_url}
+              muted
+              loop
+              playsInline
+              preload="metadata"
+              aria-hidden="true"
+              tabIndex={-1}
+            />
+          )}
         </div>
       ))}
     </div>
@@ -48,7 +66,7 @@ const HeroTrack = memo(function HeroTrack({ section, slides }: { section: Public
 
 /**
  * 메인 비주얼 슬라이드 — 목업 sections/hero-slider.html + assets/js/hero-slider.js
- * 설정 키: slides [{ image_url, title, copy_primary, copy_secondary }]
+ * 설정 키: slides [{ image_url, mobile_image_url, title, copy_primary, copy_secondary, video_url }]
  * 슬라이드 추가 · 순서는 관리자(AD-02)에서, 사진 · 글자는 편집 모드에서도 바꾼다 (T-125-B · E)
  */
 export function HeroSlider({ section, editable }: CodeSectionProps) {
@@ -65,6 +83,17 @@ export function HeroSlider({ section, editable }: CodeSectionProps) {
 
   useEffect(() => {
     if (!viewportRef.current || slides.length === 0) return
+    // 지금 슬라이드의 영상만 재생 — 동작 줄이기 설정이면 재생하지 않고 사진만 (목업 syncVideos)
+    const syncVideos = (s: Swiper) => {
+      const videos = s.slides.map((slide) => slide.querySelector<HTMLVideoElement>('video'))
+      if (videos.every((video) => !video)) return
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      videos.forEach((video, i) => {
+        if (!video) return
+        if (i === s.activeIndex && !reduceMotion) video.play().catch(() => {})
+        else video.pause()
+      })
+    }
     const swiper = new Swiper(viewportRef.current, {
       modules: [A11y, Autoplay, Navigation, Pagination],
       slidesPerView: 1,
@@ -74,7 +103,9 @@ export function HeroSlider({ section, editable }: CodeSectionProps) {
       pagination: { el: bulletsRef.current, clickable: true },
       navigation: { prevEl: prevRef.current, nextEl: nextRef.current },
       on: {
+        init: syncVideos,
         slideChange: (s) => setIndex(s.realIndex),
+        slideChangeTransitionEnd: syncVideos,
         autoplayTimeLeft: (_s, _time, ratio) => {
           if (fillRef.current) fillRef.current.style.transform = `scaleX(${1 - ratio})`
         },

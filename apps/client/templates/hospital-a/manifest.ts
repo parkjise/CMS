@@ -20,7 +20,7 @@ export const hospitalAManifest: TemplateManifest = {
       key: 'home',
       title: '홈',
       menu: 'none',
-      default_sections: ['HERO_SLIDER', 'INTRO', 'SERVICES', 'VIDEO_PLAYLIST', 'NOTICE_LATEST'],
+      default_sections: ['HERO_SLIDER', 'INTRO', 'STATS', 'SERVICES', 'VIDEO_PLAYLIST', 'NOTICE_LATEST'],
     },
     // 서브 페이지 (T-122) — 상단 비주얼(SUB_HERO) + 본문 블록(CONTENT_BLOCK 의 layout 으로 구분)
     {
@@ -86,6 +86,7 @@ export const hospitalAManifest: TemplateManifest = {
   sections: [
     'HERO_SLIDER',
     'INTRO',
+    'STATS',
     'SERVICES',
     'VIDEO_PLAYLIST',
     'NOTICE_LATEST',

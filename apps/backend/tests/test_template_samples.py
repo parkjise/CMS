@@ -225,6 +225,7 @@ class TestTenantCreateWithTemplate:
             assert [s.section_type for s in sections] == [
                 "HERO_SLIDER",
                 "INTRO",
+                "STATS",  # 숫자 카드 (T-298)
                 "SERVICES",
                 "VIDEO_PLAYLIST",
                 "NOTICE_LATEST",

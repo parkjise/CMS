@@ -204,7 +204,8 @@ CODE_TEMPLATES = [
             "border_radius_card": "16px",
         },
         "section_layouts": [
-            "HERO_SLIDER", "INTRO", "SERVICES", "VIDEO_PLAYLIST", "NOTICE_LATEST",
+            "HERO_SLIDER", "INTRO", "STATS", "SERVICES", "VIDEO_PLAYLIST",
+            "NOTICE_LATEST",
         ],
         "min_plan": "BASIC",
         "sample_content": load_sample("TPL_HOSPITAL_A"),
