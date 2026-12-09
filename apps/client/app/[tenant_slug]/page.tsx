@@ -7,6 +7,7 @@ import { SectionRenderer } from '@/components/sections/SectionRenderer'
 import { Navbar } from '@/components/layout/Navbar'
 import { Footer } from '@/components/layout/Footer'
 import { FloatingButtons } from '@/components/layout/FloatingButtons'
+import { SitePopup } from '@/components/layout/SitePopup'
 import { EditToolbar } from '@/components/edit/EditToolbar'
 import { buildLocalBusinessJsonLd, serializeJsonLd } from '@/lib/jsonLd'
 import { countSampleSettings } from '@/lib/sampleCount'
@@ -102,6 +103,9 @@ export default async function TenantHomePage({ params }: Props) {
         showKakao={site.sns_settings?.show_floating ?? true}
         kakaoPosition={site.sns_settings?.floating_position ?? 'BOTTOM_RIGHT'}
       />
+
+      {/* 관리자 [사이트 관리 › 팝업 관리] — 홈에서만 (T-300) */}
+      <SitePopup popups={site.popups ?? []} tenantSlug={tenant_slug} />
     </div>
   )
 }
