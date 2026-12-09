@@ -5,7 +5,7 @@ import { TemplateText } from '../../../shared/TemplateText'
 import { siteHidden, siteHoursRows } from '../../../shared/siteHoursRows'
 import { SectionHead } from './SectionHead'
 import { RichLine } from './RichText'
-import { titleId } from './ids'
+import { titleId } from '../../../shared/ids'
 
 interface Props extends CodeSectionProps {
   /** 사이트 공통 정보 (resolveSiteInfo) — 사업체 정보는 실제 값만, 없으면 '' */

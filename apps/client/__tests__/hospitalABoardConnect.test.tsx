@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import type { PublicBoard, PublicSectionPost } from '@cms/types'
-import { BoardConnect } from '@/templates/hospital-a/components/sub/BoardConnect'
+import { BoardConnect } from '@/templates/shared/connect/BoardConnect'
 import type { PublicSection } from '@/lib/publicSite.types'
 
 // hospital-a '게시판 연결' (T-264) — 데이터는 테마형과 같고 화면만 템플릿 BEM

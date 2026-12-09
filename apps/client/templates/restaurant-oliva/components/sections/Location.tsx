@@ -21,7 +21,8 @@ interface ServiceTime {
   value: string
 }
 
-const businessHours = (info: Record<string, string>): HoursRow[] => {
+/** 사업체가 입력한 운영 시간 표 (공통 설정 hours_rows) — 없으면 [] */
+export const businessHours = (info: Record<string, string>): HoursRow[] => {
   try {
     const rows = JSON.parse(info.hours_rows || '[]') as HoursRow[]
     return Array.isArray(rows) ? rows : []

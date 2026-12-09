@@ -1,6 +1,6 @@
 import type { CodeSectionProps } from '../../../shared/contracts'
 import { SectionHead } from './SectionHead'
-import { titleId } from './ids'
+import { titleId } from '../../../shared/ids'
 
 interface Props extends CodeSectionProps {
   consultHref: string

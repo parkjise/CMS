@@ -289,6 +289,1021 @@
           "map_button_label": "지도로 길 찾기"
         }
       }
+    ],
+    "story": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단",
+        "settings": {
+          "eyebrow": "LA NOSTRA STORIA · 우리의 이야기",
+          "title_it": "Una casa, una tavola.",
+          "title": "집처럼 편안한, 우리의 식탁.",
+          "note": "제철의 맛과 손으로 만드는 정성,\n그리고 당신을 반기는 마음.\n골목 안의 작은 이탈리아를 소개합니다.",
+          "meta": "SEOUL — EST. 2024",
+          "image_url": "/templates/restaurant-oliva/1.0.0/dining-room.webp",
+          "image_alt": "햇살이 머무는 다이닝 홀 전경",
+          "caption_it": "Benvenuti a casa.",
+          "caption": "올리바 카사, 햇살이 머무는 다이닝 홀"
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "우리의 집",
+        "settings": {
+          "layout": "story-intro",
+          "eyebrow": "01 / LA NOSTRA CASA",
+          "title": "좋은 식사는,\n좋은 마음에서\n시작된다고 믿습니다.",
+          "signature": "Con amore, Oliva Casa.",
+          "highlight": "올리바 카사는 올리브나무 아래의 집을 뜻합니다.",
+          "body": "이탈리아의 소박한 식탁처럼, 좋은 재료에 정성을 더하고 편안한 환대를 나눕니다. 특별한 날을 위한 근사한 한 끼도, 아무 이유 없이 함께하는 저녁도 이곳에서는 같은 마음으로 준비합니다.\n\n우리에게 식탁은 음식을 놓는 자리만은 아닙니다. 하루의 이야기를 나누고, 한 잔을 더 기울이고, 서로의 안부를 묻는 곳입니다. 오래 머물고 싶은 당신의 식탁이 되기를 바랍니다.",
+          "tagline": "Good food. Warm hearts. Your Italian table."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "주방 이야기",
+        "settings": {
+          "layout": "kitchen-story",
+          "image_url": "/templates/restaurant-oliva/1.0.0/pasta-making.webp",
+          "caption": "매일 아침, 올리바 카사의 주방에서",
+          "caption_it": "Fatto a mano.",
+          "eyebrow": "02 / DALLA NOSTRA CUCINA",
+          "title": "손끝으로 만들고,\n시간으로 완성합니다.",
+          "description": "반죽의 감촉을 살피고, 면 한 가닥의 두께를 고릅니다. 소스는 서두르지 않고, 재료의 맛이 충분히 깊어질 때까지 기다립니다. 눈에 보이지 않는 이 시간이 한 접시의 차이를 만듭니다.",
+          "quote": "Fatto a mano, con amore.",
+          "promises": [
+            {
+              "name_it": "Ogni giorno",
+              "title": "매일 만드는 생면",
+              "description": "반죽부터 한 가닥의 면까지, 손으로 만드는 생면의 결을 소중히 여깁니다."
+            },
+            {
+              "name_it": "Di stagione",
+              "title": "계절을 닮은 재료",
+              "description": "지금 가장 맛있는 재료에서 출발해, 재료 본연의 맛이 드러나도록 요리합니다."
+            },
+            {
+              "name_it": "Con cura",
+              "title": "한 접시에 담는 정성",
+              "description": "천천히 끓인 소스와 정성 어린 마무리. 주문과 함께 한 접시를 완성합니다."
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "계절 재료",
+        "settings": {
+          "layout": "season-story",
+          "eyebrow": "IL RITMO DELLE STAGIONI",
+          "title": "달력보다 먼저,\n식탁에 도착하는 계절.",
+          "description": "숲의 향을 머금은 버섯과 달큰한 단호박, 잘 익은 무화과. 재료의 향과 빛깔이 바뀌면 식탁의 풍경도 달라집니다. 한 접시에서 계절의 한가운데를 만나보세요.",
+          "note": "계절과 재료 수급에 따라 메뉴가 달라질 수 있습니다.",
+          "image_url": "/templates/restaurant-oliva/1.0.0/autumn-ingredients.webp",
+          "image_alt": "버섯, 단호박, 무화과 등 제철 식재료 정물",
+          "caption": "La bellezza delle cose semplici."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "공간과 환대",
+        "settings": {
+          "layout": "story-moments",
+          "eyebrow": "03 / LO SPAZIO E L’ACCOGLIENZA",
+          "title": "머무는 시간까지,\n따뜻한 한 끼가 되도록.",
+          "description": "낮에는 창가를 채우는 햇살, 저녁에는 은은한 촛불. 나무와 리넨의 온기 사이로 다정한 대화가 흐릅니다. 서두르지 않아도 좋은 식탁에 편히 앉아주세요.",
+          "moments": [
+            {
+              "image_url": "/templates/restaurant-oliva/1.0.0/candlelit-table.webp",
+              "title_it": "Il vostro angolo.",
+              "meta": "다이닝 홀 28석 · 4–8인을 위한 아늑한 테이블",
+              "description": "둘만의 저녁부터 여럿이 나누는 축하까지. 함께하는 사람과 온전히 마주할 수 있는 자리를 준비합니다."
+            },
+            {
+              "image_url": "/templates/restaurant-oliva/1.0.0/wine-poured.webp",
+              "title_it": "Un calice, una conversazione.",
+              "description": "취향을 들려주세요. 오늘의 요리와 어울리는 한 잔을 함께 골라드릴게요. 와인 한 잔과 대화가 더해져, 저녁은 조금 더 다정해집니다."
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "예약 안내",
+        "settings": {
+          "layout": "reservation-cta",
+          "eyebrow": "CI VEDIAMO A TAVOLA",
+          "title": "이제, 당신의 이야기를 들려주세요.",
+          "description": "소중한 사람과 나눌 다음 식사, 올리바 카사에서 만나세요.",
+          "button_label": "테이블 예약",
+          "link_label": "메뉴 둘러보기 ↗",
+          "link_page": "menu",
+          "guide_title": "방문 전, 확인해 주세요",
+          "guide_text": "온라인 예약은 2–6인까지 가능합니다. 7인 이상 모임, 어린이 동반 또는 음식 알레르기가 있으시면 전화로 알려주세요.",
+          "tel_label": "전화로 예약하기",
+          "tel_note": "예약 변경·취소는 방문 하루 전까지 부탁드립니다."
+        }
+      },
+      {
+        "section_type": "MAP",
+        "label": "오시는 길",
+        "settings": {
+          "eyebrow": "VENITE A TROVARCI",
+          "title": "골목 안,\n올리브빛 문을 열면.",
+          "address": "서울특별시 ○○구 ○○로 00, 1층",
+          "directions": "○○역 2번 출구에서 도보 5분",
+          "parking": "전용 주차 공간이 없습니다. 인근 공영주차장 또는 대중교통을 이용해 주세요.",
+          "hours_eyebrow": "ORARI & CONTATTI",
+          "service_times": [
+            {
+              "label": "Lunch",
+              "value": "11:30–15:00"
+            },
+            {
+              "label": "Dinner",
+              "value": "17:30–22:00"
+            },
+            {
+              "label": "Last order",
+              "value": "14:00 / 21:00"
+            }
+          ],
+          "closed_note": "매주 월요일은 쉬어갑니다.",
+          "phone": "02-000-0000",
+          "map_button_label": "지도로 길 찾기"
+        }
+      }
+    ],
+    "menu": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단",
+        "settings": {
+          "variant": "menu",
+          "eyebrow": "IL NOSTRO MENU · 메뉴 소개",
+          "title_it": "Il gusto\ndi casa.",
+          "title": "정성을 담아,\n당신의 식탁으로.",
+          "description": "매일 만드는 생면, 천천히 끓인 소스,\n그리고 계절이 건네는 재료.\n함께 나눌수록 더 좋은 한 끼를 준비합니다.",
+          "signature": "A tavola, con amore.",
+          "image_url": "/templates/restaurant-oliva/1.0.0/dish-pappardelle.webp",
+          "image_alt": "매일 뽑는 생면으로 만든 라구 파파르델레",
+          "caption_it": "Pappardelle al ragù",
+          "caption": "매일 뽑는 생면, 깊이 있는 한 접시",
+          "categories_label": "A TAVOLA",
+          "categories": [
+            {
+              "label": "전채",
+              "href": "#antipasti"
+            },
+            {
+              "label": "파스타 & 리소토",
+              "href": "#pasta-e-risotto"
+            },
+            {
+              "label": "메인",
+              "href": "#secondi"
+            },
+            {
+              "label": "디저트",
+              "href": "#dolci"
+            },
+            {
+              "label": "와인 & 음료",
+              "href": "#bevande"
+            },
+            {
+              "label": "계절 코스",
+              "href": "#stagione"
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "대표 요리",
+        "settings": {
+          "layout": "menu-signature",
+          "eyebrow": "I NOSTRI PREFERITI · 대표 요리",
+          "title": "처음이라면, 이 세 접시.",
+          "description": "올리바 카사의 마음을 가장 잘 담은 요리들. 가벼운 시작부터 든든한 마무리까지 함께 나눠보세요.",
+          "dishes": [
+            {
+              "image_url": "/templates/restaurant-oliva/1.0.0/dish-burrata.webp",
+              "name_it": "Burrata di stagione",
+              "name": "제철 과일과 부라타",
+              "price": "24,000",
+              "description": "크리미한 부라타, 제철 무화과, 바질 오일"
+            },
+            {
+              "image_url": "/templates/restaurant-oliva/1.0.0/dish-pappardelle.webp",
+              "name_it": "Pappardelle al ragù",
+              "name": "라구 파파르델레",
+              "price": "29,000",
+              "description": "천천히 끓인 소고기 라구와 매일 뽑는 생면"
+            },
+            {
+              "image_url": "/templates/restaurant-oliva/1.0.0/dish-fish.webp",
+              "name_it": "Pesce del giorno",
+              "name": "오늘의 생선 구이",
+              "price": "36,000",
+              "description": "바삭하게 구운 제철 생선, 레몬 버터, 허브"
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "한 접시씩",
+        "settings": {
+          "layout": "menu-carte",
+          "eyebrow": "À LA CARTE · 한 접시씩, 취향대로",
+          "title": "오늘, 무엇을 나눌까요?",
+          "currency": "단위: 원 · 부가세 포함",
+          "carte_items": [
+            {
+              "group_it": "Antipasti",
+              "group": "전채",
+              "group_desc": "가볍게 입맛을 여는, 식탁의 첫인사.",
+              "name": "오늘 구운 포카치아",
+              "price": "8,000",
+              "description": "올리브 오일과 로즈메리의 향을 담아 구운 빵"
+            },
+            {
+              "group_it": "Antipasti",
+              "group": "전채",
+              "group_desc": "가볍게 입맛을 여는, 식탁의 첫인사.",
+              "name": "시트러스 올리브 샐러드",
+              "price": "18,000",
+              "description": "산뜻한 시트러스, 올리브와 잎채소, 레몬 드레싱"
+            },
+            {
+              "group_it": "Antipasti",
+              "group": "전채",
+              "group_desc": "가볍게 입맛을 여는, 식탁의 첫인사.",
+              "name": "제철 과일과 부라타",
+              "price": "24,000",
+              "description": "크리미한 부라타, 제철 무화과, 바질 오일"
+            },
+            {
+              "group_it": "Antipasti",
+              "group": "전채",
+              "group_desc": "가볍게 입맛을 여는, 식탁의 첫인사.",
+              "name": "버섯 브루스케타 †",
+              "price": "16,000",
+              "description": "구운 빵 위에 올린 버섯과 리코타, 은은한 타임 향"
+            },
+            {
+              "group_it": "Pasta e risotto",
+              "group": "파스타 & 리소토",
+              "group_desc": "매일 만드는 생면과 한 숟갈의 따뜻함.",
+              "name": "라구 파파르델레",
+              "price": "29,000",
+              "description": "천천히 끓인 소고기 라구와 매일 뽑는 생면"
+            },
+            {
+              "group_it": "Pasta e risotto",
+              "group": "파스타 & 리소토",
+              "group_desc": "매일 만드는 생면과 한 숟갈의 따뜻함.",
+              "name": "바질 페스토 탈리아텔레 †",
+              "price": "26,000",
+              "description": "바질 페스토와 구운 토마토, 파르미자노의 고소함"
+            },
+            {
+              "group_it": "Pasta e risotto",
+              "group": "파스타 & 리소토",
+              "group_desc": "매일 만드는 생면과 한 숟갈의 따뜻함.",
+              "name": "레몬 버터 새우 링귀네 †",
+              "price": "28,000",
+              "description": "새우의 감칠맛에 레몬과 버터를 더한 산뜻한 한 접시"
+            },
+            {
+              "group_it": "Pasta e risotto",
+              "group": "파스타 & 리소토",
+              "group_desc": "매일 만드는 생면과 한 숟갈의 따뜻함.",
+              "name": "버섯 크림 리소토 †",
+              "price": "27,000",
+              "description": "천천히 익힌 쌀과 볶은 버섯, 부드러운 치즈 크림"
+            },
+            {
+              "group_it": "Pasta e risotto",
+              "group": "파스타 & 리소토",
+              "group_desc": "매일 만드는 생면과 한 숟갈의 따뜻함.",
+              "name": "단호박 뇨키 †",
+              "price": "28,000",
+              "description": "포근한 단호박 뇨키, 세이지 버터와 구운 견과"
+            },
+            {
+              "group_it": "Secondi",
+              "group": "메인",
+              "group_desc": "재료의 맛을 온전히 담은 든든한 한 접시.",
+              "name": "오늘의 생선 구이",
+              "price": "36,000",
+              "description": "바삭하게 구운 제철 생선, 레몬 버터, 허브"
+            },
+            {
+              "group_it": "Secondi",
+              "group": "메인",
+              "group_desc": "재료의 맛을 온전히 담은 든든한 한 접시.",
+              "name": "허브 로스트 치킨 †",
+              "price": "32,000",
+              "description": "허브 향을 입혀 구운 닭다리살과 감자, 구운 채소"
+            },
+            {
+              "group_it": "Secondi",
+              "group": "메인",
+              "group_desc": "재료의 맛을 온전히 담은 든든한 한 접시.",
+              "name": "소고기 탈리아타 †",
+              "price": "42,000",
+              "description": "썰어 낸 소고기 구이에 루콜라와 발사믹을 곁들인 요리"
+            },
+            {
+              "group_it": "Dolci",
+              "group": "디저트",
+              "group_desc": "조금 더 머물고 싶은, 달콤한 마무리.",
+              "name": "에스프레소 티라미수",
+              "price": "12,000",
+              "description": "에스프레소를 머금은 시트와 부드러운 마스카르포네"
+            },
+            {
+              "group_it": "Dolci",
+              "group": "디저트",
+              "group_desc": "조금 더 머물고 싶은, 달콤한 마무리.",
+              "name": "올리브 오일 젤라토",
+              "price": "9,000",
+              "description": "우유 젤라토에 올리브 오일과 소금을 더한 달콤한 여운"
+            },
+            {
+              "group_it": "Dolci",
+              "group": "디저트",
+              "group_desc": "조금 더 머물고 싶은, 달콤한 마무리.",
+              "name": "바닐라 판나코타 †",
+              "price": "10,000",
+              "description": "부드럽게 굳힌 바닐라 크림과 제철 과일 콤포트"
+            }
+          ],
+          "notes": "모든 가격은 원화이며 부가세가 포함되어 있습니다. 계절과 재료 수급에 따라 메뉴가 달라질 수 있습니다.\n\n† 표시는 올리바 카사의 식탁에 어울리는 제안 메뉴입니다. 실제 판매 메뉴와 가격은 방문 전 확인해 주세요."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "와인 & 음료",
+        "settings": {
+          "layout": "drink-list",
+          "anchor": "bevande",
+          "image_url": "/templates/restaurant-oliva/1.0.0/wine-poured.webp",
+          "image_alt": "와인 글라스에 따르는 모습",
+          "caption_it": "Un calice, una conversazione.",
+          "caption": "취향을 들려주세요. 오늘의 요리와 어울리는 한 잔을 함께 골라드릴게요. 보틀 와인 리스트는 매장에서 안내해 드립니다.",
+          "eyebrow": "VINI E BEVANDE · 와인 & 음료",
+          "title": "한 잔이 더해지는 저녁.",
+          "drinks": [
+            {
+              "name": "산뜻한 베르멘티노",
+              "price": "12,000",
+              "description": "Bianco · 화이트 와인 / 글라스"
+            },
+            {
+              "name": "부드러운 산지오베제",
+              "price": "14,000",
+              "description": "Rosso · 레드 와인 / 글라스"
+            },
+            {
+              "name": "논알코올 스파클링",
+              "price": "9,000",
+              "description": "Analcolico · 가볍고 산뜻한 한 잔"
+            },
+            {
+              "name": "에스프레소 / 아메리카노 †",
+              "price": "5,000 / 6,000",
+              "description": "Caffè · 식사의 끝을 여는 커피"
+            },
+            {
+              "name": "레몬 바질 소다 †",
+              "price": "8,000",
+              "description": "Bibita · 레몬과 바질의 향, 청량한 탄산"
+            }
+          ],
+          "disclaimer": "† 제안 메뉴 · 와인은 글라스 기준 가격입니다."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "계절 코스",
+        "settings": {
+          "layout": "course-feature",
+          "anchor": "stagione",
+          "eyebrow": "IL MENU DI STAGIONE · AUTUMN",
+          "title": "가을을 천천히 맛보는 방법",
+          "description": "숲의 향을 머금은 버섯과 달큰한 단호박, 잘 익은 무화과. 셰프가 고른 네 가지 요리로 계절의 한가운데를 만나보세요.",
+          "price": "4 courses · 68,000",
+          "price_note": "1인 기준 / 디너 한정",
+          "flow": "무화과와 부라타 → 단호박 뇨키 → 오늘의 생선 구이 → 티라미수",
+          "flow_note": "위 구성은 제안입니다. 당일 코스 구성은 예약 시 문의해 주세요.",
+          "image_url": "/templates/restaurant-oliva/1.0.0/autumn-ingredients.webp",
+          "image_alt": "가을의 정물과 제철 식재료",
+          "caption": "La bellezza delle cose semplici."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "식사 안내",
+        "settings": {
+          "layout": "dining-guide",
+          "eyebrow": "PER LA VOSTRA TAVOLA · 식사 안내",
+          "guides": [
+            {
+              "title": "천천히, 가장 좋은 온도로",
+              "description": "주문과 함께 한 접시씩 완성합니다. 함께 나누실 요리나 식사 속도에 대한 요청이 있다면 편하게 말씀해 주세요."
+            },
+            {
+              "title": "식재료에 대해 알려주세요",
+              "description": "음식 알레르기나 피하고 싶은 재료가 있으시면 예약 시 알려주세요. 사용 재료와 조리 환경은 직원에게 확인해 주세요."
+            },
+            {
+              "title": "방문 전, 메뉴를 확인해 주세요",
+              "description": "계절과 재료 수급에 따라 일부 메뉴가 변경되거나 조기 소진될 수 있습니다. 원하시는 요리는 전화로 문의해 주세요."
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "예약 안내",
+        "settings": {
+          "layout": "reservation-cta",
+          "eyebrow": "CI VEDIAMO A TAVOLA",
+          "title": "다음 식탁은, 당신을 위해.",
+          "description": "소중한 사람과 나눌 다음 식사, 올리바 카사에서 만나세요.",
+          "button_label": "테이블 예약",
+          "link_label": "메뉴 둘러보기 ↗",
+          "link_page": "menu",
+          "guide_title": "방문 전, 확인해 주세요",
+          "guide_text": "온라인 예약은 2–6인까지 가능합니다. 7인 이상 모임, 어린이 동반 또는 음식 알레르기가 있으시면 전화로 알려주세요.",
+          "tel_label": "전화로 예약하기",
+          "tel_note": "예약 변경·취소는 방문 하루 전까지 부탁드립니다."
+        }
+      },
+      {
+        "section_type": "MAP",
+        "label": "오시는 길",
+        "settings": {
+          "eyebrow": "VENITE A TROVARCI",
+          "title": "골목 안,\n올리브빛 문을 열면.",
+          "address": "서울특별시 ○○구 ○○로 00, 1층",
+          "directions": "○○역 2번 출구에서 도보 5분",
+          "parking": "전용 주차 공간이 없습니다. 인근 공영주차장 또는 대중교통을 이용해 주세요.",
+          "hours_eyebrow": "ORARI & CONTATTI",
+          "service_times": [
+            {
+              "label": "Lunch",
+              "value": "11:30–15:00"
+            },
+            {
+              "label": "Dinner",
+              "value": "17:30–22:00"
+            },
+            {
+              "label": "Last order",
+              "value": "14:00 / 21:00"
+            }
+          ],
+          "closed_note": "매주 월요일은 쉬어갑니다.",
+          "phone": "02-000-0000",
+          "map_button_label": "지도로 길 찾기"
+        }
+      }
+    ],
+    "space": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단",
+        "settings": {
+          "variant": "panorama",
+          "eyebrow": "LO SPAZIO · 공간 소개",
+          "title_it": "A place to linger.",
+          "title": "조금 더, 머물고 싶은 집.",
+          "note": "햇살과 나무의 온기, 식탁 사이로 흐르는 대화.\n골목 안의 작은 이탈리아에 오신 걸 환영합니다.",
+          "image_url": "/templates/restaurant-oliva/1.0.0/dining-room.webp",
+          "image_alt": "햇살이 가득 비추는 다이닝 홀 파노라마",
+          "caption_it": "Entrate, siete a casa.",
+          "caption": "올리바 카사, 햇살이 머무는 다이닝 홀",
+          "hint": "공간을 천천히 둘러보세요 ↓"
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "공간의 온도",
+        "settings": {
+          "layout": "space-materials",
+          "image_url": "/templates/restaurant-oliva/1.0.0/linen-table.webp",
+          "image_alt": "원목 테이블과 리넨 패브릭의 자연스러운 촉감",
+          "caption_it": "La bellezza delle cose semplici.",
+          "caption": "식탁 가까이에서 만나는 온기",
+          "eyebrow": "01 / L’ATMOSFERA · 공간의 온도",
+          "title": "화려함보다,\n손끝에 남는 편안함.",
+          "description": "나무와 리넨의 온기 사이로 다정한 대화가 흐릅니다. 빛을 부드럽게 받아들이는 색과 꾸밈없는 질감이 어우러져, 낯선 곳에서도 집처럼 편히 머물 수 있기를 바랍니다.",
+          "materials": [
+            {
+              "name_it": "Legno",
+              "name": "나무",
+              "description": "햇살 아래 더 깊어지는 나뭇결의 온기."
+            },
+            {
+              "name_it": "Lino",
+              "name": "리넨",
+              "description": "자연스럽게 놓인 천의 부드러운 주름."
+            },
+            {
+              "name_it": "Oliva",
+              "name": "올리브빛",
+              "description": "크림빛 공간에 차분히 스며드는 초록."
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "당신의 자리",
+        "settings": {
+          "layout": "seat-cards",
+          "eyebrow": "02 / IL VOSTRO ANGOLO · 당신의 자리",
+          "title": "어디에 앉아도, 저마다의 풍경.",
+          "description": "창밖을 바라보는 순간도, 서로의 이야기에 귀 기울이는 순간도. 함께하는 사람과 오늘의 기분에 따라 식탁의 풍경은 조금씩 달라집니다.",
+          "seats": [
+            {
+              "image_url": "/templates/restaurant-oliva/1.0.0/candlelit-table.webp",
+              "title": "창가, 바깥의 속도를 바라보며",
+              "title_it": "Alla finestra.",
+              "description": "창 너머로 골목의 빛이 천천히 바뀝니다. 유리잔에 번지는 촛불을 바라보며, 둘만의 이야기를 조금 더 이어가고 싶은 자리입니다."
+            },
+            {
+              "image_url": "/templates/restaurant-oliva/1.0.0/rattan-chairs.webp",
+              "title": "함께, 이야기가 모이는 식탁",
+              "description": "나무 의자를 당겨 앉고, 한 접시를 가운데 놓습니다. 서로를 마주하는 다이닝 홀에서는 평범한 안부도 반가운 축하도 한결 다정해집니다."
+            }
+          ],
+          "capacity": "다이닝 홀 28석 · 4–8인을 위한 아늑한 테이블",
+          "note": "자리와 모임에 관한 요청은 예약 시 편하게 문의해 주세요."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "빛과 시간",
+        "settings": {
+          "layout": "light-time",
+          "eyebrow": "03 / LA LUCE E IL TEMPO · 빛과 시간",
+          "title": "같은 공간, 다른 온도의 시간.",
+          "subtitle_it": "Dal giorno alla sera.",
+          "scenes": [
+            {
+              "image_url": "/templates/restaurant-oliva/1.0.0/dining-room.webp",
+              "name_it": "Il giorno",
+              "name": "햇살이 식탁을 채울 때",
+              "description": "창으로 들어온 빛이 벽과 나무 위에 머뭅니다. 환한 낮의 식탁에서는 재료의 빛깔도, 마주 앉은 얼굴도 조금 더 선명하게 느껴집니다."
+            },
+            {
+              "image_url": "/templates/restaurant-oliva/1.0.0/evening-hall.webp",
+              "name_it": "La sera",
+              "name": "촛불과 대화가 깊어질 때",
+              "description": "골목에 어둠이 내려앉으면 은은한 촛불이 식탁을 밝힙니다. 와인 한 잔과 대화가 더해져, 저녁은 조금 더 다정해집니다. 서두르지 않아도 좋은 시간입니다."
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "공간의 조각들",
+        "settings": {
+          "layout": "photo-collection",
+          "eyebrow": "04 / GALLERIA · 공간의 조각들",
+          "title": "눈길이 머무는 작은 장면들.",
+          "description": "방 안을 채운 빛부터 식탁 위의 작은 여백까지. 올리바 카사의 하루를 가까이 들여다봅니다.",
+          "space_photos": [
+            {
+              "image_url": "/templates/restaurant-oliva/1.0.0/dining-room.webp",
+              "title": "빛이 들어오는 방향",
+              "description": "창가에서 다이닝 홀로, 햇살이 이어지는 풍경."
+            },
+            {
+              "image_url": "/templates/restaurant-oliva/1.0.0/table-detail.webp",
+              "title": "식탁 위의 여백",
+              "description": "나무와 리넨, 소박한 질감이 만나는 자리."
+            },
+            {
+              "image_url": "/templates/restaurant-oliva/1.0.0/wine-poured.webp",
+              "title": "한 잔 더, 이곳에서",
+              "description": "은은한 불빛 아래 이어지는 저녁의 대화."
+            }
+          ],
+          "closing_it": "Fermatevi ancora un po’.",
+          "closing": "좋은 식사 뒤에도, 조금 더 머물고 싶은 곳."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "예약 안내",
+        "settings": {
+          "layout": "reservation-cta",
+          "eyebrow": "CI VEDIAMO A TAVOLA",
+          "title": "당신을 기다리는 식탁.",
+          "description": "소중한 사람과 나눌 다음 식사, 올리바 카사에서 만나세요.",
+          "button_label": "테이블 예약",
+          "link_label": "메뉴 둘러보기 ↗",
+          "link_page": "menu",
+          "guide_title": "방문 전, 확인해 주세요",
+          "guide_text": "온라인 예약은 2–6인까지 가능합니다. 7인 이상 모임, 어린이 동반 또는 음식 알레르기가 있으시면 전화로 알려주세요.",
+          "tel_label": "전화로 예약하기",
+          "tel_note": "예약 변경·취소는 방문 하루 전까지 부탁드립니다."
+        }
+      },
+      {
+        "section_type": "MAP",
+        "label": "오시는 길",
+        "settings": {
+          "eyebrow": "VENITE A TROVARCI",
+          "title": "골목 안,\n올리브빛 문을 열면.",
+          "address": "서울특별시 ○○구 ○○로 00, 1층",
+          "directions": "○○역 2번 출구에서 도보 5분",
+          "parking": "전용 주차 공간이 없습니다. 인근 공영주차장 또는 대중교통을 이용해 주세요.",
+          "hours_eyebrow": "ORARI & CONTATTI",
+          "service_times": [
+            {
+              "label": "Lunch",
+              "value": "11:30–15:00"
+            },
+            {
+              "label": "Dinner",
+              "value": "17:30–22:00"
+            },
+            {
+              "label": "Last order",
+              "value": "14:00 / 21:00"
+            }
+          ],
+          "closed_note": "매주 월요일은 쉬어갑니다.",
+          "phone": "02-000-0000",
+          "map_button_label": "지도로 길 찾기"
+        }
+      }
+    ],
+    "location": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단",
+        "settings": {
+          "eyebrow": "VENITE A TROVARCI · 오시는 길",
+          "title_it": "Ci vediamo a casa.",
+          "title": "골목 끝, 당신의 식탁.",
+          "note": "익숙한 골목에서 만나는 작은 이탈리아.\n햇살이 머무는 낮에도, 촛불이 켜지는 저녁에도\n올리바 카사의 문은 따뜻하게 열려 있습니다.",
+          "meta": "SEOUL — OLIVA CASA",
+          "image_url": "/templates/restaurant-oliva/1.0.0/dining-room.webp",
+          "image_alt": "올리바 카사 다이닝 홀 풍경",
+          "caption_it": "La strada verso la nostra tavola.",
+          "caption": "올리바 카사, 햇살이 머무는 다이닝 홀"
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "위치 안내",
+        "settings": {
+          "layout": "map-detail",
+          "eyebrow": "01 / DOVE SIAMO · 위치 안내",
+          "title": "올리브빛 문을 찾아오세요.",
+          "title_it": "Seoul, Italia.",
+          "map_tag": "LOCATION / MAP",
+          "landmark": "가까운 기준점에서 도보 3분",
+          "map_button_label": "네이버 지도로 길 찾기",
+          "brand": "OLIVA CASA",
+          "address": "서울특별시 ○○구 ○○로 00, 1층",
+          "phone": "02-000-0000",
+          "service_times": [
+            {
+              "label": "런치",
+              "value": "11:30–15:00"
+            },
+            {
+              "label": "디너",
+              "value": "17:30–22:00"
+            }
+          ],
+          "last_order": "라스트 오더 14:00 / 21:00",
+          "closed_note": "매주 월요일은 쉬어갑니다."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "찾아오는 방법",
+        "settings": {
+          "layout": "transit-guide",
+          "eyebrow": "02 / IL VOSTRO PERCORSO · 찾아오는 방법",
+          "title": "교통과 주차 안내",
+          "routes": [
+            {
+              "icon": "walk",
+              "title": "골목을 따라, 걸어서",
+              "description": "가까운 기준점에서 도보 3분 거리에 있습니다. 지도에서 매장 주소를 검색해 찾아주세요.",
+              "note": "가까운 기준점 · 매장 확인 필요"
+            },
+            {
+              "icon": "bus",
+              "title": "대중교통으로 오실 때",
+              "description": "대중교통을 이용해 방문해 주세요. 출발지에 맞는 경로는 지도에서 매장 주소를 검색해 확인해 주세요.",
+              "note": "가까운 역·정류장 상세 안내 · 매장 확인 필요"
+            },
+            {
+              "icon": "car",
+              "title": "차량으로 오실 때",
+              "description": "전용 주차 공간이 없습니다. 인근 공영주차장 또는 대중교통을 이용해 주세요.",
+              "note": "공영주차장 위치·요금 · 매장 확인 필요"
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "방문 전 안내",
+        "settings": {
+          "layout": "visit-checklist",
+          "eyebrow": "03 / PRIMA DELLA VISITA",
+          "title": "편안한 방문을 위한\n작은 안내.",
+          "checks": [
+            {
+              "title": "함께하는 인원을 알려주세요",
+              "description": "온라인 예약은 2–6인까지 가능합니다. 7인 이상 모임, 어린이 동반 또는 음식 알레르기가 있으시면 전화로 알려주세요."
+            },
+            {
+              "title": "방문 일정이 달라지셨나요?",
+              "description": "예약 변경·취소는 방문 하루 전까지 부탁드립니다."
+            },
+            {
+              "title": "식재료와 메뉴가 궁금하시다면",
+              "description": "계절과 재료 수급에 따라 일부 메뉴가 변경되거나 조기 소진될 수 있습니다. 사용 재료와 조리 환경은 직원에게 확인해 주세요."
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "예약 안내",
+        "settings": {
+          "layout": "reservation-cta",
+          "eyebrow": "CI VEDIAMO A TAVOLA",
+          "title": "길의 끝에서, 좋은 식사가 시작됩니다.",
+          "description": "소중한 사람과 나눌 다음 식사, 올리바 카사에서 만나세요.",
+          "button_label": "테이블 예약",
+          "link_label": "메뉴 둘러보기 ↗",
+          "link_page": "menu",
+          "guide_title": "방문 전, 확인해 주세요",
+          "guide_text": "온라인 예약은 2–6인까지 가능합니다. 7인 이상 모임, 어린이 동반 또는 음식 알레르기가 있으시면 전화로 알려주세요.",
+          "tel_label": "전화로 예약하기",
+          "tel_note": "예약 변경·취소는 방문 하루 전까지 부탁드립니다."
+        }
+      },
+      {
+        "section_type": "MAP",
+        "label": "오시는 길",
+        "settings": {
+          "eyebrow": "VENITE A TROVARCI",
+          "title": "골목 안,\n올리브빛 문을 열면.",
+          "address": "서울특별시 ○○구 ○○로 00, 1층",
+          "directions": "○○역 2번 출구에서 도보 5분",
+          "parking": "전용 주차 공간이 없습니다. 인근 공영주차장 또는 대중교통을 이용해 주세요.",
+          "hours_eyebrow": "ORARI & CONTATTI",
+          "service_times": [
+            {
+              "label": "Lunch",
+              "value": "11:30–15:00"
+            },
+            {
+              "label": "Dinner",
+              "value": "17:30–22:00"
+            },
+            {
+              "label": "Last order",
+              "value": "14:00 / 21:00"
+            }
+          ],
+          "closed_note": "매주 월요일은 쉬어갑니다.",
+          "phone": "02-000-0000",
+          "map_button_label": "지도로 길 찾기"
+        }
+      }
+    ],
+    "reservation": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단",
+        "settings": {
+          "variant": "reservation",
+          "eyebrow": "PRENOTAZIONI & CONTATTI · 예약·문의",
+          "title_it": "La vostra tavola.",
+          "title": "당신을 기다리는 식탁.",
+          "description": "둘만의 저녁부터 소중한 사람들과의 모임까지.\n함께할 시간과 궁금한 이야기를 편하게 들려주세요.",
+          "image_url": "/templates/restaurant-oliva/1.0.0/candlelit-table.webp",
+          "image_alt": "창가의 아늑한 저녁 식탁 풍경",
+          "caption_it": "Un posto per voi.",
+          "caption": "당신을 위한 자리"
+        }
+      },
+      {
+        "section_type": "BOARD",
+        "label": "예약 · 문의",
+        "settings": {
+          "board": "reservation",
+          "form_title": "어떤 이야기를 남겨주실 건가요?",
+          "notice": "온라인 예약은 2–6인까지 가능합니다. 7인 이상 모임, 어린이 동반 또는 음식 알레르기가 있으시면 전화로 알려주세요.",
+          "inquiry_notice": "궁금하신 점이나 단체 대관, 촬영 등의 문의 사항을 남겨주시면 확인 후 답변드리겠습니다.",
+          "times": [
+            "11:30",
+            "12:30",
+            "18:30",
+            "19:30"
+          ],
+          "min_guests": "2",
+          "max_guests": "6",
+          "hours_notice": "런치 11:30–15:00 / 디너 17:30–22:00 · 매주 월요일 휴무",
+          "submit_note": "신청 내용만으로 예약이 확정되지 않습니다.",
+          "phone": "02-000-0000",
+          "phone_eyebrow": "PARLIAMONE · 직접 이야기 나눠요",
+          "phone_title": "전화로 문의하기",
+          "phone_desc": "7인 이상 모임, 어린이 동반 또는 음식 알레르기가 있으시면 전화로 알려주세요. 원하시는 요리도 편하게 문의해 주세요.",
+          "hours_eyebrow": "ORARI · 영업시간",
+          "service_times": [
+            {
+              "label": "Lunch",
+              "value": "11:30–15:00"
+            },
+            {
+              "label": "Dinner",
+              "value": "17:30–22:00"
+            },
+            {
+              "label": "Last order",
+              "value": "14:00 / 21:00"
+            }
+          ],
+          "closed_note": "매주 월요일은 쉬어갑니다.",
+          "change_title": "일정이 달라지셨나요?",
+          "change_desc": "예약 변경·취소는 방문 하루 전까지 부탁드립니다.",
+          "social_it": "A little closer.",
+          "social_desc": "올리바 카사의 식탁과 공간을 만나보세요. 예약 관련 문의는 전화로 알려주세요."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "예약 과정",
+        "settings": {
+          "layout": "booking-steps",
+          "eyebrow": "COME PRENOTARE · 예약 과정 안내",
+          "title": "신청에서, 식탁에 앉기까지.",
+          "tag": "예약 신청 ≠ 예약 확정",
+          "steps": [
+            {
+              "name_it": "La richiesta",
+              "title": "희망 일정을 알려주세요",
+              "description": "방문 날짜와 시간, 함께하실 인원을 준비해 주세요. 특별히 전하고 싶은 요청도 함께 남겨주세요."
+            },
+            {
+              "name_it": "La conferma",
+              "title": "예약 가능 여부를 확인해요",
+              "description": "신청은 예약 확정이 아닙니다. 희망 일정의 예약 가능 여부를 확인한 뒤 연락드립니다."
+            },
+            {
+              "name_it": "A tavola",
+              "title": "확정 내용을 확인하고 방문해요",
+              "description": "확정 안내에서 날짜·시간·인원을 확인해 주세요. 변경·취소는 방문 하루 전까지 부탁드립니다."
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "방문 전 문답",
+        "settings": {
+          "layout": "visit-faq",
+          "eyebrow": "PRIMA DI ARRIVARE · 방문 전 안내",
+          "title": "조금 더 편안한\n시간을 위해.",
+          "link_label": "오시는 길 자세히 보기 ↗",
+          "link_page": "location",
+          "faqs": [
+            {
+              "question": "어디로 찾아가면 되나요?",
+              "answer": "오시는 길 페이지에서 주소와 지도를 확인해 주세요. 가까운 기준점에서 도보 3분 거리에 있습니다."
+            },
+            {
+              "question": "주차가 가능한가요?",
+              "answer": "전용 주차 공간이 없습니다. 인근 공영주차장 또는 대중교통을 이용해 주세요."
+            },
+            {
+              "question": "알레르기나 식재료 요청이 있어요.",
+              "answer": "음식 알레르기가 있으시면 전화로 알려주세요. 사용 재료와 조리 환경은 직원에게 확인해 주세요."
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "MAP",
+        "label": "오시는 길",
+        "settings": {
+          "eyebrow": "VENITE A TROVARCI",
+          "title": "골목 안,\n올리브빛 문을 열면.",
+          "address": "서울특별시 ○○구 ○○로 00, 1층",
+          "directions": "○○역 2번 출구에서 도보 5분",
+          "parking": "전용 주차 공간이 없습니다. 인근 공영주차장 또는 대중교통을 이용해 주세요.",
+          "hours_eyebrow": "ORARI & CONTATTI",
+          "service_times": [
+            {
+              "label": "Lunch",
+              "value": "11:30–15:00"
+            },
+            {
+              "label": "Dinner",
+              "value": "17:30–22:00"
+            },
+            {
+              "label": "Last order",
+              "value": "14:00 / 21:00"
+            }
+          ],
+          "closed_note": "매주 월요일은 쉬어갑니다.",
+          "phone": "02-000-0000",
+          "map_button_label": "지도로 길 찾기"
+        }
+      }
+    ],
+    "notice": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단",
+        "settings": {
+          "variant": "plain",
+          "eyebrow": "NOTIZIE · 소식",
+          "title_it": "Dalla nostra casa.",
+          "title": "올리바 카사의 소식"
+        }
+      },
+      {
+        "section_type": "BOARD",
+        "label": "소식",
+        "settings": {
+          "board": "notice",
+          "title": "올리바 카사의 새 소식을 전해 드립니다.",
+          "items": [
+            {
+              "id": "n1",
+              "subject": "가을 계절 코스를 시작합니다",
+              "date": "2026-10-01",
+              "pinned": true,
+              "body": [
+                {
+                  "type": "image",
+                  "src": "/templates/restaurant-oliva/1.0.0/autumn-ingredients.webp",
+                  "alt": "버섯, 단호박, 무화과 등 제철 식재료"
+                },
+                {
+                  "type": "p",
+                  "text": "안녕하세요, 올리바 카사입니다.\n버섯과 단호박, 무화과가 맛있는 계절을 맞아 네 가지 요리로 구성한 가을 코스를 준비했습니다."
+                },
+                {
+                  "type": "ul",
+                  "items": [
+                    "무화과와 부라타",
+                    "단호박 뇨키",
+                    "오늘의 생선 구이",
+                    "티라미수"
+                  ]
+                },
+                {
+                  "type": "p",
+                  "text": "코스는 디너에만 준비하며, 당일 구성은 예약 시 문의해 주세요."
+                }
+              ]
+            },
+            {
+              "id": "n2",
+              "subject": "연말 모임 예약 안내",
+              "date": "2026-09-20",
+              "body": [
+                {
+                  "type": "p",
+                  "text": "연말 모임 예약을 받습니다.\n7인 이상 모임은 전화로 문의해 주시면 자리와 메뉴를 함께 상의해 드립니다."
+                }
+              ]
+            },
+            {
+              "id": "n3",
+              "subject": "10월 휴무 안내",
+              "date": "2026-09-10",
+              "body": [
+                {
+                  "type": "p",
+                  "text": "매주 월요일은 쉬어갑니다.\n10월 연휴 영업 시간은 매장 안내를 확인해 주세요."
+                }
+              ]
+            }
+          ]
+        }
+      }
     ]
   }
 }

@@ -2,7 +2,7 @@ import type { TemplateManifest } from '@cms/types'
 
 /**
  * restaurant-oliva — 디자인 목업(docs/mockups/design-templates/restaurant-oliva) 이식 템플릿 (Phase 26, T-303)
- * 음식점 업종(RESTAURANT, T-301). 서브 페이지 · 게시판 연결은 T-304.
+ * 음식점 업종(RESTAURANT, T-301). 서브 페이지 · 예약 · 소식 · 회원 · 약관은 T-304.
  *
  * css_variables 는 CMS 공통 토큰(theme.ts 짧은 키) — styles/_tokens.scss 가 목업 변수로 이어 준다.
  */
@@ -32,6 +32,49 @@ export const restaurantOlivaManifest: TemplateManifest = {
         'MAP',
       ],
     },
+    // 서브 페이지 (T-304) — 상단(SUB_HERO) + 본문 블록(CONTENT_BLOCK 의 layout) + 끝에 예약 안내 · 오시는 길(MAP)
+    {
+      key: 'story',
+      title: '우리의 이야기',
+      menu: 'gnb',
+      default_sections: ['SUB_HERO', 'CONTENT_BLOCK', 'CONTENT_BLOCK', 'CONTENT_BLOCK', 'CONTENT_BLOCK', 'CONTENT_BLOCK', 'MAP'],
+    },
+    {
+      key: 'menu',
+      title: '메뉴',
+      menu: 'gnb',
+      default_sections: [
+        'SUB_HERO',
+        'CONTENT_BLOCK',
+        'CONTENT_BLOCK',
+        'CONTENT_BLOCK',
+        'CONTENT_BLOCK',
+        'CONTENT_BLOCK',
+        'CONTENT_BLOCK',
+        'MAP',
+      ],
+    },
+    {
+      key: 'space',
+      title: '공간',
+      menu: 'gnb',
+      default_sections: ['SUB_HERO', 'CONTENT_BLOCK', 'CONTENT_BLOCK', 'CONTENT_BLOCK', 'CONTENT_BLOCK', 'CONTENT_BLOCK', 'MAP'],
+    },
+    {
+      key: 'location',
+      title: '오시는 길',
+      menu: 'gnb',
+      default_sections: ['SUB_HERO', 'CONTENT_BLOCK', 'CONTENT_BLOCK', 'CONTENT_BLOCK', 'CONTENT_BLOCK', 'MAP'],
+    },
+    // 게시판 — BOARD 섹션의 board 값: notice(소식) | reservation(예약 · 문의 폼)
+    { key: 'notice', title: '소식', menu: 'gnb', default_sections: ['SUB_HERO', 'BOARD'] },
+    // 예약은 헤더의 [예약] 버튼 · 메인 예약 띠 · 서브 페이지 예약 안내에서 들어온다 (상단 메뉴에는 없음)
+    {
+      key: 'reservation',
+      title: '예약 · 문의',
+      menu: 'none',
+      default_sections: ['SUB_HERO', 'BOARD', 'CONTENT_BLOCK', 'CONTENT_BLOCK', 'MAP'],
+    },
   ],
   sections: [
     'HERO_SLIDER',
@@ -39,7 +82,9 @@ export const restaurantOlivaManifest: TemplateManifest = {
     'CONTENT_BLOCK',
     'RESERVATION',
     'MAP',
-    // 연결 섹션 — 어느 페이지에나 (T-262 ~). 화면은 T-304 에서 공용 화면으로
+    'SUB_HERO',
+    'BOARD',
+    // 연결 섹션 — 어느 페이지에나 (T-262 ~). 화면은 공용(templates/shared/connect, T-304)
     'CONTENT_LIST',
     'BOARD_LATEST',
   ],

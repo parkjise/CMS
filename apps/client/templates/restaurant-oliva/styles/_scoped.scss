@@ -18,4 +18,32 @@
 @use 'main/location'; // sections/Location.tsx (MAP)
 @use '../../shared/styles/popup/popup'; // 관리자 팝업 (공용, T-299 · T-302)
 
+// 서브 페이지 (T-304) — 목업 assets/styles/sub (template.scss 순서). 메인 규칙 뒤에 와야 목업과 같다
+@use 'sub/sub-common'; // sub/SubHero.tsx · VisitBlocks ReservationCta (+ 브레드크럼 · 구분선)
+@use 'sub/story'; // sub/StoryBlocks.tsx
+@use 'sub/menu'; // sub/MenuBlocks.tsx · SubHero variant=menu
+@use 'sub/space'; // sub/SpaceBlocks.tsx · SubHero variant=panorama
+@use 'sub/location' as sub-location; // sub/VisitBlocks.tsx (map-detail · transit-guide · visit-checklist)
+@use 'sub/reservation' as sub-reservation; // sub/ReserveBoard.tsx · VisitBlocks (booking-steps · visit-faq) · SubHero variant=reservation
+@use 'sub/board'; // 공용 화면용 섹션 머리글 · 사진 없는 상단 · 예약 폼 안내 줄 (T-304)
+
+// 공용 게시판 · 회원 · 약관 · 연결 섹션 (T-302 · T-304) — 색 · 글꼴은 이 템플릿 토큰
+@use '../../shared/styles/board/board-toolbar';
+@use '../../shared/styles/board/pagination';
+@use '../../shared/styles/board/board-list';
+@use '../../shared/styles/board/board-view';
+@use '../../shared/styles/policy/policy-view';
+@use '../../shared/styles/board/board-gallery';
+@use '../../shared/styles/board/board-faq';
+@use '../../shared/styles/board/board-card';
+@use '../../shared/styles/board/board-webzine';
+@use '../../shared/styles/connect/content-list'; // 게시판 스타일 뒤에
+@use '../../shared/styles/board/board-review';
+@use '../../shared/styles/board/board-tabs';
+@use '../../shared/styles/board/board-gate';
+@use '../../shared/styles/board/consult-board';
+@use '../../shared/styles/board/board-form';
+@use '../../shared/styles/member/member-form';
+@use '../../shared/styles/member/mypage';
+
 @use 'footer/footer'; // Footer.tsx

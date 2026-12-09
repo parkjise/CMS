@@ -32,10 +32,25 @@ const EXTRA_ITEM_KEYS: Record<string, string[]> = {
   principles: ['label', 'description'],
   wines: ['name_it', 'description', 'price'],
   service_times: ['label', 'value'],
+  // 레스토랑 서브 페이지 (restaurant-oliva, T-304)
+  categories: ['label', 'href'],
+  promises: ['name_it', 'title', 'description'],
+  moments: ['image_url', 'title_it', 'meta', 'description'],
+  carte_items: ['group_it', 'group', 'group_desc', 'name', 'price', 'description'],
+  drinks: ['name', 'price', 'description'],
+  guides: ['title', 'description'],
+  materials: ['name_it', 'name', 'description'],
+  seats: ['image_url', 'title', 'title_it', 'description'],
+  scenes: ['image_url', 'name_it', 'name', 'description'],
+  space_photos: ['image_url', 'title', 'description'],
+  routes: ['icon', 'title', 'description', 'note'],
+  checks: ['title', 'description'],
+  steps: ['name_it', 'title', 'description'],
+  faqs: ['question', 'answer'],
 }
 
 // 여러 줄로 고치는 글 칸
-const MULTILINE_KEYS = new Set(['body', 'description', 'text', 'paragraphs'])
+const MULTILINE_KEYS = new Set(['body', 'description', 'text', 'paragraphs', 'note', 'notes'])
 
 /**
  * 매핑되지 않은 섹션 타입을 위한 fallback. 기존 settings를 그대로 편집.

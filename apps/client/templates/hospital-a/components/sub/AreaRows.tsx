@@ -1,7 +1,7 @@
 import { getJson } from '@/lib/sectionSettings'
 import type { CodeSectionProps } from '../../../shared/contracts'
 import { SectionHead } from './SectionHead'
-import { titleId } from './ids'
+import { titleId } from '../../../shared/ids'
 import { TemplateImage } from '../../../shared/TemplateImage'
 import { TemplateListText } from '../../../shared/TemplateListText'
 
