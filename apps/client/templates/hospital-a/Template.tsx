@@ -20,6 +20,7 @@ import { BrandIntro } from './components/sections/BrandIntro'
 import { HeroSlider } from './components/sections/HeroSlider'
 import { NoticeLatest } from './components/sections/NoticeLatest'
 import { ServiceCards } from './components/sections/ServiceCards'
+import { Stats } from './components/sections/Stats'
 import { VideoPlaylist } from './components/sections/VideoPlaylist'
 import { AreaRows } from './components/sub/AreaRows'
 import { BannerSplit } from './components/sub/BannerSplit'
@@ -288,6 +289,8 @@ export default function HospitalATemplate({
         return <HeroSlider {...props} />
       case 'INTRO':
         return <BrandIntro {...props} />
+      case 'STATS':
+        return <Stats {...props} />
       case 'SERVICES':
         return <ServiceCards {...props} />
       case 'VIDEO_PLAYLIST':

@@ -19,10 +19,12 @@ const HIDDEN_BOARD_KEYS = new Set(['items', 'sample_posts', 'board', ...LATEST_K
 // 항목마다 늘 보여 줄 칸 — 슬라이드별 휴대폰용 사진 (T-037-E).
 // 목록이 비어 있어도 새 슬라이드가 같은 칸으로 만들어지게 전체 칸을 적는다
 const EXTRA_ITEM_KEYS: Record<string, string[]> = {
-  slides: ['image_url', 'mobile_image_url', 'title', 'copy_primary', 'copy_secondary'],
+  slides: ['image_url', 'mobile_image_url', 'title', 'copy_primary', 'copy_secondary', 'video_url'],
   // 새 위젯 (T-273) — 목록이 비어도 새 항목이 같은 칸으로
   cards: ['title', 'description', 'image_url', 'image_alt', 'link_url'],
   faq_items: ['question', 'answer'],
+  // 숫자 섹션 (STATS, T-298)
+  stats: ['number', 'label', 'icon_url'],
 }
 
 // 여러 줄로 고치는 글 칸

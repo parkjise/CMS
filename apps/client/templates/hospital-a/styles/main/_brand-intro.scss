@@ -4,17 +4,41 @@
 @use '../mixins' as *;
 
 .brand-intro {
+  position: relative;
   background-color: #18151e;
   border-radius: 0;
   color: #fff;
-  padding-top: 100px;
+  padding: 100px 0;
+  overflow: hidden;
   @include md {
-    padding-top: 180px;
+    padding: 180px 0 140px;
+  }
+
+  // 배경 사진 (흐리게, 목업 2026-11 수정 — T-298)
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: url('/templates/hospital-a/1.0.0/section-bg.webp');
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: cover;
+    opacity: 0.2;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  > .page-container,
+  &__gallery,
+  &__signature {
+    position: relative;
+    z-index: 1;
   }
 
   // 배경 장식 원 (aria-hidden)
   &__glow {
     position: absolute;
+    z-index: 0;
     top: 112px;
     right: 105px;
     width: min(345px, 60vw);

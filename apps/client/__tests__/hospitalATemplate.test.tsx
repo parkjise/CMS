@@ -31,6 +31,7 @@ vi.mock('@/lib/recaptcha', () => ({ executeRecaptcha: vi.fn().mockResolvedValue(
 import HospitalATemplate from '@/templates/hospital-a/Template'
 import { HeroSlider } from '@/templates/hospital-a/components/sections/HeroSlider'
 import { VideoPlaylist } from '@/templates/hospital-a/components/sections/VideoPlaylist'
+import { Stats } from '@/templates/hospital-a/components/sections/Stats'
 import { NoticeLatest } from '@/templates/hospital-a/components/sections/NoticeLatest'
 import { Header } from '@/templates/hospital-a/components/Header'
 import { QuickMenu } from '@/templates/hospital-a/components/QuickMenu'
@@ -67,6 +68,20 @@ const site: PublicSite = {
 
 const sections = resolvePageSections(hospitalAManifest, hospitalASample, [], 'home')
 const byType = (type: string) => sections.find((s) => s.section.section_type === type) as ResolvedSection
+/** 섹션 설정 한 칸만 바꾼 사본 (목록 칸은 JSON) */
+const withSetting = (type: string, key: string, value: unknown): ResolvedSection => {
+  const base = byType(type)
+  return {
+    ...base,
+    section: {
+      ...base.section,
+      settings: [
+        ...base.section.settings.filter((item) => item.field_key !== key),
+        { field_key: key, field_value: JSON.stringify(value), value_type: 'JSON' },
+      ],
+    },
+  }
+}
 
 const EMPTY_SITE_SETTINGS = {
   phone: null,
@@ -84,12 +99,13 @@ const EMPTY_SITE_SETTINGS = {
 }
 
 describe('hospital-a 매니페스트 · 샘플 (T-121)', () => {
-  it('코드형 SCSS 템플릿이고 메인 섹션 5종을 순서대로 그린다', () => {
+  it('코드형 SCSS 템플릿이고 메인 섹션 6종을 순서대로 그린다 (숫자 카드 T-298)', () => {
     expect(hospitalAManifest.renderer).toBe('code')
     expect(hospitalAManifest.styling).toBe('scss')
     expect(sections.map((s) => s.section.section_type)).toEqual([
       'HERO_SLIDER',
       'INTRO',
+      'STATS',
       'SERVICES',
       'VIDEO_PLAYLIST',
       'NOTICE_LATEST',
@@ -332,6 +348,53 @@ describe('hospital-a 화면 (T-121)', () => {
     expect([...panels].filter((p) => !(p as HTMLElement).hidden)).toHaveLength(1)
     expect(screen.getByText('당신의 하루에 알맞은 온도')).toBeVisible()
     expect(screen.getByRole('button', { name: '자동 재생 정지' })).toBeInTheDocument()
+  })
+
+  it('히어로: 동영상 주소가 있는 슬라이드만 사진 위에 소리 없는 영상을 겹친다 (T-298)', () => {
+    const slides = [
+      { image_url: '/a.jpg', title: '영상 슬라이드', video_url: '/movie.mp4' },
+      { image_url: '/b.jpg', title: '사진 슬라이드' },
+    ]
+    const { container } = render(<HeroSlider {...withSetting('HERO_SLIDER', 'slides', slides)} tenantSlug="demo" />)
+    const videos = container.querySelectorAll('video')
+    expect(videos).toHaveLength(1)
+    const video = videos[0]
+    expect(video).toHaveAttribute('src', '/movie.mp4')
+    expect(video.muted).toBe(true)
+    expect(video).toHaveAttribute('playsinline')
+    expect(video).toHaveAttribute('aria-hidden', 'true')
+    // 사진은 그대로 — 영상이 뜨기 전 첫 화면 · 동작 줄이기 설정의 대체 화면
+    const [videoSlide, photoSlide] = container.querySelectorAll('.hero-slider__slide')
+    expect(videoSlide).toHaveClass('hero-slider__slide--video')
+    expect(videoSlide.querySelector('img')).not.toBeNull()
+    expect(photoSlide).not.toHaveClass('hero-slider__slide--video')
+  })
+
+  it('숫자 카드: 샘플 5개는 목업 배치(--bento)로, 숫자 · 설명 · 아이콘을 그린다 (T-298)', () => {
+    const { container } = render(<Stats {...byType('STATS')} tenantSlug="demo" />)
+    expect(screen.getByRole('heading', { level: 2, name: '숫자로 보는 우리 병원' })).toBeInTheDocument()
+    const grid = container.querySelector('.data-sect__grid')
+    expect(grid).toHaveClass('data-sect__grid--bento')
+    expect(container.querySelectorAll('.data-sect__card')).toHaveLength(5)
+    expect(screen.getByText('15+')).toHaveClass('data-sect__num')
+    expect(screen.getByRole('heading', { level: 3, name: /15년 이상의 진료 경험/ })).toBeInTheDocument()
+    expect(container.querySelectorAll('.data-sect__media img')).toHaveLength(5)
+    // 그림은 꾸밈 — 화면 읽기 프로그램에 읽히지 않는다
+    container.querySelectorAll('.data-sect__media').forEach((media) => {
+      expect(media).toHaveAttribute('aria-hidden', 'true')
+    })
+  })
+
+  it('숫자 카드: 5개가 아니면 고른 격자, 아이콘이 없는 카드는 그림 자리를 비운다 (T-298)', () => {
+    const stats = [
+      { number: '10', label: '하나', icon_url: '/i.webp' },
+      { number: '20', label: '둘' },
+      { number: '30', label: '셋', icon_url: '' },
+    ]
+    const { container } = render(<Stats {...withSetting('STATS', 'stats', stats)} tenantSlug="demo" />)
+    expect(container.querySelector('.data-sect__grid')).not.toHaveClass('data-sect__grid--bento')
+    expect(container.querySelectorAll('.data-sect__card')).toHaveLength(3)
+    expect(container.querySelectorAll('.data-sect__media')).toHaveLength(1)
   })
 
   it('영상: 목록을 누르면 대표 영상이 바뀌고, 재생을 눌러야 iframe 을 불러온다', () => {

@@ -136,7 +136,15 @@ class PageNotFoundError(LookupError):
 PAGES_FEATURE = "CUSTOM_PAGES"
 # 코드형 직접 페이지에 넣지 않는 섹션 — 메인 전용 · 게시판(공지 · 상담 · 예약 화면 전용)
 CODE_PAGE_EXCLUDED = frozenset(
-    {"HERO_SLIDER", "INTRO", "SERVICES", "VIDEO_PLAYLIST", "NOTICE_LATEST", "BOARD"}
+    {
+        "HERO_SLIDER",
+        "INTRO",
+        "STATS",
+        "SERVICES",
+        "VIDEO_PLAYLIST",
+        "NOTICE_LATEST",
+        "BOARD",
+    }
 )
 
 

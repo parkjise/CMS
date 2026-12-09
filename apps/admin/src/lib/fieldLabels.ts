@@ -11,6 +11,10 @@ const LABELS: Record<string, string> = {
   paragraphs: '문단',
   values: '가치',
   items: '항목',
+  // 숫자 섹션 (STATS, T-298)
+  stats: '숫자 항목',
+  number: '숫자',
+  label: '설명',
   name: '이름',
   name_en: '영문 이름',
   caption: '캡션',
@@ -41,6 +45,7 @@ const LABELS: Record<string, string> = {
   to: '끝',
   videos: '영상',
   video_id: '영상 ID (유튜브)',
+  video_url: '배경 동영상 주소 (mp4)',
   duration: '길이',
   signature_title: '시그니처 제목',
   signature_desc: '시그니처 설명',

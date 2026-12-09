@@ -2364,6 +2364,7 @@ CREATE INDEX idx_sections_tenant_page ON sections(tenant_id, page_key, display_o
 ```
 
 - `SectionType` 추가 (목업 섹션 대응): `HERO_SLIDER`, `VIDEO_PLAYLIST`, `NOTICE_LATEST`, `SUB_HERO`, `CONTENT_BLOCK`(사진+글 계열 레이아웃 변형), `HISTORY_TIMELINE`, `BOARD`. 기존 타입(`HERO_BANNER`·`INTRO`·`SERVICES` 등)과 겹치는 섹션은 기존 타입을 그대로 쓴다.
+- (T-298 구현 — 목업 2026-11 수정분 이식) `STATS` 숫자 카드 추가 (목업 `data-sect`, hospital-a 홈 INTRO 다음). 설정 키 `eyebrow` · `title` · `description` · `stats [{number, label, icon_url}]` — 관리자 목록 편집 · 편집 모드 모두. 카드가 5개면 목업 배치(3번째가 세로로 긴 카드), 아니면 고른 격자. 메인 전용(직접 만든 페이지에는 넣지 않음). 메인 슬라이드 항목에 `video_url`(배경 동영상 mp4 주소, 선택) — 사진 위에 소리 없이 겹쳐 지금 슬라이드일 때만 재생, 동작 줄이기 설정이면 재생하지 않음. 이미 hospital-a 를 쓰는 사업체는 새 섹션이 샘플(편집 불가)로 보이고, 템플릿을 내용 유지로 다시 적용하면 편집할 수 있게 복사된다. 색 · 글꼴은 청록 병원 디자인 유지(목업의 기업형 파랑 · Archivo 는 옮기지 않음 — 2026-12-09 사용자 결정), 목업에서 뺀 로딩 화면도 옮기지 않음.
 - `POST /templates/apply` 요청의 `preserve_content` 를 `content_mode: 'keep' | 'replace_with_sample'` (기본 `keep`) 로 교체.
 - `GET /templates` 응답에 `code`, `renderer`, `styling`, `version` 추가 (`pages` 는 클라이언트 매니페스트에서 읽음).
 - 공개 사이트 API(`/api/public/site/{slug}`)는 각 섹션에 `page_key` 를 담아 전체를 반환하고, 클라이언트가 페이지별로 고른다 (사이트 캐시 키를 하나로 유지). `template` 에는 `code`·`renderer`·`styling`·`version`.

@@ -4,16 +4,8 @@
 
 .notice {
   position: relative;
-  background-color: #e5e6e6;
-  // 배경 이미지 (장식)
-  &::before {
-    content: '';
-    @include absolute-fill;
-    background-image: url('/templates/hospital-a/1.0.0/newbg.webp');
-    background-repeat: no-repeat;
-    background-size: cover;
-    opacity: 0.3;
-  }
+  // 흰 배경 (목업 2026-11 수정 — 장식 배경 사진 뺌, T-298)
+  background-color: #ffffff;
 
   &__inner {
     position: relative; // ::before 위로

@@ -124,10 +124,11 @@ describe('GenericForm 목록 칸', () => {
     expect(slides.value_type).toBe('JSON')
     const saved = JSON.parse(slides.field_value)
     expect(saved).toHaveLength(2)
-    // 새 슬라이드는 휴대폰용 사진 칸까지 같은 모양
+    // 새 슬라이드는 휴대폰용 사진 · 배경 동영상 칸까지 같은 모양 (T-298)
     expect(Object.keys(saved[1]).sort()).toEqual(
-      ['copy_primary', 'copy_secondary', 'image_url', 'mobile_image_url', 'title'].sort(),
+      ['copy_primary', 'copy_secondary', 'image_url', 'mobile_image_url', 'title', 'video_url'].sort(),
     )
+    expect(screen.getAllByLabelText(/배경 동영상 주소 \(mp4\)$/, { selector: 'input' }).length).toBeGreaterThan(0)
   })
 
   it('게시판 샘플 글은 편집 칸으로 보이지 않고 게시판 관리로 안내한다 (T-139)', () => {

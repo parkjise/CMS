@@ -38,8 +38,15 @@
       pointer-events: none;
       z-index: 1;
     }
+
+    // 동영상 슬라이드 (목업 hero-slider--video) — 움직이는 배경 위 글자가 읽히게 오버레이를 더 짙게.
+    // 목업의 남색 대신 청록 병원 디자인에 맞춘 무채색 그라데이션
+    &--video::after {
+      background: linear-gradient(180deg, rgb(0 0 0 / 55%) 0%, rgb(0 0 0 / 45%) 45%, rgb(0 0 0 / 65%) 100%);
+    }
   }
-  &__image {
+  &__image,
+  &__video {
     grid-area: 1 / 1;
     min-height: 0;
     width: 100%;
