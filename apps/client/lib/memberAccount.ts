@@ -14,7 +14,7 @@ import { useMemberStore } from './memberStore'
 import type { SocialProvider } from './memberSocial'
 
 export type ReservationStatus = 'PENDING' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED'
-export type ReservationType = 'MEDICAL' | 'LODGING' | 'GENERAL'
+export type ReservationType = 'MEDICAL' | 'LODGING' | 'DINING' | 'GENERAL'
 
 export interface MemberProfile {
   id: string

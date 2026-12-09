@@ -24,7 +24,13 @@ from app.models.tenant import Tenant
 
 CANCELLABLE_STATUSES = ("PENDING", "CONFIRMED")
 # 업종(테넌트 template_type) → 예약 유형 (기획서 16.2)
-RESERVATION_TYPE_BY_INDUSTRY = {"HOSPITAL": "MEDICAL", "PENSION": "LODGING"}
+RESERVATION_TYPE_BY_INDUSTRY = {
+    "HOSPITAL": "MEDICAL",
+    "PENSION": "LODGING",
+    "RESTAURANT": "DINING",
+}
+# 식사 예약 카드에 보일 문의 칸 (T-301) — 인원 · 좌석 · 방문 목적
+DINING_DETAIL_KEYS = ("guests", "seating", "occasion")
 _KST = ZoneInfo("Asia/Seoul")
 
 
@@ -74,6 +80,12 @@ def add_member_reservation(
             "reserved_time": inquiry.reserved_time,
         },
     )
+    if reservation.reservation_type == "DINING":
+        extra = inquiry.detail or {}
+        reservation.detail = {
+            **reservation.detail,
+            **{k: extra[k] for k in DINING_DETAIL_KEYS if extra.get(k) is not None},
+        }
     db.add(reservation)
     return reservation
 

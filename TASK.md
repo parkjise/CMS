@@ -44,7 +44,8 @@
 | **Phase 24-B: 페이지 관리 와이어프레임 맞추기** | **4** | **4** | **100%** |
 | **Phase 24-C: 방문 통계 · 검색 성과 정리** | **1** | **1** | **100%** |
 | **Phase 25: 목업 → hospital-a 이식** | **3** | **3** | **100%** |
-| **합계** | **344** | **337** | **98%** |
+| **Phase 26: 레스토랑 코드형 템플릿 (restaurant-oliva)** | **4** | **1** | **25%** |
+| **합계** | **348** | **338** | **97%** |
 
 ---
 
@@ -5186,6 +5187,43 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
 - 마이그레이션 · API 변경 없음 (T-299 공개 사이트 `popups` 그대로)
 - 기획서: `docs/CMS_Site_Management_Spec_v1.0.md` 9장
 - **테스트:** client 노출 기간 거르기 · 대화상자 · 링크 새 창 · 스크롤 잠금 · 닫기 · 배경 · Esc · 오늘 하루(사업체마다) · 여러 장 넘기기 · 자동 넘김 · 마우스 올림 멈춤 · 움직임 줄이기 · 편집 모드 · 빈 목록 · 테마형 홈에 연결
+
+
+---
+
+## Phase 26: 레스토랑 코드형 템플릿 (restaurant-oliva, 2026-12-09 사용자 결정)
+
+> **결정:** 새 업종 코드형 템플릿은 목업 `docs/mockups/design-templates/restaurant-oliva`(가상 브랜드 OLIVA CASA)로. 업종 값 `RESTAURANT`(음식점)를 새로 추가. corporate-platform(실제 회사 브랜드) · franchise-landing(실제 사이트 색 그대로)은 상품 템플릿 후보에서 뺌.
+> **기본값:** 로딩 화면은 옮기지 않음(hospital-a 와 같이), 목업 색 · 글꼴 · 문구 사용(실제 가게 이름 · 최상급 표현 없이), 사진 20장은 출처 기록이 없어 `SOURCES.md` 에 '확인 필요', 기존 섹션 종류로 맞출 수 있으면 그대로 · 없는 것만 새 종류.
+> **진행:** T-301 → T-304 이어서. 머지 전 확인은 DB 가 바뀌는 T-301 · T-303.
+>
+> **시작 안내 (다음 사람):** origin/main 에서 `feat/T-30X` worktree. 화면 원본은 목업의 `components/sections/*.html` · `components/sub/*.html` · `assets/styles/**`. 코드형 템플릿 구조는 `apps/client/templates/hospital-a`(manifest · entry · Template · styles/_scoped.scss) 와 `app/(code)/tpl-hospital-a` 를 따른다. 템플릿 목록 등록은 `alembic/versions/0017_add_code_templates.py` · `scripts/seed.py` · `app/data/templates/TPL_*.json`(샘플은 client `sample-content.json` 과 같아야 함).
+
+### T-301: 음식점(RESTAURANT) 업종 추가 ✅ (Claude, 2026-12-09)
+
+- [x] `tenants.template_type` 값 제약에 RESTAURANT — 마이그레이션 0082 (되돌릴 때 음식점 사업체가 있으면 멈춤), **DB 변경이라 머지 전 사용자 확인**
+- [x] 백엔드 업종 목록(슈퍼 어드민 `TemplateType`) · AI 업종 이름 '음식점·카페' · 문구 가이드
+- [x] 문의 폼: 일반 · 예약, 인원 · 희망 좌석 · 방문 목적 / 회원 예약 기본 켜짐, 예약 유형 DINING(식사) — 인원 · 좌석 · 목적을 예약 카드에
+- [x] 화면: 공통 타입 · 슈퍼 어드민 업종 이름 · 관리자 템플릿 업종 탭 · 문의 상세 '회원 예약 (식사)' · 홈페이지 내 예약 카드
+- 기획서: `docs/CMS_Admin_Specification_v1.5.md` 용어 · DB 제약 · 16.2 업종별 기능 · 회원 예약
+- **테스트:** backend DB 제약(음식점 허용 · 모르는 값 거부) · 업종 목록 · 문의 칸 · 값 검사 · 식사 예약 생성(칸 복사) · 업종별 예약 기능 기본값 · 시드 업종, admin 업종 탭, superadmin 업종 필터, client 식사 예약 카드
+
+### T-302: 게시판 · 회원 · 약관 · 팝업 화면을 코드형 템플릿 공용으로
+
+- [ ] hospital-a 폴더 안 게시판 · 회원 · 약관 · 팝업 화면을 `templates/shared` 로 옮기고, 색 · 글꼴은 템플릿이 CSS 변수로 정한다
+- [ ] hospital-a 겉모습 그대로 (기존 테스트 · 화면 확인)
+- DB 변경 없음
+
+### T-303: oliva 뼈대 + 메인 화면
+
+- [ ] 매니페스트 · 전용 라우트 `app/(code)/tpl-restaurant-oliva` · 레지스트리 · 미들웨어 목록 · 헤더 · 푸터
+- [ ] 메인 섹션 11개 SCSS BEM 이식 · 샘플 문구 · 사진 WebP · `SOURCES.md`
+- [ ] 템플릿 목록 등록(데이터 마이그레이션 · 시드 · `TPL_RESTAURANT_OLIVA.json`) — **DB 변경이라 머지 전 사용자 확인**
+
+### T-304: 서브 페이지 + 게시판 · 팝업 연결
+
+- [ ] 이야기 · 메뉴 · 공간 · 예약 · 오시는 길 5개 페이지
+- [ ] 공지 · 예약 게시판 · 회원 · 약관 · 팝업을 공용 화면으로 연결, 관리자 편집 칸 이름 · 기획서
 
 ---
 

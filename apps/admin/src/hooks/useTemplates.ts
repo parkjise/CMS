@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 
-export type IndustryType = 'HOSPITAL' | 'PENSION' | 'STARTUP' | 'GENERAL'
+export type IndustryType = 'HOSPITAL' | 'PENSION' | 'RESTAURANT' | 'STARTUP' | 'GENERAL'
 
 export interface TemplateItem {
   id: string
@@ -44,6 +44,7 @@ export interface TemplateOverride {
 export const INDUSTRY_LABELS: Record<IndustryType, string> = {
   HOSPITAL: '병원·의원',
   PENSION: '펜션·숙박',
+  RESTAURANT: '음식점·카페',
   STARTUP: '스타트업·IT',
   GENERAL: '범용',
 }

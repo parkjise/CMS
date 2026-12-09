@@ -159,5 +159,10 @@ describe('TenantsPage (SA-02)', () => {
     )
     expect(screen.getByRole('option', { name: '만료 임박순' })).toBeInTheDocument()
     expect(screen.getByRole('option', { name: '문의 많은순' })).toBeInTheDocument()
+    // 음식점 업종 (T-301)
+    await user.selectOptions(screen.getByLabelText('업종'), 'RESTAURANT')
+    expect(useTenants).toHaveBeenLastCalledWith(
+      expect.objectContaining({ template_type: 'RESTAURANT' })
+    )
   })
 })

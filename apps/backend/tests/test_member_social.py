@@ -566,7 +566,13 @@ class TestFeatureFlag:
 
     @pytest.mark.parametrize(
         ("industry", "expected"),
-        [("HOSPITAL", True), ("PENSION", True), ("STARTUP", False), ("GENERAL", False)],
+        [
+            ("HOSPITAL", True),
+            ("PENSION", True),
+            ("RESTAURANT", True),
+            ("STARTUP", False),
+            ("GENERAL", False),
+        ],
     )
     async def test_auth_options_reservations_by_industry(
         self, client: AsyncClient, tenant: dict, industry: str, expected: bool

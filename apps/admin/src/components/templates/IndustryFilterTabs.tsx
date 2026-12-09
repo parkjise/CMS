@@ -5,7 +5,7 @@ interface IndustryFilterTabsProps {
   onChange: (value: IndustryType | null) => void
 }
 
-const INDUSTRIES: IndustryType[] = ['HOSPITAL', 'PENSION', 'STARTUP', 'GENERAL']
+const INDUSTRIES: IndustryType[] = ['HOSPITAL', 'PENSION', 'RESTAURANT', 'STARTUP', 'GENERAL']
 
 export function IndustryFilterTabs({
   value,

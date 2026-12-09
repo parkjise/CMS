@@ -3,6 +3,7 @@
 export const TEMPLATE_LABELS: Record<string, string> = {
   HOSPITAL: '병원',
   PENSION: '펜션',
+  RESTAURANT: '음식점',
   STARTUP: '스타트업',
   GENERAL: '일반',
 }

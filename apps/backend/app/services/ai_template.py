@@ -34,6 +34,7 @@ _CACHE_TTL = 60 * 60  # 1시간 — 내용 · 후보가 바뀌면 키가 달라�
 INDUSTRY_LABELS = {
     "HOSPITAL": "병원·의원",
     "PENSION": "펜션·숙박",
+    "RESTAURANT": "음식점·카페",
     "STARTUP": "스타트업·IT",
     "GENERAL": "일반",
 }

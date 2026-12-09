@@ -129,6 +129,35 @@ _PENSION = IndustryForm(
     ),
 )
 
+_RESTAURANT = IndustryForm(
+    inquiry_types=_opts(_GENERAL_TYPE, _RESERVATION_TYPE),
+    fields=(
+        InquiryField("guests", "인원", "number", min=1, max=50),
+        InquiryField(
+            "seating",
+            "희망 좌석",
+            "select",
+            _opts(
+                ("ANY", "상관없음"),
+                ("HALL", "홀"),
+                ("ROOM", "룸"),
+                ("TERRACE", "테라스"),
+            ),
+        ),
+        InquiryField(
+            "occasion",
+            "방문 목적",
+            "select",
+            _opts(
+                ("MEAL", "식사"),
+                ("ANNIVERSARY", "기념일 · 생일"),
+                ("BUSINESS", "비즈니스 모임"),
+                ("FAMILY", "가족 모임"),
+            ),
+        ),
+    ),
+)
+
 _BUSINESS = IndustryForm(
     inquiry_types=_opts(_GENERAL_TYPE),
     fields=(
@@ -150,6 +179,7 @@ _BUSINESS = IndustryForm(
 _FORMS: dict[str, IndustryForm] = {
     "HOSPITAL": _HOSPITAL,
     "PENSION": _PENSION,
+    "RESTAURANT": _RESTAURANT,
     "STARTUP": _BUSINESS,
 }
 

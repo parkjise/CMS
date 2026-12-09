@@ -20,7 +20,7 @@ export type TemplateKey =
 export type PlanKey = 'BASIC' | 'STANDARD' | 'PREMIUM'
 
 /** 추천 업종 — 백엔드 Template.template_type 과 매핑 */
-export type IndustryType = 'HOSPITAL' | 'PENSION' | 'STARTUP' | 'GENERAL'
+export type IndustryType = 'HOSPITAL' | 'PENSION' | 'RESTAURANT' | 'STARTUP' | 'GENERAL'
 
 export interface TemplateTheme {
   key: TemplateKey

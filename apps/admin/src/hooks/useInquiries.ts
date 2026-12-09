@@ -37,7 +37,7 @@ export interface InquiryMemberInfo {
 
 export interface InquiryReservationInfo {
   id: string
-  reservation_type: 'MEDICAL' | 'LODGING' | 'GENERAL'
+  reservation_type: 'MEDICAL' | 'LODGING' | 'DINING' | 'GENERAL'
   status: MemberReservationStatus
   reserved_at: string | null
   detail: Record<string, unknown>
