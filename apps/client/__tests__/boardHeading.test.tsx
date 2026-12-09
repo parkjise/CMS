@@ -2,8 +2,8 @@ import { expect, it } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import type { BoardType, PublicBoard } from '@cms/types'
 import type { BoardPage } from '@/lib/boardRoute'
-import { CustomBoardList } from '@/templates/hospital-a/components/board/CustomBoardViews'
-import { NoticeListView } from '@/templates/hospital-a/components/board/NoticeBoard'
+import { CustomBoardList } from '@/templates/shared/board/CustomBoardViews'
+import { NoticeListView } from '@/templates/shared/board/NoticeBoard'
 import { ThemeBoardListView } from '@/components/board/ThemeBoard'
 
 const board: PublicBoard = {

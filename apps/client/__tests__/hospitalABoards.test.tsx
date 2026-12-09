@@ -14,12 +14,12 @@ vi.mock('@/lib/publicBoard', () => ({
   fetchBoardPost: (...a: unknown[]) => fetchBoardPost(...a),
 }))
 
-import { NoticeBoard, sortNotices } from '@/templates/hospital-a/components/board/NoticeBoard'
-import { ConsultBoard } from '@/templates/hospital-a/components/board/ConsultBoard'
-import { ConsultUnlock } from '@/templates/hospital-a/components/board/ConsultUnlock'
-import { ConsultWrite } from '@/templates/hospital-a/components/board/ConsultWrite'
-import { ReserveForm } from '@/templates/hospital-a/components/board/ReserveForm'
-import { formatPhone } from '@/templates/hospital-a/components/board/formValidation'
+import { NoticeBoard, sortNotices } from '@/templates/shared/board/NoticeBoard'
+import { ConsultBoard } from '@/templates/shared/board/ConsultBoard'
+import { ConsultUnlock } from '@/templates/shared/board/ConsultUnlock'
+import { ConsultWrite } from '@/templates/shared/board/ConsultWrite'
+import { ReserveForm } from '@/templates/shared/board/ReserveForm'
+import { formatPhone } from '@/templates/shared/board/formValidation'
 import { useMemberStore } from '@/lib/memberStore'
 
 const sampleSection = (page: string): PublicSection => {

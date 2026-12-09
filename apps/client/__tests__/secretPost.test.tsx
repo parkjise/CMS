@@ -27,10 +27,10 @@ vi.mock('@/lib/publicPosts', async (original) => ({
 
 import { ThemeBoardSecret } from '@/components/board/ThemeBoardSecret'
 import { ThemeBoardWrite } from '@/components/board/ThemeBoardWrite'
-import { CustomBoard } from '@/templates/hospital-a/components/board/CustomBoard'
-import { CustomBoardList } from '@/templates/hospital-a/components/board/CustomBoardViews'
-import { CustomBoardSecret } from '@/templates/hospital-a/components/board/CustomBoardSecret'
-import { CustomBoardWrite } from '@/templates/hospital-a/components/board/CustomBoardWrite'
+import { CustomBoard } from '@/templates/shared/board/CustomBoard'
+import { CustomBoardList } from '@/templates/shared/board/CustomBoardViews'
+import { CustomBoardSecret } from '@/templates/shared/board/CustomBoardSecret'
+import { CustomBoardWrite } from '@/templates/shared/board/CustomBoardWrite'
 
 const boardOf = (board_type: BoardType = 'LIST', extra: Partial<PublicBoard> = {}): PublicBoard => ({
   id: 'b1',

@@ -5,7 +5,7 @@ import Swiper from 'swiper'
 import { A11y, Autoplay, Pagination } from 'swiper/modules'
 import type { PublicPopup } from '@/lib/publicSite.types'
 import { usePopupDialog } from '@/lib/usePopupDialog'
-import { popupGate } from '../../popupGate'
+import { popupGate } from './popupGate'
 
 export { hiddenKey } from '@/lib/usePopupDialog'
 

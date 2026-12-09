@@ -16,7 +16,7 @@ vi.mock('@/lib/publicPosts', async (original) => ({
   fetchPublicPost,
 }))
 
-import { NoticeBoardLive } from '@/templates/hospital-a/components/board/NoticeBoardLive'
+import { NoticeBoardLive } from '@/templates/shared/board/NoticeBoardLive'
 import { NoticeLatest } from '@/templates/hospital-a/components/sections/NoticeLatest'
 import { postDate } from '@/lib/publicPosts'
 

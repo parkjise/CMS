@@ -3,7 +3,7 @@
 /** hospital-a 회원 화면 분기 (T-124) — /{slug}/member/{page} */
 import MemberProviders from '@/components/member/MemberProviders'
 import RequireMember from '@/components/member/RequireMember'
-import type { MemberRoute } from '../../../shared/contracts'
+import type { MemberRoute } from '../contracts'
 import {
   FindEmailScreen,
   FindPasswordScreen,

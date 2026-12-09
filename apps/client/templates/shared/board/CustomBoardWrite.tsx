@@ -8,7 +8,7 @@ import {
   TITLE_MAX,
   useMemberPostForm,
 } from '@/components/board/useMemberPostForm'
-import { pageHref } from '../../../shared/contracts'
+import { pageHref } from '../contracts'
 import { categoryOptions } from '@/lib/categoryTabs'
 import { BoardGate } from './BoardGate'
 import type { BoardLink } from './CustomBoardViews'

@@ -15,7 +15,7 @@ vi.mock('@/lib/publicPosts', async (original) => ({
   fetchPublicPost,
 }))
 
-import { CustomBoard } from '@/templates/hospital-a/components/board/CustomBoard'
+import { CustomBoard } from '@/templates/shared/board/CustomBoard'
 
 const boardOf = (board_type: BoardType, description = ''): PublicBoard => ({
   id: 'b1',

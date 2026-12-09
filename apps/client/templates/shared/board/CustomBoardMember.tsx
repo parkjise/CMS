@@ -2,7 +2,7 @@
 
 import type { PublicBoard } from '@cms/types'
 import { type MemberBoardQuery, useMemberBoard } from '@/components/board/useMemberBoard'
-import { pageHref } from '../../../shared/contracts'
+import { pageHref } from '../contracts'
 import { BoardGate } from './BoardGate'
 import type { SearchTarget } from './BoardToolbar'
 import {

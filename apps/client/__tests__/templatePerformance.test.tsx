@@ -15,7 +15,7 @@ const root = resolve(__dirname, '..')
 const read = (path: string) => readFileSync(resolve(root, path), 'utf8')
 
 describe('Remix Icon 축소본', () => {
-  const css = read('templates/hospital-a/styles/remixicon-subset.css')
+  const css = read('templates/shared/styles/remixicon-subset.css')
 
   it('소스에서 쓰는 아이콘이 모두 들어 있다', async () => {
     const { usedIcons } = await import('../scripts/remixicon-subset.mjs')
@@ -31,13 +31,13 @@ describe('Remix Icon 축소본', () => {
     const used = [...css.matchAll(/content: "\\(\w+)"/g)].map((m) => m[1])
     expect([...new Set(used)].sort()).toEqual(glyphs)
     expect(css).toContain('url("./remixicon-subset.woff2")')
-    expect(statSync(resolve(root, 'templates/hospital-a/styles/remixicon-subset.woff2')).size).toBeLessThan(20_000)
+    expect(statSync(resolve(root, 'templates/shared/styles/remixicon-subset.woff2')).size).toBeLessThan(20_000)
   })
 
   it('템플릿은 원본 remixicon.css(3천여 개 규칙)를 불러오지 않는다', () => {
     const template = read('templates/hospital-a/Template.tsx')
     expect(template).not.toContain("remixicon/fonts/remixicon.css")
-    expect(template).toContain("./styles/remixicon-subset.css")
+    expect(template).toContain("../shared/styles/remixicon-subset.css")
   })
 })
 

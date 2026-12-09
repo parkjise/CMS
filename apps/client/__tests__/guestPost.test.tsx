@@ -44,9 +44,9 @@ import { ThemeBoardDetail } from '@/components/board/ThemeBoard'
 import { ThemeBoardWrite } from '@/components/board/ThemeBoardWrite'
 import { GuestPasswordError } from '@/lib/guestBoard'
 import { MemberPostError } from '@/lib/memberBoard'
-import { CustomBoardDetail } from '@/templates/hospital-a/components/board/CustomBoardViews'
-import { CustomBoardSecret } from '@/templates/hospital-a/components/board/CustomBoardSecret'
-import { CustomBoardWrite } from '@/templates/hospital-a/components/board/CustomBoardWrite'
+import { CustomBoardDetail } from '@/templates/shared/board/CustomBoardViews'
+import { CustomBoardSecret } from '@/templates/shared/board/CustomBoardSecret'
+import { CustomBoardWrite } from '@/templates/shared/board/CustomBoardWrite'
 
 const boardOf = (extra: Partial<PublicBoard> = {}): PublicBoard => ({
   id: 'b1',

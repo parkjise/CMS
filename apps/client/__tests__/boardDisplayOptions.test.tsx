@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import type { BoardType, PublicBoard } from '@cms/types'
-import { CustomBoardList } from '@/templates/hospital-a/components/board/CustomBoardViews'
+import { CustomBoardList } from '@/templates/shared/board/CustomBoardViews'
 import { ThemeBoardListView } from '@/components/board/ThemeBoard'
 import type { BoardPage } from '@/lib/boardRoute'
 

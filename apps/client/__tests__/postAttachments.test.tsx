@@ -3,7 +3,7 @@ import { render, screen, within } from '@testing-library/react'
 import type { PublicBoard, PublicPost } from '@cms/types'
 import { ThemeBoardDetail, ThemeBoardListView } from '@/components/board/ThemeBoard'
 import { fileSize } from '@/lib/fileSize'
-import { CustomBoardDetail } from '@/templates/hospital-a/components/board/CustomBoardViews'
+import { CustomBoardDetail } from '@/templates/shared/board/CustomBoardViews'
 
 const board: PublicBoard = {
   id: 'b1',

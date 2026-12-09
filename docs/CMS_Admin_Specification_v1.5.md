@@ -2242,9 +2242,12 @@ CSS 변수 개별 커스터마이징 (색상 피커, 폰트 선택)
 ```
 apps/client/templates/
 ├── registry.ts                  ← 템플릿 키 → 매니페스트·컴포넌트 지연 로드 맵
-├── shared/                      ← 모든 템플릿이 지키는 계약
+├── shared/                      ← 모든 템플릿이 지키는 계약 · 공용 화면
 │   ├── contracts.ts             ← 섹션 props·페이지 props 타입
-│   └── Editable*.tsx            ← 인라인 편집 래퍼 재사용 (섹션 12)
+│   ├── Template*.tsx            ← 인라인 편집 래퍼 재사용 (섹션 12)
+│   ├── board/ · member/         ← 게시판 · 방문자 회원 화면 (T-302, 모든 코드형 템플릿 공용)
+│   ├── policy/ · popup/         ← 약관 문서 · 관리자 팝업 + popupGate (T-302)
+│   └── styles/                  ← 공용 화면 SCSS(board · member · policy · popup) · _mixins · _breakpoints · 아이콘 축소본
 ├── hospital-a/                  ← 코드형 · SCSS (목업 이식)
 │   ├── manifest.ts              ← TemplateManifest
 │   ├── sample-content.ts        ← 처음 적용 시 넣을 샘플 문구·이미지 (11.8)
@@ -2278,6 +2281,8 @@ export interface TemplateManifest {
    - Tailwind 의 preflight(기본 초기화)는 `@layer base` 에 두고 SCSS 템플릿 스타일은 그보다 뒤 레이어(`@layer template`)에 둬서 덮어쓰기 순서를 고정한다.
 4. **편집 가능 요소:** 텍스트·이미지는 `EditableText` / `EditableImage` 로 감싼다 (BEM 클래스는 `className` 으로 그대로 전달).
 5. **접근성·반응형 기준은 목업 그대로:** 1440 / 390 폭에서 가로 스크롤 없음, 키보드 조작 가능.
+
+6. **공용 화면 (T-302):** 게시판 · 회원 · 약관 · 팝업은 `templates/shared` 의 화면과 SCSS 를 모든 코드형 템플릿이 함께 쓴다. 템플릿은 자기 `_scoped.scss` 에서 `shared/styles/{board,member,policy,popup}/*` 를 `@use` 하고, 공용 화면이 기대하는 `.page-container` · `.sr-only` 와 아이콘 축소본(`shared/styles/remixicon-subset.css`)을 준비한다. 색 · 글꼴은 위 2번 CSS 변수로 템플릿마다 달라진다. 공용 폴더는 특정 템플릿 폴더를 불러오지 않는다 (테스트로 검사).
 
 #### 스타일링 규칙
 

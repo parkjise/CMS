@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import type { GuestPost, PublicBoard, PublicPost } from '@cms/types'
 import { fetchMemberPost } from '@/lib/memberBoard'
 import { useIsMember } from '@/lib/memberStore'
-import { pageHref } from '../../../shared/contracts'
+import { pageHref } from '../contracts'
 import { type BoardHrefFor, type BoardLink, CustomBoardDetail } from './CustomBoardViews'
 import { GuestUnlock } from './GuestPostTools'
 
