@@ -5,7 +5,7 @@ import { getString } from '@/lib/sectionSettings'
 import type { CodeSectionProps } from '../../../shared/contracts'
 import { RichBody } from '../../../shared/RichBody'
 import { TemplateText } from '../../../shared/TemplateText'
-import { dotDate } from '../board/format'
+import { dotDate } from '../../../shared/board/format'
 import { titleId } from './ids'
 
 const DEFAULT_COUNT = 5

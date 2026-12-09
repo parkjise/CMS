@@ -1,6 +1,6 @@
 import { getJson, getPlainString } from '@/lib/sectionSettings'
 import { fetchBoardList, fetchBoardPost, type BoardList, type BoardPost } from '@/lib/publicBoard'
-import type { CodeSectionProps } from '../../../shared/contracts'
+import type { CodeSectionProps } from '../contracts'
 import { BoardToolbar, type SearchTarget } from './BoardToolbar'
 import { ConsultPostView } from './ConsultPostView'
 import { ConsultUnlock } from './ConsultUnlock'

@@ -21,7 +21,7 @@ vi.mock('gsap/ScrollTrigger', () => ({ ScrollTrigger: {} }))
 vi.mock('@/lib/api', () => ({ publicApi: { post: vi.fn() } }))
 vi.mock('@/lib/recaptcha', () => ({ executeRecaptcha: vi.fn() }))
 // 게시판 본문은 서버 컴포넌트(async) — 하위 탭만 본다 (T-216)
-vi.mock('@/templates/hospital-a/components/board/CustomBoard', () => ({ CustomBoard: () => null }))
+vi.mock('@/templates/shared/board/CustomBoard', () => ({ CustomBoard: () => null }))
 
 import HospitalATemplate from '@/templates/hospital-a/Template'
 

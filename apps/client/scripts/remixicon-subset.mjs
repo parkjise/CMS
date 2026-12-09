@@ -2,7 +2,7 @@
  * Remix Icon CSS 축소본 생성 (T-125 모바일 성능).
  *
  * remixicon.css 는 아이콘 3천여 개 규칙(약 140KB)이라 첫 화면을 막는 CSS 가 커진다.
- * 소스에서 실제로 쓰는 `ri-*` 클래스만 골라 templates/hospital-a/styles/ 에
+ * 소스에서 실제로 쓰는 `ri-*` 클래스만 골라 templates/shared/styles/ 에
  * remixicon-subset.css 와 그 아이콘 글리프만 담은 remixicon-subset.woff2 (원본 약 190KB) 를 만든다.
  *
  *   pnpm icons:subset        # 아이콘을 새로 쓰면 다시 실행 (테스트가 누락을 잡는다)
@@ -19,7 +19,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 export const SCAN_DIRS = ['templates', 'components', 'app', 'lib']
 const EXTENSIONS = /\.(tsx?|json|scss)$/
 const SOURCE_DIR = join(ROOT, 'node_modules/remixicon/fonts')
-export const OUTPUT = join(ROOT, 'templates/hospital-a/styles/remixicon-subset.css')
+export const OUTPUT = join(ROOT, 'templates/shared/styles/remixicon-subset.css')
 const FONT_OUTPUT = OUTPUT.replace(/\.css$/, '.woff2')
 const FONT_URL = `./${relative(dirname(OUTPUT), FONT_OUTPUT)}`
 

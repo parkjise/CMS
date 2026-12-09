@@ -20,9 +20,9 @@ vi.mock('swiper', () => ({
 vi.mock('swiper/modules', () => ({ A11y: {}, Autoplay: {}, Navigation: {}, Pagination: {} }))
 vi.mock('gsap', () => ({ gsap: { fromTo: vi.fn() } }))
 
-import { MainPopup, hiddenKey } from '@/templates/hospital-a/components/popup/MainPopup'
+import { MainPopup, hiddenKey } from '@/templates/shared/popup/MainPopup'
 import { HeroSlider } from '@/templates/hospital-a/components/sections/HeroSlider'
-import { popupGate } from '@/templates/hospital-a/popupGate'
+import { popupGate } from '@/templates/shared/popup/popupGate'
 
 const HOUR = 60 * 60 * 1000
 const iso = (offset: number) => new Date(Date.now() + offset).toISOString()

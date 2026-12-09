@@ -12,7 +12,7 @@
 @use 'main/video-playlist'; // sections/VideoPlaylist.tsx (VIDEO_PLAYLIST)
 @use 'main/notice'; // sections/NoticeLatest.tsx (NOTICE_LATEST)
 @use 'main/location'; // sections/Location.tsx (MAP)
-@use 'main/popup'; // popup/MainPopup.tsx (관리자 팝업, T-299)
+@use '../../shared/styles/popup/popup'; // popup/MainPopup.tsx (관리자 팝업, T-299)
 
 // 서브 페이지 (T-122) — 파일명 = 컴포넌트명 = BEM 블록명
 @use 'sub/sub-hero'; // sub/SubHero.tsx (SUB_HERO)
@@ -32,25 +32,25 @@
 @use 'sub/value-circles';
 
 // 게시판 · 입력 폼 (T-123)
-@use 'sub/board-toolbar'; // 총 건수 | 검색 (공용)
-@use 'sub/pagination'; // 페이지 이동 (공용)
-@use 'sub/board-list'; // 공지 목록
-@use 'sub/board-view'; // 공지·상담 상세 (+ 답변 박스)
-@use 'sub/policy-view'; // 이용약관 · 개인정보처리방침 (T-200)
-@use 'sub/board-gallery'; // 새 게시판 갤러리형 (T-140-B)
-@use 'sub/board-faq'; // 새 게시판 FAQ형 (T-140-B)
-@use 'sub/board-card'; // 새 게시판 카드형 (T-148)
-@use 'sub/board-webzine'; // 새 게시판 웹진형 (T-217)
+@use '../../shared/styles/board/board-toolbar'; // 총 건수 | 검색 (공용)
+@use '../../shared/styles/board/pagination'; // 페이지 이동 (공용)
+@use '../../shared/styles/board/board-list'; // 공지 목록
+@use '../../shared/styles/board/board-view'; // 공지·상담 상세 (+ 답변 박스)
+@use '../../shared/styles/policy/policy-view'; // 이용약관 · 개인정보처리방침 (T-200)
+@use '../../shared/styles/board/board-gallery'; // 새 게시판 갤러리형 (T-140-B)
+@use '../../shared/styles/board/board-faq'; // 새 게시판 FAQ형 (T-140-B)
+@use '../../shared/styles/board/board-card'; // 새 게시판 카드형 (T-148)
+@use '../../shared/styles/board/board-webzine'; // 새 게시판 웹진형 (T-217)
 @use 'sub/content-list'; // 콘텐츠 연결 섹션 (T-263) — 게시판 스타일 뒤에
-@use 'sub/board-review'; // 새 게시판 리뷰형 (T-218)
-@use 'sub/board-tabs'; // 새 게시판 카테고리 탭 (T-149)
-@use 'sub/board-gate'; // 회원만 읽는 게시판의 로그인 안내 (T-150)
-@use 'sub/consult-board'; // 상담 목록 (표)
-@use 'sub/board-form'; // 상담 글쓰기 · 예약 폼
+@use '../../shared/styles/board/board-review'; // 새 게시판 리뷰형 (T-218)
+@use '../../shared/styles/board/board-tabs'; // 새 게시판 카테고리 탭 (T-149)
+@use '../../shared/styles/board/board-gate'; // 회원만 읽는 게시판의 로그인 안내 (T-150)
+@use '../../shared/styles/board/consult-board'; // 상담 목록 (표)
+@use '../../shared/styles/board/board-form'; // 상담 글쓰기 · 예약 폼
 
 // 방문자 회원 화면 (T-124) — 로그인 · 가입 · 찾기 · 재설정 · 탈퇴 / 마이페이지
-@use 'sub/member-form'; // member/*Form.tsx (.board-form 재사용)
-@use 'sub/mypage'; // member/Mypage.tsx
+@use '../../shared/styles/member/member-form'; // member/*Form.tsx (.board-form 재사용)
+@use '../../shared/styles/member/mypage'; // member/Mypage.tsx
 
 @use 'footer/footer'; // Footer.tsx
 @use 'quick-menu/quick-menu'; // QuickMenu.tsx

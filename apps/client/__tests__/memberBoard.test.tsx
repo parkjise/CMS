@@ -26,8 +26,8 @@ import { isMemberOnly, resolveBoardRoute } from '@/lib/boardRoute'
 import { MemberBoardDenied } from '@/lib/memberBoard'
 import type { PublicSite } from '@/lib/publicSite.types'
 import { boardSeoMeta } from '@/lib/seoMeta'
-import { CustomBoard } from '@/templates/hospital-a/components/board/CustomBoard'
-import { CustomBoardMember } from '@/templates/hospital-a/components/board/CustomBoardMember'
+import { CustomBoard } from '@/templates/shared/board/CustomBoard'
+import { CustomBoardMember } from '@/templates/shared/board/CustomBoardMember'
 
 const boardOf = (board_type: BoardType = 'LIST'): PublicBoard => ({
   id: 'b1',

@@ -10,7 +10,7 @@ import { TemplateListText } from '../../../shared/TemplateListText'
 import { selectEditingUi, useEditStore } from '@/lib/editStore'
 import type { PublicSection } from '@/lib/publicSite.types'
 import type { CodeSectionProps } from '../../../shared/contracts'
-import { popupGate } from '../../popupGate'
+import { popupGate } from '../../../shared/popup/popupGate'
 
 interface HeroSlide {
   image_url: string

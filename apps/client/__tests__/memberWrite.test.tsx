@@ -30,9 +30,9 @@ import { ThemeBoardWrite } from '@/components/board/ThemeBoardWrite'
 import { boardScreen, isFormScreen, resolveBoardRoute } from '@/lib/boardRoute'
 import { MemberBoardDenied, MemberPostError } from '@/lib/memberBoard'
 import type { PublicSite } from '@/lib/publicSite.types'
-import { CustomBoardList } from '@/templates/hospital-a/components/board/CustomBoardViews'
-import { CustomBoardWrite } from '@/templates/hospital-a/components/board/CustomBoardWrite'
-import { MemberPostActions } from '@/templates/hospital-a/components/board/MemberPostActions'
+import { CustomBoardList } from '@/templates/shared/board/CustomBoardViews'
+import { CustomBoardWrite } from '@/templates/shared/board/CustomBoardWrite'
+import { MemberPostActions } from '@/templates/shared/board/MemberPostActions'
 
 const boardOf = (extra: Partial<PublicBoard> = {}, board_type: BoardType = 'LIST'): PublicBoard => ({
   id: 'b1',

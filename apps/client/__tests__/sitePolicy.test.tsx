@@ -11,8 +11,8 @@ import {
   policyParagraphs,
   type SitePolicy,
 } from '@/lib/sitePolicy'
-import { PolicyView } from '@/templates/hospital-a/components/PolicyView'
-import { MemberAgree } from '@/templates/hospital-a/components/member/parts'
+import { PolicyView } from '@/templates/shared/policy/PolicyView'
+import { MemberAgree } from '@/templates/shared/member/parts'
 
 const policy: SitePolicy = {
   kind: 'privacy',

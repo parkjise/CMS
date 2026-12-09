@@ -1,5 +1,5 @@
 import type { BoardPost } from '@/lib/publicBoard'
-import { RichLine } from '../sub/RichText'
+import { RichLine } from '../RichLine'
 import { BoardViewNav } from './BoardViewNav'
 import { dotDate, toParagraphs } from './format'
 

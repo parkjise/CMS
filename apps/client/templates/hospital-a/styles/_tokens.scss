@@ -6,16 +6,14 @@
 // 키 이름은 apps/client/lib/theme.ts 의 KEY_MAP 과 동일하게 유지할 것.
 // ════════════════════════════════════════════════════════════════
 
+@use '../../shared/styles/breakpoints' as *;
+
 // --- SCSS 변수 (lighten/darken 등 연산에 사용) ---
 $primary: #0ea5a0;
 $accent: #f59e0b;
 $text-primary: #333333;
 
-// --- 브레이크포인트 (미디어쿼리 믹스인은 _mixins.scss) ---
-$bp-sm: 480px;
-$bp-md: 768px;
-$bp-lg: 1024px;
-$bp-xl: 1280px;
+// --- 브레이크포인트 — 공용(shared/styles/_breakpoints.scss), 미디어쿼리 믹스인은 _mixins.scss ---
 
 // --- CSS 변수로 노출 — 템플릿 루트([data-template])에 include (styles/index.scss) ---
 // apps/client 이식: :root 대신 템플릿 루트에 선언해 다른 템플릿·테마와 섞이지 않게 함

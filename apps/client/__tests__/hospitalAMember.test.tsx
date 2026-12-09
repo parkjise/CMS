@@ -10,9 +10,9 @@ import {
   JoinScreen,
   LoginScreen,
   ResetPasswordScreen,
-} from '@/templates/hospital-a/components/member/AuthScreens'
-import { MypageScreen } from '@/templates/hospital-a/components/member/MypageScreen'
-import { MemberScreen } from '@/templates/hospital-a/components/member/MemberScreen'
+} from '@/templates/shared/member/AuthScreens'
+import { MypageScreen } from '@/templates/shared/member/MypageScreen'
+import { MemberScreen } from '@/templates/shared/member/MemberScreen'
 
 /** hospital-a 회원 화면 — 목업 마크업 + 공통 로직 (T-124) */
 

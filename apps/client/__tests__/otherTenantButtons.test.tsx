@@ -7,7 +7,7 @@ import { AuthInitializer } from '@/components/auth/AuthInitializer'
 import { FloatingButtons } from '@/components/layout/FloatingButtons'
 import { RestoreDraftDialog } from '@/components/layout/RestoreDraftDialog'
 import { ThemeWriteLink } from '@/components/board/ThemeWriteLink'
-import { NoticeWriteLink } from '@/templates/hospital-a/components/board/NoticeWriteLink'
+import { NoticeWriteLink } from '@/templates/shared/board/NoticeWriteLink'
 import TenantLoginPage from '@/app/[tenant_slug]/login/page'
 
 const replace = vi.fn()
