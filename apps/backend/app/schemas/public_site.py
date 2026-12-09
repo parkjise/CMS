@@ -4,6 +4,7 @@ from typing import Any, Literal
 from pydantic import BaseModel
 
 from app.schemas.board import PublicBoardResponse
+from app.schemas.popup import PublicPopupResponse
 from app.schemas.seo import PublicGeo
 from app.schemas.site import PublicSiteSettingsResponse
 
@@ -174,3 +175,5 @@ class PublicSiteResponse(BaseModel):
     locales: list[PublicLocale] = []
     # 이전 주소 → 지금 주소 (T-242) — 홈페이지가 301 로 보낸다
     page_redirects: dict[str, str] = {}
+    # 홈페이지 팝업 (T-299) — 켜져 있고 끝나지 않은 것, 시작 시각은 홈페이지가 거른다
+    popups: list[PublicPopupResponse] = []

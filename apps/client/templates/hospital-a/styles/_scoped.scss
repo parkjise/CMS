@@ -12,6 +12,7 @@
 @use 'main/video-playlist'; // sections/VideoPlaylist.tsx (VIDEO_PLAYLIST)
 @use 'main/notice'; // sections/NoticeLatest.tsx (NOTICE_LATEST)
 @use 'main/location'; // sections/Location.tsx (MAP)
+@use 'main/popup'; // popup/MainPopup.tsx (관리자 팝업, T-299)
 
 // 서브 페이지 (T-122) — 파일명 = 컴포넌트명 = BEM 블록명
 @use 'sub/sub-hero'; // sub/SubHero.tsx (SUB_HERO)

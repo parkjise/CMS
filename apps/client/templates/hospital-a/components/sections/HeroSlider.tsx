@@ -10,6 +10,7 @@ import { TemplateListText } from '../../../shared/TemplateListText'
 import { selectEditingUi, useEditStore } from '@/lib/editStore'
 import type { PublicSection } from '@/lib/publicSite.types'
 import type { CodeSectionProps } from '../../../shared/contracts'
+import { popupGate } from '../../popupGate'
 
 interface HeroSlide {
   image_url: string
@@ -80,6 +81,8 @@ export function HeroSlider({ section, editable }: CodeSectionProps) {
   const swiperRef = useRef<Swiper | null>(null)
   const [index, setIndex] = useState(0)
   const [running, setRunning] = useState(true)
+  // 팝업이 닫힐 때 편집 중이면 다시 움직이지 않게 (아래 편집 모드 효과가 값을 맞춘다)
+  const editingRef = useRef(false)
 
   useEffect(() => {
     if (!viewportRef.current || slides.length === 0) return
@@ -114,7 +117,20 @@ export function HeroSlider({ section, editable }: CodeSectionProps) {
       },
     })
     swiperRef.current = swiper
+    // 메인 팝업이 떠 있는 동안은 멈추고, 닫히면 다시 (목업 mainPopupGate, T-299)
+    const onPopup = (open: boolean) => {
+      if (open) {
+        swiper.autoplay.stop()
+        swiper.slides.forEach((slide) => slide.querySelector('video')?.pause())
+      } else if (!editingRef.current) {
+        swiper.autoplay.start()
+        syncVideos(swiper)
+      }
+    }
+    if (popupGate.isOpen()) onPopup(true)
+    const unsubscribe = popupGate.subscribe(onPopup)
     return () => {
+      unsubscribe()
       swiper.destroy(true, true)
       swiperRef.current = null
     }
@@ -125,9 +141,11 @@ export function HeroSlider({ section, editable }: CodeSectionProps) {
   useEffect(() => {
     const swiper = swiperRef.current
     if (!swiper) return
+    editingRef.current = isEditing
     swiper.allowTouchMove = !isEditing
     if (isEditing) swiper.autoplay.stop()
-    else swiper.autoplay.start()
+    // 팝업이 떠 있으면 닫힐 때 다시 움직인다 (T-299)
+    else if (!popupGate.isOpen()) swiper.autoplay.start()
   }, [isEditing, slides.length])
 
   // 슬라이드가 바뀌면 카피를 아래에서 위로 차례로 등장

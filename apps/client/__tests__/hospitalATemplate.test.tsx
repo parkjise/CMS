@@ -10,6 +10,7 @@ import type { ResolvedSection } from '@/templates/shared/contracts'
 vi.mock('swiper', () => ({
   default: class {
     destroy = vi.fn()
+    slides: HTMLElement[] = []
     autoplay = { running: true, start: vi.fn(), stop: vi.fn() }
   },
 }))
@@ -151,6 +152,30 @@ describe('hospital-a 화면 (T-121)', () => {
     )
     expect(screen.queryByRole('link', { name: '로그인' })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: '회원가입' })).not.toBeInTheDocument()
+  })
+
+  it('관리자 팝업은 메인 화면에서만 띄운다 (T-299)', () => {
+    const withPopup: PublicSite = {
+      ...site,
+      popups: [
+        {
+          id: 'p1',
+          title: '연말 휴진 안내',
+          image_url: '/popup.webp',
+          link_url: null,
+          new_window: false,
+          starts_at: null,
+          ends_at: null,
+        },
+      ],
+    }
+    const props = { site: withPopup, tenantSlug: 'demo', sections, siteInfo: resolveSiteInfo(hospitalASample, site), preview: false }
+    const { unmount } = render(<HospitalATemplate {...props} pageKey="home" />)
+    expect(screen.getByRole('dialog', { name: '알림 팝업' })).toBeInTheDocument()
+    expect(screen.getByAltText('연말 휴진 안내')).toBeInTheDocument()
+    unmount()
+    render(<HospitalATemplate {...props} pageKey="about" sections={[]} />)
+    expect(screen.queryByRole('dialog', { name: '알림 팝업' })).not.toBeInTheDocument()
   })
 
   it('템플릿 루트: 헤더 메뉴 · 메인 · 푸터 · 퀵메뉴를 그린다', () => {

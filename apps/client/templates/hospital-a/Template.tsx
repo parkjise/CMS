@@ -16,6 +16,7 @@ import { Footer } from './components/Footer'
 import { Header, type HeaderLink } from './components/Header'
 import { QuickMenu, type QuickLink } from './components/QuickMenu'
 import { ScrollReveal } from './components/ScrollReveal'
+import { MainPopup } from './components/popup/MainPopup'
 import { BrandIntro } from './components/sections/BrandIntro'
 import { HeroSlider } from './components/sections/HeroSlider'
 import { NoticeLatest } from './components/sections/NoticeLatest'
@@ -464,6 +465,10 @@ export default function HospitalATemplate({
         locationHref={hrefFor('about-location')}
       />
       <ScrollReveal templateKey={hospitalAManifest.key} />
+      {/* 관리자 팝업 (T-299) — 메인 화면에서만 */}
+      {pageKey === 'home' && !member && !policy && !board && (
+        <MainPopup popups={site.popups ?? []} tenantSlug={tenantSlug} />
+      )}
     </>
   )
 }

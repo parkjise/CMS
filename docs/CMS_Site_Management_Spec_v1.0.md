@@ -12,6 +12,7 @@
 | SM-01 | 사이트 기본정보 | `/admin/site/info` | 기존 화면 이동 (T-221) · 칸 확장 (T-222) |
 | SM-02 | 메뉴 관리 | `/admin/site/menu` | 기존 화면 이동 (T-221) · 트리 (T-223) |
 | SM-03 | 약관 · 정책 관리 | `/admin/site/policies` | 기존 화면 이동 (T-221) · 버전 (T-224) |
+| SM-07 | 팝업 관리 | `/admin/site/popups` | 신규 (T-299, 2026-12-09) |
 | SM-04 | SEO 설정 | `/admin/site/seo` | 기존 화면 이동 (T-221) · 보완 (T-225 ✅) |
 | SM-05 | AEO 설정 | `/admin/site/aeo` | 신규 (T-221) |
 | SM-06 | GEO 설정 | `/admin/site/geo` | 신규 (T-221) |
@@ -107,7 +108,16 @@
 - **robots.txt:** [규칙 보기]로 연결한 도메인에서 나가는 최종 결과(SEO robots.txt, 비면 전체 허용 + 사이트맵, 뒤에 GEO 크롤러 규칙)를 미리 본다.
 - 예전 백엔드 사이트맵 주소 `GET /api/public/sitemap/{slug}.xml` 은 홈 주소 한 줄만 있던 결과 대신 홈페이지 사이트맵으로 307 (없는 사업체는 404).
 
-## 9. 남은 작업
+## 9. 팝업 관리 (SM-07, T-299 ✅)
+
+- **목적:** 이벤트 · 휴진 안내처럼 홈페이지 첫 화면에서 먼저 알릴 사진 팝업. 목업 `docs/mockups/design-templates/hospital-a/components/popup.html` 이식.
+- **관리자:** 목록(사진 · 이름 · 상태 노출 중/예약/기간 끝/꺼짐 · 기간 · 링크) · 추가 · 고치기(모달) · 위/아래 순서 · 켜기/끄기 · 지우기(확인 창). 칸: 이름(100자, 사진 대체 글), 사진(업로드 `site`), 누르면 갈 주소(`https://` · `/…` · `#…` · `tel:`, 선택), 새 창, 보이기 시작 · 끝(한국 시각, 비우면 제한 없음), 홈페이지에 보이기. 사업체마다 20개까지. 보기 전용 계정은 목록만.
+- **API:** `GET/POST /api/v1/site-settings/popups`, `PUT/DELETE /api/v1/site-settings/popups/{id}`(삭제는 소프트), `PUT /api/v1/site-settings/popups/order {ids}`(지금 목록과 같아야 함, 아니면 400). 쓰기마다 사이트 캐시를 비운다.
+- **DB:** `popups` (tenant_id · title · image_url · link_url · new_window · starts_at · ends_at · display_order · is_active · created_at · updated_at · deleted_at), RLS, 마이그레이션 0081. 사업체 파기 대상(`PURGE_TABLES`), 미사용 파일 정리는 지우지 않은 팝업 사진을 남긴다.
+- **공개 사이트:** `/api/public/site/{slug}` 의 `popups` — 켜져 있고 끝나지 않은 팝업(시작 전 포함). 홈페이지가 브라우저 시각으로 노출 기간을 거른다(사이트 캐시 10분이 시작 시각을 넘겨도 맞게).
+- **홈페이지(hospital-a):** 메인 화면에서만, 딤 배경 가운데 팝업. 두 장 이상이면 넘기기(자동 4.5초 · 1 / N). '오늘 하루 보지 않기'(고르면 바로 닫고 24시간, 사업체마다 따로 — localStorage), 닫기 · 배경 · Esc. 열린 동안 본문 스크롤 잠금 · 메인 슬라이드 자동 넘김 · 영상 정지, 닫기 버튼에 초점. 편집 모드에서는 띄우지 않는다. 다른 템플릿(테마형 · 다른 코드형)은 아직 그리지 않는다.
+
+## 10. 남은 작업
 
 - Phase 20 완료. 범위 밖으로 둔 항목은 TASK.md 각 태스크의 **범위 밖** 참고.
 - QA(2026-11-21, `docs/qa/게시판관리.md`) 반영: 버그는 T-226 ✅. 화면 개선 · AI 보조 제안은 `docs/CMS_Admin_UX_AI_Plan_v1.0.md` (TASK.md Phase 21) — 사이트 관리에 걸린 것은 나가기 확인 창 · 약관 새 버전 임시 작성 · SEO/GEO AI 자동 채우기 · 약관 변경 요약 · 기본정보 빈 항목 안내.

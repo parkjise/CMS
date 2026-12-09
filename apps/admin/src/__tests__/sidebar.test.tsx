@@ -186,12 +186,14 @@ describe('사이트 관리 2뎁스 메뉴 (T-221)', () => {
     ['사이트 기본정보', '/admin/site/info'],
     ['메뉴 관리', '/admin/site/menu'],
     ['약관 · 정책 관리', '/admin/site/policies'],
+    // 홈페이지 팝업 (T-299)
+    ['팝업 관리', '/admin/site/popups'],
     ['SEO 설정', '/admin/site/seo'],
     ['AEO 설정', '/admin/site/aeo'],
     ['GEO 설정', '/admin/site/geo'],
   ]
 
-  it('대시보드 바로 아래에 있고, 하위 메뉴 6개를 기획 순서대로', async () => {
+  it('대시보드 바로 아래에 있고, 하위 메뉴 7개를 기획 순서대로', async () => {
     renderSidebar('/admin/dashboard')
     const nav = screen.getByRole('navigation')
     // 문서 순서대로 찾는다

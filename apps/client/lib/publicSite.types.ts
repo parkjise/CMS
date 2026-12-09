@@ -171,7 +171,27 @@ export interface PublicSite {
   pages?: PublicPage[]
   /** 사이트 언어 (T-284) — 하나뿐이면 빈 목록 */
   locales?: PublicLocale[]
+  /** 홈페이지 팝업 (T-299) — 켜져 있고 끝나지 않은 것. 시작 전 팝업도 와서 홈페이지가 시각으로 거른다 */
+  popups?: PublicPopup[]
 }
+
+/** 홈페이지 팝업 (T-299, 관리자 사이트 관리 › 팝업 관리) */
+export interface PublicPopup {
+  id: string
+  title: string
+  image_url: string
+  link_url: string | null
+  new_window: boolean
+  starts_at: string | null
+  ends_at: string | null
+}
+
+/** 지금 보일 팝업 — 노출 기간 안 (시작 · 끝 시각은 비우면 제한 없음) */
+export const livePopups = (popups: PublicPopup[], now: number): PublicPopup[] =>
+  popups.filter(
+    (p) =>
+      (!p.starts_at || Date.parse(p.starts_at) <= now) && (!p.ends_at || now < Date.parse(p.ends_at)),
+  )
 
 /** 페이지 설정 — 없으면 null (템플릿 기본 페이지는 공개로 본다) */
 export const pageOf = (site: PublicSite, key: string): PublicPage | null =>

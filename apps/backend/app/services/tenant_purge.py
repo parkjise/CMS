@@ -52,6 +52,7 @@ PURGE_TABLES = (
     "board_categories",
     "boards",
     "gallery_items",
+    "popups",
     "section_settings",
     "sections",
     # 섹션이 가리키는 공통 블록 (T-260) — 섹션 다음, 블록 버전(T-280)은 블록 앞
