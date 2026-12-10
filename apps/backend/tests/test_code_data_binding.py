@@ -119,9 +119,10 @@ async def _menu_type(client: AsyncClient, headers: dict) -> dict:
         },
     )
     assert resp.status_code == 200, resp.text
+    # 제목 순 정렬이 DB 정렬 규칙(collation)에 따라 달라지지 않게 숫자로 시작
     for title, price, italian in (
-        ("부라타", "24,000", "Burrata"),
-        ("라구 파스타", "29,000", "Ragù"),
+        ("1 부라타", "24,000", "Burrata"),
+        ("2 라구 파스타", "29,000", "Ragù"),
     ):
         await _item(
             client,
@@ -242,18 +243,18 @@ class TestConnect:
         dishes = json.loads(_setting(section, "dishes") or "[]")
         assert dishes == [
             {
-                "image_url": "https://cdn.example.com/Ragù.webp",
-                "name_it": "Ragù",
-                "name": "라구 파스타",
-                "price": "29,000",
-                "description": "라구 파스타 설명",
-            },
-            {
                 "image_url": "https://cdn.example.com/Burrata.webp",
                 "name_it": "Burrata",
-                "name": "부라타",
+                "name": "1 부라타",
                 "price": "24,000",
-                "description": "부라타 설명",
+                "description": "1 부라타 설명",
+            },
+            {
+                "image_url": "https://cdn.example.com/Ragù.webp",
+                "name_it": "Ragù",
+                "name": "2 라구 파스타",
+                "price": "29,000",
+                "description": "2 라구 파스타 설명",
             },
         ]
         # 다른 칸(배치 · 제목 · 덧붙임 메뉴)은 그대로
@@ -310,8 +311,8 @@ class TestConnect:
         assert (await _put(client, auth_headers, sid, data)).status_code == 200
         cards = json.loads(_setting((await _public(contents_on["id"]))[sid], "cards"))
         assert [(c["title"], c["eyebrow"]) for c in cards] == [
-            ("라구 파스타", "Ragù"),
-            ("부라타", "Burrata"),
+            ("1 부라타", "Burrata"),
+            ("2 라구 파스타", "Ragù"),
         ]
 
     async def test_detach_copies_into_list(
@@ -332,8 +333,8 @@ class TestConnect:
             {"s": sid},
         )
         assert [d["name"] for d in json.loads(rows[0]["field_value"])] == [
-            "라구 파스타",
-            "부라타",
+            "1 부라타",
+            "2 라구 파스타",
         ]
 
 
@@ -349,7 +350,7 @@ class TestTemplateSwitch:
         assert sid not in await _public(contents_on["id"])  # 보관
         await _apply(client, auth_headers, templates["oliva"])
         dishes = json.loads(_setting((await _public(contents_on["id"]))[sid], "dishes"))
-        assert [d["name"] for d in dishes] == ["라구 파스타", "부라타"]
+        assert [d["name"] for d in dishes] == ["1 부라타", "2 라구 파스타"]
 
     async def test_other_template_section_keeps_manual_values(
         self, client: AsyncClient, auth_headers: dict, contents_on: dict, templates
