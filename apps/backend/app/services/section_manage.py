@@ -3,7 +3,9 @@
 - BASIC: 5개 고정 — 추가 · 삭제 불가 (처음 만들어진 섹션은 그대로 둔다)
 - STANDARD: 홈 섹션 10개까지 / PREMIUM: 무제한
 - 한도는 서버에서 강제한다 (오픈 이슈 #6 — 화면 제한만으로는 API 직접 호출을 못 막음)
-- 코드형 템플릿은 매니페스트의 정해진 구성으로 그려져 추가 · 삭제가 의미 없다 → 숨기기만
+- 코드형 템플릿 기본 페이지(T-307, 기획서 11.12)도 그 템플릿 블록을 더하고 지운다 —
+  홈은 템플릿의 모든 블록, 서브 페이지는 직접 페이지와 같은 블록. 상단 제목 띠 ·
+  게시판 · 예약 섹션은 지우지 않는다 (그 페이지의 기능)
 - 직접 만든 페이지(T-241)는 코드형 · 테마형 모두 추가 · 삭제 — 한도는 페이지마다
   같은 값. 코드형은 템플릿 샘플의 서브 페이지 섹션(상단 비주얼 · 사진+글 배치 ·
   연혁 · 오시는 길)을 샘플 값 그대로 넣는다
@@ -23,8 +25,8 @@ from app.models.page import Page
 from app.models.section import Section, SectionSetting
 from app.models.template import Template, TenantTemplateOverride
 from app.models.tenant import Tenant
+from app.services import code_layout, site_cache
 from app.services import feature as feature_service
-from app.services import site_cache
 
 HOME_PAGE = "home"
 LABEL_MAX_LEN = 100
@@ -110,7 +112,7 @@ PLAN_FIXED_MESSAGE = (
     "STANDARD 이상에서 섹션을 추가 · 삭제할 수 있어요."
 )
 CODE_FIXED_SECTION_MESSAGE = (
-    "템플릿 기본 섹션은 지울 수 없습니다. 필요 없는 섹션은 숨겨 주세요."
+    "상단 제목 띠 · 게시판 · 예약 섹션은 지울 수 없습니다. 필요 없으면 숨겨 주세요."
 )
 
 # 코드형 템플릿 어느 페이지에나 더할 수 있는 연결 섹션 (T-262) — 기본 페이지는
@@ -157,8 +159,10 @@ class SectionLimits:
     can_delete: bool
     reason: str | None
     addable_types: list[dict] = field(default_factory=list)
-    # 지울 수 있는 섹션 종류 — None 이면 모두 (코드형 기본 페이지는 연결 섹션만, T-262)
+    # 지울 수 있는 섹션 종류 — None 이면 모두 (코드형 기본 페이지는 T-307 규칙)
     deletable_types: list[str] | None = None
+    # [기본 구성으로 되돌리기] — 코드형 기본 페이지 (T-307)
+    can_reset: bool = False
 
 
 async def _plan_type(db: AsyncSession, tenant_id: UUID) -> str:
@@ -278,6 +282,64 @@ def _code_sample_pages(code: str) -> list[tuple[str, list[dict]]]:
     ]
 
 
+def code_home_kinds(code: str) -> list[dict]:
+    """코드형 홈에 더할 수 있는 블록 — 템플릿 샘플의 모든 블록, 배치마다 하나 (T-307).
+
+    상단 제목 띠 · 게시판 · 예약 · 최신 공지는 빼고(그 페이지 기능), 메인 전용 블록도
+    넣는다.
+    """
+    kinds: list[dict] = []
+    seen: set[tuple[str, str | None]] = set()
+    sample_pages = load_sample(code).get("pages") or {}
+    ordered = [sample_pages.get(HOME_PAGE) or []] + [
+        sections for key, sections in sample_pages.items() if key != HOME_PAGE
+    ]
+    for sections in ordered:
+        for sample in sections:
+            stype = sample.get("section_type")
+            settings = sample.get("settings") or {}
+            if stype in code_layout.NOT_ADDABLE_TYPES or not isinstance(settings, dict):
+                continue
+            variant = settings.get("layout") if stype == "CONTENT_BLOCK" else None
+            if (stype, variant) in seen:
+                continue
+            seen.add((stype, variant))
+            kinds.append(
+                {
+                    "section_type": stype,
+                    "variant": variant,
+                    "label": LAYOUT_LABELS.get(variant or "")
+                    or sample.get("label")
+                    or stype,
+                    "settings": settings,
+                }
+            )
+    return kinds
+
+
+def code_default_kinds(code: str, page_key: str) -> list[dict]:
+    """코드형 기본 페이지에 더할 블록 — 홈은 전부, 서브 페이지는 직접 페이지와 같게"""
+    if page_key == HOME_PAGE:
+        return code_home_kinds(code)
+    return [
+        k
+        for k in code_page_kinds(code)
+        if k["section_type"] not in code_layout.NOT_ADDABLE_TYPES
+    ]
+
+
+def code_deletable_types(code: str) -> list[str]:
+    """코드형 기본 페이지에서 지울 수 있는 종류 — 상단 제목 띠 · 게시판 · 예약 빼고"""
+    types = {
+        sample.get("section_type")
+        for sections in (load_sample(code).get("pages") or {}).values()
+        for sample in sections
+    }
+    return sorted(
+        t for t in types if t and t not in code_layout.UNDELETABLE_TYPES
+    ) + list(LINKED_SECTION_TYPES)
+
+
 def code_page_kinds(code: str) -> list[dict]:
     """코드형 직접 페이지에 넣을 수 있는 섹션 — 샘플 서브 페이지 섹션, 배치마다 하나.
 
@@ -344,6 +406,7 @@ async def add_recipe_sections(
 ) -> None:
     """추천 구성 섹션을 새 페이지에 — 페이지 섹션 한도까지, commit 은 호출한 쪽에서"""
     limit = SECTION_LIMITS.get(await _plan_type(db, tenant_id), SECTION_LIMITS["BASIC"])
+    code = await _code_template(db, tenant_id)
     for order, kind in enumerate(sections[:limit] if limit is not None else sections):
         await add_starter_section(
             db,
@@ -353,6 +416,7 @@ async def add_recipe_sections(
             order,
             page_key=page_key,
             settings=kind["settings"],
+            template_code=code or None,
         )
 
 
@@ -376,9 +440,16 @@ async def get_limits(
     ]
     deletable: list[str] | None = None
     if code is not None and not custom:
-        # 코드형 기본 페이지 — 정해진 구성은 그대로, 연결 섹션만 더하고 지운다 (T-262)
-        types = linked
-        deletable = list(LINKED_SECTION_TYPES)
+        # 코드형 기본 페이지 — 그 템플릿 블록 + 연결 섹션을 더하고 지운다 (T-307)
+        types = [
+            {
+                "section_type": k["section_type"],
+                "label": k["label"],
+                "variant": k["variant"],
+            }
+            for k in code_default_kinds(code, page_key)
+        ] + linked
+        deletable = code_deletable_types(code)
     elif code is not None:
         types = [
             {
@@ -395,6 +466,7 @@ async def get_limits(
             if (t != "GALLERY" or gallery_on) and (t != "CONTENT_LIST" or contents_on)
         ]
 
+    can_reset = code is not None and not custom
     if plan in FIXED_PLANS or plan not in SECTION_LIMITS:
         return SectionLimits(plan, count, limit, False, False, PLAN_FIXED_MESSAGE)
     if limit is not None and count >= limit:
@@ -402,8 +474,12 @@ async def get_limits(
             f"현재 요금제는 섹션을 {limit}개까지 쓸 수 있습니다. "
             "섹션을 지우거나 PREMIUM 으로 올리면 더 추가할 수 있어요."
         )
-        return SectionLimits(plan, count, limit, False, True, reason, types, deletable)
-    return SectionLimits(plan, count, limit, True, True, None, types, deletable)
+        return SectionLimits(
+            plan, count, limit, False, True, reason, types, deletable, can_reset
+        )
+    return SectionLimits(
+        plan, count, limit, True, True, None, types, deletable, can_reset
+    )
 
 
 async def block_kinds(db: AsyncSession, tenant_id: UUID) -> list[dict]:
@@ -476,10 +552,12 @@ async def add_starter_section(
     display_order: int,
     page_key: str = HOME_PAGE,
     settings: dict | None = None,
+    template_code: str | None = None,
 ) -> UUID:
     """시작 문구(샘플 표시)가 든 섹션 하나 — commit 은 호출한 쪽에서.
 
     settings 를 주면(코드형 샘플 값) 테마형 시작 문구 대신 그 값을 넣는다.
+    template_code 는 코드형 템플릿 코드 (연결 섹션이면 넣지 않는다, T-307).
     """
     now = datetime.now(UTC)
     section_id = uuid.uuid4()
@@ -492,6 +570,7 @@ async def add_starter_section(
             display_order=display_order,
             is_active=True,
             page_key=page_key,
+            template_code=code_layout.section_code(section_type, template_code),
             created_at=now,
             updated_at=now,
         )
@@ -552,7 +631,7 @@ async def add_section(
     if code is not None and section_type not in LINKED_SECTION_TYPES:
         settings = next(
             k["settings"]
-            for k in code_page_kinds(code)
+            for k in code_home_kinds(code) + code_page_kinds(code)
             if k["section_type"] == section_type and k["variant"] == variant
         )
     section_id = await add_starter_section(
@@ -563,6 +642,7 @@ async def add_section(
         await next_home_order(db, tenant_id, page_key),
         page_key=page_key,
         settings=settings,
+        template_code=code or None,
     )
     await db.commit()
     await site_cache.purge_site(db, tenant_id)
@@ -629,6 +709,22 @@ async def delete_section(db: AsyncSession, tenant_id: UUID, section_id: UUID) ->
 DUPLICATE_SUFFIX = " (복사)"
 
 
+async def _variant(db: AsyncSession, tenant_id: UUID, section: Section) -> str | None:
+    """사진+글 블록(CONTENT_BLOCK)의 배치(layout) — 그 외는 None"""
+    if section.section_type != "CONTENT_BLOCK":
+        return None
+    value = (
+        await db.execute(
+            select(SectionSetting.field_value).where(
+                SectionSetting.tenant_id == tenant_id,
+                SectionSetting.section_id == section.id,
+                SectionSetting.field_key == "layout",
+            )
+        )
+    ).scalar_one_or_none()
+    return value or None
+
+
 async def _subtree_last_order(
     db: AsyncSession, tenant_id: UUID, section: Section
 ) -> int:
@@ -680,7 +776,12 @@ async def duplicate_section(
         raise SectionLimitError(PLAN_FIXED_MESSAGE) from None
     if not limits.can_add:
         raise SectionLimitError(limits.reason or "PLAN_LIMIT_EXCEEDED")
-    if not any(t["section_type"] == section.section_type for t in limits.addable_types):
+    variant = await _variant(db, tenant_id, section)
+    if not any(
+        t["section_type"] == section.section_type
+        and (t.get("variant") is None or t.get("variant") == variant)
+        for t in limits.addable_types
+    ):
         raise SectionTypeError("이 섹션은 복제할 수 없습니다.")
 
     settings = (
@@ -719,6 +820,7 @@ async def duplicate_section(
             display_order=after + 1,
             is_active=section.is_active,
             page_key=section.page_key,
+            template_code=section.template_code,
             style=json.loads(json.dumps(section.style or {})),
             data_source=(
                 json.loads(json.dumps(section.data_source))
@@ -748,3 +850,35 @@ async def duplicate_section(
     await db.commit()
     await site_cache.purge_site(db, tenant_id)
     return copy_id
+
+
+async def reset_page_sections(
+    db: AsyncSession, tenant_id: UUID, page_key: str
+) -> list[UUID]:
+    """[기본 구성으로 되돌리기] (T-307) — 코드형 기본 페이지만, 요금제 고정이면 422.
+
+    그 페이지 템플릿 섹션은 휴지통으로, 템플릿 처음 구성(샘플)으로 — 초안이 바뀌고
+    홈페이지는 발행하면 바뀐다 (다른 섹션 편집과 같다).
+    """
+    limits = await get_limits(db, tenant_id, page_key)
+    if not limits.can_delete:
+        raise SectionLimitError(limits.reason or PLAN_FIXED_MESSAGE)
+    template = (
+        await db.execute(
+            select(Template)
+            .join(
+                TenantTemplateOverride,
+                TenantTemplateOverride.template_id == Template.id,
+            )
+            .where(TenantTemplateOverride.tenant_id == tenant_id)
+        )
+    ).scalar_one_or_none()
+    if not limits.can_reset:
+        raise SectionTypeError(code_layout.MSG_RESET_UNAVAILABLE)
+    try:
+        created = await code_layout.reset_page(db, tenant_id, template, page_key)
+    except code_layout.ResetError as e:
+        raise SectionTypeError(str(e)) from None
+    await db.commit()
+    await site_cache.purge_site(db, tenant_id)
+    return created

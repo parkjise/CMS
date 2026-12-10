@@ -467,7 +467,7 @@ test.describe('T-078 전체 통합 시나리오', () => {
     expect([...(await sectionIds())].sort()).toEqual([...before].sort())
   })
 
-  test('시나리오 12: 코드형 내용에서 테마형 템플릿으로 바꿔도 홈이 비지 않고, 되돌리면 원래대로 (T-055-A)', async ({
+  test('시나리오 12: 코드형 내용에서 테마형 템플릿으로 바꾸면 쓰던 테마형 구성이 돌아오고, 되돌리면 원래대로 (T-055-A · T-307)', async ({
     page,
     request,
   }) => {
@@ -503,7 +503,8 @@ test.describe('T-078 전체 통합 시나리오', () => {
     try {
       const res = await apply(theme!.id, 'keep')
       expect(res.ok(), await res.text()).toBeTruthy()
-      expect((await res.json()).data.added_section_count).toBeGreaterThan(0)
+      // 템플릿별 구성 보관 (T-307) — 코드형으로 바꿀 때 보관한 테마형 섹션이 그대로 돌아온다
+      expect(await homeIds()).toEqual(before)
 
       await page.goto(`${CLIENT_URL}/${slug}`)
       // 배너가 시작 문구로 보이고, 메뉴는 그려진 섹션 수와 같다 (빈 화면 · 깨진 메뉴 아님)

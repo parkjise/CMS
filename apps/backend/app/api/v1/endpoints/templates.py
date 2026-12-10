@@ -19,6 +19,7 @@ from app.schemas.template import (
     TemplateListItem,
     TemplateListResponse,
     TemplateResponse,
+    TemplateSwitchImpact,
     TenantTemplateOverrideResponse,
 )
 from app.services import template as template_service
@@ -67,6 +68,22 @@ async def apply_template(
     response = TenantTemplateOverrideResponse.model_validate(override)
     response.added_section_count = added
     return ApiResponse.ok(response)
+
+
+@router.get(
+    "/{template_id}/switch-impact",
+    response_model=ApiResponse[TemplateSwitchImpact],
+    dependencies=[Depends(require_feature("TEMPLATE_SELECT"))],
+)
+async def template_switch_impact(
+    template_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: uuid.UUID = Depends(get_tenant_id),
+):
+    """바꾸기 전 확인 창 — 보관 · 되살림 · 처음 구성으로 시작하는 페이지 (T-307)"""
+    impact = await template_service.switch_impact(db, tenant_id, template_id)
+    return ApiResponse.ok(TemplateSwitchImpact(**impact))
 
 
 @router.post(

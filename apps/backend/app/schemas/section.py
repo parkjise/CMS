@@ -85,8 +85,17 @@ class SectionLimitsResponse(BaseModel):
     can_delete: bool
     reason: str | None
     addable_types: list[AddableSectionType]
-    # 지울 수 있는 종류 — null 이면 모두. 코드형 기본 페이지는 연결 섹션만 (T-262)
+    # 지울 수 있는 종류 — null 이면 모두. 코드형 기본 페이지는 상단 제목 띠 ·
+    # 게시판 · 예약 빼고 (T-307)
     deletable_types: list[str] | None = None
+    # [기본 구성으로 되돌리기] 를 쓸 수 있는 페이지 — 코드형 기본 페이지 (T-307)
+    can_reset: bool = False
+
+
+class SectionResetRequest(BaseModel):
+    """[기본 구성으로 되돌리기] (T-307) — 코드형 템플릿 기본 페이지"""
+
+    page_key: str = Field("home", min_length=1, max_length=200)
 
 
 class SectionOrderItem(BaseModel):

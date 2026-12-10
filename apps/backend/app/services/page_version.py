@@ -517,6 +517,16 @@ def diff_layouts(before: list[dict], after: list[dict]) -> dict[str, Any]:
     return {"sections": sections, "summary": summary}
 
 
+MSG_FOREIGN_LAYOUT = (
+    "다른 템플릿을 쓰던 때 버전이라 되돌릴 수 없어요. "
+    "그 템플릿으로 바꾸면 그때 구성이 그대로 돌아와요."
+)
+
+
+class ForeignLayoutError(ValueError):
+    """다른 템플릿을 쓰던 때 버전 — 되돌리기 409 (T-307)"""
+
+
 async def restore_layout(
     db: AsyncSession, tenant_id: UUID, page_key: str, layout: list[dict]
 ) -> None:
@@ -526,8 +536,35 @@ async def restore_layout(
     - 지운 섹션은 되살리고, 없는 섹션은 같은 id 로 다시 만든다
     - 칸은 layout 그대로 바꾼다 · 지워진 공통 블록은 연결을 푼다
     """
+    from app.services import code_layout
+
     now = datetime.now(UTC)
-    ids = {UUID(s["id"]) for s in layout if s.get("id")}
+    code = await code_layout.current_code(db, tenant_id)
+    all_ids = {UUID(s["id"]) for s in layout if s.get("id")}
+    existing = (
+        {
+            s.id: s
+            for s in (
+                await db.execute(
+                    select(Section).where(
+                        Section.tenant_id == tenant_id, Section.id.in_(all_ids)
+                    )
+                )
+            ).scalars()
+        }
+        if all_ids
+        else {}
+    )
+    # 다른 템플릿을 쓰던 때 버전은 되돌리지 않는다 — 지금 페이지가 비게 된다. 그 구성은
+    # 그 템플릿으로 바꾸면 보관본이 돌아온다 (T-307, 기획서 11.12). 버전에는 템플릿 칸이
+    # 없어 지금 섹션 행으로 본다
+    if any(
+        (found := existing.get(UUID(item["id"]))) is not None
+        and not code_layout.drawable(found.section_type, found.template_code, code)
+        for item in layout
+    ):
+        raise ForeignLayoutError(MSG_FOREIGN_LAYOUT)
+    ids = {UUID(s["id"]) for s in layout}
     current = (
         await db.execute(
             select(Section).where(
@@ -540,20 +577,6 @@ async def restore_layout(
     for section in current:
         if section.id not in ids:
             section.deleted_at = now
-    existing = (
-        {
-            s.id: s
-            for s in (
-                await db.execute(
-                    select(Section).where(
-                        Section.tenant_id == tenant_id, Section.id.in_(ids)
-                    )
-                )
-            ).scalars()
-        }
-        if ids
-        else {}
-    )
     block_ids = {UUID(s["block_id"]) for s in layout if s.get("block_id")}
     blocks = (
         set(
@@ -572,10 +595,15 @@ async def restore_layout(
         sid = UUID(item["id"])
         found = existing.get(sid)
         if found is None:
-            section = Section(id=sid, tenant_id=tenant_id)
+            section = Section(
+                id=sid,
+                tenant_id=tenant_id,
+                template_code=code_layout.section_code(item["section_type"], code),
+            )
             db.add(section)
         else:
             section = found
+            section.archived = False
         block = UUID(item["block_id"]) if item.get("block_id") else None
         section.section_type = item["section_type"]
         section.label = item.get("label") or item["section_type"]

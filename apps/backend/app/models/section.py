@@ -36,6 +36,13 @@ class Section(Base, TimestampMixin, SoftDeleteMixin):
         String(200), nullable=False, default="home", server_default="home"
     )
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    # 섹션을 만든 코드형 템플릿 (T-307, 기획서 11.12) — 테마형 · 연결 섹션은 None
+    template_code: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    # 템플릿을 바꿀 때 보관한 섹션 — deleted_at 도 채워 둔다. 그 템플릿으로 돌아오면
+    # 되살린다 (고객이 지운 섹션은 False 라 되살리지 않는다)
+    archived: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     # 공통 블록(참조형)으로 쓰는 섹션 (T-260) — 블록을 고치면 값이 함께 바뀐다
     block_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("content_blocks.id"), nullable=True
