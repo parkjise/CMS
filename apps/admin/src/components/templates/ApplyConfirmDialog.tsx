@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Button, Modal } from '@cms/ui'
-import type { ContentMode, TemplateItem } from '@/hooks/useTemplates'
+import type { ContentMode, TemplateItem, TemplateSwitchImpact } from '@/hooks/useTemplates'
 
 interface ApplyConfirmDialogProps {
   template: TemplateItem | null
+  /** 바꾸면 보관 · 되살림 · 새로 시작하는 수 (T-308) — 못 읽었으면 없음 */
+  impact?: TemplateSwitchImpact
   isApplying: boolean
   onConfirm: (contentMode: ContentMode) => void
   onClose: () => void
@@ -13,9 +15,12 @@ interface ApplyConfirmDialogProps {
  * 템플릿 적용 확인 (AD-06, 기획서 11.8)
  * - 기본: 내 콘텐츠 유지 (디자인만 교체, 코드형은 새 템플릿에만 있는 섹션을 샘플로 추가)
  * - 샘플이 있는 템플릿: '샘플로 교체' 선택 가능 → 경고 문구 + 버튼 문구 변경
+ * - 템플릿별 구성 보관 (T-308, 11.12): 보관되는 블록 · 되살아나는 구성 · 처음 구성으로
+ *   시작하는 페이지 수를 알린다
  */
 export function ApplyConfirmDialog({
   template,
+  impact,
   isApplying,
   onConfirm,
   onClose,
@@ -63,7 +68,9 @@ export function ApplyConfirmDialog({
                   내 콘텐츠 유지 (추천)
                 </span>
                 <span className="text-slate-600">
-                  작성한 문구·이미지는 그대로 두고 디자인만 바꿉니다.
+                  {impact && impact.archived_count > 0
+                    ? '지금 구성은 보관하고, 다시 이 템플릿으로 오면 그대로 되살립니다.'
+                    : '작성한 문구·이미지는 그대로 두고 디자인만 바꿉니다.'}
                 </span>
               </span>
             </label>
@@ -99,10 +106,34 @@ export function ApplyConfirmDialog({
           </p>
         ) : (
           <ul className="space-y-1 rounded-lg bg-slate-50 p-3 text-sm text-slate-600">
-            <li>· 디자인(색상·폰트·레이아웃)만 바뀝니다.</li>
-            <li>· 작성하신 텍스트·이미지 콘텐츠는 그대로 유지됩니다.</li>
-            {isCode && (
+            {impact && impact.archived_count > 0 ? (
+              <li>
+                · 지금 템플릿에서 쓰던 블록 {impact.archived_count}개는 보관돼요. 이
+                템플릿으로 다시 바꾸면 그대로 돌아와요.
+              </li>
+            ) : (
+              <>
+                <li>· 디자인(색상·폰트·레이아웃)만 바뀝니다.</li>
+                <li>· 작성하신 텍스트·이미지 콘텐츠는 그대로 유지됩니다.</li>
+              </>
+            )}
+            {impact && impact.restored_count > 0 && (
+              <li>
+                · 이 템플릿을 쓰던 때 구성(블록 {impact.restored_count}개)이 그대로
+                돌아와요.
+              </li>
+            )}
+            {isCode && impact && impact.fresh_page_count > 0 && (
+              <li>
+                · {impact.fresh_page_count}개 페이지는 이 템플릿 처음 구성(샘플)으로
+                시작해요.
+              </li>
+            )}
+            {isCode && !impact && (
               <li>· 새 템플릿에만 있는 섹션은 샘플 내용으로 추가됩니다.</li>
+            )}
+            {impact && impact.archived_count > 0 && (
+              <li>· 콘텐츠 · 게시판 글 · 사업체 정보는 그대로예요.</li>
             )}
             <li>· 적용 후 언제든 이전 상태로 롤백할 수 있습니다.</li>
           </ul>

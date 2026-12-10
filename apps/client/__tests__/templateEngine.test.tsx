@@ -176,7 +176,7 @@ describe('페이지 섹션 합치기 — 샘플 콘텐츠 (T-118)', () => {
     expect(result.every((r) => isSampleSectionId(r.section.id))).toBe(true)
   })
 
-  it('테넌트 값이 있으면 그 값을 쓰고, 빈 키만 샘플로 채운다', () => {
+  it('테넌트 섹션이 있으면 그 섹션만 관리자 순서대로, 빈 칸을 샘플로 채우지 않는다 (T-308)', () => {
     const tenant = makeSection({
       id: 'intro-1',
       settings: [
@@ -184,14 +184,24 @@ describe('페이지 섹션 합치기 — 샘플 콘텐츠 (T-118)', () => {
         { field_key: 'description', field_value: '  ', value_type: 'STRING' },
       ],
     })
-    const [, intro] = resolvePageSections(manifest, sample, [tenant], 'home')
+    const result = resolvePageSections(manifest, sample, [tenant], 'home')
+    expect(result.map((r) => r.section.id)).toEqual(['intro-1'])
+    const [intro] = result
     expect(intro.editable).toBe(true)
-    expect(intro.section.id).toBe('intro-1')
     const value = (key: string) =>
       intro.section.settings.find((s) => s.field_key === key)?.field_value
     expect(value('title')).toBe('우리 제목')
-    expect(value('description')).toBe('샘플 설명')
-    expect(intro.sampleKeys).toEqual(['description'])
+    expect(value('description')).toBe('  ')
+    expect(intro.sampleKeys).toEqual([])
+  })
+
+  it('블록을 더하고 순서를 바꾼 그대로 그린다 — 같은 종류 여러 개도 (T-308)', () => {
+    const services = makeSection({ id: 'svc', section_type: 'SERVICES', display_order: 0 })
+    const intro1 = makeSection({ id: 'i1', section_type: 'INTRO', display_order: 1 })
+    const intro2 = makeSection({ id: 'i2', section_type: 'INTRO', display_order: 2 })
+    const hidden = makeSection({ id: 'h', section_type: 'HERO_SLIDER', display_order: 3, is_active: false })
+    const result = resolvePageSections(manifest, sample, [intro2, hidden, intro1, services], 'home')
+    expect(result.map((r) => r.section.id)).toEqual(['svc', 'i1', 'i2'])
   })
 
   it('목록 샘플은 JSON 문자열로 넘긴다', () => {
@@ -243,15 +253,15 @@ describe('페이지 섹션 합치기 — 샘플 콘텐츠 (T-118)', () => {
     expect(result[1].editable).toBe(true)
   })
 
-  it('템플릿이 그리지 못하는 연결 섹션은 빼고, 샘플만 있는 자리는 앞 자리 순서를 따른다', () => {
+  it('템플릿이 그리지 못하는 연결 섹션은 빼고, 템플릿 섹션이 없으면 샘플 뒤에 연결 섹션', () => {
     const intro = makeSection({ id: 'intro', section_type: 'INTRO', display_order: 5 })
     const linked = makeSection({ id: 'c1', section_type: 'CONTENT_LIST', display_order: 1 })
     // 매니페스트에 CONTENT_LIST 가 없으면 그리지 않는다
     expect(resolvePageSections(manifest, sample, [intro, linked], 'home').map((r) => r.section.id)).not.toContain('c1')
     const linkedManifest = { ...manifest, sections: [...manifest.sections, 'CONTENT_LIST' as const] }
-    // HERO_SLIDER 는 샘플만(순서 없음) → 연결 섹션은 INTRO(5) 앞, 샘플 자리 뒤
-    const ids = resolvePageSections(linkedManifest, sample, [intro, linked], 'home').map((r) => r.section.id)
-    expect(ids).toEqual(['sample:home:HERO_SLIDER:0', 'c1', 'intro', 'sample:home:SERVICES:0'])
+    // 템플릿 섹션이 없는 페이지 — 샘플 자리 순서, 연결 섹션은 그 뒤
+    const ids = resolvePageSections(linkedManifest, sample, [linked], 'home').map((r) => r.section.id)
+    expect(ids).toEqual(['sample:home:HERO_SLIDER:0', 'sample:home:INTRO:0', 'sample:home:SERVICES:0', 'c1'])
   })
 
   it('사이트 정보는 샘플 위에 테넌트 상호·SNS 를 덮어쓴다', () => {
@@ -445,7 +455,7 @@ describe('서브 페이지 지원 (T-122)', () => {
   const title = (r: { section: PublicSection }) =>
     r.section.settings.find((s) => s.field_key === 'title')?.field_value
 
-  it('같은 타입이 여러 번 나오면 순서대로 테넌트·샘플과 짝을 맞춘다', () => {
+  it('서브 페이지도 테넌트 섹션을 관리자 순서대로 — 샘플 자리와 짝짓지 않는다 (T-308)', () => {
     const second = makeSection({
       id: 'biz-intro-2',
       page_key: 'biz',
@@ -459,14 +469,13 @@ describe('서브 페이지 지원 (T-122)', () => {
       settings: [{ field_key: 'title', field_value: '우리 첫째', value_type: 'STRING' }],
     })
     const result = resolvePageSections(subManifest, subSample, [second, first], 'biz')
-    expect(result.map(title)).toEqual(['우리 첫째', '샘플 서비스', '우리 둘째'])
-    expect(result.map((r) => r.section.id)).toEqual(['biz-intro-1', 'sample:biz:SERVICES:0', 'biz-intro-2'])
+    expect(result.map(title)).toEqual(['우리 첫째', '우리 둘째'])
+    expect(result.map((r) => r.section.id)).toEqual(['biz-intro-1', 'biz-intro-2'])
   })
 
-  it('테넌트 섹션이 하나뿐이면 두 번째 자리는 샘플로 채운다', () => {
-    const only = makeSection({ id: 'only', page_key: 'biz', settings: [] })
-    const result = resolvePageSections(subManifest, subSample, [only], 'biz')
-    expect(result.map((r) => r.section.id)).toEqual(['only', 'sample:biz:SERVICES:0', 'sample:biz:INTRO:1'])
+  it('템플릿 섹션이 없는 서브 페이지는 샘플 자리 순서로 (같은 종류 여러 개)', () => {
+    const result = resolvePageSections(subManifest, subSample, [], 'biz')
+    expect(result.map((r) => r.section.id)).toEqual(['sample:biz:INTRO:0', 'sample:biz:SERVICES:0', 'sample:biz:INTRO:1'])
     expect(title(result[2])).toBe('샘플 2')
   })
 

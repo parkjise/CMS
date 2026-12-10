@@ -17,6 +17,8 @@ import { selectEditingUi, useEditStore } from '@/lib/editStore'
 const ADMIN_URL = process.env.NEXT_PUBLIC_ADMIN_URL ?? 'http://localhost:3001'
 const WRAPPER_SELECTOR = '[data-section-wrapper]'
 const REORDER_EVENT = 'cms-section-reordered'
+// 코드형 섹션 앞 표식 — 휴대폰 숨김 (T-037-D)
+const MARKER_SELECTOR = '[data-mobile-hide]'
 
 interface Props {
   sectionId: string
@@ -101,10 +103,17 @@ export function SectionControls({ sectionId, label, mobileHidden = false }: Prop
     const parent = wrapper?.parentElement
     if (!wrapper || !parent) return
 
-    const sibling =
+    // 코드형은 섹션 사이에 표식(휴대폰 숨김 등)이 끼어 있을 수 있어 건너뛴다 (T-308)
+    let sibling =
       direction === 'up'
         ? (wrapper.previousElementSibling as HTMLElement | null)
         : (wrapper.nextElementSibling as HTMLElement | null)
+    while (sibling && !sibling.matches(WRAPPER_SELECTOR) && sibling.matches(MARKER_SELECTOR)) {
+      sibling =
+        direction === 'up'
+          ? (sibling.previousElementSibling as HTMLElement | null)
+          : (sibling.nextElementSibling as HTMLElement | null)
+    }
     if (!sibling || !sibling.matches(WRAPPER_SELECTOR)) return
 
     // 낙관적 업데이트: DOM에서 즉시 형제와 위치 교환

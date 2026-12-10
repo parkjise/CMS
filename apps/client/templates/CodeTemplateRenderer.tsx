@@ -6,6 +6,8 @@ import type { PublicSite } from '@/lib/publicSite.types'
 import type { SitePolicy } from '@/lib/sitePolicy'
 import type { CodeTemplateEntry, LockedPage, MemberRoute } from './shared/contracts'
 import { resolvePageSections, resolveSiteInfo } from './shared/resolveSections'
+import { CodeSectionControls } from '@/components/edit/CodeSectionControls'
+import { codeSectionControls } from '@/lib/codeSectionControls'
 
 const LATEST_NOTICE_COUNT = 4
 
@@ -112,6 +114,8 @@ export async function CodeTemplateRenderer({
         draftToken={draftToken}
         locked={locked}
       />
+      {/* 편집 모드 섹션 위/아래 · 숨기기 (T-308) — 실제 사업체 섹션일 때만 */}
+      {!preview && !locked && <CodeSectionControls sections={codeSectionControls(sections)} />}
     </div>
   )
 }

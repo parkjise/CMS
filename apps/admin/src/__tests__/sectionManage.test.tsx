@@ -313,3 +313,48 @@ describe('직접 만든 페이지에 섹션 추가 (T-241)', () => {
     expect(screen.queryByRole('button', { name: '섹션 추가' })).not.toBeInTheDocument()
   })
 })
+
+describe('기본 구성으로 되돌리기 (T-308, 기획서 11.12)', () => {
+  it('코드형 기본 페이지에만 버튼 — 확인하면 서버에 되돌리기를 요청한다', async () => {
+    let resetBody: unknown = null
+    server.use(
+      http.post(`${BASE}/v1/sections/reset`, async ({ request }) => {
+        resetBody = await request.json()
+        return HttpResponse.json({ success: true, data: [] })
+      })
+    )
+    currentLimits = limits({ can_reset: true })
+    const user = userEvent.setup()
+    renderPage('about')
+    await user.click(await screen.findByRole('button', { name: '기본 구성으로 되돌리기' }))
+    const dialog = await screen.findByRole('dialog', { name: '기본 구성으로 되돌릴까요?' })
+    expect(within(dialog).getByText(/게시판 연결 · 콘텐츠 연결 섹션은 그대로/)).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: '기본 구성으로 되돌리기' }))
+    await waitFor(() => expect(resetBody).toEqual({ page_key: 'about' }))
+    expect(toastSuccess).toHaveBeenCalledWith('기본 구성으로 되돌렸어요. 발행하면 홈페이지에 보여요.')
+  })
+
+  it('테마형 · 직접 만든 페이지(can_reset 없음)는 버튼이 없다', async () => {
+    renderPage()
+    expect(await screen.findByText('섹션 2 / 10개')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '기본 구성으로 되돌리기' })).not.toBeInTheDocument()
+  })
+
+  it('되돌리기 실패면 서버 안내를 보여 준다', async () => {
+    server.use(
+      http.post(`${BASE}/v1/sections/reset`, () =>
+        HttpResponse.json(
+          { success: false, error: { code: 'PLAN_LIMIT_EXCEEDED', message: '요금제 고정이에요.' } },
+          { status: 422 }
+        )
+      )
+    )
+    currentLimits = limits({ can_reset: true })
+    const user = userEvent.setup()
+    renderPage('about')
+    await user.click(await screen.findByRole('button', { name: '기본 구성으로 되돌리기' }))
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: '기본 구성으로 되돌리기' }))
+    await waitFor(() => expect(toastError).toHaveBeenCalled())
+  })
+})
