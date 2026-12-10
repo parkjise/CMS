@@ -52,7 +52,7 @@ describe('다른 템플릿용 내용 숨김 (T-055-A)', () => {
     value_type: 'STRING',
   })
 
-  it('하스피털 A 식 소개(title · cards)만 있으면 숨기고, 테마형 칸이 하나라도 있으면 보인다', () => {
+  it('다이나 식 소개(title · cards)만 있으면 숨기고, 테마형 칸이 하나라도 있으면 보인다', () => {
     const codeIntro = sec('INTRO', { settings: [setting('title', '브랜드'), setting('cards', '[{}]')] })
     const themeIntro = sec('INTRO', { settings: [setting('intro_text', '소개 글')] })
     const mixed = sec('SERVICES', {

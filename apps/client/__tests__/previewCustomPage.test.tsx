@@ -72,7 +72,7 @@ const site = (template: 'code' | 'theme', pages: PublicPage[], sections: PublicS
     sns_settings: null,
     template:
       template === 'code'
-        ? { renderer: 'code', code: 'TPL_HOSPITAL_A' }
+        ? { renderer: 'code', code: 'TPL_DYNA' }
         : { renderer: 'theme', code: 'HOSPITAL_CLEAN' },
     boards: [],
     pages,

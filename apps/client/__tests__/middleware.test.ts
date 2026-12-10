@@ -27,14 +27,14 @@ afterEach(() => vi.unstubAllGlobals())
 
 describe('middleware — 템플릿별 라우트 분기', () => {
   it('코드형 템플릿 테넌트는 템플릿 전용 라우트로 rewrite (쿼리 유지)', async () => {
-    fetchMock.mockResolvedValue(templateResponse('TPL_HOSPITAL_A'))
-    expect(rewriteOf(await run('/clinic'))).toBe('http://localhost:3000/tpl-hospital-a/clinic')
-    expect(rewriteOf(await run('/clinic/about'))).toBe('http://localhost:3000/tpl-hospital-a/clinic/about')
+    fetchMock.mockResolvedValue(templateResponse('TPL_DYNA'))
+    expect(rewriteOf(await run('/clinic'))).toBe('http://localhost:3000/tpl-dyna/clinic')
+    expect(rewriteOf(await run('/clinic/about'))).toBe('http://localhost:3000/tpl-dyna/clinic/about')
     expect(rewriteOf(await run('/clinic/notice?q=%EC%9A%B4&p=2'))).toBe(
-      'http://localhost:3000/tpl-hospital-a/clinic/notice?q=%EC%9A%B4&p=2',
+      'http://localhost:3000/tpl-dyna/clinic/notice?q=%EC%9A%B4&p=2',
     )
     expect(rewriteOf(await run('/clinic/consult/write'))).toBe(
-      'http://localhost:3000/tpl-hospital-a/clinic/consult/write',
+      'http://localhost:3000/tpl-dyna/clinic/consult/write',
     )
   })
 
@@ -89,27 +89,27 @@ describe('middleware — 템플릿별 라우트 분기', () => {
   })
 
   it('새 게시판 주소 /b/{게시판}[/{글}] 도 템플릿 라우트로, 더 깊은 주소도 거기서 404 (T-140-B)', async () => {
-    fetchMock.mockResolvedValue(templateResponse('TPL_HOSPITAL_A'))
-    expect(rewriteOf(await run('/clinic/b/news'))).toBe('http://localhost:3000/tpl-hospital-a/clinic/b/news')
+    fetchMock.mockResolvedValue(templateResponse('TPL_DYNA'))
+    expect(rewriteOf(await run('/clinic/b/news'))).toBe('http://localhost:3000/tpl-dyna/clinic/b/news')
     expect(rewriteOf(await run('/clinic/b/news/post-1?q=a'))).toBe(
-      'http://localhost:3000/tpl-hospital-a/clinic/b/news/post-1?q=a',
+      'http://localhost:3000/tpl-dyna/clinic/b/news/post-1?q=a',
     )
     expect(rewriteOf(await run('/clinic/b/news/post-1/extra'))).toBe(
-      'http://localhost:3000/tpl-hospital-a/clinic/b/news/post-1/extra',
+      'http://localhost:3000/tpl-dyna/clinic/b/news/post-1/extra',
     )
     // 여러 단계 페이지 주소 (T-267) — 깊어도 템플릿 라우트로, 없는 주소면 거기서 404
     expect(rewriteOf(await run('/clinic/about/a/b'))).toBe(
-      'http://localhost:3000/tpl-hospital-a/clinic/about/a/b',
+      'http://localhost:3000/tpl-dyna/clinic/about/a/b',
     )
   })
 
-  it('회원 화면을 그리는 코드형 템플릿(hospital-a)이면 템플릿 라우트로 rewrite (T-124)', async () => {
-    fetchMock.mockResolvedValue(templateResponse('TPL_HOSPITAL_A'))
+  it('회원 화면을 그리는 코드형 템플릿(dyna)이면 템플릿 라우트로 rewrite (T-124)', async () => {
+    fetchMock.mockResolvedValue(templateResponse('TPL_DYNA'))
     expect(rewriteOf(await run('/clinic/member/login'))).toBe(
-      'http://localhost:3000/tpl-hospital-a/clinic/member/login',
+      'http://localhost:3000/tpl-dyna/clinic/member/login',
     )
     expect(rewriteOf(await run('/clinic/member/reset-password?token=x'))).toBe(
-      'http://localhost:3000/tpl-hospital-a/clinic/member/reset-password?token=x',
+      'http://localhost:3000/tpl-dyna/clinic/member/reset-password?token=x',
     )
     // 없는 회원 화면은 그대로 통과 (공통 라우트에서 404)
     expect(rewriteOf(await run('/clinic/member/unknown'))).toBeNull()
@@ -142,7 +142,7 @@ describe('middleware — 템플릿별 라우트 분기', () => {
   })
 
   it('같은 테넌트는 캐시 — 백엔드를 한 번만 조회', async () => {
-    fetchMock.mockResolvedValue(templateResponse('TPL_HOSPITAL_A'))
+    fetchMock.mockResolvedValue(templateResponse('TPL_DYNA'))
     await run('/clinic')
     await run('/clinic/about')
     expect(fetchMock).toHaveBeenCalledTimes(1)
@@ -152,8 +152,8 @@ describe('middleware — 템플릿별 라우트 분기', () => {
   it('템플릿을 바꾸면 몇 초 안에 새 템플릿으로 — 오래 캐시하지 않는다 (T-125-A)', async () => {
     vi.useFakeTimers()
     try {
-      fetchMock.mockResolvedValueOnce(templateResponse('TPL_HOSPITAL_A'))
-      expect(rewriteOf(await run('/clinic'))).toBe('http://localhost:3000/tpl-hospital-a/clinic')
+      fetchMock.mockResolvedValueOnce(templateResponse('TPL_DYNA'))
+      expect(rewriteOf(await run('/clinic'))).toBe('http://localhost:3000/tpl-dyna/clinic')
       // 관리자에서 테마형으로 변경
       fetchMock.mockResolvedValueOnce(templateResponse(null))
       vi.advanceTimersByTime(CACHE_TTL_MS + 1)
@@ -177,21 +177,21 @@ describe('middleware — 템플릿별 라우트 분기', () => {
   })
 
   it('미리보기 · 관리자 로그인 · 사이트맵 · 루트는 조회하지 않고 통과', async () => {
-    for (const path of ['/', '/clinic/preview?tpl=TPL_HOSPITAL_A', '/clinic/login', '/clinic/sitemap.xml']) {
+    for (const path of ['/', '/clinic/preview?tpl=TPL_DYNA', '/clinic/login', '/clinic/sitemap.xml']) {
       expect(rewriteOf(await run(path))).toBeNull()
     }
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it('내부 라우트 /tpl-* 직접 접근은 404', async () => {
-    const res = await run('/tpl-hospital-a/clinic')
+    const res = await run('/tpl-dyna/clinic')
     expect(res.status).toBe(404)
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it('깊은 주소도 템플릿 라우트로 분기한다 — 여러 단계 페이지 (T-267)', async () => {
-    fetchMock.mockResolvedValue(templateResponse('TPL_HOSPITAL_A'))
-    expect(rewriteOf(await run('/clinic/a/b/c'))).toBe('http://localhost:3000/tpl-hospital-a/clinic/a/b/c')
+    fetchMock.mockResolvedValue(templateResponse('TPL_DYNA'))
+    expect(rewriteOf(await run('/clinic/a/b/c'))).toBe('http://localhost:3000/tpl-dyna/clinic/a/b/c')
   })
 })
 
@@ -222,26 +222,26 @@ describe('middleware — 고객 도메인 (T-137)', () => {
   })
 
   it('코드형 — 템플릿 라우트로', async () => {
-    mockSite('clinic', 'TPL_HOSPITAL_A')
+    mockSite('clinic', 'TPL_DYNA')
     expect(rewriteOf(await runHost('/about'))).toBe(
-      'http://localhost:3000/tpl-hospital-a/clinic/about',
+      'http://localhost:3000/tpl-dyna/clinic/about',
     )
     expect(rewriteOf(await runHost('/member/login'))).toBe(
-      'http://localhost:3000/tpl-hospital-a/clinic/member/login',
+      'http://localhost:3000/tpl-dyna/clinic/member/login',
     )
   })
 
   describe('게시판 주소 (AC-19, T-144)', () => {
     it('코드형 — 목록 · 글 상세 · 공지가 템플릿 라우트로', async () => {
-      mockSite('clinic', 'TPL_HOSPITAL_A')
+      mockSite('clinic', 'TPL_DYNA')
       expect(rewriteOf(await runHost('/b/news?p=2'))).toBe(
-        'http://localhost:3000/tpl-hospital-a/clinic/b/news?p=2',
+        'http://localhost:3000/tpl-dyna/clinic/b/news?p=2',
       )
       expect(rewriteOf(await runHost('/b/news/post-1'))).toBe(
-        'http://localhost:3000/tpl-hospital-a/clinic/b/news/post-1',
+        'http://localhost:3000/tpl-dyna/clinic/b/news/post-1',
       )
       expect(rewriteOf(await runHost('/notice/post-1'))).toBe(
-        'http://localhost:3000/tpl-hospital-a/clinic/notice/post-1',
+        'http://localhost:3000/tpl-dyna/clinic/notice/post-1',
       )
     })
 
@@ -320,7 +320,7 @@ describe('middleware — 고객 도메인 (T-137)', () => {
 
   it('내부 템플릿 경로는 고객 도메인에서도 404', async () => {
     mockSite('clinic')
-    expect((await runHost('/tpl-hospital-a/clinic')).status).toBe(404)
+    expect((await runHost('/tpl-dyna/clinic')).status).toBe(404)
   })
 
   it('사이트맵은 사업체 사이트맵으로', async () => {
@@ -402,14 +402,14 @@ describe('middleware — 다른 게시판으로 옮긴 글 (T-184)', () => {
   })
 
   it('코드형 — 옮긴 글은 새 주소로, 아니면 템플릿 라우트로', async () => {
-    mockApi('TPL_HOSPITAL_A', 'jobs')
+    mockApi('TPL_DYNA', 'jobs')
     expect(locationOf(await run(`/clinic/b/news/${ID}`))).toBe(
       `http://localhost:3000/clinic/b/jobs/${ID}`,
     )
     clearTemplateCache()
-    mockApi('TPL_HOSPITAL_A', 'news')
+    mockApi('TPL_DYNA', 'news')
     expect(rewriteOf(await run(`/clinic/b/news/${ID}`))).toBe(
-      `http://localhost:3000/tpl-hospital-a/clinic/b/news/${ID}`,
+      `http://localhost:3000/tpl-dyna/clinic/b/news/${ID}`,
     )
   })
 
@@ -417,15 +417,15 @@ describe('middleware — 다른 게시판으로 옮긴 글 (T-184)', () => {
     fetchMock.mockImplementation((url: string) =>
       url.endsWith('/location')
         ? Promise.reject(new Error('down'))
-        : Promise.resolve(templateResponse('TPL_HOSPITAL_A')),
+        : Promise.resolve(templateResponse('TPL_DYNA')),
     )
     expect(rewriteOf(await run(`/clinic/b/news/${ID}`))).toBe(
-      `http://localhost:3000/tpl-hospital-a/clinic/b/news/${ID}`,
+      `http://localhost:3000/tpl-dyna/clinic/b/news/${ID}`,
     )
   })
 
   it('고객 도메인 — slug 없는 주소로, 접속한 스킴 · 호스트 기준', async () => {
-    mockApi('TPL_HOSPITAL_A', 'jobs')
+    mockApi('TPL_DYNA', 'jobs')
     const res = await middleware(
       new NextRequest(new URL(`/b/news/${ID}`, 'http://localhost:3000'), {
         headers: { host: 'www.oo.com', 'x-forwarded-proto': 'https' },
@@ -480,7 +480,7 @@ describe('middleware — 바꾸기 전 페이지 주소 (T-242)', () => {
       { status: 200 },
     )
 
-  it.each([null, 'TPL_HOSPITAL_A'])('이전 주소는 지금 주소로 301 (쿼리 유지) — 템플릿 %s', async (code) => {
+  it.each([null, 'TPL_DYNA'])('이전 주소는 지금 주소로 301 (쿼리 유지) — 템플릿 %s', async (code) => {
     fetchMock.mockResolvedValue(withRedirects(code))
     const res = await run('/clinic/event?from=ad')
     expect(res.status).toBe(301)
@@ -488,12 +488,12 @@ describe('middleware — 바꾸기 전 페이지 주소 (T-242)', () => {
   })
 
   it('다른 주소 · 기록에 없는 더 깊은 주소는 그대로', async () => {
-    fetchMock.mockResolvedValue(withRedirects('TPL_HOSPITAL_A'))
+    fetchMock.mockResolvedValue(withRedirects('TPL_DYNA'))
     expect((await run('/clinic/sale')).status).not.toBe(301)
     expect((await run('/clinic/event/1')).status).not.toBe(301)
   })
 
-  it.each([null, 'TPL_HOSPITAL_A'])('여러 단계 이전 주소도 전체 경로로 301 (T-267) — 템플릿 %s', async (code) => {
+  it.each([null, 'TPL_DYNA'])('여러 단계 이전 주소도 전체 경로로 301 (T-267) — 템플릿 %s', async (code) => {
     fetchMock.mockResolvedValue(withRedirects(code))
     const res = await run('/clinic/event/faq')
     expect(res.status).toBe(301)
@@ -501,8 +501,8 @@ describe('middleware — 바꾸기 전 페이지 주소 (T-242)', () => {
   })
 
   it('여러 단계 주소는 깊이와 상관없이 코드형 템플릿 라우트로 (T-267)', async () => {
-    fetchMock.mockResolvedValue(withRedirects('TPL_HOSPITAL_A'))
+    fetchMock.mockResolvedValue(withRedirects('TPL_DYNA'))
     const res = await run('/clinic/about/team/doctors/kim')
-    expect(res.headers.get('x-middleware-rewrite')).toContain('/tpl-hospital-a/clinic/about/team/doctors/kim')
+    expect(res.headers.get('x-middleware-rewrite')).toContain('/tpl-dyna/clinic/about/team/doctors/kim')
   })
 })

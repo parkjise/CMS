@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { cleanup, render, screen, within } from '@testing-library/react'
-import { Location } from '@/templates/hospital-a/components/sub/Location'
+import { Location } from '@/templates/dyna/components/sub/Location'
 import { COMMON_SETTINGS_URL } from '@/templates/shared/CommonSettingsHint'
 import { useEditStore } from '@/lib/editStore'
 import type { PublicSection } from '@/lib/publicSite.types'

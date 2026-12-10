@@ -128,7 +128,7 @@ describe('코드형 템플릿 표시 · 미리보기 (T-125)', () => {
   it('코드형 템플릿 카드는 전용 디자인 · 샘플 포함 배지를 보여준다', () => {
     render(
       <TemplateCard
-        template={{ ...baseTemplate, renderer: 'code', code: 'TPL_HOSPITAL_A', has_sample_content: true }}
+        template={{ ...baseTemplate, renderer: 'code', code: 'TPL_DYNA', has_sample_content: true }}
         isCurrent={false}
         onApply={vi.fn()}
         onPreview={vi.fn()}
@@ -145,9 +145,9 @@ describe('코드형 템플릿 표시 · 미리보기 (T-125)', () => {
 
   it('미리보기 식별자: 코드형은 코드, 테마형은 ID', async () => {
     const { previewTemplateRef, buildTemplatePreviewUrl } = await import('@/lib/previewUrl')
-    expect(previewTemplateRef({ id: 'uuid-1', code: 'TPL_HOSPITAL_A' })).toBe('TPL_HOSPITAL_A')
+    expect(previewTemplateRef({ id: 'uuid-1', code: 'TPL_DYNA' })).toBe('TPL_DYNA')
     expect(previewTemplateRef({ id: 'uuid-1', code: null })).toBe('uuid-1')
-    expect(buildTemplatePreviewUrl('demo', 'TPL_HOSPITAL_A')).toBe('http://localhost:3000/demo/preview?tpl=TPL_HOSPITAL_A')
+    expect(buildTemplatePreviewUrl('demo', 'TPL_DYNA')).toBe('http://localhost:3000/demo/preview?tpl=TPL_DYNA')
   })
 })
 

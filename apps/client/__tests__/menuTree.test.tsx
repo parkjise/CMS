@@ -4,8 +4,8 @@ import type { PublicMenuNode } from '@cms/types'
 import { Navbar } from '@/components/layout/Navbar'
 import { menuLinks, mobileLinks } from '@/lib/menuTree'
 import type { PublicSection, PublicSite } from '@/lib/publicSite.types'
-import HospitalATemplate from '@/templates/hospital-a/Template'
-import { hospitalASample } from '@/templates/hospital-a/sample-content'
+import DynaTemplate from '@/templates/dyna/Template'
+import { dynaSample } from '@/templates/dyna/sample-content'
 import { resolveSiteInfo } from '@/templates/shared/resolveSections'
 
 // 메뉴 관리 트리가 홈페이지 상단 메뉴로 (T-223)
@@ -170,7 +170,7 @@ describe('테마형 상단 메뉴 트리', () => {
   })
 })
 
-describe('코드형(hospital-a) 상단 메뉴 트리', () => {
+describe('코드형(dyna) 상단 메뉴 트리', () => {
   const site = {
     tenant: { id: 't', slug: 'demo', name: '데모 의원', template_type: 'HOSPITAL' },
     sections: [],
@@ -182,13 +182,13 @@ describe('코드형(hospital-a) 상단 메뉴 트리', () => {
 
   const renderTemplate = (menuTree: PublicMenuNode[] | null) =>
     render(
-      <HospitalATemplate
+      <DynaTemplate
         site={site}
         tenantSlug="demo"
         pageKey="home"
         // 헤더만 본다 — 섹션(슬라이더 등)은 그리지 않는다
         sections={[]}
-        siteInfo={resolveSiteInfo(hospitalASample, site)}
+        siteInfo={resolveSiteInfo(dynaSample, site)}
         preview={false}
         menuTree={menuTree}
         menuItems={[{ key: 'about', label: '예전 이름', visible: true }]}

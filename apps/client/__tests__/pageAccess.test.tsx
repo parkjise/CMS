@@ -42,13 +42,13 @@ import ThemeCustomPage from '@/app/[tenant_slug]/[...page_path]/page'
 import { type PageLock, loadLockedPage, memberTokenCookie, pageTokenCookie } from '@/lib/pageAccess'
 import { useMemberStore } from '@/lib/memberStore'
 import { CodeRoutePage } from '@/templates/codeRoute'
-import { hospitalAEntry } from '@/templates/hospital-a/entry'
-import { hospitalAManifest } from '@/templates/hospital-a/manifest'
-import { hospitalASample } from '@/templates/hospital-a/sample-content'
-import HospitalATemplate from '@/templates/hospital-a/Template'
-import { restaurantOlivaManifest } from '@/templates/restaurant-oliva/manifest'
-import { restaurantOlivaSample } from '@/templates/restaurant-oliva/sample-content'
-import RestaurantOlivaTemplate from '@/templates/restaurant-oliva/Template'
+import { dynaEntry } from '@/templates/dyna/entry'
+import { dynaManifest } from '@/templates/dyna/manifest'
+import { dynaSample } from '@/templates/dyna/sample-content'
+import DynaTemplate from '@/templates/dyna/Template'
+import { olivaManifest } from '@/templates/oliva/manifest'
+import { olivaSample } from '@/templates/oliva/sample-content'
+import OlivaTemplate from '@/templates/oliva/Template'
 import { PageLockGate } from '@/templates/shared/lock/PageLockGate'
 import { resolvePageSections, resolveSiteInfo } from '@/templates/shared/resolveSections'
 
@@ -92,7 +92,7 @@ const site = (pages: PublicPage[], renderer: 'code' | 'theme' = 'code'): PublicS
     sns_settings: null,
     template:
       renderer === 'code'
-        ? { renderer: 'code', code: 'TPL_HOSPITAL_A' }
+        ? { renderer: 'code', code: 'TPL_DYNA' }
         : { renderer: 'theme', code: 'HOSPITAL_CLEAN' },
     member: { enabled: true, reservations: false, social_login: false },
     boards: [],
@@ -344,13 +344,13 @@ describe('테마형 라우트', () => {
 describe('코드형 라우트', () => {
   const route = (path?: string[]) =>
     CodeRoutePage({
-      entry: hospitalAEntry,
+      entry: dynaEntry,
       params: { tenant_slug: 'demo', path },
       searchParams: {},
     })
 
   it('잠긴 템플릿 페이지는 잠금 화면을 넘기고, 열리면 섹션을 사이트에 넣는다', async () => {
-    const about = hospitalAManifest.pages.find((p) => p.key !== 'home')!.key
+    const about = dynaManifest.pages.find((p) => p.key !== 'home')!.key
     fetchPublicSite.mockResolvedValue(
       site([page(about, { origin: 'TEMPLATE', title: '소개', access_level: 'MEMBERS' })])
     )
@@ -374,12 +374,12 @@ describe('코드형 템플릿 — 잠금 화면 자리', () => {
   it('올리바: 샘플 대신 상단 + 잠금 화면', () => {
     const base = site([])
     render(
-      <RestaurantOlivaTemplate
+      <OlivaTemplate
         site={base}
         tenantSlug="demo"
         pageKey="menu"
-        sections={resolvePageSections(restaurantOlivaManifest, restaurantOlivaSample, [], 'menu')}
-        siteInfo={resolveSiteInfo(restaurantOlivaSample, base)}
+        sections={resolvePageSections(olivaManifest, olivaSample, [], 'menu')}
+        siteInfo={resolveSiteInfo(olivaSample, base)}
         preview={false}
         locked={{ title: '메뉴', gate }}
       />
@@ -388,17 +388,17 @@ describe('코드형 템플릿 — 잠금 화면 자리', () => {
     expect(document.querySelector('.oliva-menu-signature, [class*="menu-signature"]')).toBeNull()
   })
 
-  it('hospital-a: 샘플 대신 상단 + 잠금 화면', () => {
+  it('dyna: 샘플 대신 상단 + 잠금 화면', () => {
     const base = site([])
-    const key = hospitalAManifest.pages.find((p) => p.key === 'about')!.key
-    const sections = resolvePageSections(hospitalAManifest, hospitalASample, [], key)
+    const key = dynaManifest.pages.find((p) => p.key === 'about')!.key
+    const sections = resolvePageSections(dynaManifest, dynaSample, [], key)
     render(
-      <HospitalATemplate
+      <DynaTemplate
         site={base}
         tenantSlug="demo"
         pageKey={key}
         sections={sections}
-        siteInfo={resolveSiteInfo(hospitalASample, base)}
+        siteInfo={resolveSiteInfo(dynaSample, base)}
         preview={false}
         locked={{ title: '병원 소개', gate }}
       />

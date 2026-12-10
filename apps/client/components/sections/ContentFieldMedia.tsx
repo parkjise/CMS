@@ -68,7 +68,7 @@ const ReferenceList = ({ items }: { items: PublicReferenceValue[] }) => (
 
 interface ContentFieldMediaProps {
   fields: PublicFieldValue[]
-  /** 칸 이름 줄 class — 테마형은 Tailwind, hospital-a 는 BEM */
+  /** 칸 이름 줄 class — 테마형은 Tailwind, dyna 는 BEM */
   labelClassName: string
   className?: string
 }

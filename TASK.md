@@ -43,11 +43,12 @@
 | **Phase 24: 페이지 · 콘텐츠 관리 원본 v3.0** | **28** | **28** | **100%** |
 | **Phase 24-B: 페이지 관리 와이어프레임 맞추기** | **4** | **4** | **100%** |
 | **Phase 24-C: 방문 통계 · 검색 성과 정리** | **1** | **1** | **100%** |
-| **Phase 25: 목업 → hospital-a 이식** | **3** | **3** | **100%** |
-| **Phase 26: 레스토랑 코드형 템플릿 (restaurant-oliva)** | **4** | **4** | **100%** |
+| **Phase 25: 목업 → dyna 이식** | **3** | **3** | **100%** |
+| **Phase 26: 레스토랑 코드형 템플릿 (oliva)** | **4** | **4** | **100%** |
 | **Phase 27: 페이지 접근 권한** | **2** | **2** | **100%** |
 | **Phase 28: 코드형 템플릿 자유 구성 · 데이터 연결** | **4** | **4** | **100%** |
-| **합계** | **354** | **347** | **98%** |
+| **Phase 29: 범용 템플릿 정리 · 판매 목록** | **4** | **1** | **25%** |
+| **합계** | **358** | **348** | **97%** |
 
 ---
 
@@ -62,7 +63,7 @@
 - [ ] **🔔 B6 이미지 저장소(MinIO) 이미지 교체** — 공식 `minio/minio` Docker 이미지를 더 이상 받을 수 없음 (2026-10-27 확인)
   - ✅ 1단계 (T-199): 개발 · 운영 compose 를 Chainguard MinIO 로 — 새 서버 · 새 개발 PC 에서도 뜬다
   - 남은 2단계 (운영 준비 때): 🧑 AWS S3 로 이미지 저장 (B5 백업 · 비공개 첨부와 함께) — Chainguard 무료는 `latest` 만이라 버전 고정 불가
-- [ ] **샘플 이미지 출처 확인** — hospital-a 메인 이미지 14장 · 아이콘 · 로고 상업 이용 여부 (`SOURCES.md`, 기획서 11.8). 확인 전에는 업로드 스크립트가 운영 업로드 거부
+- [ ] **샘플 이미지 출처 확인** — dyna 메인 이미지 14장 · 아이콘 · 로고 상업 이용 여부 (`SOURCES.md`, 기획서 11.8). 확인 전에는 업로드 스크립트가 운영 업로드 거부
 - [ ] **외부 서비스 실제 키** — 카카오 · 네이버 로그인, 알림톡, SMS(SENS), 이메일(SES), 토스페이먼츠, reCAPTCHA (체크리스트 1절). 운영 설정 점검이 비어 있으면 백엔드 기동 거부
 - [ ] **배포 리허설** — 스테이징 서버에 체크리스트 3절 순서대로 배포 → 4절 스모크 테스트
 
@@ -767,7 +768,7 @@
 
 ### T-036-A: 공통 설정 — 사업체 정보 · 로고 · 파비콘 ★신규 ✅
 - **담당:** 풀스택
-- **참조:** `기획서 AD-02-A ([TAB: 공통 설정])` — 탭만 있고 "곧 제공" 안내만 있던 자리. 코드형 템플릿(하스피털 A) 푸터 · 상담 버튼에 **샘플 전화 · 주소 · 대표자 · 사업자번호가 그대로 노출**되던 문제
+- **참조:** `기획서 AD-02-A ([TAB: 공통 설정])` — 탭만 있고 "곧 제공" 안내만 있던 자리. 코드형 템플릿(다이나) 푸터 · 상담 버튼에 **샘플 전화 · 주소 · 대표자 · 사업자번호가 그대로 노출**되던 문제
 - **작업 내용:**
   - [x] `site_settings` 테이블 (마이그레이션 0030, RLS) — 대표 전화 · 이메일 · 주소 · 상세 주소 · 영업시간(평일 / 토요일 / 휴무) · 주차 · 대표자 · 사업자등록번호 · 로고 · 파비콘
     - 기존 사업체: '오시는 길' 섹션에서 고객이 바꾼 값(샘플 아님)만 처음 값으로 옮김
@@ -791,7 +792,7 @@
   - [x] `site_settings.menu_items` (마이그레이션 0031) — 순서대로 `[{key, label, visible}]`, key 는 테마형 섹션 id · 코드형 페이지 key
   - [x] `GET/PUT /api/v1/site-settings/menu` — 지금 템플릿의 기본 메뉴(테마형: 노출 중인 홈 섹션 / 코드형: 템플릿 페이지) + 저장값. 지금 템플릿에 없는 key · 중복 400, 이름 20자, 빈 이름 = 기본 이름
     - 다른 템플릿용 저장값은 남겨 템플릿을 되돌리면 다시 쓴다. 새로 생긴 섹션 · 페이지는 기본값으로 자동 포함
-  - [x] 코드형 메뉴 기본값 `app/data/templates/TPL_HOSPITAL_A.menu.json` — 클라이언트 매니페스트 gnb 페이지와 같은지 클라이언트 테스트가 비교
+  - [x] 코드형 메뉴 기본값 `app/data/templates/TPL_DYNA.menu.json` — 클라이언트 매니페스트 gnb 페이지와 같은지 클라이언트 테스트가 비교
   - [x] 관리자 공통 설정 → 상단 메뉴 카드: 이름 · 보이기, 코드형은 위 / 아래 순서, 테마형은 섹션 순서를 따른다는 안내, [기본값으로]
   - [x] 홈페이지 — 테마형 상단 메뉴(PC · 휴대폰) · 코드형 헤더 메뉴에 반영 (템플릿 샘플 미리보기는 기본 메뉴)
 - **테스트:** 백엔드 9 (메뉴 파일 · 테마 후보 · 이름 / 숨기기 / 공개 응답 · 새 섹션 기본값 · 검사 400 · 401 · 코드형 순서 · 템플릿 바꿔도 값 유지) / admin 4 / client 7 (applyMenu 4 · 테마 메뉴 · 코드형 헤더 · 매니페스트 동기화) / E2E 1
@@ -1350,7 +1351,7 @@
 ### T-055-A: 템플릿을 바꾸거나 새로 가입해도 홈페이지가 비지 않게 ★신규 ✅
 - **담당:** 풀스택
 - **작업 내용:**
-  - [x] 버그: 코드형(하스피털 A)용 내용으로 테마형 템플릿(일반 기본 등)을 적용하면 홈이 거의 빔 — 칸 이름이 달라 소개 · 서비스는 빈칸, 배너 · 문의는 없음
+  - [x] 버그: 코드형(다이나)용 내용으로 테마형 템플릿(일반 기본 등)을 적용하면 홈이 거의 빔 — 칸 이름이 달라 소개 · 서비스는 빈칸, 배너 · 문의는 없음
   - [x] `app/services/theme_content.py` — 테마형 적용(내용 유지) 시 템플릿 기본 섹션 중 그릴 수 있고 홈에 보일 섹션이 없는 종류만 시작 문구(샘플 표시)로 채움. 같은 종류의 빈 섹션이 있으면 새로 만들지 않고 채움, 팀 · FAQ 처럼 아직 그릴 수 없는 종류는 건너뜀
   - [x] 되돌리기와 맞춤 — 내용 유지 적용(테마형 · 코드형 모두)으로 추가한 섹션을 이력에 남겨 [되돌리기] 때 함께 정리 (예전엔 남았음)
   - [x] 홈페이지(테마형) — 값은 있는데 테마형이 읽을 칸이 하나도 없는 다른 템플릿용 섹션은 본문 · 메뉴에서 숨김 (빈 새 섹션은 편집할 수 있게 남김)
@@ -1395,7 +1396,7 @@
 ### T-057-A: 테마형 미리보기 · 홈 — 메뉴 깨짐 · 하위 페이지 섹션 섞임 수정 ★신규 ✅
 - **담당:** 프론트엔드
 - **작업 내용:**
-  - [x] 버그: 코드형 템플릿(하스피털 A)용 내용을 가진 사업체로 테마형 템플릿(펜션 감성 등)을 미리보면 상단 메뉴에 하위 페이지 · 그릴 수 없는 섹션까지 30개가 몰려 글자가 세로로 쌓이고, 하위 페이지 섹션(오시는 길 지도 등)이 홈에 섞임 — 적용해도 같음
+  - [x] 버그: 코드형 템플릿(다이나)용 내용을 가진 사업체로 테마형 템플릿(펜션 감성 등)을 미리보면 상단 메뉴에 하위 페이지 · 그릴 수 없는 섹션까지 30개가 몰려 글자가 세로로 쌓이고, 하위 페이지 섹션(오시는 길 지도 등)이 홈에 섞임 — 적용해도 같음
   - [x] `lib/themeSections.ts` — 테마형 홈 · 미리보기는 홈 페이지 · 노출 · 그릴 수 있는 섹션만 본문과 메뉴에
   - [x] 메뉴 글자 줄바꿈 금지 + 넘치면 가로 스크롤 (어떤 경우에도 세로로 쌓이지 않게)
   - [x] 미리보기 안내 "지금 내용 중 N개 섹션은 이 템플릿에서 보이지 않습니다 (내용은 지워지지 않음)"
@@ -2623,7 +2624,7 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
 
 ### T-113: 홈페이지 방문자 인증 화면 (apps/client) ✅
 - **담당:** 프론트엔드
-- **참조:** `기획서 섹션 16.3 ~ 16.6`, 목업 `docs/mockups/design-templates/hospital-a/` (T-116)
+- **참조:** `기획서 섹션 16.3 ~ 16.6`, 목업 `docs/mockups/design-templates/dyna/` (T-116)
 - **작업 내용:**
   - [x] `apps/client/lib/memberStore.ts` — 방문자 전용 Zustand 스토어 (어드민 authStore 와 분리)
   - [x] `app/[tenant_slug]/member/login`, `join`, `find-email`, `find-password`, `reset-password` 페이지
@@ -2635,7 +2636,7 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
   - [x] (T-110 연동) 로그인·가입 화면 카카오·네이버 버튼 — `fetchSocialAuthorizeUrl` 로 이동, `MEMBER_SOCIAL_LOGIN` OFF 면 숨김
   - [x] (T-110 연동) `/{slug}/member/join-social` 추가 정보 화면 — 콜백이 sessionStorage(`member_social_signup`)에 넣은 값으로 휴대폰 인증 + 약관 → `POST /auth/social/complete` (`email_required` 면 이메일 입력)
 - **완료 조건:** 가입 → 로그인 → 이메일 찾기 → 비밀번호 재설정 흐름 E2E 통과
-- **결과:** 커밋 `49dcc4c`·`c6d56d4`·`c376376`·`d5115e5` (feat/T-113, feat/T-112 기준) — 화면 6종(login · join · join-social · find-email · find-password · reset-password), 클라이언트 테스트 30건 추가(196건 통과) · 백엔드 690건 통과. Playwright E2E(데모 DB · 실제 서버): 가입(휴대폰 인증) → 자동 로그인 → 헤더 마이페이지/로그아웃 전환(hospital-a 헤더) → 새로고침 후 유지 → 로그아웃 → 로그인(next 이동) → 이메일 찾기 → 비밀번호 찾기 → 재설정 → 링크 재사용 차단 → 새 비밀번호 로그인 → 5회 실패 잠금 카운트다운 확인. 추가 API: `GET /auth/options`(소셜 버튼 노출), 개발용 `debug_reset_url`. 회원 화면은 모든 테넌트 공통 Tailwind 화면 — hospital-a 목업 디자인 적용은 T-124. 로그인 후 기본 이동(마이페이지)은 T-114 에서 화면 추가
+- **결과:** 커밋 `49dcc4c`·`c6d56d4`·`c376376`·`d5115e5` (feat/T-113, feat/T-112 기준) — 화면 6종(login · join · join-social · find-email · find-password · reset-password), 클라이언트 테스트 30건 추가(196건 통과) · 백엔드 690건 통과. Playwright E2E(데모 DB · 실제 서버): 가입(휴대폰 인증) → 자동 로그인 → 헤더 마이페이지/로그아웃 전환(dyna 헤더) → 새로고침 후 유지 → 로그아웃 → 로그인(next 이동) → 이메일 찾기 → 비밀번호 찾기 → 재설정 → 링크 재사용 차단 → 새 비밀번호 로그인 → 5회 실패 잠금 카운트다운 확인. 추가 API: `GET /auth/options`(소셜 버튼 노출), 개발용 `debug_reset_url`. 회원 화면은 모든 테넌트 공통 Tailwind 화면 — dyna 목업 디자인 적용은 T-124. 로그인 후 기본 이동(마이페이지)은 T-114 에서 화면 추가
 
 ---
 
@@ -2704,11 +2705,11 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
 
 ## Phase 16: 코드형 템플릿 & 목업 이식
 
-> **목표:** 템플릿별로 SCSS / Tailwind 를 골라 쓰는 코드형 템플릿 엔진을 만들고, 디자인 목업(`docs/mockups/design-templates/hospital-a`)을 첫 코드형 템플릿으로 테넌트 홈페이지에 입힌다. 처음 적용 시 템플릿 샘플 문구·이미지로 시작한다.
+> **목표:** 템플릿별로 SCSS / Tailwind 를 골라 쓰는 코드형 템플릿 엔진을 만들고, 디자인 목업(`docs/mockups/design-templates/dyna`)을 첫 코드형 템플릿으로 테넌트 홈페이지에 입힌다. 처음 적용 시 템플릿 샘플 문구·이미지로 시작한다.
 > **예상 소요:** 8일
 > **선행 조건:** Phase 8 (템플릿 시스템), Phase 9 (인라인 편집) 완료 / 회원 화면은 T-113·T-114 와 함께 진행
 > **참조:** `기획서 섹션 11.7 ~ 11.11`
-> **원칙:** 목업 폴더(`docs/mockups/design-templates/hospital-a`)는 디자인 원본 — **읽기만 하고 수정하지 않는다.** 필요한 SCSS·이미지는 `apps/client` 로 복사해서 쓴다.
+> **원칙:** 목업 폴더(`docs/mockups/design-templates/dyna`)는 디자인 원본 — **읽기만 하고 수정하지 않는다.** 필요한 SCSS·이미지는 `apps/client` 로 복사해서 쓴다.
 
 ---
 
@@ -2723,7 +2724,7 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
   - [x] 섹션 저장 시 `is_sample=false` 갱신
   - [x] pytest — apply keep / replace / rollback, page_key 조회, RLS 격리
 - **완료 조건:** 마이그레이션 up/down 성공, 테스트 통과, 기존 테마형 템플릿 동작 변화 없음
-- **결과:** 커밋 `39fbe88` (feat/T-117) — 마이그레이션 0017 테스트 DB up/down/up 확인, pytest 전체 480건 + 신규 12건 통과(커버리지 77.9%), 시드에 TPL_HOSPITAL_A 추가. 개발 DB(cms_db)에는 아직 미적용
+- **결과:** 커밋 `39fbe88` (feat/T-117) — 마이그레이션 0017 테스트 DB up/down/up 확인, pytest 전체 480건 + 신규 12건 통과(커버리지 77.9%), 시드에 TPL_DYNA 추가. 개발 DB(cms_db)에는 아직 미적용
 
 ---
 
@@ -2738,7 +2739,7 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
   - [x] 페이지 루트에 `data-template="{key}"` 렌더링
   - [x] Vitest — 레지스트리 조회, 미지원 섹션 생략, 테마형 회귀 없음
 - **완료 조건:** 빈 코드형 템플릿(테스트용)으로 렌더링 분기 동작, 기존 6종 화면 변화 없음
-- **결과:** 커밋 `db86477` — Vitest 15건. 미리보기 `/{slug}/preview?tpl=TPL_HOSPITAL_A` 로 확인 가능 (테넌트 template_id 연동은 T-117)
+- **결과:** 커밋 `db86477` — Vitest 15건. 미리보기 `/{slug}/preview?tpl=TPL_DYNA` 로 확인 가능 (테넌트 template_id 연동은 T-117)
 
 ---
 
@@ -2777,7 +2778,7 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
 - **담당:** 프론트엔드
 - **참조:** 목업 `_template.html`, `components/header·footer·quick-menu`, `components/sections/*`
 - **작업 내용:**
-  - [x] `templates/hospital-a/` 생성 — manifest(`renderer: code`, `styling: scss`), 토큰을 `theme.ts` 변수로 연결
+  - [x] `templates/dyna/` 생성 — manifest(`renderer: code`, `styling: scss`), 토큰을 `theme.ts` 변수로 연결
   - [x] 목업 SCSS(`_tokens` · `_mixins` · `_base` · 블록별) 복사 후 `[data-template]` 스코프로 정리
   - [x] Header(GNB · 모바일 메뉴 · 계정 링크) · Footer · QuickMenu
   - [x] 메인 섹션 5종 — HeroSlider(Swiper) · BrandIntro · ServiceCards · VideoPlaylist · NoticeLatest (GSAP 스크롤 애니메이션 포함)
@@ -2785,7 +2786,7 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
   - [x] 샘플 콘텐츠 — 목업 문구·이미지 그대로
 - **완료 조건:** `/{slug}` 메인이 목업과 동일 (1440 / 390 스크린샷 비교), 인라인 편집으로 문구·이미지 변경 가능
 - **결과:** 커밋 `48f6985` — 목업 대비 1440 / 390 스크린샷 일치, 가로 스크롤·콘솔 오류 0, Vitest 9건 + 스타일 검사 5건
-- **남은 일:** 섹션 순서 바꾸기·숨기기 컨트롤(SectionControls)은 코드형 미적용 / 샘플 이미지 출처 확인 (`public/templates/hospital-a/1.0.0/SOURCES.md`) / Typekit 서체 도메인 등록
+- **남은 일:** 섹션 순서 바꾸기·숨기기 컨트롤(SectionControls)은 코드형 미적용 / 샘플 이미지 출처 확인 (`public/templates/dyna/1.0.0/SOURCES.md`) / Typekit 서체 도메인 등록
 
 ---
 
@@ -2818,24 +2819,24 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
 - **담당:** 프론트엔드
 - **참조:** 목업 `login · join · join-social · find-email · find-pw · reset-pw · mypage · withdraw`, T-113 · T-114
 - **작업 내용:**
-  - [x] T-113 · T-114 의 방문자 인증 화면 로직을 hospital-a 템플릿 마크업·SCSS(member-form · mypage)로 렌더링 — `templates/hospital-a/components/member/*`, SCSS `sub/_member-form` · `sub/_mypage` 이식
+  - [x] T-113 · T-114 의 방문자 인증 화면 로직을 dyna 템플릿 마크업·SCSS(member-form · mypage)로 렌더링 — `templates/dyna/components/member/*`, SCSS `sub/_member-form` · `sub/_mypage` 이식
   - [x] 테마형 템플릿용 기본(Tailwind) 회원 화면과 같은 로직 공유 (화면만 템플릿별) — headless 훅 `hooks/member/useMemberForms.ts` · `useMypage.ts` 로 분리, 공통 화면도 같은 훅 사용 (마크업 변경 없음)
-- **완료 조건:** hospital-a 테넌트의 회원 화면 8종이 목업과 동일하고 실제 API 로 동작
-- **결과:** 커밋 `abeb111`·`1168053`·`db4e587` (feat/T-124, feat/T-115 기준) — 클라이언트 테스트 242건 통과(신규 11건 + 미들웨어 갱신), lint · type-check · build 통과. 미들웨어가 `MEMBER_SCREEN_TEMPLATES`(hospital-a) 테넌트의 `/{slug}/member/{page}` 를 템플릿 라우트로 rewrite (그 외 템플릿은 공통 화면 유지), 회원 화면은 noindex · 편집 툴바 없음. Playwright 시각 비교(목업 vs 실제, 1440 / 390, `main` 높이): find-email · find-password · reset(만료) · join-social · 마이페이지(알림 · 내 정보 · 예약) · withdraw 동일, 가로 스크롤 0. 의도된 차이: 로그인 목업의 데모 안내 줄 제거(−65px), 회원가입에 SNS 가입 버튼 추가(기획서 16.3, +130px), 오류 문구는 기획서 기준, 문의 내역은 상세 링크 대신 펼침. E2E(데모 DB · 실제 API): 빈 제출 오류 → 비밀번호 조건 3개 → 휴대폰 인증 타이머 → 전체 동의 → 가입 → 마이페이지 "안녕하세요, 이병원 님" · 헤더 전환 → 탈퇴 동의 누락 오류 → 탈퇴 완료 화면 유지 · 세션 표시 삭제
+- **완료 조건:** dyna 테넌트의 회원 화면 8종이 목업과 동일하고 실제 API 로 동작
+- **결과:** 커밋 `abeb111`·`1168053`·`db4e587` (feat/T-124, feat/T-115 기준) — 클라이언트 테스트 242건 통과(신규 11건 + 미들웨어 갱신), lint · type-check · build 통과. 미들웨어가 `MEMBER_SCREEN_TEMPLATES`(dyna) 테넌트의 `/{slug}/member/{page}` 를 템플릿 라우트로 rewrite (그 외 템플릿은 공통 화면 유지), 회원 화면은 noindex · 편집 툴바 없음. Playwright 시각 비교(목업 vs 실제, 1440 / 390, `main` 높이): find-email · find-password · reset(만료) · join-social · 마이페이지(알림 · 내 정보 · 예약) · withdraw 동일, 가로 스크롤 0. 의도된 차이: 로그인 목업의 데모 안내 줄 제거(−65px), 회원가입에 SNS 가입 버튼 추가(기획서 16.3, +130px), 오류 문구는 기획서 기준, 문의 내역은 상세 링크 대신 펼침. E2E(데모 DB · 실제 API): 빈 제출 오류 → 비밀번호 조건 3개 → 휴대폰 인증 타이머 → 전체 동의 → 가입 → 마이페이지 "안녕하세요, 이병원 님" · 헤더 전환 → 탈퇴 동의 누락 오류 → 탈퇴 완료 화면 유지 · 세션 표시 삭제
 
 ---
 
 ### T-125: 통합 검증 + 관리자 연동 ✅
 - **담당:** 전체
 - **작업 내용:**
-  - [x] AD-06 템플릿 목록에 hospital-a 추가 (썸네일 · 미리보기 · 코드형/스타일 방식 표시) — 카드 배지 "전용 디자인 · 서브 페이지 포함" · "샘플 문구·이미지 포함", 미리보기 주소는 템플릿 code 사용
+  - [x] AD-06 템플릿 목록에 dyna 추가 (썸네일 · 미리보기 · 코드형/스타일 방식 표시) — 카드 배지 "전용 디자인 · 서브 페이지 포함" · "샘플 문구·이미지 포함", 미리보기 주소는 템플릿 code 사용
   - [x] 템플릿 전환 시나리오 E2E — 테마형 ↔ 코드형, keep / replace_with_sample, 롤백 (데모 환경 실제 API · 화면 확인, 미들웨어 캐시 60초 후 반영)
   - [x] Playwright 시각 비교 — 목업 vs 실제 페이지 (1440 / 390), 가로 스크롤 · 콘솔 오류 0 — 7개 페이지 × 2 폭 14건 높이 동일
   - [x] 템플릿별 라우트 분기 (오픈 이슈 #26 결정) — 미들웨어가 테넌트 템플릿을 보고 `/{slug}` 를 템플릿 전용 내부 라우트로 rewrite, 템플릿 ID 는 캐시
   - [x] 성능 — 템플릿 청크만 로드되는지 확인 ✅, Lighthouse 성능 90 이상 (T-052 기준) — 메인 모바일 57 → 10회 중앙값 92 (84~95), 데스크톱 99. 서브 페이지 모바일 87~89 (소개 · 사업)
   - [x] 접근성 — 키보드 · 스크린리더 기본 점검 (T-044 기준) — Lighthouse 접근성 93~97. 남은 항목은 목업 디자인 자체(퀵메뉴 대비 3.03, 슬라이더 점 크기) — 디자인 변경 없이 보고만
 - **완료 조건:** 전체 시나리오 통과, 목업과 시각 차이 허용 범위 내
-- **결과:** 커밋 `0e8b50c`·`7d290db`·`3576b5e`·`26636a3` (feat/T-125) — 백엔드 503건·클라이언트 159건·관리자 119건·슈퍼어드민 48건 통과. 테마 테넌트 페이지에 hospital-a CSS·JS 0 (프로덕션 빌드 확인), 없는 페이지·`/tpl-*` 직접 접근 HTTP 404. 모바일 성능 미달 원인: 슬라이더 첫 화면 이미지 크기(LCP 6~8.6초)·웹폰트 — Typekit 킷 `font-display: swap` 변경(Adobe 킷 설정) 후 재측정 필요 (1차)
+- **결과:** 커밋 `0e8b50c`·`7d290db`·`3576b5e`·`26636a3` (feat/T-125) — 백엔드 503건·클라이언트 159건·관리자 119건·슈퍼어드민 48건 통과. 테마 테넌트 페이지에 dyna CSS·JS 0 (프로덕션 빌드 확인), 없는 페이지·`/tpl-*` 직접 접근 HTTP 404. 모바일 성능 미달 원인: 슬라이더 첫 화면 이미지 크기(LCP 6~8.6초)·웹폰트 — Typekit 킷 `font-display: swap` 변경(Adobe 킷 설정) 후 재측정 필요 (1차)
 - **결과 (2차 — 모바일 성능):** 커밋 `136d711`·`6830d0a`·`6eb61e4` (feat/T-125) — 클라이언트 테스트 253건 · lint · type-check · stylelint · build 통과. 원인은 이미지가 아니라 첫 화면을 막는 CSS(약 480KB)였다: ① 루트 레이아웃의 Noto Sans KR @font-face(154KB)를 테마형 라우트에만 (`TenantShell` 분리) ② Remix Icon 쓰는 38개만 축소본(CSS 138KB→2KB, woff2 189KB→3KB, `pnpm icons:subset` · fonttools 필요) ③ 웹폰트 CSS 는 하이드레이션 후 적용(preload 도 하지 않음 — 측정상 더 느림), Typekit 은 `font-display:auto` 라 LCP 카피가 숨던 것을 swap 으로 바꿔 적용(CORS 허용 확인, 글꼴 · 추적 @import 유지) ④ 서브 히어로 이미지 우선 로드, 영상 썸네일 · 스토리지(MinIO·CDN) 이미지 Next 변환. 측정(로컬 프로덕션 빌드 · Lighthouse 13 모바일 기본 시뮬레이션): 메인 FCP 5.7→1.2초 · LCP 9.2→2.9~4.3초, 테마 테넌트 88~91(변화 없음). 시각 비교 메인 · 소개 · 사업 1440/390 높이 목업과 동일, 아이콘 · 글꼴 정상. 참고: ① 로컬 측정은 첫 화면이 0.1초대라 지연 이미지 시작 시점에 따라 점수가 84 / 94 두 갈래로 갈림(운영 환경 재측정 권장) ② 실제 네트워크 제한(devtools) 측정에서는 슬라이더 자동 재생으로 새 카피가 LCP 후보가 되어 LCP 가 길게 잡힘 — 측정 방식의 특성, 디자인 유지 ③ AVIF 변환은 측정상 더 느려 되돌림 ④ 비로그인 방문 시 `/api/v1/auth/me` 401 콘솔 오류(관리자 로그인 확인, 기존 동작)
 
 ---
@@ -2843,21 +2844,21 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
 ### T-125-A: 코드형 템플릿 편집 모드 입구 + 템플릿 변경 즉시 반영 ★신규 ✅
 - **담당:** 프론트엔드
 - **작업 내용:**
-  - [x] 버그: 하스피털 A(코드형) 화면에 관리자 로그인 · 편집 모드 버튼이 없어 인라인 편집에 들어갈 수 없었음 → 템플릿 라우트에 편집 입구 추가 (왼쪽 아래 — 오른쪽은 템플릿 퀵메뉴, 맨 위로 · 카카오는 퀵메뉴가 맡아 끔)
+  - [x] 버그: 다이나(코드형) 화면에 관리자 로그인 · 편집 모드 버튼이 없어 인라인 편집에 들어갈 수 없었음 → 템플릿 라우트에 편집 입구 추가 (왼쪽 아래 — 오른쪽은 템플릿 퀵메뉴, 맨 위로 · 카카오는 퀵메뉴가 맡아 끔)
   - [x] 버그: 템플릿을 바꾸면 최대 60초 동안 이전 템플릿 화면 또는 404 (미들웨어가 템플릿 종류를 60초 메모리 캐시 — 저장 시 비울 수 없음, 템플릿 라우트는 최신 정보로 다시 확인해 어긋나면 404) → 캐시 3초
-- **테스트:** client 3 (미들웨어 변경 반영 · 편집 입구 버튼) / E2E 1 (하스피털 A 로 변경 → 몇 초 안에 그 화면 → 홈페이지 로그인 → 편집 모드 → 글 수정 · 저장 → 방문자 화면 반영 → 되돌리면 몇 초 안에 원래 화면)
-- **완료 조건:** 하스피털 A 에서도 편집 모드로 글을 고칠 수 있고, 템플릿을 바꾸면 곧바로 반영 ✅
+- **테스트:** client 3 (미들웨어 변경 반영 · 편집 입구 버튼) / E2E 1 (다이나 로 변경 → 몇 초 안에 그 화면 → 홈페이지 로그인 → 편집 모드 → 글 수정 · 저장 → 방문자 화면 반영 → 되돌리면 몇 초 안에 원래 화면)
+- **완료 조건:** 다이나 에서도 편집 모드로 글을 고칠 수 있고, 템플릿을 바꾸면 곧바로 반영 ✅
 
 ### T-125-B: 코드형 템플릿 편집 모드에서 사진 바꾸기 ★신규 ✅
 - **담당:** 백엔드 + 프론트엔드
 - **작업 내용:**
-  - [x] 문제: 하스피털 A(코드형)는 편집 모드에서 글자만 고칠 수 있고 사진은 바꿀 수 없었음 (T-122 범위 — 사진은 관리자 AD-02 에서만). 관리자에서도 사진 하나인 칸(`image_url` · `bg_image_url` 등)은 주소 입력칸이라 업로드할 수 없었음
+  - [x] 문제: 다이나(코드형)는 편집 모드에서 글자만 고칠 수 있고 사진은 바꿀 수 없었음 (T-122 범위 — 사진은 관리자 AD-02 에서만). 관리자에서도 사진 하나인 칸(`image_url` · `bg_image_url` 등)은 주소 입력칸이라 업로드할 수 없었음
   - [x] 홈페이지: `templates/shared/TemplateImage.tsx` — 방문자 화면은 기존 ResponsiveImg 그대로, 편집 모드에서 사진 오른쪽 위 '사진 변경'(· '휴대폰 사진') 버튼 → 기존 업로드 창. 저장 전 바꾼 사진을 바로 보여 줌. 목록 안 사진은 그 항목만 바꾼 목록 전체를 저장 대기에 (같은 목록 여러 장도 서로 덮어쓰지 않음). 업로드 창은 body 로 띄움 (슬라이드 transform 에 갇히지 않게)
   - [x] 연결: 메인 슬라이드(지금 슬라이드 사진 · 휴대폰 사진 — 헤더 아래 버튼) · 브랜드 갤러리 · 서비스 카드 · 서브 상단 · StrengthList · MediaRow · BannerSplit · SplitStory · MilestoneSplit(좌우) · ValueCircles(배경 · 휴대폰) · AreaRows · CriteriaCards · PhotoGallery (썸네일은 바뀐 사진만 표시). 카드 링크 안 버튼은 페이지 이동 없이 업로드 창만
   - [x] 백엔드: 편집 모드 저장(batch-save)에서 이미 목록(JSON)인 칸은 1,000자 대신 20,000자 한도 · JSON 배열 검사 · 목록 형식 유지 (목록 안 주소 검사는 그대로)
   - [x] 관리자: GenericForm 의 사진 하나인 칸도 업로드 칸(ImageUploadField)
   - 제외: 유튜브 썸네일(영상에서 자동) · 게시판 글 사진 · 헤더 로고(공통 설정) · 기능 아이콘 · 연혁 연도 사진(장식용 aria-hidden 영역 — 관리자에서)
-- **테스트:** backend 5 (긴 목록 저장 · JSON 유지 / 목록 아닌 값 거부 / 위험한 주소 거부 / 한도 초과 / 일반 칸 한도 유지) / client 8 (버튼 노출 조건 · 단일 칸 · 목록 항목 · 연속 교체 · 휴대폰 사진 · 링크 안 클릭 · 위치 class) / admin 1 / E2E 1 (하스피털 A 편집 모드 → 메인 슬라이드 · 서비스 카드 · 서브 상단 사진 교체 → 저장 → 방문자 화면 반영)
+- **테스트:** backend 5 (긴 목록 저장 · JSON 유지 / 목록 아닌 값 거부 / 위험한 주소 거부 / 한도 초과 / 일반 칸 한도 유지) / client 8 (버튼 노출 조건 · 단일 칸 · 목록 항목 · 연속 교체 · 휴대폰 사진 · 링크 안 클릭 · 위치 class) / admin 1 / E2E 1 (다이나 편집 모드 → 메인 슬라이드 · 서비스 카드 · 서브 상단 사진 교체 → 저장 → 방문자 화면 반영)
 - **완료 조건:** 코드형 템플릿 편집 모드에서 주요 사진을 바꿔 저장하면 방문자 화면에 반영, 관리자에서도 업로드로 교체 ✅
 
 ### T-125-C: 브랜드 기능 목록 인라인 편집 + 서비스 카드 버튼 흐림 수정 ★신규 ✅
@@ -2913,7 +2914,7 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
   - [x] `hooks/useTextEndOffset.ts` — 실제 글자 끝을 재서 감싸개 CSS 변수(`--edit-text-end` · `--edit-text-top`)로. 글자를 가리지 않게 글자 바로 오른쪽, 자리가 없으면 줄 끝에서 글자 위로. 버튼은 원래 absolute 라 화면 배치는 그대로
   - [x] 글자를 고치거나 폭이 바뀌면 다시 재고, 웹폰트가 늦게 적용돼도 다시 잼 (`document.fonts` `loadingdone`)
   - [x] 추천 창이 화면 밖으로 나가지 않게 위치 조정(`popoverShift`), 열린 창이 다음 버튼에 가리지 않게 앞으로
-- **테스트:** client 12 (거리 · 글자 변경 · 웹폰트 · 버튼과 글자 수 위치 · 위치 계산 3 · 추천 창 위치 5) / E2E 시나리오 22 확장 (버튼이 글자 옆 또는 위 — 로컬은 test-tenant 가 하스피털 A 라 시나리오 끝의 테마형 복귀 확인 전까지 통과, 전체는 CI) / 수동 측정: 하스피털 A 메인 1440 · 390 글자 칸 12개 모두 글자 옆 또는 위, 추천 창 화면 안, 가로 스크롤 0
+- **테스트:** client 12 (거리 · 글자 변경 · 웹폰트 · 버튼과 글자 수 위치 · 위치 계산 3 · 추천 창 위치 5) / E2E 시나리오 22 확장 (버튼이 글자 옆 또는 위 — 로컬은 test-tenant 가 다이나 라 시나리오 끝의 테마형 복귀 확인 전까지 통과, 전체는 CI) / 수동 측정: 다이나 메인 1440 · 390 글자 칸 12개 모두 글자 옆 또는 위, 추천 창 화면 안, 가로 스크롤 0
 - **완료 조건:** AI 추천 버튼이 글자 바로 옆에 있고 글자를 가리지 않으며 화면 배치는 그대로 ✅
 
 ### T-125-I: 편집 모드 남은 글자 고치기 ★신규 ✅
@@ -2924,7 +2925,7 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
   - [x] 버그: 넓은 섹션(가치 원형)에서 StoryText 영문 제목 · 소제목이 편집 모드에서 한 줄로 붙고 AI 추천 버튼이 윗줄 글자를 가림 (T-125-G 때부터) → `EditableText` · `TemplateText` 의 `block` (span 이어도 감싸개 block)
   - [x] 안 쓰게 된 `RichParagraphs` 삭제
   - 제외: 항목 추가 · 삭제 · 순서, 연혁 연도 · 월 숫자 · 강조 표시, 사진 설명(alt), 링크, 영상 ID, 메뉴 · 푸터 · 퀵메뉴, 게시판 샘플 글
-- **테스트:** client (겹 목록 4 · 목록 아닌 칸 2 · block 1) / E2E 시나리오 22 확장 (영상 제목 · 상단 분류 · 본문 문단 · 사진 설명 · 연혁 → 저장 → 방문자 화면) — 로컬은 test-tenant 가 하스피털 A 라 시나리오 끝의 테마형 복귀 확인 전까지 통과, 전체는 CI / 수동 측정: 메인 · about · about-history · business 1440 · 390 섹션 높이 보기 모드와 같음, 가로 스크롤 0, 연혁 클릭 시 스크롤 그대로, 영상 제목 클릭 시 영상 그대로
+- **테스트:** client (겹 목록 4 · 목록 아닌 칸 2 · block 1) / E2E 시나리오 22 확장 (영상 제목 · 상단 분류 · 본문 문단 · 사진 설명 · 연혁 → 저장 → 방문자 화면) — 로컬은 test-tenant 가 다이나 라 시나리오 끝의 테마형 복귀 확인 전까지 통과, 전체는 CI / 수동 측정: 메인 · about · about-history · business 1440 · 390 섹션 높이 보기 모드와 같음, 가로 스크롤 0, 연혁 클릭 시 스크롤 그대로, 영상 제목 클릭 시 영상 그대로
 - **완료 조건:** 위 글자를 편집 모드에서 고쳐 저장하면 방문자 화면에 반영되고 배치는 그대로 ✅
 
 ---
@@ -3208,7 +3209,7 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
 | DB | `apps/backend/alembic/versions/0038_add_boards.py` ~ `0045_board_guest_posts_reports.py` (0041 카드형 · 0042 카테고리 · 0043 작성 회원 · 0044 비밀글 · 0045 비회원 · 신고), `app/models/board.py` |
 | 백엔드 | `app/schemas/board.py` · `rich_body.py`(본문 허용 목록 · 글자↔문단), `app/services/board.py`(게시판 · 글 · 공개) · `board_field.py`(필드 · 값 검증) · `board_category.py` · `board_access.py`(회원 읽기 · 쓰기 권한) · `board_member_post.py`(회원 글쓰기) · `board_guest_post.py`(비회원 글쓰기 · 글 비밀번호) · `board_report.py`(신고) · `board_notify.py`(새 글 알림) · `recaptcha.py`, `app/api/v1/endpoints/boards.py` (관리자 + 공개) |
 | 관리자 | `apps/admin/src/pages/Board*.tsx`(목록 · 생성 · 기본 정보 · 필드 · 카테고리 · 디자인 · 권한 · 운영 설정 · 홈페이지 연결 · 글) · `PostsOverviewPage.tsx` · `ReportedPostsPage.tsx`, `components/boards/RichTextEditor.tsx` · `lib/richBody.ts`, `hooks/useBoards.ts` · `useBoardFields.ts` · `useBoardCategories.ts` · `useSSENotifications.ts`(새 글 알림), `lib/boardLabels.ts` |
-| 홈페이지 | `apps/client/lib/publicPosts.ts` · `memberBoard.ts`(회원 읽기 · 글쓰기) · `guestBoard.ts`(비회원 · 신고), `components/board/useMemberBoard.ts` · `useMemberPostForm.ts`(공통 동작), `templates/hospital-a/components/board/CustomBoard.tsx`(새 게시판) · `CustomBoardViews.tsx` · `CustomBoardMember.tsx` · `CustomBoardWrite.tsx` · `CustomBoardSecret.tsx` · `GuestPostTools.tsx` · `BoardListShell.tsx` · `BoardBody.tsx` · `NoticeBoard.tsx` · `NoticeBoardLive.tsx`, `sections/NoticeLatest.tsx`, `templates/codeRoute.tsx`(`resolveBoard`), `app/[tenant_slug]/sitemap.xml/route.ts`, 공통 `lib/boardRoute.ts`, 테마형 `app/[tenant_slug]/b/[...path]/page.tsx` · `components/board/ThemeBoard.tsx` · `components/layout/Navbar.tsx` |
+| 홈페이지 | `apps/client/lib/publicPosts.ts` · `memberBoard.ts`(회원 읽기 · 글쓰기) · `guestBoard.ts`(비회원 · 신고), `components/board/useMemberBoard.ts` · `useMemberPostForm.ts`(공통 동작), `templates/dyna/components/board/CustomBoard.tsx`(새 게시판) · `CustomBoardViews.tsx` · `CustomBoardMember.tsx` · `CustomBoardWrite.tsx` · `CustomBoardSecret.tsx` · `GuestPostTools.tsx` · `BoardListShell.tsx` · `BoardBody.tsx` · `NoticeBoard.tsx` · `NoticeBoardLive.tsx`, `sections/NoticeLatest.tsx`, `templates/codeRoute.tsx`(`resolveBoard`), `app/[tenant_slug]/sitemap.xml/route.ts`, 공통 `lib/boardRoute.ts`, 테마형 `app/[tenant_slug]/b/[...path]/page.tsx` · `components/board/ThemeBoard.tsx` · `components/layout/Navbar.tsx` |
 | 본문 표시 | `apps/client/templates/shared/RichBody.tsx` (코드형 · 테마형 공통), 스타일은 `.board-view__content` · `.rich-body` |
 | 공통 타입 | `packages/types/src/board.ts` |
 | 테스트 | `apps/backend/tests/test_boards.py` · `test_board_manage.py` · `test_board_public.py` · `test_board_overview.py` · `test_board_fields.py` · `test_board_options.py` · `test_board_categories.py` · `test_board_permissions.py` · `test_board_member_posts.py` · `test_board_operation.py` · `test_board_guest_posts.py` · `test_board_wrapup.py`, `apps/admin/src/__tests__/boards.test.tsx` · `boardManage.test.tsx` · `postsOverview.test.tsx`, `apps/client/__tests__/noticeBoardLive.test.tsx` · `customBoard.test.tsx` · `boardRoute.test.tsx` · `sitemap.test.ts` · `themeBoard.test.tsx` · `menuSettings.test.tsx` · `middleware.test.ts` |
@@ -3270,11 +3271,11 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
 - **담당:** 풀스택
 - **선행:** T-140-A
 - **참조:** 기획서 5.3, 7장, 9.2, 10장
-- **코드 시작점:** `apps/client/middleware.ts`, `templates/codeRoute.tsx`, `templates/hospital-a/Template.tsx`, `lib/menuSettings`, `apps/backend/app/services/site_settings.py`(`_menu_candidates`)
+- **코드 시작점:** `apps/client/middleware.ts`, `templates/codeRoute.tsx`, `templates/dyna/Template.tsx`, `lib/menuSettings`, `apps/backend/app/services/site_settings.py`(`_menu_candidates`)
 - **작업 내용:**
   - [x] 공개 API: 사이트 응답에 `boards`(사용 중인 새 게시판), 글 목록에 `thumbnail`(첫 사진) · FAQ 는 `body`. DB 변경 없음
   - [x] 주소: `/{slug}/b/{게시판}`, `/{slug}/b/{게시판}/{글}` — 미들웨어 · `codeRoute` · 메타 제목 · 대표 주소. 없는 게시판 · 글은 실제 404 응답
-  - [x] hospital-a 화면: 목록(기존 화면 재사용) · 갤러리(12개씩) · FAQ(`<details>`, 20개씩) + SCSS(BEM). 공지 전용 문구 · 글쓰기 링크를 게시판별로
+  - [x] dyna 화면: 목록(기존 화면 재사용) · 갤러리(12개씩) · FAQ(`<details>`, 20개씩) + SCSS(BEM). 공지 전용 문구 · 글쓰기 링크를 게시판별로
   - [x] 메뉴: 마법사의 [메뉴에 추가], 관리자 메뉴 설정 후보, 삭제 · 비활성 시 메뉴에서 빠짐, 복제본은 숨김
   - [x] 게시판 변경 시 사이트 캐시 비우기 (T-140-A 에서 구현, 이번에 메뉴 · 화면 반영 확인)
   - [x] 관리자: 휴지통 전 확인(글 수 · 메뉴), 주소 변경 경고, `NOT_SHOWN_YET` 은 테마형에서만
@@ -3331,7 +3332,7 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
 - **담당:** 프런트엔드
 - **선행:** T-142-A
 - **참조:** 기획서 BM-04, BM-06, 12장
-- **코드 시작점:** `apps/admin/src/pages/BoardPostEditPage.tsx`, `@dnd-kit`(순서), `react-hook-form` + `zod`, `apps/client/templates/hospital-a/components/board/`
+- **코드 시작점:** `apps/admin/src/pages/BoardPostEditPage.tsx`, `@dnd-kit`(순서), `react-hook-form` + `zod`, `apps/client/templates/dyna/components/board/`
 - **작업 내용:**
   - [x] (B-1) 게시판 상세 탭: 글 관리 · 기본 정보 · 홈페이지 연결(`/connection`) · 필드 관리 (기획서 4장). 기능이 있는 탭만, 기본 게시판은 필드 관리 없음. 기존 주소 유지
   - [x] (B-1) `/admin/boards/:boardId/fields`: 추가 · 수정 · 삭제 · 복원 · 순서(끌기 · 위아래 버튼), 오른쪽 폼 미리보기. 칸마다 바로 저장. 삭제 · 유형 변경에 값 있는 글 수 안내
@@ -3794,9 +3795,9 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
   - [x] 하위가 있는 분류: 상위 변경 칸 잠금 · 합치기 버튼 끔 · 삭제 창에서 하위 이름을 알려 주고 삭제 버튼 없음
   - [x] 글쓰기 · 글 목록 · 전체 글 · 합치기 · 삭제 이동 대상에 `상위 › 하위` 이름, 상위 뒤에 하위 순서
   - **테스트:** admin 11 (트리 정렬 · 이름 · 형제 이동 4, 카테고리 탭 6, 글쓰기 고르기 1), 기존 2개 파일은 목록 안에서 찾도록 수정
-- **T-179-C 홈페이지** ✅ — 코드 시작점: `apps/client/lib/categoryTabs.ts`, `templates/hospital-a/components/board/BoardCategoryTabs.tsx`, `components/board/ThemeBoard.tsx`
+- **T-179-C 홈페이지** ✅ — 코드 시작점: `apps/client/lib/categoryTabs.ts`, `templates/dyna/components/board/BoardCategoryTabs.tsx`, `components/board/ThemeBoard.tsx`
   - [x] 첫 줄은 `전체` + 상위만. 상위나 그 하위를 고르면 둘째 줄에 `전체`(= 상위 주소) + 하위, 하위를 고르면 상위 탭도 켜짐. 하위 없는 상위는 둘째 줄 없음. 주소는 그대로 `?c={id}`
-  - [x] 코드형(hospital-a, `board-tabs__list--sub` 작은 탭 · 점선 구분) · 테마형 모두. 방문자 글쓰기 고르기는 `상위 › 하위`
+  - [x] 코드형(dyna, `board-tabs__list--sub` 작은 탭 · 점선 구분) · 테마형 모두. 방문자 글쓰기 고르기는 `상위 › 하위`
   - **테스트:** client 9 (탭 계산 · 글쓰기 고르기 4, 코드형 4, 테마형 1)
 - **범위 밖:** 분류 코드, 3단계 이상, 끌어서 상위 바꾸기
 
@@ -3864,7 +3865,7 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
 - **코드 시작점:** `services/board_latest.py`, `apps/admin/src/components/content/forms/LatestBoardFields.tsx`, `apps/client/lib/latestBoard.ts` · `components/sections/BoardLatest.tsx`
 - [x] **서버** — 섹션 칸 `latest_board`(게시판 id) · `post_count`(3~8) 검사: 이 사업체의 지우지 않은 새 게시판 · 공지만, 회원만 읽기는 400. 빈 값 허용. `BOARD_LATEST` 를 테마형 추가 가능 섹션에(시작 문구는 제목만, 게시판 없음 — 테마 전환 때는 만들지 않음)
 - [x] **관리자 화면** — 테마형 [섹션 추가] "최신 글" 폼(제목 · 게시판 · 개수), 코드형 최신 공지 폼에 게시판 · 개수(기본 공지 · 4개). 고른 게시판이 사라지면 다시 고르라고 알림
-- [x] **홈페이지** — 테마형 최신 글 섹션(공개 글 최신순, 전체 보기, 고객 도메인이면 slug 없이). 게시판이 없거나 · 운영 중이 아니거나 · 회원만 읽기면 본문 · 메뉴에서 빠지고, 공개 글이 없으면 그리지 않음. 코드형 hospital-a 최신 공지는 고른 게시판의 글 · 링크로(찾을 수 없으면 공지)
+- [x] **홈페이지** — 테마형 최신 글 섹션(공개 글 최신순, 전체 보기, 고객 도메인이면 slug 없이). 게시판이 없거나 · 운영 중이 아니거나 · 회원만 읽기면 본문 · 메뉴에서 빠지고, 공개 글이 없으면 그리지 않음. 코드형 dyna 최신 공지는 고른 게시판의 글 · 링크로(찾을 수 없으면 공지)
 - **테스트:** backend 13 (추가 · 시작 문구, 저장 · 정리, 빈 값, 개수 범위 3, 없는 게시판 2, 다른 사업체, 휴지통, 회원만, 코드형 섹션, 다른 섹션 무관) + 추가 가능 목록 1 수정, admin 4, client 8
 - **범위 밖:** 여러 게시판을 섞은 최신 글, 사진 카드형 최신 글, 코드형 템플릿에 섹션 추가. DB · 로그인 · 권한 변경 없음
 
@@ -3967,7 +3968,7 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
 - [x] 비밀글 · 회원만 읽는 게시판에는 붙일 수 없다 — 저장소가 익명 읽기라 주소를 알면 누구나 받기 때문. 첨부가 있는 글을 비밀글로 바꾸는 것도 거부
 - [x] 미사용 정리: 글에 붙은 파일은 지우지 않고(휴지통 글 포함), 붙이지 않았거나 뺀 파일은 올린 지 30일 뒤 정리
 - [x] 관리자 글쓰기: "첨부 파일" — 고르면 바로 올리고 목록 · 크기 · [빼기], 저장해야 붙는다. 막힌 게시판은 이유 안내
-- [x] 홈페이지 글 상세 아래 "첨부 파일" 목록 — 테마형 · 코드형(hospital-a 공지 · 새 게시판). 잠긴 비밀글은 보이지 않음
+- [x] 홈페이지 글 상세 아래 "첨부 파일" 목록 — 테마형 · 코드형(dyna 공지 · 새 게시판). 잠긴 비밀글은 보이지 않음
 - **테스트:** backend 12 (원래 이름 · 용량 집계, 나쁜 파일 3종 · 20MB 초과, 이름 정리, 붙이기 · 순서 · 빼기 · 모두 빼기, 공개 상세, 5개 초과 · 모르는 파일, 본문 사진 거부, 비밀글 · 회원 게시판, 미사용 정리) / admin 5 / client 4
 - **범위 밖:** 비공개 첨부(회원만 · 서명 URL — B6 S3 전환과 함께), 방문자 · 회원 글 첨부, 이전 버전에 첨부 기록, 내려받기 횟수
 
@@ -3982,7 +3983,7 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
 - **참조:** T-195 홈페이지 점검 중 개선 아이디어, 사용자 요청 (2026-11-11 "표시 넣어줘")
 - **코드 시작점:** `apps/backend/app/services/board_attachment.py` `posts_with_attachments`, `apps/client/components/board/AttachmentMark.tsx`
 - [x] 관리자 글 목록 · 공개 글 목록 응답에 `has_attachments` — 한 번에 모아 조회, 비밀글은 표시하지 않음
-- [x] 홈페이지: 테마형(목록 · 표 · 카드 · 갤러리 · FAQ) · hospital-a(공지 · 새 게시판 목록 · 표) 제목 옆 클립 (스크린 리더 "첨부 파일")
+- [x] 홈페이지: 테마형(목록 · 표 · 카드 · 갤러리 · FAQ) · dyna(공지 · 새 게시판 목록 · 표) 제목 옆 클립 (스크린 리더 "첨부 파일")
 - [x] 관리자: 글 관리 제목 옆 클립, 게시글 관리 줄에 "📎 첨부"
 - **테스트:** backend 1 (관리자 · 홈페이지 목록 표시) / admin 1 / client 2
 - **범위 밖:** 메인 화면 최신 글 섹션
@@ -4025,14 +4026,14 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
 ### T-200: 이용약관 · 개인정보처리방침 페이지 ✅ (Claude, 2026-11-11)
 
 - **참조:** 상위 기획서 10.2 #7 · 16.3, 사용자 플랜 · DB 변경 승인 (2026-11-11)
-- **코드 시작점:** `apps/backend/app/services/site_policy.py`, `app/templates/policies/*.txt`, `apps/admin/src/pages/PoliciesPage.tsx`, `apps/client/components/policy/`, `templates/hospital-a/components/PolicyView.tsx`
+- **코드 시작점:** `apps/backend/app/services/site_policy.py`, `app/templates/policies/*.txt`, `apps/admin/src/pages/PoliciesPage.tsx`, `apps/client/components/policy/`, `templates/dyna/components/PolicyView.tsx`
 - [x] DB: `site_settings.terms_body` · `privacy_body` · `policies_updated_at` (0051)
 - [x] 기본 문안 — 사업체 이름 · 대표자 · 연락처 · 주소(사이트 설정), 문의 보관 기간(요금제), 접속 정보 90일, 운영 종료 후 30일 파기를 채운다. 비어 있으면 그때그때 만든다
 - [x] 관리자 API `GET /api/v1/site-settings/policies` · `PUT .../policies/{terms|privacy}` (빈 글 = 기본 문안으로), 공개 API `GET /api/public/site/{slug}/policies/{kind}`. 저장하면 홈페이지 캐시를 비운다
 - [x] 관리자 "약관 · 방침" 메뉴 — 두 문서 편집 · 저장 · 기본 문안으로 되돌리기 · 홈페이지에서 보기, 법률 확인 안내. 보기 전용 계정은 보기만
-- [x] 홈페이지 `/{slug}/terms` · `/privacy` — 테마형(새 페이지) · hospital-a(템플릿 라우트, 서브 히어로 + 본문). 테마형 푸터 링크 추가, hospital-a 푸터 `#` → 실제 주소
-- [x] [보기]: 테마형 가입 · 소셜 가입, hospital-a 가입 · 소셜 가입(약관 · 방침 각각) · 상담 · 예약(방침) — 새 탭
-- **테스트:** backend 6 (기본 문안에 사이트 정보 · 요금제별 보관 기간, 저장 · 공개 · 되돌리기, 너무 긴 글 · 없는 종류, 로그인 · 보기 전용, 사업체 격리, 공개 404) / admin 4 / client 7. 실제 화면: hospital-a 방침 페이지 · 푸터 · 상담 · 가입 [보기] 주소 확인
+- [x] 홈페이지 `/{slug}/terms` · `/privacy` — 테마형(새 페이지) · dyna(템플릿 라우트, 서브 히어로 + 본문). 테마형 푸터 링크 추가, dyna 푸터 `#` → 실제 주소
+- [x] [보기]: 테마형 가입 · 소셜 가입, dyna 가입 · 소셜 가입(약관 · 방침 각각) · 상담 · 예약(방침) — 새 탭
+- **테스트:** backend 6 (기본 문안에 사이트 정보 · 요금제별 보관 기간, 저장 · 공개 · 되돌리기, 너무 긴 글 · 없는 종류, 로그인 · 보기 전용, 사업체 격리, 공개 404) / admin 4 / client 7. 실제 화면: dyna 방침 페이지 · 푸터 · 상담 · 가입 [보기] 주소 확인
 - **범위 밖:** 약관 변경 알림 · 버전별 동의 기록, 홈페이지 문의 폼(ContactForm) 동의 칸 — 법률 확인 뒤
 
 ### T-201: 닫힌 사이트 안내 화면 ✅ (Claude, 2026-11-12)
@@ -4222,29 +4223,29 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
 - **테스트:** backend 2 (넓이 저장 · 예전 값은 빈 넓이, 범위 밖 · 글자 · 21개 400) / admin 6 (`columnResize.test.tsx` — 끌기 미리보기 · 저장, 최소 · 최대, 안 움직이면 저장 안 함, 키보드 · 더블클릭, 저장값 해석, 순서 · 크기 설정과 함께). 실제 화면: 메모 열을 150px 끌어 211 → 357px, 계정에 저장 (임시 게시판 · 설정 삭제)
 
 #### T-216: 게시판을 2단계 메뉴에 넣기 ✅ (Claude, 2026-11-16)
-- **선행:** T-212 / **참조:** 1113 #3, 코드형 `templates/hospital-a/manifest.ts` (`menu: 'sub'`, `parent`), `components/sub/SubNav.tsx`
+- **선행:** T-212 / **참조:** 1113 #3, 코드형 `templates/dyna/manifest.ts` (`menu: 'sub'`, `parent`), `components/sub/SubNav.tsx`
 - **할 일:** 설정 › 홈페이지 연결에 "메뉴 위치": 상단 메뉴(지금) / **[페이지 묶음] 아래**(예: 회사소개 아래). 고르면 그 묶음의 하위 탭(SubNav)에 게시판이 나오고 상단 메뉴에서는 빠진다. 값은 `boards.settings.menu_parent` (페이지 키, DB 칸 추가 없음 — `settings` JSON). 고를 수 있는 묶음은 지금 템플릿 manifest 의 `menu: 'gnb'` 페이지.
 - **테마형 템플릿:** 2단계 메뉴가 없으므로 선택지를 숨기고 "이 템플릿은 상단 메뉴만" 안내. 템플릿을 바꿔 묶음이 없어지면 상단 메뉴로 돌아간다(저장 값은 둠).
 - **테스트:** backend — 없는 묶음 키 400, 저장 · 공개 사이트 응답에 포함. client — 묶음 아래 게시판이 SubNav 탭에 나오고 GNB 에 없음, 묶음이 없는 템플릿에서는 GNB. admin — 선택 · 안내.
 
 - [x] `boards.settings.menu_parent` (DB 칸 추가 없음) — `PATCH /boards/{id}` `menu_parent` (`""` 이면 상단 메뉴), 게시판 응답 · 공개 사이트 `boards` 에 포함. 고를 수 있는 묶음은 `GET /boards/menu-parents` (`services/board_menu.py` — 지금 코드형 템플릿의 `{code}.menu.json`, 테마형은 빈 목록). 없는 묶음 · 테마형 · 기본 게시판 400, 모양이 틀리면 400
 - [x] 상단 메뉴 후보(`site_settings._menu_candidates`)에서 묶음 아래 게시판을 뺀다 — 관리자 상단 메뉴 설정 · 홈페이지 메뉴가 같다
-- [x] 홈페이지(hospital-a): 묶음 아래 게시판은 상단 메뉴에서 빠지고 그 묶음 하위 탭(SubNav) 끝에, 게시판 화면에도 같은 하위 탭. 템플릿에 없는 묶음이면 상단 메뉴로
+- [x] 홈페이지(dyna): 묶음 아래 게시판은 상단 메뉴에서 빠지고 그 묶음 하위 탭(SubNav) 끝에, 게시판 화면에도 같은 하위 탭. 템플릿에 없는 묶음이면 상단 메뉴로
 - [x] 관리자 설정 › 홈페이지 연결 "메뉴 위치" — 상단 메뉴 / {페이지} 아래 (하위 탭), 고르면 바로 저장. 테마형이면 "상단 메뉴만" 안내, 묶음이 지금 템플릿에 없으면 안내
 - **테스트:** backend 11 (묶음 목록 · 테마형 빈 목록, 저장 → 상단 메뉴 후보에서 빠짐 · 공개 응답 · "" 로 되돌림, 없는 묶음 · 테마형 400, 모양 4종 400, 기본값) / client 4 (하위 탭 끝 · 상단 메뉴 제외, 게시판 화면 하위 탭, 하위 페이지 없던 묶음, 없는 묶음은 상단 메뉴) / admin 3 (고르면 저장 · 안내, 테마형 안내, 없는 묶음 안내). 실제 화면: 보도자료를 회사소개 아래로 → 홈페이지 상단 메뉴에서 빠지고 회사소개 하위 탭 끝, 게시판 화면에도 같은 탭 (임시 게시판 영구 삭제)
 
 #### T-217: 게시판 유형 — 웹진형 ⚠️ DB ✅ (Claude, 2026-11-17)
 - **선행:** — / **참조:** 1113 #7, 게시판 모듈 기획서 7장(웹진: 이미지 + 요약 리스트)
 - **DB:** `boards.board_type` CHECK 에 `WEBZINE` 추가 (마이그레이션, 칸 추가 없음) — **머지 전 사용자 확인**.
-- **할 일:** 유형 `WEBZINE` — 목록은 왼쪽 썸네일(본문 첫 사진, 없으면 빈 칸) + 제목 + 요약(본문 앞 120자) + 작성일. 추천 칸(`GET /boards/presets`): 태그. 디자인 탭 옵션: 썸네일 비율 · 요약 길이. 코드형(hospital-a) · 테마형 공개 화면 모두, 관리자 미리보기(`BoardDesignPreview`)와 만들기 2단계 선택지 · 아이콘.
+- **할 일:** 유형 `WEBZINE` — 목록은 왼쪽 썸네일(본문 첫 사진, 없으면 빈 칸) + 제목 + 요약(본문 앞 120자) + 작성일. 추천 칸(`GET /boards/presets`): 태그. 디자인 탭 옵션: 썸네일 비율 · 요약 길이. 코드형(dyna) · 테마형 공개 화면 모두, 관리자 미리보기(`BoardDesignPreview`)와 만들기 2단계 선택지 · 아이콘.
 - **테스트:** backend — 생성 · 유형 변경 · 프리셋. client — 썸네일 · 요약 · 사진 없는 글. admin — 유형 선택 · 미리보기.
 
 - [x] 마이그레이션 0055 — `ck_boards_type` 에 `WEBZINE` (되돌리면 웹진형은 목록형으로, 글은 그대로)
 - [x] 공개 목록: 웹진형도 `summary`(디자인 `summary_length` 60 · 120 · 200자, 기본 120) · `thumbnail` · `list_fields`, 비밀글은 제목만. 페이지당 10개
 - [x] 추천 칸: 태그(목록 표시). 디자인 탭: 사진 비율 · 요약 길이 · 사진 · 요약 · 작성일 (한 줄 개수 없음)
-- [x] 홈페이지 hospital-a(`board-webzine` BEM + `_board-webzine.scss`) · 테마형 — 왼쪽 썸네일(사진 없으면 빈 칸) + 제목 · 요약 · 목록 칸 · 작성일, 모바일은 사진이 위
+- [x] 홈페이지 dyna(`board-webzine` BEM + `_board-webzine.scss`) · 테마형 — 왼쪽 썸네일(사진 없으면 빈 칸) + 제목 · 요약 · 목록 칸 · 작성일, 모바일은 사진이 위
 - [x] 관리자: 유형 선택지 · 아이콘 · 스케치(만들기 2단계 · 디자인), 미리보기 웹진 줄. 카드 · 웹진 스위치가 옆으로 붙던 것 세로로
-- **테스트:** backend 3 (웹진 요약 · 썸네일 · 비밀글, 요약 길이 · 잘못된 길이 400, 추천 칸) + 기존 목록 칸 테스트에 WEBZINE / client 4 (hospital-a 목록 · 비밀글 빈 칸, 테마형 표시 · 끈 항목) / admin 1 (유형 · 설정 · 저장). 실제 화면: 관리자 만들기 · 디자인, 홈페이지 PC · 모바일 (임시 게시판 영구 삭제). 개발 DB 0055 적용
+- **테스트:** backend 3 (웹진 요약 · 썸네일 · 비밀글, 요약 길이 · 잘못된 길이 400, 추천 칸) + 기존 목록 칸 테스트에 WEBZINE / client 4 (dyna 목록 · 비밀글 빈 칸, 테마형 표시 · 끈 항목) / admin 1 (유형 · 설정 · 저장). 실제 화면: 관리자 만들기 · 디자인, 홈페이지 PC · 모바일 (임시 게시판 영구 삭제). 개발 DB 0055 적용
 
 #### T-218: 게시판 유형 — 리뷰형 ⚠️ DB ✅ (Claude, 2026-11-18)
 - **선행:** T-217 / **참조:** 1113 #7, 메모 "게시판 법률 확인은 오픈 전에"(후기 기능은 개발, **병원 업종은 서버에서 차단**)
@@ -4255,7 +4256,7 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
 - [x] 마이그레이션 0056 — `ck_boards_type` 에 `REVIEW` (되돌리면 목록형, 글 · 별점 칸은 그대로)
 - [x] **계획에서 바꾼 점:** 별점 칸을 "필수"로 두면 T-151 규칙(필수 칸이 있으면 회원 · 비회원 글쓰기 불가) 때문에 방문자가 후기를 못 쓴다 → 별점 칸(`rating`, RATING, 목록 표시)은 **필수 표시 없이 늘 만들고**(추천 칸 `always`, 체크 해제 불가), 대신 **서버가 리뷰형 공개 글마다 별점을 요구**한다(`board_field.resolve_custom_data` — 관리자 · 회원 · 비회원 모두, 임시저장은 예외). 다른 유형에서 리뷰형으로 바꾸면 별점 칸이 없을 때 만든다
 - [x] 홈페이지 글쓰기 폼에 별 고르기(`StarRatingInput` — 라디오 1~5, 리뷰형만). 회원 · 비회원 글쓰기 · 고치기 API 에 `rating`(1~5), 고치기 화면 값 `rating`
-- [x] 공개 목록 `rating_summary`(공개 중인 글의 평균 · 개수), 요약(본문 앞 120자). 홈페이지 hospital-a(`board-review` · `board-rating`, `_board-review.scss`) · 테마형 — 목록 위 ★ 평균 · 후기 수, 글마다 별 · 제목 · 요약 · 남은 목록 칸 · 작성일
+- [x] 공개 목록 `rating_summary`(공개 중인 글의 평균 · 개수), 요약(본문 앞 120자). 홈페이지 dyna(`board-review` · `board-rating`, `_board-review.scss`) · 테마형 — 목록 위 ★ 평균 · 후기 수, 글마다 별 · 제목 · 요약 · 남은 목록 칸 · 작성일
 - [x] 병원 업종: 만들기 · 유형 변경 서버 400(`board_type`, 의료법 안내). `GET /boards/type-options` 로 관리자 만들기 · 디자인의 리뷰형 선택지를 끄고 이유 표시
 - [x] 관리자: 유형 선택지 · 아이콘(Star) · 스케치, 디자인(요약 · 작성일), 미리보기(평균 · 별)
 - **테스트:** backend 9 (별점 칸 자동 · 필수 아님, 비회원 별점 없음 · 범위 400 · 고치기, 관리자 공개 400 · 임시저장 허용, 평균 · 개수 · 공개 글만, 다른 유형 무시, 유형 바꾸면 별점 칸 하나, type-options, 병원 만들기 · 바꾸기 400) + 추천 칸 `always` / client 6 (별 고르기 코드형 · 테마형 · 다른 유형 없음, 목록 평균 · 별 · 남은 칸, 후기 없음, 테마형) / admin 3 (별점 칸 고정 · 전송, 병원 비활성 + 이유 — 만들기 · 디자인). 실제 화면: 관리자 만들기(별점 칸 고정) → 관리자 글 3개 + 비회원 글쓰기(별 안 고르면 안내 → 4점) → 평균 4.0 · 4개, 홈페이지 목록 (임시 게시판 영구 삭제). 개발 DB 0056 적용
@@ -4270,17 +4271,17 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
 - [x] 마이그레이션 0057 — `ck_boards_type` 에 `QNA`, `board_posts.answer`(Text) · `answered_at` · `answered_by`(FK 없음, `author_id` 와 같다). 되돌리면 문의형은 목록형, 답변은 지워진다
 - [x] `PUT /boards/{id}/posts/{post_id}/answer` — 빈 글자면 답변을 지워 "답변 대기". 문의형이 아니면 400(`answer`), 휴지통 글 404. 글 저장과 따로 저장해 글 버전 이력 · 자동 보관과 섞이지 않는다
 - [x] 공개 목록 `answered`(문의형만, 비밀글도 상태는 보임), 상세 `answer` · `answered_at`(잠긴 비밀글이면 답변 비움), 비회원 비밀번호 확인 응답에도 답변
-- [x] 홈페이지: hospital-a 는 목록형 화면 + `board-list__answer` 배지, 상세는 상담 상세(T-123)와 같은 답변 상자(`board-view__answer`). 테마형도 배지 · 답변 상자(`PostAnswer`). 비밀글을 비밀번호 · 회원으로 열면 답변도 보인다
+- [x] 홈페이지: dyna 는 목록형 화면 + `board-list__answer` 배지, 상세는 상담 상세(T-123)와 같은 답변 상자(`board-view__answer`). 테마형도 배지 · 답변 상자(`PostAnswer`). 비밀글을 비밀번호 · 회원으로 열면 답변도 보인다
 - [x] 관리자: 글 고치기 화면 아래 "관리자 답변"(`PostAnswerPanel` — 상태 · 저장 · 지우기, 비밀글 · 온라인 상담 안내), 글 목록에 답변 대기 · 완료, 유형 선택지 · 아이콘 · 미리보기 배지
-- **테스트:** backend 5 (답변 저장 · 상태 · 지우기, 비밀글 답변 가림 → 비밀번호로 보임, 다른 유형 400 · 상태 없음, 5000자 넘음 400 · 401, 휴지통 글 404) / client 5 (hospital-a 배지 · 상세 답변 · 잠긴 비밀글, 테마형, 비회원 비밀글 열면 답변) / admin 4 (답변 저장 · 지우기, 비밀글 안내 · 실패, 보기 전용, 미리보기). 실제 화면: 비회원 질문 3개 → 관리자 고치기 화면에서 답변 → 홈페이지 배지 · 상세 답변 상자, 비밀글은 비밀번호 전 답변 안 보임 (임시 게시판 영구 삭제). 개발 DB 0057 적용
+- **테스트:** backend 5 (답변 저장 · 상태 · 지우기, 비밀글 답변 가림 → 비밀번호로 보임, 다른 유형 400 · 상태 없음, 5000자 넘음 400 · 401, 휴지통 글 404) / client 5 (dyna 배지 · 상세 답변 · 잠긴 비밀글, 테마형, 비회원 비밀글 열면 답변) / admin 4 (답변 저장 · 지우기, 비밀글 안내 · 실패, 보기 전용, 미리보기). 실제 화면: 비회원 질문 3개 → 관리자 고치기 화면에서 답변 → 홈페이지 배지 · 상세 답변 상자, 비밀글은 비밀번호 전 답변 안 보임 (임시 게시판 영구 삭제). 개발 DB 0057 적용
 
 #### T-220: 게시판 디자인 — 기본 게시판도 변경 · 표시 옵션 ✅ (Claude, 2026-11-19)
 - **계기:** 공지사항 디자인 화면에 정렬 · 글 수만 있어 덜 만든 화면처럼 보였다. 사용자 결정 — 공지도 디자인을 바꾸고, 안내 · 미리보기 · 시안 v3 의 표시 옵션까지
 - [x] 서버: 공지의 유형 잠금(409) 대신 리뷰형 · 문의형만 400(`board_type`) — 별점 칸 · 방문자 글쓰기가 없다. `type-options` 에 `system_blocked`. 디자인은 이미 저장되던 값
 - [x] `design` 에 `show_pin_badge` · `show_total` · `show_search` · `show_pagination` (기본 켜짐, JSON 이라 마이그레이션 없음)
-- [x] 공개 사이트 응답 `notice_board` (코드형만 — 테마형은 `boards` 안에 공지가 있다). hospital-a 공지 페이지는 실제 글이 있으면 목록형이 아닌 유형을 `CustomBoardList` 로(섹션 제목은 보이게), 목록형은 작성일 · 표시 옵션을 따른다. 샘플은 목록형 그대로
+- [x] 공개 사이트 응답 `notice_board` (코드형만 — 테마형은 `boards` 안에 공지가 있다). dyna 공지 페이지는 실제 글이 있으면 목록형이 아닌 유형을 `CustomBoardList` 로(섹션 제목은 보이게), 목록형은 작성일 · 표시 옵션을 따른다. 샘플은 목록형 그대로
 - [x] 관리자: 공지에서도 유형 카드 · 유형별 옵션, 막힌 유형은 흐리게 + 이유, 안내 한 줄(샘플이 남아 있으면 목록형으로 보인다), 미리보기는 고른 유형. 목록 표시 카드에 표시 옵션 스위치 4개 — 미리보기 반영
-- [x] 홈페이지: hospital-a(`BoardToolbar` · `BoardListShell` · 목록 · 표 · 갤러리 · 카드 · 웹진 배지)와 테마형(`ThemeBoard`)이 표시 옵션을 따른다
+- [x] 홈페이지: dyna(`BoardToolbar` · `BoardListShell` · 목록 · 표 · 갤러리 · 카드 · 웹진 배지)와 테마형(`ThemeBoard`)이 표시 옵션을 따른다
 - **테스트:** backend 4 (공지 유형 · 디자인 저장, 리뷰형 · 문의형 400 + `system_blocked`, 코드형 `notice_board` · 테마형 없음) / admin 2 (공지 유형 변경 · 막힌 유형 · 안내, 표시 옵션 미리보기 · 저장) / client 9 (코드형 · 테마형 × 목록 · 카드 · 웹진 기본 · 끔, 공지 갤러리 · 샘플 · 목록형 옵션). 실제 화면: 공지 디자인 화면 · 갤러리 저장 → 공개 응답 확인 후 원래대로, 임시 웹진 게시판 2개로 켜짐 · 꺼짐 홈페이지 확인 (임시 게시판 영구 삭제). 공지 실제 글 화면은 개발 DB 샘플을 지우게 되어 단위 테스트로만
 
 **범위 밖 (1113 묶음):** 회원 · 글 엑셀 가져오기(#6 — 개인정보 정책 먼저, 사용자와 다시 정함), 게시판 전체를 다른 페이지 중간에 넣기(#3 — 지금은 최신 글 섹션).
@@ -4356,7 +4357,7 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
 - [x] 비공개 · 지운 연결 대상 경고(관리자) + 홈페이지 메뉴에서 자동 제외, 하위 메뉴가 있는 메뉴 삭제 시 위로 옮기기/함께 삭제 선택
 - [x] DB 변경 없음 — `site_settings.menu_items` 안에 템플릿별 트리 `{scope, nodes, known}`. 저장 전에는 지금 메뉴(예전 이름 · 숨김 · 순서, 코드형 하위 페이지 → 하위 메뉴)를 트리로 보여 주고 홈페이지는 그대로
 - [x] 저장 뒤 새로 만든 섹션 · 게시판은 메뉴 끝에 자동, 게시판 복사본 · '메뉴에 넣지 않음'은 제외, 템플릿 기본 메뉴로 되돌리기(`DELETE /site-settings/menu`)
-- [x] 홈페이지: 테마형 Navbar · hospital-a Header 드롭다운(마우스 · 키보드), 3단계는 들여쓰기, 휴대폰 메뉴 들여쓰기 · 사이트맵에서 숨긴 메뉴 제외
+- [x] 홈페이지: 테마형 Navbar · dyna Header 드롭다운(마우스 · 키보드), 3단계는 들여쓰기, 휴대폰 메뉴 들여쓰기 · 사이트맵에서 숨긴 메뉴 제외
 - [x] 게시판 화면의 '상단 메뉴에 표시'도 트리 기준, 저장 막대 · 나가기 확인
 - **테스트:** backend 메뉴 13 (전환 · 저장 · 공개 트리 · 사용 안 함/지운 대상 · 빈 묶음 · 새 섹션/게시판 붙이기 · 복사본 · 검증 11가지 · 다른 사업체 게시판 · 되돌리기 · 템플릿 전환) + 게시판 메뉴 테스트 수정, admin 14 + 게시판 연결 3 수정, client 9 + 메뉴 파일 동기화 수정, E2E 시나리오 20 트리로. 실제 화면: 트리 불러오기 · 묶음 만들어 옮기기 · 외부 URL 새 창 · 나가기 확인 · 저장 · 홈페이지 드롭다운(마우스 · 키보드) · 휴대폰 메뉴 · 관리자/홈페이지 모바일 폭
 - **범위 밖:** 끌어서 옮기기(위 · 아래 버튼 + 상위 메뉴로 대신), 메뉴별 접근 권한, 새 페이지 만들기
@@ -4579,7 +4580,7 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
 ### T-239: 홈페이지 — 코드형 템플릿 직접 만든 페이지 · 페이지 SEO (P2-A) ✅ (Claude, 2026-11-24)
 
 - **선행:** T-237
-- **코드:** backend `app/api/v1/endpoints/public.py`(`pages`) · `app/schemas/public_site.py`(`PublicPageResponse`) · `app/services/page.py`(`public_pages`, 예약 주소) · `app/services/site_settings.py`(숨긴 기본 페이지), client `templates/codeRoute.tsx` · `templates/shared/resolveSections.ts` · `templates/hospital-a/Template.tsx` · `lib/publicSite.types.ts`(`pageOf` · `pageHidden` · `customPages`) · `lib/seoMeta.ts`(`pageSeoMeta`) · `app/[tenant_slug]/sitemap.xml/route.ts`
+- **코드:** backend `app/api/v1/endpoints/public.py`(`pages`) · `app/schemas/public_site.py`(`PublicPageResponse`) · `app/services/page.py`(`public_pages`, 예약 주소) · `app/services/site_settings.py`(숨긴 기본 페이지), client `templates/codeRoute.tsx` · `templates/shared/resolveSections.ts` · `templates/dyna/Template.tsx` · `lib/publicSite.types.ts`(`pageOf` · `pageHidden` · `customPages`) · `lib/seoMeta.ts`(`pageSeoMeta`) · `app/[tenant_slug]/sitemap.xml/route.ts`
 - [x] 공개 사이트 API `pages` — 템플릿 기본 페이지(숨김 · SEO, 행이 없으면 공개) + 직접 만든 **공개** 페이지(스위치 켜진 사업체만, 숨긴 페이지는 이름도 안 보냄)
 - [x] 코드형 라우트: 매니페스트에 없는 주소는 직접 만든 공개 페이지만 그림(상세 주소 없음), 숨긴 기본 페이지 404(홈 제외), 없는 주소는 템플릿 전환 안내가 아니라 404. 섹션은 그 페이지의 켜진 · 템플릿이 그릴 수 있는 섹션을 순서대로(샘플 없음), 상단 비주얼이 없으면 이름만 있는 상단(경로 가운데 칸은 묶음 페이지 이름)
 - [x] 헤더 메뉴 · 하위 탭: 숨긴 기본 페이지 빼고 직접 만든 페이지 더함 (맨 위 + 메뉴 표시 → 상단 메뉴 후보, 상위가 있으면 그 묶음 하위 탭). 메뉴 후보(관리자)에서도 숨긴 기본 페이지 뺌
@@ -4786,9 +4787,9 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
 
 ### 코드형 템플릿 연결 섹션 (점검 3-4 — 2026-11-28 사용자 결정: 기본 페이지까지)
 
-> **결정:** 코드형 템플릿(hospital-a)의 **기본 페이지 · 직접 만든 페이지 모두**에 '게시판 연결'(`BOARD_LATEST`) · '콘텐츠 연결'(`CONTENT_LIST`)을 더할 수 있다. 기본 페이지의 정해진 구성은 그대로(더하기 · 지우기 불가) — 연결 섹션만 더하고 지운다. 요금제 한도 · FREE · BASIC 고정은 그대로.
-> **순서:** T-262(서버 · 관리자) → T-263(hospital-a 콘텐츠 연결) → T-264(hospital-a 게시판 연결). DB 변경 없음.
-> **시작 안내:** 데이터 · API · 관리자 폼은 테마형 것을 그대로 쓴다(`services/content_section.py` · `board_latest.py`, admin `ContentListForm` · `BoardLatestForm`). 화면은 hospital-a 규칙대로 BEM + SCSS(`apps/client/templates/hospital-a/styles/`) — 테마형 Tailwind 컴포넌트를 그대로 넣지 않는다. 기본 페이지 그리기는 `templates/shared/resolveSections.ts`(매니페스트 자리) — 연결 섹션은 관리자 순서(display_order)대로 자리 사이에 끼운다.
+> **결정:** 코드형 템플릿(dyna)의 **기본 페이지 · 직접 만든 페이지 모두**에 '게시판 연결'(`BOARD_LATEST`) · '콘텐츠 연결'(`CONTENT_LIST`)을 더할 수 있다. 기본 페이지의 정해진 구성은 그대로(더하기 · 지우기 불가) — 연결 섹션만 더하고 지운다. 요금제 한도 · FREE · BASIC 고정은 그대로.
+> **순서:** T-262(서버 · 관리자) → T-263(dyna 콘텐츠 연결) → T-264(dyna 게시판 연결). DB 변경 없음.
+> **시작 안내:** 데이터 · API · 관리자 폼은 테마형 것을 그대로 쓴다(`services/content_section.py` · `board_latest.py`, admin `ContentListForm` · `BoardLatestForm`). 화면은 dyna 규칙대로 BEM + SCSS(`apps/client/templates/dyna/styles/`) — 테마형 Tailwind 컴포넌트를 그대로 넣지 않는다. 기본 페이지 그리기는 `templates/shared/resolveSections.ts`(매니페스트 자리) — 연결 섹션은 관리자 순서(display_order)대로 자리 사이에 끼운다.
 
 ### T-262: 코드형 연결 섹션 ① — 서버 · 관리자 (더하기 · 지우기) ✅ (Claude, 2026-11-28)
 
@@ -4799,19 +4800,19 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
 - **테스트:** backend 5 (기본 페이지 종류 · 스위치, BASIC 고정, 테마형 deletable 없음, 템플릿 섹션 추가 400, 연결 섹션 추가 · 맨 뒤 · 기본 섹션 삭제 422 · 연결 섹션 삭제) + 직접 페이지 종류 · 기본 페이지 추가 갱신, admin 1
 - 템플릿을 테마형 → 코드형으로 바꿔도(콘텐츠 유지) 쓰던 연결 섹션은 그대로 남아 코드형에서도 보인다(T-263 · T-264 뒤)
 
-### T-263: 코드형 연결 섹션 ② — hospital-a '콘텐츠 연결' ✅ (Claude, 2026-11-28)
+### T-263: 코드형 연결 섹션 ② — dyna '콘텐츠 연결' ✅ (Claude, 2026-11-28)
 
 - [x] `resolveSections` 기본 페이지에 연결 섹션(`LINKED_SECTION_TYPES`)을 관리자 순서(display_order)대로 끼우기 — 자기보다 순서가 큰 첫 자리 앞, 없으면 맨 뒤. 샘플만 있는 자리는 앞 자리 순서를 따름. 매니페스트 `sections` 에 `CONTENT_LIST`(게시판 연결은 T-264), 공통 타입 `SectionType` 에 `CONTENT_LIST`
-- [x] hospital-a `components/sub/ContentList.tsx` + `styles/sub/_content-list.scss` — 카드 = 게시판 갤러리형(`board-gallery`), 목록 = 웹진형(`board-webzine`), FAQ = FAQ형(`board-faq`) 스타일 그대로, 연혁 · 로고 줄 · 요약 · 초안 표시만 새 BEM. 제목(`section_title`) 인라인 편집, 미리보기 토큰(`draftToken`: 미리보기 → `CodeTemplateRenderer` → 템플릿) · 관리자 안내(T-261)
-- **테스트:** client 9 (hospital-a 7 — 유형 없음 · 카드 클래스 · 조건 · FAQ · 연혁 · 로고 · 목록 · 빈 문구 · 초안 토큰 · 관리자 안내/실패, 자리 끼우기 2). 전체 client 964
+- [x] dyna `components/sub/ContentList.tsx` + `styles/sub/_content-list.scss` — 카드 = 게시판 갤러리형(`board-gallery`), 목록 = 웹진형(`board-webzine`), FAQ = FAQ형(`board-faq`) 스타일 그대로, 연혁 · 로고 줄 · 요약 · 초안 표시만 새 BEM. 제목(`section_title`) 인라인 편집, 미리보기 토큰(`draftToken`: 미리보기 → `CodeTemplateRenderer` → 템플릿) · 관리자 안내(T-261)
+- **테스트:** client 9 (dyna 7 — 유형 없음 · 카드 클래스 · 조건 · FAQ · 연혁 · 로고 · 목록 · 빈 문구 · 초안 토큰 · 관리자 안내/실패, 자리 끼우기 2). 전체 client 964
 
-### T-264: 코드형 연결 섹션 ③ — hospital-a '게시판 연결' ✅ (Claude, 2026-11-28)
+### T-264: 코드형 연결 섹션 ③ — dyna '게시판 연결' ✅ (Claude, 2026-11-28)
 
-- [x] hospital-a `components/sub/BoardConnect.tsx` — 목록 = 공지 목록(`board-list`, 날짜 · '전체 보기'), 카드 = 갤러리형, FAQ = FAQ형, 연혁 = 콘텐츠 연결과 같은 `content-list` 연혁. 글 · 전체 보기 링크는 그 게시판 페이지(`b/{slug}`)로 — 미리보기 · 고객 도메인 주소를 템플릿이 맞춤. 회원 전용 · 없는 게시판은 그리지 않음
+- [x] dyna `components/sub/BoardConnect.tsx` — 목록 = 공지 목록(`board-list`, 날짜 · '전체 보기'), 카드 = 갤러리형, FAQ = FAQ형, 연혁 = 콘텐츠 연결과 같은 `content-list` 연혁. 글 · 전체 보기 링크는 그 게시판 페이지(`b/{slug}`)로 — 미리보기 · 고객 도메인 주소를 템플릿이 맞춤. 회원 전용 · 없는 게시판은 그리지 않음
 - [x] 매니페스트 `sections` 에 `BOARD_LATEST`, `_content-list.scss` 에 '전체 보기'
 - **테스트:** client 5 (게시판 없음 · 회원 전용, 목록 링크 · 날짜 · 전체 보기 · 조건, 카드 · FAQ 본문, 연혁 연도 · 공개일, 빈 문구 · 요청 실패). 전체 client 969, Node 22 관련 71
 - [x] **수정 (2026-11-29, 화면 확인 중 발견):** 코드형은 공지 게시판이 공개 게시판 목록(`boards`)에 없고 `notice_board` 로 따로 온다 — 관리자 폼은 공지를 고를 수 있어, 공지를 고르면 섹션이 사라졌다. `noticeBoard` 도 함께 찾고 링크는 템플릿 공지 페이지(`notice`)로. client 테스트 +1
-- **화면 확인 (2026-11-29):** 개발 DB test-tenant(hospital-a)에 콘텐츠 관리 켜고 회사소개 · 연혁 · 사업영역 페이지에 카드 · 게시판 목록 · 연혁 · FAQ · 로고 줄을 넣어 PC · 휴대폰 화면, 미리보기 초안 표시를 확인
+- **화면 확인 (2026-11-29):** 개발 DB test-tenant(dyna)에 콘텐츠 관리 켜고 회사소개 · 연혁 · 사업영역 페이지에 카드 · 게시판 목록 · 연혁 · FAQ · 로고 줄을 넣어 PC · 휴대폰 화면, 미리보기 초안 표시를 확인
 
 ---
 
@@ -4875,7 +4876,7 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
 - [x] 홈페이지 `next.config` — `design=1` 미리보기 응답에 `Content-Security-Policy: frame-ancestors 'self' <관리자 주소>` (운영 nginx 의 `X-Frame-Options: SAMEORIGIN` 대신 브라우저가 이것을 따름 — 관리자가 다른 서브도메인이라)
 - **계획서와 다른 점:** 캔버스 주소를 `/{slug}/__design/{page}` 대신 기존 미리보기 `/{slug}/preview?…&design=1` 로 — Next 는 `_` 로 시작하는 폴더를 주소로 쓰지 않고, 미리보기 토큰 · 숨김 페이지 · 테마형/코드형 그리기를 그대로 쓰려고. 기능은 같다
 - **테스트:** backend 4 (초안 — 이 페이지 섹션만 · 순서 · 숨김 · style · 계층, 스위치 꺼도 홈, 휴지통 · 다른 사업체 404, 로그인), client 12 (도우미 5 — 위젯 · 섹션 찾기 · 목록 칸 · 상자 · 메시지 · frame-ancestors, 캔버스 5 — ready · 선택 보내기 · 링크 · 폼 막기 · origin · expired · iframe 밖, 미리보기 화면 2), admin 13 (트리 · 순환, 선택 맞추기 · 목록 칸, 주소 · 메시지, 3단 · 잠긴 버튼, 기기 폭, 트리 → 캔버스, 캔버스 → 트리 · 되돌려 보내지 않음, 다른 origin 무시, 시간 지남, 저장 → 다시 그림, 숨김 · 탭 안내, 없는 페이지, 들어가기). 전체 admin 1018 · client 988, Node 22 관련 58
-- **화면 확인 (2026-12-01):** 개발 DB test-tenant(hospital-a) 홈 — 캔버스 슬라이드 제목 클릭 → 트리 '슬라이드' · 패널 폼, 트리 '브랜드 소개' → 캔버스 테두리, 휴대폰 폭
+- **화면 확인 (2026-12-01):** 개발 DB test-tenant(dyna) 홈 — 캔버스 슬라이드 제목 클릭 → 트리 '슬라이드' · 패널 폼, 트리 '브랜드 소개' → 캔버스 테두리, 휴대폰 폭
 - **발견 (기존 문제, 이번 범위 밖):** 코드형 섹션 종류가 테마형과 같은 이름(INTRO 등)이면 섹션 폼이 테마형 폼(소개 텍스트)으로 열려 코드형 칸(제목 · 갤러리 …)을 못 고친다 — 기존 섹션 편집 화면도 같다(`getFormForType`)
 
 ### T-270: V3-06 PM-03 ② 캔버스 직접 편집 · 이미지 · 링크 · 추가 · 삭제 · 복제 · 끌기 · 숨김 · 계층 이동 ✅ (Claude, 2026-12-01)
@@ -4920,16 +4921,16 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
 - **테스트:** backend 2 (추가 목록 · 시작 문구 4종, FAQ 아코디언 디자인 저장 · 공개 API · 틀린 값 400) + 위 2개 수정, client 5 (테마형 그리기, 텍스트, 카드 사진 · 안전 링크 · 칸 표시, CTA 버튼, FAQ details · 하나만 열기 · 첫 항목), admin 5 (범용 폼, 본문 여러 줄 저장, 빈 카드 · FAQ 새 항목 칸, 디자인 칸 종류별 · FAQ PC 만). 전체 admin 1058 · client 1009, Node 22 관련 58, backend 관련 319
 - 화면 확인은 개발 DB 에 섹션을 새로 만들어야 해 생략 — 렌더링 테스트로 확인
 
-### T-274: V3-10 PM-04 ③ 코드형(hospital-a)에 디자인 속성 · 기기별 스타일 전부 (G-2) ✅ (Claude, 2026-12-01)
+### T-274: V3-10 PM-04 ③ 코드형(dyna)에 디자인 속성 · 기기별 스타일 전부 (G-2) ✅ (Claude, 2026-12-01)
 
-- [x] hospital-a 는 섹션을 감싸지 않는 템플릿(감싸면 '탭 바로 다음 섹션' 같은 SCSS 규칙이 깨짐) — 섹션 컴포넌트 맨 바깥 요소에 `data-section-root` 표시. 게시판(BOARD) 섹션은 목록 · 글 · 쓰기마다 바깥 요소가 달라 상자 없는 감싸개(`display: contents`, `data-section-contents`)로 표시하고 `_sub-nav.scss` 의 '탭 다음 섹션' 여백 규칙에 감싸개 경우를 더함
+- [x] dyna 는 섹션을 감싸지 않는 템플릿(감싸면 '탭 바로 다음 섹션' 같은 SCSS 규칙이 깨짐) — 섹션 컴포넌트 맨 바깥 요소에 `data-section-root` 표시. 게시판(BOARD) 섹션은 목록 · 글 · 쓰기마다 바깥 요소가 달라 상자 없는 감싸개(`display: contents`, `data-section-contents`)로 표시하고 `_sub-nav.scss` 의 '탭 다음 섹션' 여백 규칙에 감싸개 경우를 더함
 - [x] 디자인 스타일시트는 본문(main) 맨 앞에 섹션마다(`style[data-section-style]`, 섹션 사이에 끼우지 않음). `lib/widgetStyle.ts` 코드형 방식 — 템플릿 SCSS 선택자가 더 구체적이라 선언마다 `!important`, 열 수를 주면 `display:grid`
-- [x] 목록 · 카드 · 사진 표시(`data-style-grid` · `data-style-card` · `data-style-media`)를 hospital-a 목록 9곳 · 카드 11곳 · 사진 9곳에. 사진 위치 · 비율은 테마형 소개 사진 + 코드형 `data-style-media`
+- [x] 목록 · 카드 · 사진 표시(`data-style-grid` · `data-style-card` · `data-style-media`)를 dyna 목록 9곳 · 카드 11곳 · 사진 9곳에. 사진 위치 · 비율은 테마형 소개 사진 + 코드형 `data-style-media`
 - [x] 디자인 편집기 캔버스: 코드형 섹션도 맨 바깥 표시로 선택 · 테두리(게시판은 감싸개 안 요소 상자), 실시간 반영은 본문 맨 앞 태그를 바꿈(`rendererOf`)
 - [x] 관리자 디자인 탭: 코드형이면 "다음 업데이트" 안내 대신 모든 섹션에 공통 칸 + 목록 · 카드 · 사진 칸(그 요소가 있을 때만 적용된다고 안내), 버튼 색 · FAQ 아코디언은 테마형 위젯 전용
 - [x] **보안 보강:** 배경 사진 주소에서 `;` · `{` · `}` 도 거부(백엔드 · 관리자 · 홈페이지 — 코드형은 선언을 나눠 `!important` 를 붙이므로). T-272 에 있던 역슬래시 거부도 세 곳에서 다시 확인
-- **테스트:** client 7 (코드형 루트 · !important · grid, 배경 사진 여러 선언, `; } \` 주소 버림, hospital-a 모든 페이지 섹션 표시(상담 게시판은 비동기라 제외), 본문 맨 앞 스타일시트, 목록 · 카드 · 사진 표시), admin 2 (코드형 칸 목록 · 주소 검사, 코드형 디자인 탭 안내 · 칸), backend 2 (`;` · 역슬래시 400). 전체 admin 1058 · client 1015, Node 22 관련 80, backend 관련 137
-- **화면 확인 (2026-12-01):** 개발 DB test-tenant(hospital-a) 홈 브랜드 소개 — 위 여백 200 · 배경색 캔버스에 바로, 휴대폰 숨기기, 저장 뒤 새로고침에도 유지. 확인 뒤 디자인 값을 비워 되돌림
+- **테스트:** client 7 (코드형 루트 · !important · grid, 배경 사진 여러 선언, `; } \` 주소 버림, dyna 모든 페이지 섹션 표시(상담 게시판은 비동기라 제외), 본문 맨 앞 스타일시트, 목록 · 카드 · 사진 표시), admin 2 (코드형 칸 목록 · 주소 검사, 코드형 디자인 탭 안내 · 칸), backend 2 (`;` · 역슬래시 400). 전체 admin 1058 · client 1015, Node 22 관련 80, backend 관련 137
+- **화면 확인 (2026-12-01):** 개발 DB test-tenant(dyna) 홈 브랜드 소개 — 위 여백 200 · 배경색 캔버스에 바로, 휴대폰 숨기기, 저장 뒤 새로고침에도 유지. 확인 뒤 디자인 값을 비워 되돌림
 
 ### T-275: V3-11 PM-06 ① 발행 · 발행 취소 · 발행 이력 · 인라인 편집 [발행] ✅ (Claude, 2026-12-01)
 
@@ -4959,7 +4960,7 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
 
 ### T-277: V3-13 CM-03 ① 칸 종류 확장(리치텍스트 · 날짜 · 다중 선택 · 체크박스 · 미디어 · URL) · 유형 복제 · 비활성화 ✅ (Claude, 2026-12-01) — ⚠ DB(0070)
 
-- [x] **칸 종류:** 날짜 · 다중 선택 · 체크박스(예/아니오) · 사진(올리기 · 주소) · URL 은 T-253 부터 있음(게시판 칸 종류 공유). 새로 **서식 글 `RICH_TEXT`** — 값은 본문과 같은 노드 목록(`rich_body.clean_body` 허용 서식만, 글자 5000자), 선택지 · 범위 · 기본값 없음, 빈 문단만이면 빈 값. 관리자 칸 종류 '서식 글'(긴 글 다음, 게시판 칸 목록에는 없음), 콘텐츠 작성 화면은 본문과 같은 편집기. 홈페이지 카드 · 목록 칸 줄은 글자만(120자), FAQ 답변 아래는 서식 그대로(테마형 · hospital-a). 값이 있으면 종류 바꾸기 409(기존 규칙)
+- [x] **칸 종류:** 날짜 · 다중 선택 · 체크박스(예/아니오) · 사진(올리기 · 주소) · URL 은 T-253 부터 있음(게시판 칸 종류 공유). 새로 **서식 글 `RICH_TEXT`** — 값은 본문과 같은 노드 목록(`rich_body.clean_body` 허용 서식만, 글자 5000자), 선택지 · 범위 · 기본값 없음, 빈 문단만이면 빈 값. 관리자 칸 종류 '서식 글'(긴 글 다음, 게시판 칸 목록에는 없음), 콘텐츠 작성 화면은 본문과 같은 편집기. 홈페이지 카드 · 목록 칸 줄은 글자만(120자), FAQ 답변 아래는 서식 그대로(테마형 · dyna). 값이 있으면 종류 바꾸기 409(기존 규칙)
 - [x] **유형 복제** `POST /contents/types/{id}/duplicate {name?, type_key?}` — 칸 구성만 복사(키 · 종류 · 필수 · 도움말 · 기본값 · 선택지 · 순서), 콘텐츠 · 카테고리는 복사 안 함. 이름 '원래 이름 (복사)'(40자 안으로), 키 '키-copy' → '-copy-2' …(휴지통 키도 피함). 요금제 한도 422 · 키 충돌 409 · 휴지통 유형 404 · 감사 로그 `CONTENT_TYPE_DUPLICATED`
 - [x] **비활성화** `content_types.is_active`(마이그레이션 0070, 기본 켜짐) · `PATCH /contents/types/{id} {is_active}` — 끈 유형은 새 콘텐츠 · 콘텐츠 복제 409, 있던 콘텐츠는 고칠 수 있음. 공개 API 404 `CONTENT_TYPE_INACTIVE` → 홈페이지는 관리자에게만 안내. 켜고 끌 때 사이트 캐시 비움. 발행 전 검사(T-276) 경고 `REF_INACTIVE`
 - [x] 관리자: 유형 목록에 '꺼짐' 표시 · [끄기]/[켜기] · [복제](한도면 막힘), 작성할 유형 고르기에서 끈 유형 뺌, 끈 유형 작성/수정 화면 안내, 콘텐츠 연결 섹션 유형 고르기에서 끈 유형은 지금 고른 것만 '(꺼짐)' + 안내
@@ -4974,7 +4975,7 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
 - [x] **스키마 버전** — `content_types.schema_version` + `content_type_schemas`(유형마다 버전별 칸 구성 스냅샷 · 앞 버전과 달라진 점 · 바꾼 사람, 마이그레이션 0071 이 기존 유형을 버전 1 로). 만들기 · 복제 = 버전 1, 칸 저장 때 구성이 달라졌을 때만 +1(같은 내용 저장은 그대로). 달라진 점: 칸 추가 · 빼기 · 종류 · 이름 · 필수 · 선택지 추가/빼기 · 참조 유형 · 하나만 · 그룹 칸 추가/빼기/종류/선택지/순서 · 칸 순서 · 그 밖 설정. `GET /contents/types/{id}/schemas`. 칸 구성이 바뀌면 사이트 캐시 비움
 - [x] **변경 영향 분석** `POST /contents/types/{id}/fields/impact {fields}` — 저장과 같은 검사를 SAVEPOINT 안에서 하고 되돌림(입력 오류는 저장과 같은 400). 달라진 점마다 값이 있는 콘텐츠 수(공개 수) · 필수로 바꾸면 비어 있는 콘텐츠 수 · 그 칸을 매핑한 위젯 수(`content_references.mapping`, V3-18 부터 채워짐) · 막히는 변경(저장 때 막는 규칙과 같은 함수) + 이 유형을 보여 주는 섹션 · 다음 버전 번호
 - [x] 관리자: 칸 종류 '콘텐츠 참조' · '반복 그룹'(목록 끝) — 참조할 유형 · 여러 개 고르기, 그룹 칸 편집(이름 · 종류 · 필수 · 선택지 · 순서, 새 키 item_N). [칸 저장] 은 영향 분석 먼저 — 걸리는 콘텐츠 · 위젯 · 섹션 · 막힘이 있으면 '칸 저장 전 확인' 창(막히면 [그래도 저장] 없음). '칸 구성 버전 N' · [변경 이력] 창. 콘텐츠 작성: 참조 칸 = 고른 콘텐츠 칩 · 제목 찾기 · 고르기(자기 자신 · 휴지통 제외, 초안 표시, 지운 것은 '찾을 수 없는 콘텐츠'), 그룹 칸 = 줄 추가 · 빼기 · 옮기기 · 줄 필수 검사
-- [x] 홈페이지: 카드 · 목록 줄은 참조 = 제목들 · 그룹 = 'N개', FAQ 답변 아래는 고른 콘텐츠 칩 · 그룹 줄(`ContentFieldMedia`, 테마형 · hospital-a)
+- [x] 홈페이지: 카드 · 목록 줄은 참조 = 제목들 · 그룹 = 'N개', FAQ 답변 아래는 고른 콘텐츠 칩 · 그룹 줄(`ContentFieldMedia`, 테마형 · dyna)
 - **테스트:** backend 16 (참조 — 정의 검사 · 남의 유형 · 자기 유형, 값 검사 · 겹침 · 다른 유형 · 모름 · 휴지통, 하나만 · 자기 자신 · 순환 허용, 공개 대상 · 끈 유형, 참조된 유형 휴지통 409, 유형 · 하나만 바꾸기 409 / 그룹 — 정의 검사 4, 값 정리 · 필수 · 모르는 칸 · 선택지 · 31줄 · 공개, 그룹 칸 종류 · 선택지 409 · 빼기 허용 / 버전 — 저장마다 · 같은 내용 · 달라진 점 · 이력 · 복제, 다른 사업체 / 영향 — 개수 · 위젯 · 섹션 · 저장 안 함, 막힘 · 바뀐 점 없음 · 입력 오류 400, 그룹 칸 빼기 개수 / 마이그레이션 스냅샷 = 서비스 스냅샷), admin 6 (참조 칸 · 그룹 칸 저장 모양, 영향 확인 창 · 그래도 저장, 막힘, 버전 · 이력, 작성 화면 참조 고르기 · 그룹 줄 필수 · 빈 줄 빠짐), client 1 (줄 글 · FAQ 펼침). 전체 backend 2542 · admin 1093 · client 1023 (Node 22)
 
 ### T-279: V3-15 CM-01 · 02 본문 검색 · 일괄 분류 · 서버 자동저장 · 버전 이력 · 미리보기 · SEO 메타 ✅ (Claude, 2026-12-02) — ⚠ DB(0072)
@@ -5047,7 +5048,7 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
 - [x] **번역** = 원문과 같은 유형의 콘텐츠 한 건. 번역하는 칸: 제목 · 요약 · 본문 · 글자 칸(짧은 · 긴 · 서식 글), 나머지 칸 · 카테고리 · 태그 · 대표 사진은 저장할 때 원문 값으로. `GET /contents/translations?type_id&locale`(원문마다 없음 · 초안 · 공개 · 갱신 필요 · 바뀐 칸) · `GET · PUT · DELETE /contents/items/{id}/translations/{locale}`(좌우 비교 · 저장(없으면 만들기) · 휴지통). 다국어 스위치 꺼짐 403, 켜지 않은 언어 · 기본 언어 · 원문이 아님 · 번역하지 않는 칸 400, 공개는 필수 칸 검사
 - [x] **번역 갱신 필요 · 변경 비교** — 저장할 때 지금 원문 버전을 '본 버전'으로, 그 뒤 원문의 번역하는 칸이 바뀌면 갱신 필요 + 바뀐 칸 전/후(버전 스냅샷 비교, 사진 · 숫자 · 분류만 바뀌면 아님). 다시 저장하면 해소
 - [x] **원문 목록 그대로** — 콘텐츠 목록 · 유형 항목 수 · 카테고리 수 · 순서 바꾸기 · AI 분류 제안은 원문만
-- [x] **홈페이지** — 언어 페이지(page_key `en/…`)의 콘텐츠 연결 섹션(테마형 · hospital-a)과 데이터 연결 위젯(T-282)이 그 언어로 공개한 번역을, 없으면 원문을(원문 순서 · 필터 그대로). 공개 API `…/items?locale=en`
+- [x] **홈페이지** — 언어 페이지(page_key `en/…`)의 콘텐츠 연결 섹션(테마형 · dyna)과 데이터 연결 위젯(T-282)이 그 언어로 공개한 번역을, 없으면 원문을(원문 순서 · 필터 그대로). 공개 API `…/items?locale=en`
 - [x] **AI 번역 초안** `POST /ai/assist/content_translate {item_id, locale}` — 저장된 원문의 제목 · 요약 · 본문 · 글자 칸을 옮김(뜻 · 숫자 · 고유명사 유지), 원문에 있던 칸만 돌려줌, 저장은 관리자가. 문구 추천 월 한도 함께
 - [x] **관리자** 콘텐츠 관리 > 다국어 콘텐츠(`/admin/contents/translations`, 스위치 `SITE_LANGUAGES`일 때 메뉴) — 유형 · 켠 언어 탭, 상태 요약 · 원문마다 상태 · 바뀐 곳 · [번역하기 · 고치기 · 갱신하기]. 좌우 비교 편집(`…/:itemId/:locale`) — 왼쪽 원문 · 오른쪽 번역(제목 · 요약 · 본문 · 글자 칸), 갱신 필요 알림 · [변경 비교](전/후), [AI 번역](초안 채우기), [초안 저장][공개][번역 지우기]
 - 검토 요청 · 승인은 V3-23
@@ -5160,32 +5161,32 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
 
 ---
 
-## Phase 25: 목업 → hospital-a 이식 (2026-11 목업 수정분 — 2026-12-09 사용자 결정)
+## Phase 25: 목업 → dyna 이식 (2026-11 목업 수정분 — 2026-12-09 사용자 결정)
 
 > **결정:** 색 · 글꼴은 청록 병원 디자인 유지(목업의 기업형 파랑 · Archivo · DYNATECH 문구는 옮기지 않음), 팝업은 새 팝업 관리 기능으로 만든다(DB 변경 — 머지 전 확인). 목업 로딩 화면은 사용자가 목업에서 뺐으므로(d78d736c) 옮기지 않는다. 헤더 드롭다운은 템플릿 쪽(T-223)이 더 새것이라 그대로.
 
 ### T-298: 숫자 카드 섹션 · 메인 슬라이드 동영상 · 메인 스타일 ✅ (Claude, 2026-12-09)
 
 - [x] 새 섹션 `STATS` (목업 `data-sect`) — 숫자 · 설명 · 아이콘 카드, 5개면 목업 배치 · 아니면 고른 격자, 편집 모드 글자 · 아이콘 바꾸기, 관리자 목록 편집(`stats` 칸)
-- [x] hospital-a 홈 기본 구성에 INTRO 다음으로 추가 + 샘플(병원 문구, 최상급 표현 없이) · 아이콘 WebP 5개 · 시드 구성
+- [x] dyna 홈 기본 구성에 INTRO 다음으로 추가 + 샘플(병원 문구, 최상급 표현 없이) · 아이콘 WebP 5개 · 시드 구성
 - [x] 메인 슬라이드 `video_url` — 사진 위 소리 없는 영상, 지금 슬라이드만 재생, 동작 줄이기면 사진만, 관리자 칸 '배경 동영상 주소 (mp4)'
 - [x] 브랜드 소개 흐린 배경 사진 · 위아래 여백, 공지 섹션 흰 배경 (목업 수정분)
 - 마이그레이션 없음 (섹션 종류는 문자열)
 - **테스트:** client 숫자 카드 목업 배치 · 고른 격자 · 아이콘 없는 카드 · 섹션 순서, 동영상 슬라이드만 video · 사진 유지, admin 새 슬라이드 칸에 video_url, backend 새 사업체 샘플 섹션 순서
 
-### T-299: 팝업 관리 (관리자 [팝업] · 공개 API · hospital-a 여러 장 팝업) ✅ (Claude, 2026-12-09)
+### T-299: 팝업 관리 (관리자 [팝업] · 공개 API · dyna 여러 장 팝업) ✅ (Claude, 2026-12-09)
 
 - [x] `popups` 표 (사진 · 링크 · 새 창 · 노출 시작/끝 · 순서 · 켜기, RLS · 소프트 삭제, `PURGE_TABLES`, 미사용 파일 정리에서 제외) — 마이그레이션 0081, **DB 변경이라 머지 전 사용자 확인**
 - [x] 관리자 [사이트 관리 › 팝업 관리] — 목록 · 추가 · 고치기 · 순서 · 켜기/끄기 · 지우기, 상태(노출 중 · 예약 · 기간 끝 · 꺼짐), 20개 한도
 - [x] 공개 사이트 `popups` — 켜져 있고 끝나지 않은 팝업, 저장마다 사이트 캐시 비움, 시작 시각은 홈페이지가 거름
-- [x] hospital-a 팝업 — 여러 장 넘기기(1 / N) · 오늘 하루 보지 않기(24시간, 사업체마다) · 닫기 · 배경 · Esc · 열린 동안 스크롤 · 메인 슬라이드 · 영상 정지, 편집 모드에서는 안 띄움
+- [x] dyna 팝업 — 여러 장 넘기기(1 / N) · 오늘 하루 보지 않기(24시간, 사업체마다) · 닫기 · 배경 · Esc · 열린 동안 스크롤 · 메인 슬라이드 · 영상 정지, 편집 모드에서는 안 띄움
 - 기획서: `docs/CMS_Site_Management_Spec_v1.0.md` 9장 (SM-07)
 - **테스트:** backend 추가 · 목록 · 고치기 · 소프트 삭제 · 순서 · 검증(스크립트 주소 · 기간 · 시간대 · 모르는 칸) · 20개 한도 · 로그인 · 보기 전용 · 다른 사업체 격리 · 공개 사이트(꺼짐 · 끝남 빼고 시작 전 포함 · 저장 후 바로 반영) · 파기 목록 · 파일 정리, client 노출 기간 거르기 · 대화상자 · 링크 새 창 · 한 장/여러 장 · 오늘 하루 · Esc · 배경 · 편집 모드 · 메인 화면에서만 · 메인 슬라이드 정지/재개, admin 상태 · 시각 도우미 · 메뉴 · 목록 · 추가 검증 · 고치기 · 순서 · 켜기 · 지우기 · 실패 메시지 · 보기 전용
 
 ### T-300: 테마형 템플릿에도 팝업 ✅ (Claude, 2026-12-09)
 
 - [x] 테마형 홈(`/{slug}`)에 팝업 — 테마 색 막대 · 여러 장 좌우 넘기기 · 1 / N · 자동 넘김(마우스 올림 · 움직임 줄이기면 멈춤)
-- [x] 열고 닫기 · 오늘 하루 보지 않기 · Esc · 스크롤 잠금 · 편집 모드 처리를 공용 `lib/usePopupDialog.ts` 로 빼고 hospital-a 팝업도 같은 코드를 쓴다
+- [x] 열고 닫기 · 오늘 하루 보지 않기 · Esc · 스크롤 잠금 · 편집 모드 처리를 공용 `lib/usePopupDialog.ts` 로 빼고 dyna 팝업도 같은 코드를 쓴다
 - 마이그레이션 · API 변경 없음 (T-299 공개 사이트 `popups` 그대로)
 - 기획서: `docs/CMS_Site_Management_Spec_v1.0.md` 9장
 - **테스트:** client 노출 기간 거르기 · 대화상자 · 링크 새 창 · 스크롤 잠금 · 닫기 · 배경 · Esc · 오늘 하루(사업체마다) · 여러 장 넘기기 · 자동 넘김 · 마우스 올림 멈춤 · 움직임 줄이기 · 편집 모드 · 빈 목록 · 테마형 홈에 연결
@@ -5193,13 +5194,13 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
 
 ---
 
-## Phase 26: 레스토랑 코드형 템플릿 (restaurant-oliva, 2026-12-09 사용자 결정)
+## Phase 26: 레스토랑 코드형 템플릿 (oliva, 2026-12-09 사용자 결정)
 
-> **결정:** 새 업종 코드형 템플릿은 목업 `docs/mockups/design-templates/restaurant-oliva`(가상 브랜드 OLIVA CASA)로. 업종 값 `RESTAURANT`(음식점)를 새로 추가. corporate-platform(실제 회사 브랜드) · franchise-landing(실제 사이트 색 그대로)은 상품 템플릿 후보에서 뺌.
-> **기본값:** 로딩 화면은 옮기지 않음(hospital-a 와 같이), 목업 색 · 글꼴 · 문구 사용(실제 가게 이름 · 최상급 표현 없이), 사진 20장은 출처 기록이 없어 `SOURCES.md` 에 '확인 필요', 기존 섹션 종류로 맞출 수 있으면 그대로 · 없는 것만 새 종류.
+> **결정:** 새 업종 코드형 템플릿은 목업 `docs/mockups/design-templates/oliva`(가상 브랜드 OLIVA CASA)로. 업종 값 `RESTAURANT`(음식점)를 새로 추가. atlas(실제 회사 브랜드) · vela(실제 사이트 색 그대로)은 상품 템플릿 후보에서 뺌.
+> **기본값:** 로딩 화면은 옮기지 않음(dyna 와 같이), 목업 색 · 글꼴 · 문구 사용(실제 가게 이름 · 최상급 표현 없이), 사진 20장은 출처 기록이 없어 `SOURCES.md` 에 '확인 필요', 기존 섹션 종류로 맞출 수 있으면 그대로 · 없는 것만 새 종류.
 > **진행:** T-301 → T-304 이어서. 머지 전 확인은 DB 가 바뀌는 T-301 · T-303.
 >
-> **시작 안내 (다음 사람):** origin/main 에서 `feat/T-30X` worktree. 화면 원본은 목업의 `components/sections/*.html` · `components/sub/*.html` · `assets/styles/**`. 코드형 템플릿 구조는 `apps/client/templates/hospital-a`(manifest · entry · Template · styles/_scoped.scss) 와 `app/(code)/tpl-hospital-a` 를 따른다. 템플릿 목록 등록은 `alembic/versions/0017_add_code_templates.py` · `scripts/seed.py` · `app/data/templates/TPL_*.json`(샘플은 client `sample-content.json` 과 같아야 함).
+> **시작 안내 (다음 사람):** origin/main 에서 `feat/T-30X` worktree. 화면 원본은 목업의 `components/sections/*.html` · `components/sub/*.html` · `assets/styles/**`. 코드형 템플릿 구조는 `apps/client/templates/dyna`(manifest · entry · Template · styles/_scoped.scss) 와 `app/(code)/tpl-dyna` 를 따른다. 템플릿 목록 등록은 `alembic/versions/0017_add_code_templates.py` · `scripts/seed.py` · `app/data/templates/TPL_*.json`(샘플은 client `sample-content.json` 과 같아야 함).
 
 ### T-301: 음식점(RESTAURANT) 업종 추가 ✅ (Claude, 2026-12-09)
 
@@ -5212,27 +5213,27 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
 
 ### T-302: 게시판 · 회원 · 약관 · 팝업 화면을 코드형 템플릿 공용으로 ✅ (Claude, 2026-12-09)
 
-- [x] hospital-a 폴더 안 게시판 · 회원 · 약관 · 팝업(+ popupGate) 화면을 `templates/shared/{board,member,policy,popup}` 로, SCSS 를 `templates/shared/styles/` 로, 아이콘 축소본도 공용으로 — 색 · 글꼴은 템플릿 CSS 변수
-- [x] 공용 믹스인 · 브레이크포인트(`shared/styles/_mixins.scss` · `_breakpoints.scss`), hospital-a `_mixins.scss` 는 공용 + 자기 토큰을 forward
-- [x] hospital-a 겉모습 그대로 — 컴파일한 CSS 가 바이트 단위로 같고, 공지 · 상담 · 예약 · 로그인 · 가입 · 약관 화면 캡처가 main 과 같음
+- [x] dyna 폴더 안 게시판 · 회원 · 약관 · 팝업(+ popupGate) 화면을 `templates/shared/{board,member,policy,popup}` 로, SCSS 를 `templates/shared/styles/` 로, 아이콘 축소본도 공용으로 — 색 · 글꼴은 템플릿 CSS 변수
+- [x] 공용 믹스인 · 브레이크포인트(`shared/styles/_mixins.scss` · `_breakpoints.scss`), dyna `_mixins.scss` 는 공용 + 자기 토큰을 forward
+- [x] dyna 겉모습 그대로 — 컴파일한 CSS 가 바이트 단위로 같고, 공지 · 상담 · 예약 · 로그인 · 가입 · 약관 화면 캡처가 main 과 같음
 - DB 변경 없음. 기획서 11.7 디렉토리 구조 · 공통 계약 6번
 - **테스트:** 공용 폴더가 특정 템플릿을 불러오지 않음 · 공용 파일 위치, 기존 게시판 · 회원 · 약관 · 팝업 · 아이콘 테스트 경로 갱신
 
 ### T-303: oliva 뼈대 + 메인 화면 ✅ (Claude, 2026-12-09)
 
-- [x] 매니페스트(`TPL_RESTAURANT_OLIVA`) · 전용 라우트 `app/(code)/tpl-restaurant-oliva` · 레지스트리 · 미들웨어 목록 · 헤더(좁은 화면 드로어) · 푸터
+- [x] 매니페스트(`TPL_OLIVA`) · 전용 라우트 `app/(code)/tpl-oliva` · 레지스트리 · 미들웨어 목록 · 헤더(좁은 화면 드로어) · 푸터
 - [x] 메인 섹션 11개 SCSS BEM 이식 — 새 섹션 종류 없이 HERO_SLIDER · INTRO · RESERVATION · MAP + CONTENT_BLOCK `layout` 7가지. 목업 변수는 공통 토큰에서(관리자 색상 설정 적용)
-- [x] 샘플 문구(전화 · 주소 · 대표는 가상 값) · 사진 8장 WebP · `public/templates/restaurant-oliva/1.0.0/SOURCES.md`(출처 확인 필요)
-- [x] 템플릿 목록 등록 = 시드(`scripts/seed.py` CODE_TEMPLATES · `app/data/templates/TPL_RESTAURANT_OLIVA.json`) — 표 구조 변경 없음, 시드 데이터라 **머지 전 사용자 확인**
+- [x] 샘플 문구(전화 · 주소 · 대표는 가상 값) · 사진 8장 WebP · `public/templates/oliva/1.0.0/SOURCES.md`(출처 확인 필요)
+- [x] 템플릿 목록 등록 = 시드(`scripts/seed.py` CODE_TEMPLATES · `app/data/templates/TPL_OLIVA.json`) — 표 구조 변경 없음, 시드 데이터라 **머지 전 사용자 확인**
 - [x] 관리자 목록 칸 · 칸 이름 (대표 사진 · 대표 요리 · 추가 메뉴 · 원칙 · 와인 · 영업 시간 표)
-- 화면 확인: 미리보기(`/{slug}/preview?tpl=TPL_RESTAURANT_OLIVA`) PC 1440 · 휴대폰 390 가로 스크롤 없음, 목업과 나란히 비교
+- 화면 확인: 미리보기(`/{slug}/preview?tpl=TPL_OLIVA`) PC 1440 · 휴대폰 390 가로 스크롤 없음, 목업과 나란히 비교
 - **테스트:** client 등록 · 섹션 순서 · 샘플(경로 · 가상 연락처 · 최상급 없음) · 화면(헤더 · 메뉴 · 추가 메뉴 묶음 · 푸터) · 예약 폼 · 오시는 길(사업체 정보 우선 · SNS) · 사진 자동 넘김 · 팝업 중 멈춤 · 드로어 · 팝업, admin 새 목록 칸, backend 시드 ↔ 매니페스트 · 샘플 복사본 · 이미지 파일
 
 ### T-304: 서브 페이지 + 게시판 · 팝업 연결 ✅ (Claude, 2026-12-09)
 
 - [x] 이야기 · 메뉴 · 공간 · 예약 · 오시는 길 5개 페이지 + 소식 — SUB_HERO(배치 5가지) · CONTENT_BLOCK 배치 18가지 · 끝에 예약 안내 · 오시는 길, 목업 SCSS(`styles/sub`) 그대로. 헤더 지금 메뉴 밑줄 · 드로어 이탈리아어 이름
 - [x] 예약 · 문의 폼(BOARD reservation) — 예약 신청(RESERVATION · 인원 · 방문 목적, 회원이면 식사 예약) / 일반 문의(GENERAL), 메인 예약 띠 값 미리 채움
-- [x] 소식(공지) · 새 게시판 · 회원 · 약관 · 연결 섹션을 공용 화면으로 — 연결 섹션(ContentList · BoardConnect · 스타일)을 `templates/shared/connect` 로 옮김(hospital-a 컴파일 CSS 바이트 단위 같음). 팝업은 T-303 에서 연결
+- [x] 소식(공지) · 새 게시판 · 회원 · 약관 · 연결 섹션을 공용 화면으로 — 연결 섹션(ContentList · BoardConnect · 스타일)을 `templates/shared/connect` 로 옮김(dyna 컴파일 CSS 바이트 단위 같음). 팝업은 T-303 에서 연결
 - [x] 사진 4장 WebP(linen-table · rattan-chairs · evening-hall · table-detail) · 아이콘 7개, 관리자 목록 칸 · 칸 이름, 백엔드 배치 이름(LAYOUT_LABELS) · 샘플 복사본
 - DB 변경 없음(시드 샘플 데이터만 — 새 사업체 · 템플릿 적용 때 쓰는 샘플). 기획서 11.7 7번 · 디렉토리 구조
 - 화면 확인: 미리보기 5개 페이지를 목업과 나란히(1440 높이 차 14px 이내), 390 폭 가로 스크롤 없음
@@ -5258,12 +5259,12 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
 - 기획서: `docs/CMS_Page_Content_Plan_v2.0.md` PM-02 · E-1 · E-2
 - **테스트:** backend 기본값 · 비밀번호 저장(해시 · 기록) · 필수 · 길이 · 유지 · 공개로 지우기 · 홈 · 게시판 페이지 거부 · 회원 기능 · 잘못된 값 · 다른 사업체 · 인증, 공개 데이터에서 제외 · noindex, 비밀번호 틀림 · 열람 · 비밀번호 변경 시 토큰 무효 · 다른 페이지 토큰 거부 · 회원만(회원 · 관리자 토큰 · 다른 사업체 회원 · 회원 기능 꺼짐), 숨긴 페이지 404 / admin 비밀번호 필수 · 길이 · 유지 · 회원 기능 꺼짐 · 잠글 수 없음 · 서버 오류 칸 · 목록 표시
 
-### T-306: 홈페이지 잠금 화면 (테마형 · hospital-a · 올리바) ✅ (Claude, 2026-12-10)
+### T-306: 홈페이지 잠금 화면 (테마형 · dyna · 올리바) ✅ (Claude, 2026-12-10)
 
 - [x] 잠긴 페이지는 섹션 대신 공용 잠금 화면(`templates/shared/lock/PageLockGate`) — 비밀번호: 입력 → 열람 토큰을 세션 쿠키(`cms_pa_{slug}__{page}`)에 두고 다시 부름 · 회원만: 로그인돼 있으면 회원 토큰을 세션 쿠키(`cms_pm_{slug}`)에 두고 다시 부름, 아니면 로그인 안내(돌아올 주소 포함). 같은 토큰으로 거절되면 다시 부르지 않음
 - [x] 서버(`lib/pageAccess.loadLockedPage`)가 쿠키 토큰으로 `/page-sections` 를 받아(캐시 안 함) 사이트 섹션에 넣고 평소처럼 그림 — 테마형 `[...page_path]` · 코드형 `codeRoute`. 코드형 Template 은 `locked` 면 사진 없는 상단 + 잠금 화면만(샘플로 채우지 않음)
 - [x] 사이트맵 · 검색 제외는 서버가 잠긴 페이지에 `noindex` 를 주므로 기존 규칙 그대로
-- **테스트:** client 토큰 없음 · 열람 토큰 헤더 · 회원 토큰 · 거절 상태 · 쿠키 이름, 비밀번호(빈 값 · 틀림 · 많이 틀림 · 성공 → 쿠키 · 새로고침), 회원만(로그인 안내 · 로그인 상태 · 같은 토큰 재시도 안 함 · 권한 없음 · 회원 기능 꺼짐), 테마형 잠금 · 열림, 코드형 잠금 · 열림, 올리바 · hospital-a 잠금 자리
+- **테스트:** client 토큰 없음 · 열람 토큰 헤더 · 회원 토큰 · 거절 상태 · 쿠키 이름, 비밀번호(빈 값 · 틀림 · 많이 틀림 · 성공 → 쿠키 · 새로고침), 회원만(로그인 안내 · 로그인 상태 · 같은 토큰 재시도 안 함 · 권한 없음 · 회원 기능 꺼짐), 테마형 잠금 · 열림, 코드형 잠금 · 열림, 올리바 · dyna 잠금 자리
 
 ---
 
@@ -5285,7 +5286,7 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
 - [x] 페이지 버전 되돌리기: 다른 템플릿을 쓰던 때 버전은 409 '그 템플릿으로 바꾸면 그때 구성이 돌아와요'(지금 페이지가 비지 않게). 버전 스냅샷 모양은 그대로(헛버전 없음), 다시 만드는 섹션은 지금 템플릿 코드. 페이지 복제 · 섹션 복제가 코드 복사
 - 공개 데이터 · 관리자 목록 · 초안 · 발행본은 보관 섹션이 `deleted_at` 이라 기존 조회 그대로 빠진다 (조회 코드 변경 없음). 템플릿 전환은 원래대로 모든 페이지 자동 발행
 - **범위 밖 (T-308):** 홈페이지는 아직 매니페스트 자리 짝짓기로 그림 — 정리 스크립트 뒤엔 자리마다 섹션이 있어 화면 그대로, 새로 더한 블록 · 순서는 T-308 뒤 보인다
-- **테스트:** backend `test_code_layout.py` 19 (첫 적용 코드, 올리바 → hospital-a → 올리바 보관 · 되살림 · 지운 블록 · 숨김, 전환 영향 수, 롤백, 샘플로 교체 뒤 보관본 남음, 연결 섹션 유지, 홈 · 서브 페이지 블록 목록 · 잘못된 블록 400, 샘플 값 블록 추가, 지우기 막힘 · 허용, 복제, 고정 요금제, 되돌리기 인증 · 구성 · 연결 섹션 · 테마형 400, 정리 스크립트 자리 · 빈 칸 · 연결 위치 · 보관 · 남은 같은 종류 숨김 · 테마형 그대로, 버전 되돌리기 거부 · API 409) + 기존 3개 새 규칙으로 고침(전체 backend 2700). 마이그레이션 0084 올림 · 내림 · 올림(테스트 DB)
+- **테스트:** backend `test_code_layout.py` 19 (첫 적용 코드, 올리바 → dyna → 올리바 보관 · 되살림 · 지운 블록 · 숨김, 전환 영향 수, 롤백, 샘플로 교체 뒤 보관본 남음, 연결 섹션 유지, 홈 · 서브 페이지 블록 목록 · 잘못된 블록 400, 샘플 값 블록 추가, 지우기 막힘 · 허용, 복제, 고정 요금제, 되돌리기 인증 · 구성 · 연결 섹션 · 테마형 400, 정리 스크립트 자리 · 빈 칸 · 연결 위치 · 보관 · 남은 같은 종류 숨김 · 테마형 그대로, 버전 되돌리기 거부 · API 409) + 기존 3개 새 규칙으로 고침(전체 backend 2700). 마이그레이션 0084 올림 · 내림 · 올림(테스트 DB)
 
 ### T-308: 기본 페이지 자유 구성 ② 관리자 · 홈페이지 ✅ (Claude, 2026-12-10)
 
@@ -5294,7 +5295,7 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
 - [x] 템플릿 적용 확인 창: `switch-impact` 로 보관 블록 수 · 되살아나는 구성 · 처음 구성으로 시작하는 페이지 수 · '콘텐츠 · 게시판 글 · 사업체 정보는 그대로'
 - [x] 홈페이지 편집 모드: 코드형에도 섹션 위/아래 · 숨기기 (`CodeSectionControls` — 편집 모드일 때만 섹션 맨 바깥 `data-section-root` 에 테마형 표식을 달고 테마형 컨트롤을 띄움, `display: contents` 감싸개는 첫 요소에). 위/아래 이동은 섹션 사이 휴대폰 숨김 표식을 건너뜀
 - [x] 템플릿 미리보기(코드형): 바꾸면 보일 모습 — 그 템플릿이 그리는 지금 섹션 + 그 템플릿을 쓰던 때 보관본, 없으면 샘플. 테마형 미리보기는 그대로
-- [x] hospital-a 홈: 히어로가 본문 내내 sticky 라 위치 · 배경 없는 블록(서브 페이지 블록)이 그 밑에 깔리던 것 — 홈 본문 섹션 기본 `position: relative` · 배경(명시도 0, 섹션 자체 값이 이김)
+- [x] dyna 홈: 히어로가 본문 내내 sticky 라 위치 · 배경 없는 블록(서브 페이지 블록)이 그 밑에 깔리던 것 — 홈 본문 섹션 기본 `position: relative` · 배경(명시도 0, 섹션 자체 값이 이김)
 - **테스트:** client `templateEngine` 규칙 4개 새로 씀(관리자 순서 · 빈 칸 그대로 · 같은 종류 여러 개 · 숨김, 샘플 대체 · 연결 섹션 뒤), `codeSectionControls` 5(편집 모드 · contents 감싸개 · 표식 건너뛰어 이동 · 저장 순서 · 끝나면 표식 지움 · 샘플 제외), admin 되돌리기 3 · 적용 확인 안내 2, backend 미리보기 2. 전체 client 1129 · admin 1185 · backend 관련 49 (Node 22)
 - **실제 화면:** 개발 DB 0084 · 정리 스크립트(test-tenant 보관 3 · 만든 섹션 1 · 채운 칸 1 · 홈 다시 발행) 뒤 브랜치 서버(8001 · 3007)에서 홈에 사진 모음 블록 추가 → 메인 비주얼 다음으로 → 발행 → 1440 · 390 그 순서로 보임 · 가로 넘침 없음 · 히어로 겹침 고친 뒤 확인. 지금 main 서버(3000)와 섹션 높이 · 위치 · 배경 같음. 확인 블록 지우고 순서 되돌려 발행
 
@@ -5304,7 +5305,7 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
 - [x] 위젯 찾기를 섹션 종류 하나에서 `widget_for(종류, 템플릿 코드, layout)` 로 — 데이터 연결 탭 · 저장 · 미리보기 · 공개 데이터 · 원본 경고 · 연결 해제(복사) · 발행 전 검사가 모두 같은 위젯. 공개 데이터는 지금 템플릿 코드로, 섹션 행은 `template_code` + layout 칸으로
 - [x] 지금 템플릿이 그 블록을 연결 블록으로 모르면 연결 설정은 남기고 직접 입력 값 (템플릿 전환으로 보관됐다 돌아오면 연결 그대로)
 - [x] [데이터 연결] 탭 응답 위젯에 `max_limit`
-- **테스트:** backend `test_code_data_binding.py` 11 (등록 14곳이 샘플 목록 칸과 맞음, 탭 · 자리 · 상한, 올리바 대표 메뉴 연결 → 목록 칸 · 다른 칸 그대로 · 출력 방식 저장 안 함, 상한 넘김 400, 필수 자리 400, 등록 안 된 블록 연결 불가, hospital-a 서비스 카드, 연결 해제 복사, 전환 뒤 돌아와도 연결, 모르는 블록은 직접 입력 값, 발행 전 검사 필수 자리 오류) + 기존 데이터 연결 · 무결성 · 번역 22 그대로. 전체 backend 2713
+- **테스트:** backend `test_code_data_binding.py` 11 (등록 14곳이 샘플 목록 칸과 맞음, 탭 · 자리 · 상한, 올리바 대표 메뉴 연결 → 목록 칸 · 다른 칸 그대로 · 출력 방식 저장 안 함, 상한 넘김 400, 필수 자리 400, 등록 안 된 블록 연결 불가, dyna 서비스 카드, 연결 해제 복사, 전환 뒤 돌아와도 연결, 모르는 블록은 직접 입력 값, 발행 전 검사 필수 자리 오류) + 기존 데이터 연결 · 무결성 · 번역 22 그대로. 전체 backend 2713
 
 ### T-310: 템플릿 블록 데이터 연결 ② 관리자 · 홈페이지 ✅ (Claude, 2026-12-10)
 
@@ -5314,7 +5315,37 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
 - [x] 홈페이지 편집 모드: 연결한 칸의 목록 글자(`TemplateListText`) · 사진 변경 버튼(`ImageEditButtons`) · 글자(`TemplateText`)를 잠금, 섹션 컨트롤에 '🔗 콘텐츠에 연결됨' 배지(코드형 · 테마형)
 - [x] 처음 추천 매핑에서 소제목 · 메타 자리는 비움 (요약이 설명과 겹쳐 두 번 나오던 것)
 - **테스트:** backend `bound_keys` 2(관리자 목록 · 하나 · 공개 · 다른 섹션 빈 목록, 직접 입력이면 풀림) + 발행본 = 공개 섹션 비교에서 `bound_keys` 제외, client 잠금 2(목록 글자 · 사진 버튼) · 배지, admin 폼 잠금 · 저장 제외 1 · 패널 상한 · 출력 방식 없음 · 안내 2. 전체 backend 2715 · client 1131 · admin 1188 (Node 22)
-- **실제 화면:** 개발 DB test-tenant(hospital-a) 홈 서비스 카드 ← '팀 · 의료진 소개' 콘텐츠 연결 · 발행 → 1440 · 390 카드 3장이 템플릿 디자인 그대로 · 넘침 없음(사진 없는 항목은 템플릿 그라데이션). 확인 뒤 연결 지우고 다시 발행
+- **실제 화면:** 개발 DB test-tenant(dyna) 홈 서비스 카드 ← '팀 · 의료진 소개' 콘텐츠 연결 · 발행 → 1440 · 390 카드 3장이 템플릿 디자인 그대로 · 넘침 없음(사진 없는 항목은 템플릿 그라데이션). 확인 뒤 연결 지우고 다시 발행
+
+## Phase 29: 범용 템플릿 정리 · 판매 목록 (2026-12-11 사용자 결정)
+
+> **결정:** "병원 템플릿이 아니야. hospital 이란 이름부터 바꿔줘. 범용으로 사용할 수 있게 다른 폴더도 다 바꿔줘. 업종을 구분하는 이름은 사용하지 말아줘" — 템플릿 코드 · 폴더 이름에 업종 단어를 쓰지 않고(업종은 `template_type` 으로만), hospital-a 는 범용(GENERAL). 고객 템플릿 목록에서 테마형 숨기기 · 올리바 화면 확인(Phase 28 후속)도 함께.
+> **진행:** T-313(이름, **DB 데이터 변경 — 머지 전 사용자 확인**) → T-312 → T-314(바뀐 목업 디자인 적용 — 범위 확인 후) → T-311
+>
+> **시작 안내 (다음 사람):** 이름 규칙은 `tests/test_template_samples.py::TestTemplateNames` 가 막는다. 새 코드형 템플릿은 브랜드형 이름(`TPL_{이름}` · 폴더 `{이름}`)으로.
+
+### T-313: 템플릿 이름에서 업종 빼기 ✅ (Claude, 2026-12-11) — ⚠ DB 데이터 변경, 머지 전 확인
+
+- [x] `hospital-a` → **`dyna`**(`TPL_DYNA`, '다이나', 업종 GENERAL), `restaurant-oliva` → **`oliva`**(`TPL_OLIVA`, '올리바', 업종 RESTAURANT 그대로) — 클라이언트 템플릿 · 라우트(`tpl-dyna` · `tpl-oliva`) · 이미지(`public/templates/dyna` · `oliva`) · 백엔드 샘플 JSON · 시드 · 테스트 파일 이름 · 문서
+- [x] 목업 폴더 `hospital-dental` → `luma`, `franchise-landing` → `vela`, `corporate-platform` → `atlas`, 로컬 전용 `hospital-obgyn` → `mira`(커밋 안 함 그대로)
+- [x] 마이그레이션 0085 — 사업체 데이터에 저장된 템플릿 코드 · 샘플 이미지 주소를 모든 글자 · JSON 칸에서 바꿈(`audit_logs` 제외), 템플릿 이름 · 설명 · 업종. 내리면 원래대로
+- [x] 슈퍼 어드민 시작 템플릿: 다이나는 범용이라 고른 업종을 바꾸지 않음
+- 이미 지난 마이그레이션(0017 · 0084)의 옛 이름은 그대로 둔다(새 DB 에서도 0085 가 바꿈)
+- **테스트:** backend 이름 규칙 4(코드 · 폴더에 업종 단어 없음 · 다이나 범용) + 이름 바뀐 기존 테스트, superadmin 시작 템플릿 1 고침. 0085 올림 · 내림 · 올림(개발 DB 복사본 — 템플릿 2 · 섹션 362 · 옛 주소 0). 브랜치 서버(8007 · 3007) test-tenant 홈 `tpl-dyna` · 이미지 `/templates/dyna/` 깨짐 0, 올리바 미리보기 깨짐 0
+
+### T-312: 고객 템플릿 목록에서 테마형 숨기기 (DB 변경 없음)
+
+- [ ] 고객 템플릿 목록(`get_available_templates`)은 코드형만 — 지금 쓰는 테마형은 남김. AI 템플릿 추천도 코드형만
+- [ ] 관리자: 업종 탭 결과가 비면 '준비 중인 템플릿이에요'
+- [ ] 슈퍼 어드민 템플릿 관리 · 테마형 적용 기능은 그대로
+
+### T-314: 바뀐 목업 디자인(DYNATECH) 다이나에 적용 — 범위 확인 후
+
+- [ ] 목업 `docs/mockups/design-templates/dyna` 는 기업형(파랑 #0064ff · Archivo · DYNATECH 로고 · 34페이지)으로 바뀜. 색 · 글꼴 · 로고 · 이미지 · 홈 블록 / 회사 페이지 이식 범위를 사용자와 정한다
+
+### T-311: 올리바 화면 확인 (Phase 28 후속)
+
+- [ ] 시험 사업체(올리바)로 블록 추가 · 삭제 · 이동 · 데이터 연결 · 템플릿 전환 보관 · 되살림 · 되돌리기 1440 · 390 확인, 문제 있으면 고침. 확인 뒤 만든 사업체만 지움
 
 ---
 

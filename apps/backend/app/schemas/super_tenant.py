@@ -51,7 +51,7 @@ class TenantCreateRequest(BaseModel):
     plan_type: PlanType = "BASIC"
     admin_email: EmailStr
     admin_password: str = Field(..., min_length=8, max_length=100)
-    # 시작 템플릿 코드 ('TPL_HOSPITAL_A') — 주면 샘플 콘텐츠로 시작 (기획서 11.8)
+    # 시작 템플릿 코드 ('TPL_DYNA') — 주면 샘플 콘텐츠로 시작 (기획서 11.8)
     template_code: str | None = Field(None, max_length=50)
 
 

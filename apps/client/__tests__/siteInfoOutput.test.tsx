@@ -5,9 +5,9 @@ import { Footer } from '@/components/layout/Footer'
 import { buildLocalBusinessJsonLd } from '@/lib/jsonLd'
 import type { PublicSection, PublicSite, PublicSiteSettings } from '@/lib/publicSite.types'
 import { dayTime, hoursRows, openingHoursSpecification, weeklyRows } from '@/lib/siteHours'
-import { Footer as HospitalFooter } from '@/templates/hospital-a/components/Footer'
-import { Location } from '@/templates/hospital-a/components/sub/Location'
-import { hospitalASample } from '@/templates/hospital-a/sample-content'
+import { Footer as HospitalFooter } from '@/templates/dyna/components/Footer'
+import { Location } from '@/templates/dyna/components/sub/Location'
+import { dynaSample } from '@/templates/dyna/sample-content'
 import { resolveSiteInfo } from '@/templates/shared/resolveSections'
 
 // 사이트 기본정보 확장 · 공개 항목 선택이 홈페이지에 나가는 모습 (T-222)
@@ -241,9 +241,9 @@ describe('테마형 푸터', () => {
   })
 })
 
-describe('코드형(hospital-a) 푸터 · 오시는 길', () => {
+describe('코드형(dyna) 푸터 · 오시는 길', () => {
   const resolved = (info: Partial<PublicSiteSettings>) =>
-    resolveSiteInfo(hospitalASample, site(info))
+    resolveSiteInfo(dynaSample, site(info))
 
   it('요일별 시간 줄 · 새 칸 · 저작권 문구', () => {
     render(

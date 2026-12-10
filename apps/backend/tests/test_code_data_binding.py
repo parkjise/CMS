@@ -26,8 +26,8 @@ from tests.test_content_history import _item
 from tests.test_content_types import _URL, _sql, contents_on  # noqa: F401 (픽스처)
 
 SECTIONS = "/api/v1/sections"
-OLIVA = "TPL_RESTAURANT_OLIVA"
-HOSPITAL = "TPL_HOSPITAL_A"
+OLIVA = "TPL_OLIVA"
+HOSPITAL = "TPL_DYNA"
 
 
 @pytest.fixture(autouse=True)
@@ -369,7 +369,7 @@ class TestTemplateSwitch:
                 )
             )[0]["field_value"]
         )
-        # hospital-a 로 바꾼 뒤에도 남아 있는 것처럼 — 보관을 풀어 지금 섹션에 둔다
+        # dyna 로 바꾼 뒤에도 남아 있는 것처럼 — 보관을 풀어 지금 섹션에 둔다
         await _apply(client, auth_headers, templates["hospital"])
         await _sql(
             "UPDATE sections SET deleted_at = NULL, archived = false WHERE id = :s",

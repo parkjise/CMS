@@ -1957,7 +1957,7 @@ NEXT_PUBLIC_SITE_URL=http://localhost:3000
 |---|---|---|---|
 | 5 | 15.2 · 15.7 D+30 데이터 완전 삭제 | ✅ **처리 (T-198, 2026-11-11 결정)** — 해지는 구독 기간 끝 + 30일, 정지(체험 종료 카드 없음 · 결제 실패)는 + 90일. 7일 전 예고 메일, 예고 뒤 7일이 지나야 매일 03:15 실제 삭제. 결제 · 요금제 변경 기록 · 구독(빌링키 제외) · 사업체 이름 · 해지일은 전자상거래법 5년 보관. 그 사이 다시 결제하면 건너뜀. CLAUDE.md 6 예외 | 5년 지난 결제 기록 정리는 후속 |
 | 6 | 15.2 · 15.4 카카오 · 삭제 메일 | 구독 안내 메일은 T-134. 데이터 삭제 예고(7일 전) · 완료 메일은 T-198 로 처리. 만료 안내 카카오 알림톡은 아직 없다 | 카카오 안내만 누락 |
-| 7 | 16.3 약관 [보기] | ✅ **처리 (T-200 · T-224 버전 · 동의 기록)** — 관리자 "약관 · 방침"에서 이용약관 · 개인정보처리방침을 쓰고 고친다(비어 있으면 사업체 정보 · 요금제 · 보관 기간을 채운 기본 문안). 홈페이지 `/{slug}/terms` · `/privacy`(테마형 · hospital-a), 푸터 링크, 가입(공통 · hospital-a) · 상담 · 예약의 [보기] | 🧑 기본 문안은 예시 — 오픈 전 법률 확인 |
+| 7 | 16.3 약관 [보기] | ✅ **처리 (T-200 · T-224 버전 · 동의 기록)** — 관리자 "약관 · 방침"에서 이용약관 · 개인정보처리방침을 쓰고 고친다(비어 있으면 사업체 정보 · 요금제 · 보관 기간을 채운 기본 문안). 홈페이지 `/{slug}/terms` · `/privacy`(테마형 · dyna), 푸터 링크, 가입(공통 · dyna) · 상담 · 예약의 [보기] | 🧑 기본 문안은 예시 — 오픈 전 법률 확인 |
 
 **기능이 동작하지 않음 · 화면 누락**
 
@@ -2225,7 +2225,7 @@ CSS 변수 개별 커스터마이징 (색상 피커, 폰트 선택)
 
 ### 11.7 코드형 템플릿 & 스타일링 방식 선택 (Template Engine)
 
-> **추가일:** 2026-10-25 — 디자인 목업(`docs/mockups/design-templates/hospital-a`)을 실제 테넌트 홈페이지에 입히기 위한 확장.
+> **추가일:** 2026-10-25 — 디자인 목업(`docs/mockups/design-templates/dyna`)을 실제 테넌트 홈페이지에 입히기 위한 확장.
 
 기존 6종(11.2)은 **공용 섹션 컴포넌트 + CSS 변수만 교체**하는 "테마형" 템플릿이다.
 여기에 템플릿마다 **자기 마크업·스타일을 갖는 "코드형" 템플릿**을 추가하고, 스타일 작성 방식을 템플릿 단위로 고른다.
@@ -2235,7 +2235,9 @@ CSS 변수 개별 커스터마이징 (색상 피커, 폰트 선택)
 | 마크업 | 공용 `components/sections/*` | 템플릿 전용 `templates/{key}/components/*` |
 | 스타일 | Tailwind + CSS 변수 | `styling: 'scss'` 또는 `'tailwind'` 중 선택 |
 | 바뀌는 범위 | 색상·폰트 | 색상·폰트 + 레이아웃·마크업·애니메이션 전체 |
-| 예시 | `TPL_WARM_TRUST` 등 6종 | `TPL_HOSPITAL_A` (목업 이식, 이름은 오픈 이슈 #25) |
+| 예시 | `TPL_WARM_TRUST` 등 6종 | `TPL_DYNA` (목업 이식, 이름은 오픈 이슈 #25) |
+
+> **이름 규칙 (2026-12-11, T-313):** 코드형 템플릿 코드 · 폴더 이름에는 업종 단어(HOSPITAL · RESTAURANT 등)를 쓰지 않는다 — 브랜드형 이름(`TPL_DYNA` · `dyna`, `TPL_OLIVA` · `oliva`). 어느 업종에 추천할지는 `template_type` 으로만 정한다(다이나 = GENERAL 범용, 올리바 = RESTAURANT). 옛 이름 `TPL_HOSPITAL_A` · `TPL_RESTAURANT_OLIVA` 와 저장된 샘플 이미지 주소는 마이그레이션 0085 가 바꾼다.
 
 #### 디렉토리 구조 (`apps/client`)
 
@@ -2247,14 +2249,14 @@ apps/client/templates/
 │   ├── Template*.tsx            ← 인라인 편집 래퍼 재사용 (섹션 12)
 │   ├── board/ · member/         ← 게시판 · 방문자 회원 화면 (T-302, 모든 코드형 템플릿 공용)
 │   ├── policy/ · popup/         ← 약관 문서 · 관리자 팝업 + popupGate (T-302)
-│   ├── connect/                 ← 연결 섹션 화면 CONTENT_LIST · BOARD_LATEST (T-304, hospital-a 에서 옮김)
+│   ├── connect/                 ← 연결 섹션 화면 CONTENT_LIST · BOARD_LATEST (T-304, dyna 에서 옮김)
 │   └── styles/                  ← 공용 화면 SCSS(board · member · policy · popup · connect) · _mixins · _breakpoints · 아이콘 축소본
-├── hospital-a/                  ← 코드형 · SCSS (목업 이식)
+├── dyna/                  ← 코드형 · SCSS (목업 이식)
 │   ├── manifest.ts              ← TemplateManifest
 │   ├── sample-content.ts        ← 처음 적용 시 넣을 샘플 문구·이미지 (11.8)
 │   ├── components/              ← Header · HeroSlider · BrandIntro … (목업 partial 1:1)
 │   └── styles/                  ← 목업 SCSS (BEM 클래스 유지)
-├── restaurant-oliva/            ← 코드형 · SCSS · 음식점 업종 (T-303 메인 · T-304 서브, 목업 restaurant-oliva)
+├── oliva/            ← 코드형 · SCSS · 음식점 업종 (T-303 메인 · T-304 서브, 목업 oliva)
 └── {다른 키}/                   ← 코드형 · Tailwind 도 같은 구조 (styles/ 대신 클래스 직접 사용)
 ```
 
@@ -2262,8 +2264,8 @@ apps/client/templates/
 
 ```typescript
 export interface TemplateManifest {
-  key: string                       // 'hospital-a'
-  id: string                        // 'TPL_HOSPITAL_A' (templates.id)
+  key: string                       // 'dyna'
+  id: string                        // 'TPL_DYNA' (templates.id)
   renderer: 'theme' | 'code'        // 테마형(공용 컴포넌트) | 코드형(전용 컴포넌트)
   styling: 'tailwind' | 'scss'      // 코드형일 때 스타일 작성 방식
   version: string                   // '1.0.0' — 샘플 콘텐츠·마크업 변경 추적
@@ -2286,7 +2288,7 @@ export interface TemplateManifest {
 
 6. **공용 화면 (T-302):** 게시판 · 회원 · 약관 · 팝업은 `templates/shared` 의 화면과 SCSS 를 모든 코드형 템플릿이 함께 쓴다. 템플릿은 자기 `_scoped.scss` 에서 `shared/styles/{board,member,policy,popup,connect}/*` 를 `@use` 하고, 공용 화면이 기대하는 `.page-container` · `.sr-only` 와 아이콘 축소본(`shared/styles/remixicon-subset.css`)을 준비한다. 색 · 글꼴은 위 2번 CSS 변수로 템플릿마다 달라진다. 공용 폴더는 특정 템플릿 폴더를 불러오지 않는다 (테스트로 검사).
 
-7. **restaurant-oliva (T-303):** 템플릿 코드 `TPL_RESTAURANT_OLIVA`, 업종 RESTAURANT, 전용 라우트 `app/(code)/tpl-restaurant-oliva`. 메인 11개 섹션 = HERO_SLIDER(아치형 사진 `hero_photos` · 인용 글, 팝업 · 편집 · 움직임 줄이기면 멈춤) · CONTENT_BLOCK `layout`(service-bar · menu-showcase · handmade-story · seasonal-table · wine-selection · space-gallery · guest-review) · INTRO · RESERVATION(날짜 · 시간 · 인원 → 예약 페이지로 `date · time · guests`) · MAP(사업체 주소 · 전화 · 운영 시간이 먼저, SNS 는 주소가 있는 것만). 목업 변수(--color-bg 등)는 공통 토큰(--color-primary 등)에서 받아 관리자 색상 설정이 적용된다.
+7. **oliva (T-303):** 템플릿 코드 `TPL_OLIVA`, 업종 RESTAURANT, 전용 라우트 `app/(code)/tpl-oliva`. 메인 11개 섹션 = HERO_SLIDER(아치형 사진 `hero_photos` · 인용 글, 팝업 · 편집 · 움직임 줄이기면 멈춤) · CONTENT_BLOCK `layout`(service-bar · menu-showcase · handmade-story · seasonal-table · wine-selection · space-gallery · guest-review) · INTRO · RESERVATION(날짜 · 시간 · 인원 → 예약 페이지로 `date · time · guests`) · MAP(사업체 주소 · 전화 · 운영 시간이 먼저, SNS 는 주소가 있는 것만). 목업 변수(--color-bg 등)는 공통 토큰(--color-primary 등)에서 받아 관리자 색상 설정이 적용된다.
    - **서브 페이지 (T-304):** 상단 메뉴 = 우리의 이야기(story) · 메뉴(menu) · 공간(space) · 오시는 길(location) · 소식(notice), 예약 · 문의(reservation)는 메뉴 대신 헤더 [테이블 예약] 버튼 · 메인 예약 띠 · 서브 예약 안내로 들어간다. 지금 페이지 메뉴는 밑줄(aria-current), 좁은 화면 드로어는 이탈리아어 이름을 함께.
    - 각 페이지 = SUB_HERO(`variant`: 없음 · menu(카테고리 바로가기) · panorama · reservation · plain) + CONTENT_BLOCK `layout` + 끝에 예약 안내(`reservation-cta`) · 오시는 길(MAP). 배치: 이야기 story-intro · kitchen-story · season-story · story-moments / 메뉴 menu-signature · menu-carte(이어진 같은 묶음끼리 모아 두 개씩 한 줄, 묶음 원어 이름이 바로가기 id, 이름 끝 '†' 는 제안 메뉴 표시) · drink-list · course-feature · dining-guide / 공간 space-materials · seat-cards · light-time · photo-collection / 오시는 길 map-detail(사업체 주소 · 전화 · 운영 시간이 먼저, 주소로 네이버 · 카카오 지도) · transit-guide · visit-checklist / 예약 booking-steps · visit-faq. 관리자 '섹션 추가'에는 배치 이름(`section_manage.LAYOUT_LABELS`)으로 보인다.
    - **예약 · 문의 폼 (BOARD `board=reservation`):** [예약 신청] = `inquiry_type=RESERVATION` + 날짜 · 시간(섹션 `times`) · `detail.guests`(섹션 `min_guests`~`max_guests`) · `detail.occasion`(음식점 문의 칸, T-301) — 로그인한 방문자는 회원 예약(식사)으로 연결. 요청사항이 비면 예약 내용을 접수 내용으로 적는다. [일반 문의] = `GENERAL` + 제목 · 내용(10자 이상). 메인 예약 띠의 `?date=&time=&guests=` 를 미리 채운다. 오른쪽 안내의 전화 · 영업시간은 사업체 정보가 먼저, 인스타그램 카드는 SNS 주소가 있을 때만.
@@ -2363,7 +2365,7 @@ export interface TemplatePage {
 ```sql
 -- 구현(마이그레이션 0017): templates.id 는 UUID 이므로 템플릿 코드는 code 컬럼으로 둔다
 ALTER TABLE templates
-  ADD COLUMN code           VARCHAR(50) UNIQUE,                     -- 'TPL_HOSPITAL_A' (클라이언트 레지스트리 키)
+  ADD COLUMN code           VARCHAR(50) UNIQUE,                     -- 'TPL_DYNA' (클라이언트 레지스트리 키)
   ADD COLUMN renderer       VARCHAR(10) NOT NULL DEFAULT 'theme',    -- theme | code
   ADD COLUMN styling        VARCHAR(10) NOT NULL DEFAULT 'tailwind', -- tailwind | scss
   ADD COLUMN version        VARCHAR(20) NOT NULL DEFAULT '1.0.0',
@@ -2377,7 +2379,7 @@ CREATE INDEX idx_sections_tenant_page ON sections(tenant_id, page_key, display_o
 ```
 
 - `SectionType` 추가 (목업 섹션 대응): `HERO_SLIDER`, `VIDEO_PLAYLIST`, `NOTICE_LATEST`, `SUB_HERO`, `CONTENT_BLOCK`(사진+글 계열 레이아웃 변형), `HISTORY_TIMELINE`, `BOARD`. 기존 타입(`HERO_BANNER`·`INTRO`·`SERVICES` 등)과 겹치는 섹션은 기존 타입을 그대로 쓴다.
-- (T-298 구현 — 목업 2026-11 수정분 이식) `STATS` 숫자 카드 추가 (목업 `data-sect`, hospital-a 홈 INTRO 다음). 설정 키 `eyebrow` · `title` · `description` · `stats [{number, label, icon_url}]` — 관리자 목록 편집 · 편집 모드 모두. 카드가 5개면 목업 배치(3번째가 세로로 긴 카드), 아니면 고른 격자. 메인 전용(직접 만든 페이지에는 넣지 않음). 메인 슬라이드 항목에 `video_url`(배경 동영상 mp4 주소, 선택) — 사진 위에 소리 없이 겹쳐 지금 슬라이드일 때만 재생, 동작 줄이기 설정이면 재생하지 않음. 이미 hospital-a 를 쓰는 사업체는 새 섹션이 샘플(편집 불가)로 보이고, 템플릿을 내용 유지로 다시 적용하면 편집할 수 있게 복사된다. 색 · 글꼴은 청록 병원 디자인 유지(목업의 기업형 파랑 · Archivo 는 옮기지 않음 — 2026-12-09 사용자 결정), 목업에서 뺀 로딩 화면도 옮기지 않음.
+- (T-298 구현 — 목업 2026-11 수정분 이식) `STATS` 숫자 카드 추가 (목업 `data-sect`, dyna 홈 INTRO 다음). 설정 키 `eyebrow` · `title` · `description` · `stats [{number, label, icon_url}]` — 관리자 목록 편집 · 편집 모드 모두. 카드가 5개면 목업 배치(3번째가 세로로 긴 카드), 아니면 고른 격자. 메인 전용(직접 만든 페이지에는 넣지 않음). 메인 슬라이드 항목에 `video_url`(배경 동영상 mp4 주소, 선택) — 사진 위에 소리 없이 겹쳐 지금 슬라이드일 때만 재생, 동작 줄이기 설정이면 재생하지 않음. 이미 dyna 를 쓰는 사업체는 새 섹션이 샘플(편집 불가)로 보이고, 템플릿을 내용 유지로 다시 적용하면 편집할 수 있게 복사된다. 색 · 글꼴은 청록 병원 디자인 유지(목업의 기업형 파랑 · Archivo 는 옮기지 않음 — 2026-12-09 사용자 결정), 목업에서 뺀 로딩 화면도 옮기지 않음.
 - `POST /templates/apply` 요청의 `preserve_content` 를 `content_mode: 'keep' | 'replace_with_sample'` (기본 `keep`) 로 교체.
 - `GET /templates` 응답에 `code`, `renderer`, `styling`, `version` 추가 (`pages` 는 클라이언트 매니페스트에서 읽음).
 - 공개 사이트 API(`/api/public/site/{slug}`)는 각 섹션에 `page_key` 를 담아 전체를 반환하고, 클라이언트가 페이지별로 고른다 (사이트 캐시 키를 하나로 유지). `template` 에는 `code`·`renderer`·`styling`·`version`.
@@ -2419,7 +2421,7 @@ CREATE INDEX idx_sections_tenant_page ON sections(tenant_id, page_key, display_o
 
 | # | 이슈 | 옵션 A | 옵션 B | 결정 기한 | 담당 |
 |---|---|---|---|---|---|
-| 25 | 목업 템플릿 이름·ID | `TPL_HOSPITAL_A` (업종+순번) | 디자인 컨셉명 (예: `TPL_CLASSIC_SERIF`) | 1주차 | PM |
+| 25 | 목업 템플릿 이름·ID | `TPL_DYNA` (업종+순번) | 디자인 컨셉명 (예: `TPL_CLASSIC_SERIF`) | 1주차 | PM |
 | 26 | SCSS 템플릿 CSS 전달 방식 | Next 번들(동적 import 청크) — 적용 후 확인: 서버 컴포넌트 동적 import 는 청크가 나뉘지 않아 다른 테넌트에도 CSS(gzip 약 10KB)·JS 가 함께 내려옴 | **✅ 결정 (2026-10-25): 미들웨어로 템플릿별 라우트 분기** — `/{slug}` 요청을 템플릿 전용 내부 라우트로 rewrite 해 CSS·JS 를 라우트 단위로 분리 (T-125 에서 적용 — 11.10 참조) | 구현됨 | 프론트 |
 | 27 | 공지 게시판 데이터 | **✅ 변경 (2026-11-05): 게시글 테이블** — T-139 적용, 게시판 모듈 기획서 참조. (이전 결정 2026-10-25: 섹션 settings JSON, T-123) | — | 결정됨 | 백엔드 |
 | 28 | 샘플 콘텐츠 업데이트 전파 | 신규 적용분에만 반영 | `is_sample=true` 값은 새 버전으로 자동 갱신 | 2주차 | PM |
@@ -2592,7 +2594,7 @@ useEffect(() => {
 
 **구현 메모 — 글자 옆 버튼 (T-125-H):** 감싸개가 줄 전체를 차지해도 AI 추천 버튼 · 글자 수는 실제 글자 옆에 둔다 (`hooks/useTextEndOffset.ts`). 글자를 가리지 않게 글자 바로 오른쪽, 자리가 없으면 줄 끝에서 글자 위로. 버튼은 absolute 라 화면 배치에 영향을 주지 않는다. 추천 창은 화면 밖으로 나가지 않게 위치를 조정한다.
 
-**구현 메모 — 코드형 템플릿 편집 범위 (hospital-a):**
+**구현 메모 — 코드형 템플릿 편집 범위 (dyna):**
 
 | 요소 | 편집 방식 | 대상 |
 |---|---|---|
@@ -4902,10 +4904,10 @@ CREATE POLICY site_members_tenant_isolation ON site_members
 
 #### 구현 메모 (T-113 — 홈페이지 화면)
 
-- 화면: `app/[tenant_slug]/member/{login,join,join-social,find-email,find-password,reset-password}` — 모든 테넌트 공통(Tailwind · 테마 색상 변수). 미들웨어는 `/{slug}/member/*` 를 코드형 템플릿 라우트로 rewrite 하지 않음. hospital-a 전용 디자인은 T-124 (아래 구현 메모)
+- 화면: `app/[tenant_slug]/member/{login,join,join-social,find-email,find-password,reset-password}` — 모든 테넌트 공통(Tailwind · 테마 색상 변수). 미들웨어는 `/{slug}/member/*` 를 코드형 템플릿 라우트로 rewrite 하지 않음. dyna 전용 디자인은 T-124 (아래 구현 메모)
 - 상태: `lib/memberStore.ts` — access token 은 메모리에만, 새로고침 시 refresh 쿠키로 복원. 로그인한 적 있는 테넌트만 `localStorage member_session:{slug}` 표시를 보고 복원 호출 (비회원 방문마다 401 요청 방지 — 토큰은 저장하지 않음)
 - API 호출은 TanStack Query 훅(`hooks/member/useMemberAuth.ts`), 검증은 zod(`lib/memberSchemas.ts` — 서버와 같은 규칙 · 문구)
-- 헤더 계정 메뉴: 비로그인 `로그인 · 회원가입` / 로그인 `마이페이지 · 로그아웃` (테마 Navbar · hospital-a 헤더 공통 `MemberAccountLinks`)
+- 헤더 계정 메뉴: 비로그인 `로그인 · 회원가입` / 로그인 `마이페이지 · 로그아웃` (테마 Navbar · dyna 헤더 공통 `MemberAccountLinks`)
 - 추가 API: `GET /auth/options` → `{social_login, providers}` (소셜 버튼 노출, 기능 플래그 `MEMBER_SOCIAL_LOGIN`). `forgot-password` 응답 `debug_reset_url` 은 로컬 개발(운영 아님 + 알림 test 모드)에서만
 - 로그인 후 이동: `?next=` (같은 사이트 상대 경로만) → 없으면 마이페이지
 
@@ -4928,10 +4930,10 @@ CREATE POLICY site_members_tenant_isolation ON site_members
 - 공개 사이트 API 응답 `member: {enabled, reservations, social_login}`
 - 홈페이지 접수 폼(예약 · 상담 · 문의)은 로그인한 방문자의 access token 을 보낸다 (만료 직전이면 refresh 후) → `inquiries.member_id` · 내 예약 연결
 
-#### 구현 메모 (T-124 — hospital-a 회원 화면)
+#### 구현 메모 (T-124 — dyna 회원 화면)
 
 - 화면 로직은 headless 훅(`hooks/member/useMemberForms.ts` · `useMypage.ts`) 하나 — 공통 Tailwind 화면과 템플릿 전용 화면이 함께 사용. 템플릿은 마크업 · SCSS 만 다르다
-- `templates/memberPages.ts` 의 `MEMBER_SCREEN_TEMPLATES` 에 등록된 템플릿(현재 hospital-a)만 미들웨어가 `/{slug}/member/{page}` 를 템플릿 라우트로 rewrite. 나머지는 공통 화면. 새 코드형 템플릿은 회원 화면을 만들고 여기에 등록
+- `templates/memberPages.ts` 의 `MEMBER_SCREEN_TEMPLATES` 에 등록된 템플릿(현재 dyna)만 미들웨어가 `/{slug}/member/{page}` 를 템플릿 라우트로 rewrite. 나머지는 공통 화면. 새 코드형 템플릿은 회원 화면을 만들고 여기에 등록
 - 템플릿 회원 화면: 서브 비주얼(SubHero) + 회원 화면, `noindex`, 인라인 편집 툴바 없음. 로그인 확인(`RequireMember`) 대상은 마이페이지 · 탈퇴, 탈퇴 완료 화면은 확인 밖
 - 목업과 의도적으로 다른 점: 로그인 데모 안내 줄 제거, 회원가입 하단 SNS 가입 버튼(16.3), 오류 문구는 이 기획서 기준, 문의 내역은 상세 링크 대신 펼쳐 보기
 

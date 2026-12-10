@@ -21,7 +21,7 @@ vi.mock('@/components/layout/Footer', () => ({ Footer: () => null }))
 
 import TenantHomePage, { generateMetadata } from '@/app/[tenant_slug]/page'
 import { CodeRoutePage, codeRouteMetadata } from '@/templates/codeRoute'
-import { hospitalAEntry } from '@/templates/hospital-a/entry'
+import { dynaEntry } from '@/templates/dyna/entry'
 import {
   MAX_RELOADS,
   RELOAD_DELAY_MS,
@@ -37,10 +37,10 @@ const siteWith = (template: PublicSite['template']): PublicSite => ({
   template,
 })
 const THEME = { renderer: 'theme', code: 'HOSPITAL_CLEAN' } as PublicSite['template']
-const CODE = { renderer: 'code', code: 'TPL_HOSPITAL_A' } as PublicSite['template']
+const CODE = { renderer: 'code', code: 'TPL_DYNA' } as PublicSite['template']
 
 const codePage = (path?: string[]) =>
-  CodeRoutePage({ entry: hospitalAEntry, params: { tenant_slug: 'demo', path }, searchParams: {} })
+  CodeRoutePage({ entry: dynaEntry, params: { tenant_slug: 'demo', path }, searchParams: {} })
 const themePage = () => TenantHomePage({ params: Promise.resolve({ tenant_slug: 'demo' }) })
 
 beforeEach(() => {
@@ -59,14 +59,14 @@ describe('코드형 템플릿 라우트 — 템플릿을 바꾼 직후 (T-037-F)
     fetchPublicSite.mockResolvedValue(siteWith(THEME))
     render(await codePage())
     expect(screen.getByRole('heading', { name: /새로 단장하는 중/ })).toBeInTheDocument()
-    expect(await codeRouteMetadata(hospitalAEntry, { tenant_slug: 'demo' })).toEqual({
+    expect(await codeRouteMetadata(dynaEntry, { tenant_slug: 'demo' })).toEqual({
       robots: { index: false, follow: false },
     })
   })
 
   it('서브 페이지 메타에 robots 키를 넣지 않는다 — 레이아웃의 검색 노출 설정을 덮어쓰지 않게 (T-129)', async () => {
     fetchPublicSite.mockResolvedValue(siteWith(CODE))
-    const meta = await codeRouteMetadata(hospitalAEntry, { tenant_slug: 'demo', path: ['about'] })
+    const meta = await codeRouteMetadata(dynaEntry, { tenant_slug: 'demo', path: ['about'] })
     expect(meta).not.toHaveProperty('robots')
     expect(meta.title).toContain('데모')
   })

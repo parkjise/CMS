@@ -4,7 +4,7 @@
 대상: {MINIO_BUCKET_NAME}/templates/{key}/{version}/… (모든 테넌트가 같은 URL 참조)
 
     poetry run python scripts/upload_template_assets.py --dry-run
-    poetry run python scripts/upload_template_assets.py --template hospital-a
+    poetry run python scripts/upload_template_assets.py --template dyna
 
 - 같은 파일(크기 · MD5)이 이미 있으면 건너뛴다 — 여러 번 실행해도 안전
 - 버전 폴더마다 SOURCES.md(이미지 출처 · 라이선스)가 있어야 하고, '확인 필요' 가
@@ -197,7 +197,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="템플릿 샘플 이미지 공용 스토리지 업로드"
     )
-    parser.add_argument("--template", help="템플릿 key (예: hospital-a). 생략 시 전체")
+    parser.add_argument("--template", help="템플릿 key (예: dyna). 생략 시 전체")
     parser.add_argument("--source", type=Path, default=DEFAULT_SOURCE)
     parser.add_argument("--dry-run", action="store_true", help="올릴 목록만 출력")
     parser.add_argument(

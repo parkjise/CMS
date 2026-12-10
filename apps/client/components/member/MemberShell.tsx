@@ -10,7 +10,7 @@ interface MemberShellProps {
   children: React.ReactNode
 }
 
-/** 방문자 회원 화면 공통 카드 — 테마 색상 변수 사용 (hospital-a 디자인은 T-124) */
+/** 방문자 회원 화면 공통 카드 — 테마 색상 변수 사용 (dyna 디자인은 T-124) */
 const MemberShell = ({ slug, siteName, title, subtitle, wide, children }: MemberShellProps) => (
   <main className="flex min-h-screen items-start justify-center bg-[var(--color-surface)] px-4 py-12 sm:items-center">
     <div className={`w-full ${wide ? 'max-w-2xl' : 'max-w-md'} rounded-[var(--border-radius-card)] border border-[color:var(--color-border)] bg-[var(--color-background)] p-6 shadow-[var(--shadow-card)] sm:p-8`}>

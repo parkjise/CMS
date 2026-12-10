@@ -37,7 +37,7 @@ const DATA = [
     name: '병원 A',
     template_type: 'HOSPITAL',
     renderer: 'code',
-    code: 'TPL_HOSPITAL_A',
+    code: 'TPL_DYNA',
     min_plan: 'STANDARD',
     is_active: false,
   }),
@@ -62,7 +62,7 @@ describe('템플릿 관리 (T-208)', () => {
       .getAllByRole('cell')
       .map((c) => c.textContent)
     expect(b).toEqual(
-      expect.arrayContaining(['병원', '코드형 · TPL_HOSPITAL_A', 'STANDARD', '0', '숨김'])
+      expect.arrayContaining(['병원', '코드형 · TPL_DYNA', 'STANDARD', '0', '숨김'])
     )
   })
 

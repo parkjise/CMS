@@ -75,7 +75,7 @@ describe('약관 · 방침 — 홈페이지 (T-200)', () => {
     )
   })
 
-  it('hospital-a 가입 동의 [보기]', () => {
+  it('dyna 가입 동의 [보기]', () => {
     render(
       <MemberAgree
         id="jn"

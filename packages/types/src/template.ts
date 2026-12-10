@@ -97,7 +97,7 @@ export interface TemplatePage {
 export interface TemplateManifest {
   /** 코드 폴더 이름 (apps/client/templates/{key}) */
   key: string
-  /** templates.id — 'TPL_HOSPITAL_A' */
+  /** templates.id — 'TPL_DYNA' */
   id: string
   name: string
   renderer: TemplateRenderer

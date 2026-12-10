@@ -39,8 +39,8 @@ import ThemeCustomPage, { generateMetadata as themeMeta } from '@/app/[tenant_sl
 import { GET } from '@/app/[tenant_slug]/sitemap.xml/route'
 import { Navbar } from '@/components/layout/Navbar'
 import { CodeRoutePage, codeRouteMetadata } from '@/templates/codeRoute'
-import { hospitalAEntry } from '@/templates/hospital-a/entry'
-import { hospitalAManifest } from '@/templates/hospital-a/manifest'
+import { dynaEntry } from '@/templates/dyna/entry'
+import { dynaManifest } from '@/templates/dyna/manifest'
 import { resolvePageSections } from '@/templates/shared/resolveSections'
 
 const page = (key: string, over: Partial<PublicPage> = {}): PublicPage => ({
@@ -86,7 +86,7 @@ const site = (pages: PublicPage[], sections: PublicSection[] = []): PublicSite =
     sections,
     seo_settings: null,
     sns_settings: null,
-    template: { renderer: 'code', code: 'TPL_HOSPITAL_A' },
+    template: { renderer: 'code', code: 'TPL_DYNA' },
     boards: [],
     pages,
   }) as unknown as PublicSite
@@ -94,8 +94,8 @@ const site = (pages: PublicPage[], sections: PublicSection[] = []): PublicSite =
 const sectionIds = () => screen.queryAllByTestId('section').map((el) => el.textContent)
 
 const route = (path?: string[]) =>
-  CodeRoutePage({ entry: hospitalAEntry, params: { tenant_slug: 'demo', path }, searchParams: {} })
-const meta = (path?: string[]) => codeRouteMetadata(hospitalAEntry, { tenant_slug: 'demo', path })
+  CodeRoutePage({ entry: dynaEntry, params: { tenant_slug: 'demo', path }, searchParams: {} })
+const meta = (path?: string[]) => codeRouteMetadata(dynaEntry, { tenant_slug: 'demo', path })
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -186,8 +186,8 @@ describe('직접 만든 페이지 섹션', () => {
       section('other', 'CONTENT_BLOCK', 'about', 1),
     ]
     const resolved = resolvePageSections(
-      hospitalAManifest,
-      hospitalAEntry.sample,
+      dynaManifest,
+      dynaEntry.sample,
       sections,
       'event'
     )

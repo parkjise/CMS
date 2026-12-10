@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import type { PublicSection } from '@/lib/publicSite.types'
 import { pageHref } from '@/templates/shared/contracts'
-import { hospitalASample } from '@/templates/hospital-a/sample-content'
+import { dynaSample } from '@/templates/dyna/sample-content'
 import { useClientAuthStore } from '@/lib/authStore'
 
 const { fetchPublicPosts, fetchPublicPost } = vi.hoisted(() => ({
@@ -17,11 +17,11 @@ vi.mock('@/lib/publicPosts', async (original) => ({
 }))
 
 import { NoticeBoardLive } from '@/templates/shared/board/NoticeBoardLive'
-import { NoticeLatest } from '@/templates/hospital-a/components/sections/NoticeLatest'
+import { NoticeLatest } from '@/templates/dyna/components/sections/NoticeLatest'
 import { postDate } from '@/lib/publicPosts'
 
 const settingsOf = (type: string, page: string): PublicSection['settings'] => {
-  const s = hospitalASample.pages[page].find((x) => x.section_type === type)!
+  const s = dynaSample.pages[page].find((x) => x.section_type === type)!
   return Object.entries(s.settings).map(([k, v]) => ({
     field_key: k,
     field_value: typeof v === 'string' ? v : JSON.stringify(v),

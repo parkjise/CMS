@@ -113,7 +113,7 @@ describe('코드형', () => {
 
 describe('메인 슬라이더 슬라이드별 휴대폰 사진 (T-037-E)', () => {
   it('휴대폰 사진이 있는 슬라이드만 picture, 없는 슬라이드는 img', async () => {
-    const { HeroSlider } = await import('@/templates/hospital-a/components/sections/HeroSlider')
+    const { HeroSlider } = await import('@/templates/dyna/components/sections/HeroSlider')
     const slider = {
       ...section('hs', '메인', {
         slides: JSON.stringify([

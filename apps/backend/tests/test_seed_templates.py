@@ -59,7 +59,7 @@ def test_code_templates_match_client_registry():
     """코드형 템플릿 code 는 클라이언트 매니페스트 id 와 같아야 한다 (T-117 · T-303)."""
     templates = Path(__file__).resolve().parents[3] / "apps" / "client" / "templates"
     codes = {t["code"] for t in CODE_TEMPLATES}
-    assert codes == {"TPL_HOSPITAL_A", "TPL_RESTAURANT_OLIVA"}
+    assert codes == {"TPL_DYNA", "TPL_OLIVA"}
     for t in CODE_TEMPLATES:
         key = t["code"].removeprefix("TPL_").lower().replace("_", "-")
         manifest = (templates / key / "manifest.ts").read_text(encoding="utf-8")

@@ -47,7 +47,7 @@ const siteWith = (boards: PublicBoard[], renderer = 'theme'): PublicSite =>
     sections: [],
     seo_settings: null,
     sns_settings: null,
-    template: { renderer, code: renderer === 'code' ? 'TPL_HOSPITAL_A' : 'HOSPITAL_CLEAN' },
+    template: { renderer, code: renderer === 'code' ? 'TPL_DYNA' : 'HOSPITAL_CLEAN' },
     boards,
   }) as unknown as PublicSite
 

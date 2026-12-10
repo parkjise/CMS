@@ -59,7 +59,7 @@
 - **결정 — 저장 방식 (DB 변경 없음):** `site_settings.menu_items` 안에 템플릿마다 트리 `{scope: "code:{code}" | "theme", nodes, known}`. 템플릿을 바꿔도 다른 템플릿용 트리는 남는다. 트리가 없으면 예전 방식(이름 · 숨김 · 순서 덮어쓰기)을 그대로 쓴다.
 - **결정 — 이어받기:** 처음 열면 지금 홈페이지 메뉴(예전 저장값 포함)를 트리로 바꿔 보여 준다. 코드형 하위 페이지(`{code}.menu.json` 의 `parent`)와 페이지 하위 탭에 넣은 게시판(T-216)은 그 페이지의 하위 메뉴로 넣는다. 저장하기 전까지 홈페이지는 바뀌지 않는다.
 - **새 섹션 · 게시판:** 트리를 저장할 때 있던 후보(`known`)가 아닌 것만 홈페이지 메뉴 끝에 자동으로 붙는다. 저장 때 일부러 뺀 메뉴는 다시 붙지 않는다. 게시판 복사본 · '메뉴에 넣지 않음'으로 만든 게시판은 숨김으로 들어간다.
-- **홈페이지:** 테마형 Navbar · hospital-a Header — 넓은 화면은 마우스를 올리거나 키보드로 들어가면 하위 메뉴 드롭다운, 3단계는 드롭다운 안 들여쓰기. 휴대폰 · 접힌 메뉴는 들여쓰기 목록. 사이트맵은 트리에서 숨긴 페이지 · 게시판을 뺀다.
+- **홈페이지:** 테마형 Navbar · dyna Header — 넓은 화면은 마우스를 올리거나 키보드로 들어가면 하위 메뉴 드롭다운, 3단계는 드롭다운 안 들여쓰기. 휴대폰 · 접힌 메뉴는 들여쓰기 목록. 사이트맵은 트리에서 숨긴 페이지 · 게시판을 뺀다.
 - **API:** `GET /api/v1/site-settings/menu` → `{mode, reorderable, saved, max_depth, nodes, pages: [{key, label, parent}], boards: [{id, name, slug, active, member_only, menu_parent}], items}` (`items` = 맨 위 후보가 트리에서 보이는지 — 게시판 화면 '상단 메뉴에 표시'), `PUT` `{nodes}` (검증 실패 400 `VALIDATION_ERROR`), `DELETE` = 기본 메뉴로. 공개 응답 `site_settings.menu_tree` (정리된 트리 `{label, type, target, slug, new_window, children}`, 트리를 저장하지 않았으면 `null`) · `menu_hidden` · `menu_items`(예전 방식 값만).
 
 ## 5. 약관 · 정책 관리 (SM-03, T-224 ✅)
@@ -110,13 +110,13 @@
 
 ## 9. 팝업 관리 (SM-07, T-299 · T-300 ✅)
 
-- **목적:** 이벤트 · 휴진 안내처럼 홈페이지 첫 화면에서 먼저 알릴 사진 팝업. 목업 `docs/mockups/design-templates/hospital-a/components/popup.html` 이식.
+- **목적:** 이벤트 · 휴진 안내처럼 홈페이지 첫 화면에서 먼저 알릴 사진 팝업. 목업 `docs/mockups/design-templates/dyna/components/popup.html` 이식.
 - **관리자:** 목록(사진 · 이름 · 상태 노출 중/예약/기간 끝/꺼짐 · 기간 · 링크) · 추가 · 고치기(모달) · 위/아래 순서 · 켜기/끄기 · 지우기(확인 창). 칸: 이름(100자, 사진 대체 글), 사진(업로드 `site`), 누르면 갈 주소(`https://` · `/…` · `#…` · `tel:`, 선택), 새 창, 보이기 시작 · 끝(한국 시각, 비우면 제한 없음), 홈페이지에 보이기. 사업체마다 20개까지. 보기 전용 계정은 목록만.
 - **API:** `GET/POST /api/v1/site-settings/popups`, `PUT/DELETE /api/v1/site-settings/popups/{id}`(삭제는 소프트), `PUT /api/v1/site-settings/popups/order {ids}`(지금 목록과 같아야 함, 아니면 400). 쓰기마다 사이트 캐시를 비운다.
 - **DB:** `popups` (tenant_id · title · image_url · link_url · new_window · starts_at · ends_at · display_order · is_active · created_at · updated_at · deleted_at), RLS, 마이그레이션 0081. 사업체 파기 대상(`PURGE_TABLES`), 미사용 파일 정리는 지우지 않은 팝업 사진을 남긴다.
 - **공개 사이트:** `/api/public/site/{slug}` 의 `popups` — 켜져 있고 끝나지 않은 팝업(시작 전 포함). 홈페이지가 브라우저 시각으로 노출 기간을 거른다(사이트 캐시 10분이 시작 시각을 넘겨도 맞게).
-- **홈페이지(hospital-a):** 메인 화면에서만, 딤 배경 가운데 팝업. 두 장 이상이면 넘기기(자동 4.5초 · 1 / N). '오늘 하루 보지 않기'(고르면 바로 닫고 24시간, 사업체마다 따로 — localStorage), 닫기 · 배경 · Esc. 열린 동안 본문 스크롤 잠금 · 메인 슬라이드 자동 넘김 · 영상 정지, 닫기 버튼에 초점. 편집 모드에서는 띄우지 않는다.
-- **홈페이지(테마형, T-300 ✅):** 테마형 홈(`/{slug}`)에서도 같은 동작 — 테마 색(`--color-primary`) 아래 막대, 여러 장이면 좌우 화살표 · 1 / N · 자동 4.5초(마우스를 올리거나 움직임 줄이기 설정이면 멈춤). 열고 닫기 · 오늘 하루 · Esc · 편집 모드 처리는 hospital-a 와 같은 코드(`lib/usePopupDialog.ts`)를 쓴다. 템플릿 미리보기에는 띄우지 않는다.
+- **홈페이지(dyna):** 메인 화면에서만, 딤 배경 가운데 팝업. 두 장 이상이면 넘기기(자동 4.5초 · 1 / N). '오늘 하루 보지 않기'(고르면 바로 닫고 24시간, 사업체마다 따로 — localStorage), 닫기 · 배경 · Esc. 열린 동안 본문 스크롤 잠금 · 메인 슬라이드 자동 넘김 · 영상 정지, 닫기 버튼에 초점. 편집 모드에서는 띄우지 않는다.
+- **홈페이지(테마형, T-300 ✅):** 테마형 홈(`/{slug}`)에서도 같은 동작 — 테마 색(`--color-primary`) 아래 막대, 여러 장이면 좌우 화살표 · 1 / N · 자동 4.5초(마우스를 올리거나 움직임 줄이기 설정이면 멈춤). 열고 닫기 · 오늘 하루 · Esc · 편집 모드 처리는 dyna 와 같은 코드(`lib/usePopupDialog.ts`)를 쓴다. 템플릿 미리보기에는 띄우지 않는다.
 
 ## 10. 남은 작업
 

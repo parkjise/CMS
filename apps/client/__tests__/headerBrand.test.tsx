@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import { Header } from '@/templates/hospital-a/components/Header'
+import { Header } from '@/templates/dyna/components/Header'
 import { useMemberStore } from '@/lib/memberStore'
 
 const brand = '아주긴상호명으로등록된우리동네가족건강의원'

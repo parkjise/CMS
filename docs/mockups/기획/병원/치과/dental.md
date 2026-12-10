@@ -22,7 +22,7 @@ css class 및 마크업 참고하여 작업할것
 
    11.11 서브페이지
 
-8. http://localhost:8080/design-templates/hospital-dental/index.html 작업페이지
+8. http://localhost:8080/design-templates/luma/index.html 작업페이지
 9. 참고사이트 https://hanwharobotics.com/en/company/intro?menuSeq=19 서브페이지만 참고할것
 10. haader 밑에 참고사이트 topMenu04 처럼 100%로 나왔으면 좋겠어 hero 이미지 없음
 11. 헤더 밑으로 컨테츠 디자인은 https://www.ludental.co.kr 여기를 참고해서 작업해줘
@@ -37,7 +37,7 @@ css class 및 마크업 참고하여 작업할것
 11.11 서브페이지 수정
 
 1. 치과 둘러보기 QUESTIONS & ANSWERS 삭제 / 참고사이트 https://www.ludental.co.kr/luclinic/tour sub_im_example 참고 슬라이드 추가
-2. 의료진 소개 사진 추가 /Users/Js/Work/CMS/docs/mockups/design-templates/hospital-dental/assets/images/doctor.webp /dental-container dental-sub-section dental-sub-detail 삭제 / dental-container dental-sub-faq 삭제 약력 추가
+2. 의료진 소개 사진 추가 /Users/Js/Work/CMS/docs/mockups/design-templates/luma/assets/images/doctor.webp /dental-container dental-sub-section dental-sub-detail 삭제 / dental-container dental-sub-faq 삭제 약력 추가
 3. 서브페이지 전체 하단 dental-container dental-sub-faq 삭제
 4. 임플란트 / 심미치료 /교정치료 / 일반진료 아래 참고사이트 보고 이미지랑 내용 넣어줘(그대로 복사하지 말고 수정해줘)
 
@@ -51,4 +51,4 @@ https://www.misobd.com/
 5. dental-sub-top-menu__inner 말줄임 안되게 해줘
 6. 진료시간 오시는길 하단에 지도 넣어줘
 7. assets/images/sub-clinic.jpg 속도가 너무 빨라 지금보다 천천히 스무스하게 시작은 30% 스크롤되면 100%
-8. https://plus.unsplash.com/premium_photo-1725408121017-26acdd51cb4c?auto=format&fit=crop&w=800&q=80  /Users/Js/Work/CMS/docs/mockups/design-templates/hospital-dental/assets/images/doctor.webp  이미지료 교체
+8. https://plus.unsplash.com/premium_photo-1725408121017-26acdd51cb4c?auto=format&fit=crop&w=800&q=80  /Users/Js/Work/CMS/docs/mockups/design-templates/luma/assets/images/doctor.webp  이미지료 교체

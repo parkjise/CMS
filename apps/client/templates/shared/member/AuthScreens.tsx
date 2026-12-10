@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * hospital-a 회원 인증 화면 6종 — 목업 components/sub/{login · join · join-social · find-email ·
+ * dyna 회원 인증 화면 6종 — 목업 components/sub/{login · join · join-social · find-email ·
  * find-pw · reset-pw}-form.html 마크업 그대로 (T-124).
  * 로직은 공통 화면과 같은 훅(hooks/member/useMemberForms) — 화면만 템플릿별.
  */

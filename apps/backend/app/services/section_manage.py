@@ -229,7 +229,7 @@ LAYOUT_LABELS: dict[str, str] = {
     "banner-split": "배너 + 글",
     "criteria-cards": "기준 카드",
     "value-circles": "가치 소개",
-    # restaurant-oliva 서브 페이지 (T-304)
+    # oliva 서브 페이지 (T-304)
     "story-intro": "소개 글",
     "kitchen-story": "주방 이야기",
     "season-story": "계절 이야기",

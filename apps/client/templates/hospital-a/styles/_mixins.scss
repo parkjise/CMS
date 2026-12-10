@@ -1,4 +1,0 @@
-// hospital-a 믹스인 — 공용 믹스인(브레이크포인트 포함) + 이 템플릿 토큰 (T-302)
-// 사용:  @use '../mixins' as *;   ($primary, $bp-md 등도 이 한 줄로)
-@forward '../../shared/styles/mixins';
-@forward 'tokens';

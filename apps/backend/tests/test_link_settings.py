@@ -18,7 +18,7 @@ class TestValidateLinkUrl:
             "tel:+82 2-123-4567",
             "mailto:hello@example.com",
             "/about",
-            "/templates/hospital-a/1.0.0/a.jpg",
+            "/templates/dyna/1.0.0/a.jpg",
             "#contact",
             "#",
         ],
