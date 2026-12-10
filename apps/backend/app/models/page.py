@@ -41,6 +41,12 @@ class Page(Base, TimestampMixin, SoftDeleteMixin):
     noindex: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     # 고급 — 대표 주소 (T-268, 원본 PM-02). 비면 사이트 대표 주소 + 페이지 경로
     canonical_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    # 접근 권한 (T-305, PM-02) — PUBLIC · MEMBERS(로그인 회원) · PASSWORD
+    access_level: Mapped[str] = mapped_column(
+        String(10), nullable=False, default="PUBLIC", server_default="PUBLIC"
+    )
+    # PASSWORD 일 때만 — bcrypt
+    access_password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
     # 언어 (T-284, CM-08) — 기본 언어 ko 는 지금 주소, 다른 언어는 page_key 가 {lang}/…
     locale: Mapped[str] = mapped_column(
         String(5), nullable=False, default="ko", server_default="ko"

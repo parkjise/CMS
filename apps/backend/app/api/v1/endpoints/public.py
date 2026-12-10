@@ -2,15 +2,28 @@ import json
 import uuid
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    Header,
+    HTTPException,
+    Query,
+    Request,
+    Response,
+    status,
+)
+from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel
+from slowapi import Limiter
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.core.deps import get_db
+from app.core.client_info import rate_limit_key
+from app.core.deps import bearer, get_db
 from app.core.redis import get_redis
 from app.db.session import set_rls_context, set_super_admin_context
+from app.models.page import Page
 from app.models.section import Section
 from app.models.seo import SeoSetting
 from app.models.site import SiteSetting
@@ -19,6 +32,7 @@ from app.models.template import Template, TenantTemplateOverride
 from app.models.tenant import Tenant
 from app.schemas.board import PublicBoardResponse
 from app.schemas.common import ApiResponse
+from app.schemas.page import PageUnlockRequest, PageUnlockResponse
 from app.schemas.popup import PublicPopupResponse
 from app.schemas.public_site import (
     PublicDomainResponse,
@@ -40,7 +54,14 @@ from app.schemas.site import (
     PublicSiteSettingsResponse,
 )
 from app.services import board as board_service
-from app.services import data_binding, member_features, page_version, section_draft
+from app.services import (
+    board_access,
+    data_binding,
+    member_features,
+    page_access,
+    page_version,
+    section_draft,
+)
 from app.services import domain as domain_service
 from app.services import page as page_service
 from app.services import popup as popup_service
@@ -49,12 +70,22 @@ from app.services import site_policy as policy_service
 from app.services import site_settings as site_settings_service
 
 router = APIRouter(tags=["public"])
+# 비밀번호 페이지 열기 — 맞히기 시도를 막는다 (T-305)
+limiter = Limiter(key_func=rate_limit_key)
 
 _CACHE_TTL = 600  # 10분
 
 
 def _site_cache_key(tenant_slug: str) -> str:
     return f"site:{tenant_slug}"
+
+
+def _public_page(page: Page) -> PublicPageResponse:
+    """잠긴 페이지는 검색에서 빼고(noindex) 접근 권한만 알린다 (T-305)."""
+    data = PublicPageResponse.model_validate(page)
+    if page_access.is_locked(page):
+        data.noindex = True
+    return data
 
 
 async def _get_tenant(db: AsyncSession, tenant_slug: str) -> Tenant | None:
@@ -130,13 +161,21 @@ async def _draft_sections(db: AsyncSession) -> list[PublicSectionResponse]:
 
 
 async def _published_sections(
-    db: AsyncSession, tenant_id: uuid.UUID
+    db: AsyncSession,
+    tenant_id: uuid.UUID,
+    *,
+    only: str | None = None,
+    hide: set[str] | None = None,
 ) -> list[PublicSectionResponse]:
-    """공개 화면은 페이지마다 발행본만 (T-275, PM-06) — 발행 취소 페이지는 없다."""
+    """공개 화면은 페이지마다 발행본만 (T-275, PM-06) — 발행 취소 페이지는 없다.
+
+    잠긴 페이지(hide)의 섹션은 빼고 (T-305), only 면 그 페이지만.
+    """
     layouts = await page_version.published_layouts(db, tenant_id)
     sections = [
         PublicSectionResponse.model_validate(item)
-        for layout in layouts.values()
+        for key, layout in layouts.items()
+        if (only is None or key == only) and key not in (hide or set())
         for item in layout
     ]
     return sorted(sections, key=lambda s: (s.display_order, str(s.id)))
@@ -153,7 +192,11 @@ async def _build_site_data(
 
     await set_rls_context(db, tid)
 
-    sections = await (_draft_sections(db) if draft else _published_sections(db, tid))
+    # 잠긴 페이지 섹션은 공개 데이터에 넣지 않는다 (T-305) — 미리보기(초안)는 관리자용
+    locked = set() if draft else await page_service.locked_keys(db, tid)
+    sections = await (
+        _draft_sections(db) if draft else _published_sections(db, tid, hide=locked)
+    )
     # 데이터 연결한 위젯은 연결 결과로 (T-282, PM-05)
     sections = await data_binding.apply_to_sections(db, tenant, sections)
 
@@ -208,7 +251,7 @@ async def _build_site_data(
         ],
         notice_board=PublicBoardResponse(**notice) if notice else None,
         pages=[
-            PublicPageResponse.model_validate(p)
+            _public_page(p)
             for p in await page_service.public_pages(db, tid, preview_key=preview_key)
         ],
         page_redirects=await page_service.public_redirects(db, tid),
@@ -298,8 +341,67 @@ async def get_site_sections(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
 
     await set_rls_context(db, tenant.id)
-    # 공개 화면과 같게 발행본 (T-275) · 데이터 연결 결과 (T-282)
-    sections = await _published_sections(db, tenant.id)
+    # 공개 화면과 같게 발행본 (T-275) · 데이터 연결 결과 (T-282) · 잠긴 페이지 빼고
+    sections = await _published_sections(
+        db, tenant.id, hide=await page_service.locked_keys(db, tenant.id)
+    )
+    return ApiResponse.ok(await data_binding.apply_to_sections(db, tenant, sections))
+
+
+# ── 잠긴 페이지 (T-305, PM-02 접근 권한) ─────────────────────────────────
+
+
+async def _open_public_page(db: AsyncSession, tenant_slug: str, page_key: str) -> Page:
+    """홈페이지에 보이는 페이지 — 없거나 숨김이면 404. RLS 는 그 사업체로."""
+    await set_super_admin_context(db)
+    tenant = await _get_tenant(db, tenant_slug)
+    if not tenant or not tenant.is_active:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
+    await set_rls_context(db, tenant.id)
+    for page in await page_service.public_pages(db, tenant.id):
+        if page.page_key == page_key and page.is_public:
+            return page
+    raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
+
+
+@router.post(
+    "/site/{tenant_slug}/pages/unlock",
+    response_model=ApiResponse[PageUnlockResponse],
+)
+@limiter.limit("10/minute")
+async def unlock_page(
+    request: Request,
+    tenant_slug: str,
+    body: PageUnlockRequest,
+    db: AsyncSession = Depends(get_db),
+):
+    """비밀번호 페이지 열기 — 맞으면 2시간 열람 토큰 (헤더 X-Page-Access 로 보낸다)."""
+    page = await _open_public_page(db, tenant_slug, body.page_key)
+    token = page_access.unlock(page, body.password)
+    return ApiResponse.ok(
+        PageUnlockResponse(token=token, expires_in=page_access.TOKEN_HOURS * 3600)
+    )
+
+
+@router.get(
+    "/site/{tenant_slug}/page-sections",
+    response_model=ApiResponse[list[PublicSectionResponse]],
+)
+async def get_locked_page_sections(
+    tenant_slug: str,
+    response: Response,
+    page_key: str = Query(..., max_length=200),
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
+    page_token: str | None = Header(default=None, alias=page_access.TOKEN_HEADER),
+    db: AsyncSession = Depends(get_db),
+):
+    """잠긴 페이지의 발행본 섹션 — 회원 · 열람 토큰을 확인, 캐시하지 않는다."""
+    response.headers["Cache-Control"] = board_access.PRIVATE_CACHE
+    page = await _open_public_page(db, tenant_slug, page_key)
+    await page_access.ensure_can_view(db, page, credentials, page_token)
+    tenant = await db.get(Tenant, page.tenant_id)
+    assert tenant is not None  # _open_public_page 가 확인했다
+    sections = await _published_sections(db, page.tenant_id, only=page.page_key)
     return ApiResponse.ok(await data_binding.apply_to_sections(db, tenant, sections))
 
 

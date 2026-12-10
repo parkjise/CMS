@@ -7,6 +7,7 @@ import { PageViewButtons } from '@/components/pages/PageViewButtons'
 import { PublishControls } from '@/components/pages/PublishControls'
 import { HOME_PAGE, usePages } from '@/hooks/usePages'
 import { pagePath, adminPagePath, designPagePath } from '@/lib/pageKey'
+import { ACCESS_BADGE } from '@/lib/pageAccess'
 
 type Tab = 'sections' | 'settings'
 
@@ -48,6 +49,11 @@ export function PageDetailPage() {
           <span className="text-sm text-slate-500">{pagePath(pageKey)}</span>
           {page && !page.is_public && (
             <span className="rounded bg-amber-50 px-1.5 py-0.5 text-xs text-amber-700">숨김</span>
+          )}
+          {page && page.access_level && page.access_level !== 'PUBLIC' && (
+            <span className="rounded bg-violet-50 px-1.5 py-0.5 text-xs text-violet-700">
+              {ACCESS_BADGE[page.access_level]}
+            </span>
           )}
           {page && (
             <div className="ml-auto flex gap-2">
@@ -102,7 +108,11 @@ export function PageDetailPage() {
       )}
 
       {tab === 'settings' && page && data ? (
-        <PageSettingsForm page={page} pages={data.pages} />
+        <PageSettingsForm
+          page={page}
+          pages={data.pages}
+          memberEnabled={Boolean(data.member_enabled)}
+        />
       ) : (
         <PageSections pageKey={pageKey} />
       )}

@@ -32,7 +32,14 @@ export interface Page {
   /** 언어 (T-284) — 기본 언어 ko, 언어 버전은 원문 id */
   locale?: string
   source_page_id?: string | null
+  /** 접근 권한 (T-305, PM-02) — 누구나 · 로그인 회원만 · 비밀번호 */
+  access_level?: PageAccessLevel
+  has_access_password?: boolean
+  /** 잠글 수 없는 이유 (홈 · 게시판 페이지) — 잠글 수 있으면 null */
+  access_lock_problem?: string | null
 }
+
+export type PageAccessLevel = 'PUBLIC' | 'MEMBERS' | 'PASSWORD'
 
 export interface PageLimits {
   plan: string
@@ -49,6 +56,8 @@ export interface PageList {
   pages: Page[]
   trash: Page[]
   limits: PageLimits
+  /** 방문자 회원 기능 — 꺼져 있으면 접근 권한 '회원만'을 못 고른다 (T-305) */
+  member_enabled?: boolean
 }
 
 export interface PageInput {
@@ -70,6 +79,9 @@ export interface PageInput {
   noindex?: boolean
   /** "" = 지우기 (T-268) */
   canonical_url?: string
+  /** 접근 권한 (T-305) — 비밀번호는 PASSWORD 로 처음 바꿀 때 · 바꿀 때만 */
+  access_level?: PageAccessLevel
+  access_password?: string
 }
 
 export const HOME_PAGE = 'home'

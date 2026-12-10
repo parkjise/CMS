@@ -22,6 +22,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.core.audit import log_action
 from app.data.template_samples import template_pages
 from app.models.page import Page, PagePublication, PageRedirect, PageVersion
 from app.models.section import Section, SectionSetting
@@ -31,7 +32,15 @@ from app.models.tenant import Tenant
 from app.models.user import User
 from app.schemas.page import PageCreate, PageDuplicate, PageUpdate
 from app.services import feature as feature_service
-from app.services import locales, page_check, page_version, section_manage, site_cache
+from app.services import (
+    locales,
+    member_features,
+    page_access,
+    page_check,
+    page_version,
+    section_manage,
+    site_cache,
+)
 from app.services import site_settings as site_settings_service
 from app.services import template as template_service
 
@@ -425,6 +434,7 @@ def _view(
     counts: dict[str, int],
     states: dict[str, str] | None = None,
     emails: dict[UUID, str] | None = None,
+    board_keys: set[str] | None = None,
 ) -> dict:
     data = {
         column: getattr(page, column)
@@ -446,8 +456,11 @@ def _view(
             "deleted_at",
             "locale",
             "source_page_id",
+            "access_level",
         )
     }
+    data["has_access_password"] = bool(page.access_password_hash)
+    data["access_lock_problem"] = page_access.lock_problem(page, board_keys or set())
     data["section_count"] = counts.get(page.page_key, 0)
     data["slug"] = slug_of(page.page_key)
     data["depth"] = _depth(page)
@@ -475,12 +488,22 @@ async def list_pages(db: AsyncSession, tenant_id: UUID) -> dict:
     trash = [r for r in rows if r.deleted_at is not None and r.origin == ORIGIN_CUSTOM]
     states = await _publish_states(db, tenant_id)
     emails = await _editor_emails(db, rows)
+    boards = await page_access.board_page_keys(db, tenant_id)
     return {
         "enabled": await feature_service.is_enabled(db, tenant_id, FEATURE_KEY),
-        "pages": [_view(r, counts, states, emails) for r in live],
-        "trash": [_view(r, counts, states, emails) for r in trash],
+        "pages": [_view(r, counts, states, emails, boards) for r in live],
+        "trash": [_view(r, counts, states, emails, boards) for r in trash],
         "limits": await get_limits(db, tenant_id),
+        # 접근 권한 '회원만' 고를 수 있는지 (T-305)
+        "member_enabled": await _member_enabled(db, tenant_id),
     }
+
+
+async def _member_enabled(db: AsyncSession, tenant_id: UUID) -> bool:
+    tenant = await db.get(Tenant, tenant_id)
+    if tenant is None:
+        return False
+    return (await member_features.flags_for(db, tenant)).enabled
 
 
 async def get_page_view(db: AsyncSession, tenant_id: UUID, page_id: UUID) -> dict:
@@ -490,6 +513,7 @@ async def get_page_view(db: AsyncSession, tenant_id: UUID, page_id: UUID) -> dic
         await _section_counts(db, tenant_id),
         await _publish_states(db, tenant_id),
         await _editor_emails(db, [page]),
+        await page_access.board_page_keys(db, tenant_id),
     )
 
 
@@ -1037,6 +1061,7 @@ async def update_page(
     page_id: UUID,
     data: PageUpdate,
     user_id: UUID | None = None,
+    actor: User | None = None,
 ) -> dict:
     """page_key 는 slug — 상위 · slug 가 바뀌면 전체 경로와 하위 페이지까지 옮긴다."""
     page = await _get(db, tenant_id, page_id)
@@ -1068,6 +1093,10 @@ async def update_page(
             await _ensure_key(db, tenant_id, new_key, exclude=page.id)
         else:
             new_key = None
+    before_access = page_access.snapshot(page)
+    access_changed = await page_access.apply(
+        db, tenant_id, page, data.access_level, data.access_password
+    )
     if data.title is not None:
         page.title = data.title
     if parent_changed:
@@ -1078,6 +1107,18 @@ async def update_page(
     page.updated_at = _now()
     page.updated_by = user_id
     await _commit(db)
+    if access_changed and actor is not None:
+        # 변경 기록 (T-305) — 누가 언제 잠갔는지, 비밀번호는 남기지 않는다
+        await log_action(
+            db,
+            actor,
+            "PAGE_ACCESS_CHANGED",
+            "page",
+            page.id,
+            before=before_access,
+            after=page_access.snapshot(page),
+            tenant_id=tenant_id,
+        )
     await site_cache.purge_site(db, tenant_id)
     return await get_page_view(db, tenant_id, page.id)
 
@@ -1164,6 +1205,9 @@ async def duplicate_page(
         og_image_url=source.og_image_url,
         noindex=source.noindex,
         canonical_url=source.canonical_url,
+        # 잠긴 페이지 복제본도 잠근 채로 (T-305)
+        access_level=source.access_level,
+        access_password_hash=source.access_password_hash,
     )
     _apply_common(page, data)
     db.add(page)
@@ -1310,6 +1354,17 @@ async def public_pages(
         return custom_on and row.origin == ORIGIN_CUSTOM and shown
 
     return [row for row in rows if visible(row)]
+
+
+async def locked_keys(db: AsyncSession, tenant_id: UUID) -> set[str]:
+    """접근 권한을 건 페이지 주소 (T-305) — 이 페이지 섹션은 공개 데이터에서 뺀다."""
+    rows = await db.execute(
+        select(Page.page_key).where(
+            Page.tenant_id == tenant_id,
+            Page.access_level != page_access.PUBLIC,
+        )
+    )
+    return set(rows.scalars())
 
 
 async def public_locales(db: AsyncSession, tenant_id: UUID) -> list[str]:

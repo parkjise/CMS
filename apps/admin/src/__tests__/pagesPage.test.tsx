@@ -855,3 +855,98 @@ describe('예전 콘텐츠 편집 주소', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe(to))
   })
 })
+
+describe('페이지 접근 권한 (T-305, PM-02)', () => {
+  it('비밀번호를 고르면 비밀번호가 있어야 저장되고, 레벨과 함께 보낸다', async () => {
+    const user = userEvent.setup()
+    list = listOf({ member_enabled: true })
+    renderAt('/admin/pages/event?tab=settings')
+    await user.click(await screen.findByRole('radio', { name: /비밀번호/ }))
+    expect(await screen.findAllByText('페이지 비밀번호를 입력해 주세요.')).not.toHaveLength(0)
+    expect(screen.getByLabelText('페이지 비밀번호')).toHaveAttribute('aria-invalid', 'true')
+    await user.type(screen.getByLabelText('페이지 비밀번호'), 'abc')
+    expect(screen.getAllByText('비밀번호는 4~20자로 입력해 주세요.').length).toBeGreaterThan(0)
+    await user.type(screen.getByLabelText('페이지 비밀번호'), 'd2026')
+    await user.click(screen.getByRole('button', { name: '변경사항 저장' }))
+    await waitFor(() => expect(requests).toHaveLength(1))
+    expect(requests[0].body).toEqual({ access_level: 'PASSWORD', access_password: 'abcd2026' })
+  }, 15_000)
+
+  it('이미 비밀번호가 있으면 비워 두고 다른 칸만 저장, 새 비밀번호만 넣어도 저장', async () => {
+    const user = userEvent.setup()
+    list = listOf({
+      pages: [
+        HOME,
+        page('event', { title: '이벤트', access_level: 'PASSWORD', has_access_password: true }),
+      ],
+    })
+    renderAt('/admin/pages/event?tab=settings')
+    const name = await screen.findByLabelText(/페이지 이름/)
+    await user.type(name, '2')
+    await user.click(screen.getByRole('button', { name: '변경사항 저장' }))
+    await waitFor(() => expect(requests).toHaveLength(1))
+    expect(requests[0].body).toEqual({ title: '이벤트2' })
+    await user.type(screen.getByLabelText('페이지 비밀번호'), 'new-pass')
+    await user.click(screen.getByRole('button', { name: '변경사항 저장' }))
+    await waitFor(() => expect(requests).toHaveLength(2))
+    expect(requests[1].body).toEqual({ access_level: 'PASSWORD', access_password: 'new-pass' })
+  })
+
+  it('회원 기능이 꺼져 있으면 회원만을 고를 수 없다', async () => {
+    list = listOf({ member_enabled: false })
+    renderAt('/admin/pages/event?tab=settings')
+    expect(await screen.findByRole('radio', { name: /회원만/ })).toBeDisabled()
+    expect(screen.getByText('방문자 회원 기능이 꺼져 있어 고를 수 없어요.')).toBeInTheDocument()
+  })
+
+  it('잠글 수 없는 페이지는 이유만 보여 준다', async () => {
+    list = listOf({
+      pages: [
+        HOME,
+        page('event', {
+          title: '이벤트',
+          access_lock_problem: '홈 페이지는 누구나 볼 수 있어야 해요.',
+        }),
+      ],
+    })
+    renderAt('/admin/pages/event?tab=settings')
+    expect(await screen.findByText(/홈 페이지는 누구나 볼 수 있어야 해요/)).toBeInTheDocument()
+    expect(screen.queryByRole('radio', { name: /비밀번호/ })).not.toBeInTheDocument()
+  })
+
+  it('서버가 막으면 기본 탭 칸에 보여 준다', async () => {
+    server.use(
+      http.patch(`${BASE}/v1/pages/:id`, () =>
+        HttpResponse.json(
+          {
+            success: false,
+            error: {
+              code: 'VALIDATION_ERROR',
+              message: "방문자 회원 기능이 꺼져 있어 '회원만'을 고를 수 없어요.",
+              field: 'access_level',
+            },
+          },
+          { status: 400 }
+        )
+      )
+    )
+    const user = userEvent.setup()
+    list = listOf({ member_enabled: true })
+    renderAt('/admin/pages/event?tab=settings')
+    await user.click(await screen.findByRole('radio', { name: /회원만/ }))
+    await user.click(screen.getByRole('button', { name: '변경사항 저장' }))
+    expect(
+      (await screen.findAllByText("방문자 회원 기능이 꺼져 있어 '회원만'을 고를 수 없어요.")).length
+    ).toBeGreaterThan(0)
+    expect(toastError).not.toHaveBeenCalled()
+  })
+
+  it('목록에 접근 권한 표시', async () => {
+    list = listOf({
+      pages: [HOME, page('event', { title: '이벤트', access_level: 'MEMBERS' })],
+    })
+    renderAt('/admin/pages')
+    const rows = await pageRows()
+    expect(within(rows[1]).getByText('회원만')).toBeInTheDocument()
+  })
+})

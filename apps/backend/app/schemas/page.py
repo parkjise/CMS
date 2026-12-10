@@ -60,6 +60,11 @@ class PageResponse(BaseModel):
     # 언어 (T-284) — 원문 페이지면 source_page_id 없음
     locale: str = "ko"
     source_page_id: uuid.UUID | None = None
+    # 접근 권한 (T-305, PM-02) — 비밀번호 자체는 내보내지 않는다
+    access_level: str = "PUBLIC"
+    has_access_password: bool = False
+    # 잠글 수 없는 이유 (홈 · 게시판 페이지) — 잠글 수 있으면 None
+    access_lock_problem: str | None = None
 
 
 class PageLimits(BaseModel):
@@ -78,6 +83,8 @@ class PageListResponse(BaseModel):
     # 휴지통 — 직접 만든 페이지만
     trash: list[PageResponse]
     limits: PageLimits
+    # 방문자 회원 기능 — 꺼져 있으면 접근 권한 '회원만'을 고를 수 없다 (T-305)
+    member_enabled: bool = False
 
 
 class _PageFields(BaseModel):
@@ -131,6 +138,10 @@ class PageUpdate(_PageFields):
 
     title: str | None = Field(default=None, max_length=TITLE_MAX)
     page_key: str | None = Field(default=None, max_length=50)
+    # 접근 권한 (T-305) — PASSWORD 로 처음 바꿀 때는 access_password 필수,
+    # 이미 비밀번호가 있으면 비워 두면 그대로
+    access_level: Literal["PUBLIC", "MEMBERS", "PASSWORD"] | None = None
+    access_password: str | None = Field(default=None, max_length=100)
 
     @field_validator("title")
     @classmethod
@@ -166,6 +177,19 @@ class PageDuplicate(_PageFields):
     @classmethod
     def _key(cls, value: str) -> str:
         return value.strip()
+
+
+class PageUnlockRequest(BaseModel):
+    """홈페이지 비밀번호 페이지 열기 (T-305)"""
+
+    page_key: str = Field(..., max_length=200)
+    password: str = Field(..., min_length=1, max_length=100)
+
+
+class PageUnlockResponse(BaseModel):
+    # 요청 헤더 X-Page-Access 로 보낸다
+    token: str
+    expires_in: int
 
 
 class PageOrderUpdate(BaseModel):

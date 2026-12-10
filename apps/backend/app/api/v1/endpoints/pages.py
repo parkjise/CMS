@@ -132,8 +132,10 @@ async def update_page(
     tenant_id: UUID = Depends(get_tenant_id),
     user: User = Depends(get_current_user),
 ):
-    """이름 · 주소 · 상위 · 메뉴 · 공개 · SEO — 주소를 바꾸면 이전 주소 이동 기록."""
-    page = await page_service.update_page(db, tenant_id, page_id, body, user.id)
+    """이름 · 주소 · 상위 · 메뉴 · 공개 · 접근 권한 · SEO — 주소를 바꾸면 이동 기록."""
+    page = await page_service.update_page(
+        db, tenant_id, page_id, body, user.id, actor=user
+    )
     return ApiResponse.ok(PageResponse.model_validate(page))
 
 
