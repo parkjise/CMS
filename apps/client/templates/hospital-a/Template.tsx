@@ -115,6 +115,7 @@ export default function HospitalATemplate({
   query,
   member,
   policy,
+  locked,
   menuItems,
   menuTree,
   onCustomDomain,
@@ -423,6 +424,19 @@ export default function HospitalATemplate({
               link={{ pageKey, previewQuery, noSlug }}
               memberEnabled={memberEnabled(site)}
             />
+          </>
+        ) : locked ? (
+          // 잠긴 페이지 (T-306) — 샘플로 채우지 않고 잠금 화면만
+          <>
+            <SubHero
+              section={plainHero('Private', locked.title, groupTitle ?? '페이지', pageKey)}
+              editable={false}
+              tenantSlug={tenantSlug}
+              homeHref={hrefFor('home')}
+              scrollIconUrl={`${IMG_BASE}/scroll-down.svg`}
+            />
+            {tabs.length > 1 && <SubNav tabs={tabs} current={pageKey} />}
+            {locked.gate}
           </>
         ) : (
           <>
