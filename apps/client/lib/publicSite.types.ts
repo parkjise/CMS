@@ -144,6 +144,8 @@ export interface PublicPage {
   id?: string | null
   locale?: string
   source_page_id?: string | null
+  /** 접근 권한 (T-305) — 잠긴 페이지 섹션은 sections 에 없고 lib/pageAccess 로 받는다 */
+  access_level?: 'PUBLIC' | 'MEMBERS' | 'PASSWORD'
 }
 
 /** 홈페이지 언어 바꾸기 (T-284) — 언어 홈이 공개된 언어만, 기본 언어 먼저 */

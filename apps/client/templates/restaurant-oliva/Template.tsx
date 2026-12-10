@@ -104,6 +104,7 @@ export default function RestaurantOlivaTemplate({
   query,
   member,
   policy,
+  locked,
   menuItems,
   menuTree,
   onCustomDomain,
@@ -358,6 +359,12 @@ export default function RestaurantOlivaTemplate({
                 link={{ pageKey, previewQuery, noSlug }}
               memberEnabled={memberEnabled(site)}
             />
+          </>
+        ) : locked ? (
+          // 잠긴 페이지 (T-306) — 샘플로 채우지 않고 잠금 화면만
+          <>
+            {simpleHero('Private', locked.title)}
+            {locked.gate}
           </>
         ) : (
           <>

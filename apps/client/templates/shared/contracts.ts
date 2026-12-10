@@ -4,7 +4,7 @@
  * 템플릿마다 마크업·스타일(SCSS 또는 Tailwind)은 달라도, 받는 데이터 형태는 같다.
  * 그래서 관리자 편집(AD-02)·인라인 편집(12)·AI 어시스턴트(13)는 템플릿 종류를 몰라도 동작한다.
  */
-import type { ComponentType } from 'react'
+import type { ComponentType, ReactNode } from 'react'
 import type { SitePolicy } from '@/lib/sitePolicy'
 import type { PublicMenuNode, SectionType, TemplateManifest } from '@cms/types'
 import type { PublicSection, PublicSite } from '@/lib/publicSite.types'
@@ -64,6 +64,16 @@ export interface CodeTemplateProps {
   policy?: SitePolicy
   /** 저장 전 미리보기 토큰 — 콘텐츠 연결 섹션이 초안도 함께 (T-261 · T-263) */
   draftToken?: string
+  /**
+   * 잠긴 페이지 (T-306, 접근 권한) — 있으면 페이지 섹션 대신 사진 없는 상단 + 잠금 화면.
+   * 잠긴 페이지는 샘플 내용으로 채우지 않는다
+   */
+  locked?: LockedPage
+}
+
+export interface LockedPage {
+  title: string
+  gate: ReactNode
 }
 
 export interface MemberRoute {

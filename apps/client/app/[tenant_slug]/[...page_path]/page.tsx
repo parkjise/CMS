@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import ContentTracker from '@/components/analytics/ContentTracker'
-import { headers } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { EditToolbar } from '@/components/edit/EditToolbar'
 import { FloatingButtons } from '@/components/layout/FloatingButtons'
@@ -10,6 +10,7 @@ import { SectionRenderer } from '@/components/sections/SectionRenderer'
 import { fetchPublicSite } from '@/lib/publicSite'
 import { customPages, memberEnabled, type PublicSite, routePages } from '@/lib/publicSite.types'
 import { countSampleSettings } from '@/lib/sampleCount'
+import { type PageLock, isLockedPage, loadLockedPage, withPageSections } from '@/lib/pageAccess'
 import { canonicalMeta, pageSeoMeta } from '@/lib/seoMeta'
 import { CUSTOM_HOST_HEADER } from '@/lib/siteHost'
 import {
@@ -25,6 +26,7 @@ import {
 import { themeHomeSections, themePageSections } from '@/lib/themeSections'
 import { usesCodeTemplate } from '@/templates/manifests'
 import { TemplateSwitching } from '@/templates/shared/TemplateSwitching'
+import { PageLockGate } from '@/templates/shared/lock/PageLockGate'
 
 interface Props {
   params: Promise<{ tenant_slug: string; page_path: string[] }>
@@ -69,7 +71,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ThemeCustomPage({ params }: Props) {
   const { tenant_slug, page_path } = await params
   const page_key = keyOf(page_path)
-  const site = await fetchPublicSite(tenant_slug)
+  let site = await fetchPublicSite(tenant_slug)
   if (!site) notFound()
   const page = customPageOf(site, page_key)
   // 없는 주소는 404 — 템플릿 전환 안내는 직접 만든 페이지일 때만
@@ -77,7 +79,14 @@ export default async function ThemeCustomPage({ params }: Props) {
   if (usesCodeTemplate(site)) return <TemplateSwitching />
   const noSlug = Boolean((await headers()).get(CUSTOM_HOST_HEADER))
 
-  const sections = themePageSections(site.sections, page_key)
+  // 잠긴 페이지 (T-306) — 쿠키 토큰으로 섹션을 받고, 안 되면 잠금 화면
+  let lock: PageLock | null = null
+  if (isLockedPage(page)) {
+    const result = await loadLockedPage(tenant_slug, page, await cookies())
+    if (result.kind === 'open') site = withPageSections(site, result.sections)
+    else lock = result.lock
+  }
+  const sections = lock ? [] : themePageSections(site.sections, page_key)
   // 언어 페이지 (T-284) — 그 언어 메뉴 · 언어 바꾸기, 언어 홈은 홈처럼(제목 띠 없이)
   const locale = pageLocale(page)
   const foreign = locale !== DEFAULT_LOCALE
@@ -118,6 +127,15 @@ export default async function ThemeCustomPage({ params }: Props) {
               {page.title}
             </h1>
           </header>
+        )}
+        {lock && (
+          <PageLockGate
+            tenantSlug={tenant_slug}
+            pageKey={page_key}
+            title={page.title}
+            lock={lock}
+            memberEnabled={memberEnabled(site)}
+          />
         )}
         {sections.map((section) => (
           <SectionRenderer

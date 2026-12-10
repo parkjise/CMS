@@ -14,6 +14,7 @@ import { CUSTOM_HOST_HEADER } from '@/lib/siteHost'
 import { boardSeoMeta, canonicalMeta, pageSeoMeta } from '@/lib/seoMeta'
 import type { PublicBoard } from '@cms/types'
 import type { Metadata } from 'next'
+import { cookies } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { EditToolbar } from '@/components/edit/EditToolbar'
 import { FloatingButtons } from '@/components/layout/FloatingButtons'
@@ -31,10 +32,12 @@ import {
   type PublicSite,
 } from '@/lib/publicSite.types'
 import { countSampleSettings } from '@/lib/sampleCount'
+import { isLockedPage, loadLockedPage, pageOfKey, withPageSections } from '@/lib/pageAccess'
 import { CodeTemplateRenderer } from './CodeTemplateRenderer'
 import { MEMBER_PAGES, MEMBER_SCREEN_TEMPLATES, isMemberPage, type MemberPageKey } from './memberPages'
-import type { CodeTemplateEntry } from './shared/contracts'
+import type { CodeTemplateEntry, LockedPage } from './shared/contracts'
 import { TemplateSwitching } from './shared/TemplateSwitching'
+import { PageLockGate } from './shared/lock/PageLockGate'
 
 export interface CodeRouteParams {
   tenant_slug: string
@@ -200,7 +203,8 @@ export async function CodeRoutePage({
   if (!resolved) notFound()
   if (resolved === SWITCHING) return <TemplateSwitching />
   const onCustomDomain = Boolean((await headers()).get(CUSTOM_HOST_HEADER))
-  const { site, pageKey, detailId, memberPage, board } = resolved
+  const { pageKey, detailId, memberPage, board } = resolved
+  let { site } = resolved
   // 이전 버전 (?v=2, T-224) — 없는 버전이면 404
   const version = resolved.policy ? policyVersionParam(searchParams.v) : null
   const policy =
@@ -208,7 +212,29 @@ export async function CodeRoutePage({
       ? await fetchSitePolicy(params.tenant_slug, resolved.policy.kind, version)
       : resolved.policy
   if (resolved.policy && !policy) notFound()
-  const pageSections = site.sections.filter((s) => (s.page_key ?? 'home') === pageKey)
+  // 잠긴 페이지 (T-306) — 쿠키 토큰으로 섹션을 받고, 안 되면 잠금 화면
+  const lockedPage = memberPage || board || policy ? undefined : pageOfKey(site, pageKey)
+  let locked: LockedPage | undefined
+  if (lockedPage && isLockedPage(lockedPage)) {
+    const result = await loadLockedPage(params.tenant_slug, lockedPage, await cookies())
+    if (result.kind === 'open') site = withPageSections(site, result.sections)
+    else
+      locked = {
+        title: lockedPage.title,
+        gate: (
+          <PageLockGate
+            tenantSlug={params.tenant_slug}
+            pageKey={pageKey}
+            title={lockedPage.title}
+            lock={result.lock}
+            memberEnabled={memberEnabled(site)}
+          />
+        ),
+      }
+  }
+  const pageSections = locked
+    ? []
+    : site.sections.filter((s) => (s.page_key ?? 'home') === pageKey)
 
   return (
     <>
@@ -232,6 +258,7 @@ export async function CodeRoutePage({
         member={memberPage ? { page: memberPage, query: searchParams } : undefined}
         board={board}
         policy={policy ?? undefined}
+        locked={locked}
       />
       {/* 관리자 로그인 · 편집 모드 진입 (T-125-A — 예전엔 코드형 템플릿에 입구가 없었음).
           카카오 · 상단으로는 템플릿 퀵메뉴가 맡으므로 끄고, 오른쪽 퀵메뉴와 겹치지 않게 왼쪽 */}

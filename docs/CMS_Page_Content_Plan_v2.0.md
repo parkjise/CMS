@@ -98,6 +98,7 @@
   - 공개 데이터(`GET /public/site/{slug}` · `/sections`)에서 잠긴 페이지 섹션은 뺀다(캐시에 남지 않게). 페이지 목록에는 `access_level` 과 `noindex: true`
   - 열람: `POST /public/site/{slug}/pages/unlock {page_key, password}` → 2시간 열람 토큰(분당 10번, 비밀번호를 바꾸면 이전 토큰 무효) · `GET /public/site/{slug}/page-sections?page_key=` — 회원 토큰(`Authorization`) 또는 열람 토큰(`X-Page-Access`), `Cache-Control: private, no-store`. 401(로그인 · 비밀번호 필요) · 403(다른 사업체 · 관리자 토큰 · 회원 기능 꺼짐)
   - 변경 기록 `PAGE_ACCESS_CHANGED`(비밀번호는 남기지 않음), 목록 · 제목 옆 '회원만' · '비밀번호' 표시
+  - 홈페이지(T-306): 잠긴 페이지는 섹션 대신 공용 잠금 화면. 비밀번호를 맞히거나 회원으로 로그인돼 있으면 토큰을 세션 쿠키에 두고 다시 부르고, 서버가 그 토큰으로 섹션을 받아 그린다(테마형 · 코드형 같은 방식). 코드형은 잠긴 동안 샘플로 채우지 않는다
 
 ### PM-03 비주얼 디자인 편집기 (핵심)
 - **화면:** `/admin/pages/:key/design` 전체 화면

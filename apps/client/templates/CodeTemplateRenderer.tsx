@@ -4,7 +4,7 @@ import { latestBoard, latestCount } from '@/lib/latestBoard'
 import { NOTICE_BOARD, boardPageKey, fetchPublicPosts } from '@/lib/publicPosts'
 import type { PublicSite } from '@/lib/publicSite.types'
 import type { SitePolicy } from '@/lib/sitePolicy'
-import type { CodeTemplateEntry, MemberRoute } from './shared/contracts'
+import type { CodeTemplateEntry, LockedPage, MemberRoute } from './shared/contracts'
 import { resolvePageSections, resolveSiteInfo } from './shared/resolveSections'
 
 const LATEST_NOTICE_COUNT = 4
@@ -31,6 +31,8 @@ interface Props {
   policy?: SitePolicy
   /** 저장 전 미리보기 토큰 — 콘텐츠 연결 섹션이 초안도 함께 (T-263) */
   draftToken?: string
+  /** 잠긴 페이지 (T-306) — 섹션 대신 잠금 화면 */
+  locked?: LockedPage
 }
 
 /**
@@ -54,6 +56,7 @@ export async function CodeTemplateRenderer({
   board,
   policy,
   draftToken,
+  locked,
 }: Props) {
   const { default: Template } = await entry.load()
   const useSample = contentSource === 'sample'
@@ -66,7 +69,7 @@ export async function CodeTemplateRenderer({
   const siteInfo = useSample ? { ...entry.sample.site } : resolveSiteInfo(entry.sample, site)
   // 메인 최신 공지 — 샘플 미리보기가 아닌 실제 섹션일 때만 실제 글을 읽는다 (T-139).
   // 고객이 고른 게시판이 있으면 그 게시판, 없거나 찾을 수 없으면 공지 (T-185)
-  const latestSection = sections.find(
+  const latestSection = locked ? undefined : sections.find(
     (s) => s.section.section_type === 'NOTICE_LATEST' && s.editable,
   )?.section
   const latestFrom = latestSection ? latestBoard(latestSection, site.boards) : null
@@ -107,6 +110,7 @@ export async function CodeTemplateRenderer({
         member={member}
         policy={policy}
         draftToken={draftToken}
+        locked={locked}
       />
     </div>
   )
