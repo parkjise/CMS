@@ -350,7 +350,7 @@ def _check_section(
     issues: list[Issue] = []
     values = {s.field_key: s.field_value for s in section.settings}
     bound = (
-        data_binding.bound_settings(section.section_type)
+        data_binding.bound_settings(data_binding.loaded_widget(section))
         if connected is not None
         else set()
     )
@@ -460,7 +460,7 @@ async def check_pages(
     for section in visible:
         connected = (
             await data_binding.problems(
-                db, tenant, section.section_type, section.data_source
+                db, tenant, data_binding.loaded_widget(section), section.data_source
             )
             if tenant is not None and data_binding.is_connected(section.data_source)
             else None
