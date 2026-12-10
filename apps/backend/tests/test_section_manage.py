@@ -305,7 +305,7 @@ class TestCreate:
         test_section: dict,
         code_template: str,
     ):
-        """연결 섹션은 맨 뒤에 붙고 지울 수 있다 · 기본 섹션은 못 지운다 (T-262)"""
+        """연결 섹션은 맨 뒤에 붙고 지울 수 있다 · 템플릿이 그리지 않는 종류는 못 지운다"""
         await _set_plan(test_tenant["id"], "PREMIUM")
         resp = await client.post(
             _URL, headers=auth_headers, json={"section_type": "BOARD_LATEST"}
@@ -323,7 +323,7 @@ class TestCreate:
             f"{_URL}/{test_section['id']}", headers=auth_headers
         )
         assert blocked.status_code == 422
-        assert "기본 섹션" in blocked.json()["error"]["message"]
+        assert "지울 수 없" in blocked.json()["error"]["message"]
         ok = await client.delete(f"{_URL}/{added}", headers=auth_headers)
         assert ok.status_code == 200, ok.text
 

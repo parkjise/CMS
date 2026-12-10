@@ -127,20 +127,23 @@ async def _apply(client: AsyncClient, headers: dict, template_id: str, mode=None
 
 
 class TestApplyContentMode:
-    async def test_keep_is_default_and_preserves_sections(
+    async def test_keep_is_default_and_archives_other_template_sections(
         self, client: AsyncClient, auth_headers, test_section, code_templates
     ):
         resp = await _apply(client, auth_headers, code_templates["code"])
         assert resp.status_code == 200
         sections = await _sections(client, auth_headers)
-        # 기존 섹션은 그대로 + 새 템플릿에만 있는 섹션은 샘플로 추가 (T-120)
-        assert test_section["id"] in [s["id"] for s in sections]
+        # 테마형 섹션은 보관, 코드형 템플릿은 처음 구성(샘플)으로 시작 (T-307, 11.12)
+        assert test_section["id"] not in [s["id"] for s in sections]
         assert {s["section_type"] for s in sections} == {
-            "HERO_BANNER",
             "HERO_SLIDER",
             "INTRO",
             "SUB_HERO",
         }
+        # 테마형으로 돌아가면 보관한 섹션이 그대로 돌아온다
+        await _apply(client, auth_headers, code_templates["empty"])
+        back = await _sections(client, auth_headers)
+        assert [s["id"] for s in back] == [test_section["id"]]
 
     async def test_keep_does_not_duplicate_existing_section_types(
         self, client: AsyncClient, auth_headers, code_templates

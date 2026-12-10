@@ -25,6 +25,7 @@ from app.schemas.section import (
     SectionOrderUpdate,
     SectionPreviewRequest,
     SectionPreviewResponse,
+    SectionResetRequest,
     SectionResponse,
     SectionSettingUpdate,
     SectionUpdate,
@@ -118,6 +119,34 @@ async def create_section(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     section = await section_service.get_section_by_id(db, section_id, tenant_id)
     return ApiResponse.ok(SectionResponse.model_validate(section))
+
+
+@router.post("/reset", response_model=ApiResponse[list[SectionResponse]])
+async def reset_page_sections(
+    body: SectionResetRequest,
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """[기본 구성으로 되돌리기] — 코드형 기본 페이지 (T-307, 기획서 11.12)"""
+    try:
+        await section_manage.reset_page_sections(db, tenant_id, body.page_key)
+    except section_manage.PageNotFoundError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
+    except section_manage.SectionLimitError as e:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(e)
+        )
+    except section_manage.SectionTypeError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    sections = await section_service.get_sections(db, tenant_id)
+    return ApiResponse.ok(
+        [
+            SectionResponse.model_validate(s)
+            for s in sections
+            if s.page_key == body.page_key
+        ]
+    )
 
 
 @router.delete("/{section_id}", response_model=ApiResponse[None])

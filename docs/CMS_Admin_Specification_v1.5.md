@@ -2409,6 +2409,7 @@ CREATE INDEX idx_sections_tenant_page ON sections(tenant_id, page_key, display_o
 - 다른 코드형 템플릿으로 바꾸면: 그 템플릿에서 쓰던 구성이 있으면 그대로, 처음이면 그 템플릿 샘플 구성으로 시작 — 같은 종류 섹션에 이전 템플릿 값이 섞여 들어가지 않는다
 - 템플릿과 상관없이 남는 것: 사업체 정보(이름 · 주소 · 전화 · 로고), 콘텐츠 관리 항목, 게시판 글, 문의, 메뉴 설정, 직접 만든 페이지. 콘텐츠에 연결해 둔 고객은 새 템플릿 블록에 같은 콘텐츠를 연결하면 바로 채워진다
 - 전환 확인 창: "지금 템플릿에서 쓰던 블록 N개는 보관되고, 새 템플릿 처음 구성으로 시작해요. 콘텐츠 · 게시판 · 사업체 정보는 그대로예요." 7일 되돌리기는 그대로
+- **구현 (T-307):** `sections.template_code` · `archived`(0084) — 보관 = `archived` + `deleted_at` 이라 공개 · 관리자 · 초안 · 발행본 조회에서 그대로 빠진다. 전환 = 다른 템플릿 섹션 보관 → 그 템플릿 보관본 되살림 → 그 템플릿 섹션이 없는 샘플 페이지만 샘플 구성(샘플로 교체는 되살리지 않음). 확인 창 숫자 `GET /api/v1/templates/{id}/switch-impact` `{archived_count, restored_count, fresh_page_count}`. 되돌리기(롤백)는 보관 · 되살림도 반대로. 페이지 버전 되돌리기는 다른 템플릿을 쓰던 때 버전이면 409. 블록: `GET /sections/limits` 의 `addable_types`(홈은 템플릿 모든 블록, 서브 페이지는 직접 페이지와 같게) · `deletable_types` · `can_reset`, [기본 구성으로 되돌리기] `POST /api/v1/sections/reset {page_key}`. 기존 사업체는 배포 때 `scripts/fill_code_sections.py` 한 번
 
 **템플릿 블록 데이터 연결 (T-309 · T-310)** — 페이지 · 콘텐츠 기획서 PM-05 '코드형 템플릿 블록'
 

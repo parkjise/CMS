@@ -953,9 +953,12 @@ class TestPageSections:
         ):
             resp = await self._add(client, auth_headers, page_key="event", **body)
             assert resp.status_code == 400, body
-        # 템플릿 기본 페이지는 정해진 구성 — 연결 섹션만 더한다 (T-262)
+        # 템플릿 기본 페이지도 그 템플릿 블록을 더한다 — 상단 제목 띠는 빼고 (T-307)
         about = (await self._limits(client, auth_headers, "about")).json()["data"]
-        assert [t["section_type"] for t in about["addable_types"]] == ["BOARD_LATEST"]
+        assert [t["section_type"] for t in about["addable_types"]] == [
+            "CONTENT_BLOCK",
+            "BOARD_LATEST",
+        ]
         resp = await self._add(
             client, auth_headers, section_type="SUB_HERO", page_key="about"
         )

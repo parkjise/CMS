@@ -805,9 +805,15 @@ async def rollback(
     target = await page_version.get_version(db, tenant_id, page.page_key, number)
     if target is None:
         raise _not_found_message(MSG_VERSION_NOT_FOUND)
-    backup = await page_version.rollback_page(
-        db, tenant_id, page.page_key, target, author_id=user_id
-    )
+    try:
+        backup = await page_version.rollback_page(
+            db, tenant_id, page.page_key, target, author_id=user_id
+        )
+    except page_version.ForeignLayoutError as e:
+        await db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=str(e)
+        ) from None
     issues: list[page_check.Issue] = []
     published: int | None = None
     if publish_now:
@@ -1149,6 +1155,7 @@ async def copy_sections(
             display_order=section.display_order,
             page_key=to_key,
             is_active=section.is_active,
+            template_code=section.template_code,
             style=dict(section.style or {}),
             data_source=section.data_source,
             schema_version=section.schema_version,

@@ -58,3 +58,14 @@ class TenantTemplateOverrideResponse(BaseModel):
     added_section_count: int = 0
 
     model_config = {"from_attributes": True}
+
+
+class TemplateSwitchImpact(BaseModel):
+    """템플릿을 바꾸면 생기는 일 — 바꾸기 전 확인 창 (T-307, 기획서 11.12)"""
+
+    # 지금 템플릿에서 쓰던 블록 중 보관되는 수 (연결 섹션 제외)
+    archived_count: int
+    # 그 템플릿을 쓰던 때 보관해 둔 블록 — 되살아나는 수 (샘플로 교체면 0)
+    restored_count: int
+    # 그 템플릿 처음 구성(샘플)으로 시작하는 페이지 수
+    fresh_page_count: int

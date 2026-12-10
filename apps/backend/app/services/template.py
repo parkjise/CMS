@@ -174,7 +174,10 @@ async def copy_sample_sections(
     목록형 값(list/dict)은 JSON 문자열로 저장한다.
     only_missing=True 면 테넌트에 없는 (페이지, 섹션 타입)만 추가한다 (콘텐츠 유지).
     """
+    from app.services import code_layout
+
     now = datetime.now(UTC)
+    code = code_layout.owner_code(template)
     created: list[uuid.UUID] = []
     existing = await _existing_slots(db, tenant_id) if only_missing else set()
     for page_key, items in _sample_pages(template).items():
@@ -191,6 +194,7 @@ async def copy_sample_sections(
                     display_order=order,
                     is_active=True,
                     page_key=page_key,
+                    template_code=code_layout.section_code(item["section_type"], code),
                     created_at=now,
                     updated_at=now,
                 )
@@ -298,33 +302,42 @@ async def apply_template(
             detail="이 템플릿에는 샘플 콘텐츠가 없습니다.",
         )
 
+    from app.services import code_layout
+
     content_snapshot: dict | None = None
     created_ids: list[uuid.UUID] = []
     filled_count = 0
-    if not replace:
-        if template.renderer == "code":
-            # 콘텐츠 유지: 기존 섹션은 그대로, 새 템플릿에만 있는 섹션만 샘플로 (11.8)
-            created_ids = await copy_sample_sections(
-                db, tenant_id, template, only_missing=True
-            )
-        else:
-            # 테마형: 홈에 보일 섹션이 없는 종류만 시작 문구로 (T-055-A)
-            created_ids, filled_count = await ensure_theme_sections(
-                db, tenant_id, template
-            )
-        if created_ids:
-            # 되돌리면 추가한 섹션만 정리
-            content_snapshot = {
-                "restored_section_ids": [],
-                "created_section_ids": [str(i) for i in created_ids],
-            }
+    # 템플릿별 구성 보관 (T-307, 11.12) — 새 템플릿이 그리지 않는 섹션은 보관하고,
+    # 그 템플릿을 쓰던 때 보관한 섹션은 되살린다 (샘플로 교체면 되살리지 않는다)
+    code = code_layout.owner_code(template)
+    archived_ids = await code_layout.archive_foreign(db, tenant_id, code)
+    unarchived_ids = (
+        [] if replace else await code_layout.restore_archived(db, tenant_id, code)
+    )
+    hidden_ids: list[uuid.UUID] = []
     if replace:
-        previous_ids = await _active_section_ids(db, tenant_id)
-        await _set_deleted(db, tenant_id, previous_ids, deleted=True)
+        # 샘플로 교체: 지금 섹션은 숨기고(휴지통) 전체를 샘플로 — 되돌리면 복원
+        hidden_ids = await _active_section_ids(db, tenant_id)
+        await _set_deleted(db, tenant_id, hidden_ids, deleted=True)
         created_ids = await copy_sample_sections(db, tenant_id, template)
+    elif template.renderer == "code":
+        # 콘텐츠 유지: 그 템플릿 섹션이 하나도 없는 페이지만 샘플 구성으로
+        created_ids = await code_layout.copy_pages(
+            db,
+            tenant_id,
+            template,
+            await code_layout.empty_sample_pages(db, tenant_id, template),
+        )
+    else:
+        # 테마형: 홈에 보일 섹션이 없는 종류만 시작 문구로 (T-055-A)
+        created_ids, filled_count = await ensure_theme_sections(db, tenant_id, template)
+    if created_ids or archived_ids or unarchived_ids or hidden_ids:
+        # 되돌리면: 만든 섹션은 정리, 숨긴 섹션은 복원, 보관 · 되살림은 반대로
         content_snapshot = {
-            "restored_section_ids": [str(i) for i in previous_ids],
+            "restored_section_ids": [str(i) for i in hidden_ids],
             "created_section_ids": [str(i) for i in created_ids],
+            "archived_section_ids": [str(i) for i in archived_ids],
+            "unarchived_section_ids": [str(i) for i in unarchived_ids],
         }
 
     override = await get_current_override(db, tenant_id)
@@ -372,6 +385,29 @@ async def apply_template(
     return override, len(created_ids) + filled_count
 
 
+async def switch_impact(
+    db: AsyncSession, tenant_id: uuid.UUID, template_id: uuid.UUID
+) -> dict[str, int]:
+    """그 템플릿으로 바꾸면 보관 · 되살림 · 새로 시작하는 페이지 수 (T-307, 11.12)."""
+    from app.services import code_layout
+
+    template = await _get_template(db, template_id)
+    code = code_layout.owner_code(template)
+    foreign = await code_layout.foreign_sections(db, tenant_id, code)
+    restored = await code_layout.archived_sections(db, tenant_id, code)
+    fresh = 0
+    if template.renderer == "code":
+        # 보관 · 되살린 뒤에도 그 템플릿 섹션이 없는 샘플 페이지
+        kept = await code_layout.own_pages(db, tenant_id, code)
+        kept |= {s.page_key for s in restored}
+        fresh = len([k for k in _sample_pages(template) if k not in kept])
+    return {
+        "archived_count": len(foreign),
+        "restored_count": len(restored),
+        "fresh_page_count": fresh,
+    }
+
+
 async def rollback_template(
     db: AsyncSession,
     tenant_id: uuid.UUID,
@@ -409,6 +445,21 @@ async def rollback_template(
         restored = [uuid.UUID(i) for i in snapshot.get("restored_section_ids", [])]
         await _set_deleted(db, tenant_id, created, deleted=True)
         await _set_deleted(db, tenant_id, restored, deleted=False)
+        # 템플릿별 구성 보관 (T-307) — 보관한 섹션은 되살리고, 되살린 섹션은 다시 보관
+        from app.services import code_layout
+
+        await code_layout.set_archived(
+            db,
+            tenant_id,
+            [uuid.UUID(i) for i in snapshot.get("unarchived_section_ids", [])],
+            archived=True,
+        )
+        await code_layout.set_archived(
+            db,
+            tenant_id,
+            [uuid.UUID(i) for i in snapshot.get("archived_section_ids", [])],
+            archived=False,
+        )
 
     await db.delete(history_row)
 
