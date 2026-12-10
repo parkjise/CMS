@@ -14,6 +14,7 @@ import {
   useApplyTemplate,
   useCustomizeTemplate,
   useRollbackTemplate,
+  useSwitchImpact,
   useTemplates,
 } from '@/hooks/useTemplates'
 import { openTemplatePreview, previewTemplateRef } from '@/lib/previewUrl'
@@ -38,6 +39,8 @@ export function TemplatesPage() {
   const bodyReady = featuresSettled && allTemplates !== undefined
   const applyMutation = useApplyTemplate()
   const rollbackMutation = useRollbackTemplate()
+  // 적용 확인 창 — 보관 · 되살림 블록 수 (T-308)
+  const { data: impact } = useSwitchImpact(pendingApply?.id ?? null)
   const customizeMutation = useCustomizeTemplate()
 
   const currentId = data?.current_template_id ?? null
@@ -180,6 +183,7 @@ export function TemplatesPage() {
 
       <ApplyConfirmDialog
         template={pendingApply}
+        impact={impact}
         isApplying={applyMutation.isPending}
         onConfirm={handleConfirmApply}
         onClose={() => setPendingApply(null)}

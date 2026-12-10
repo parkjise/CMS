@@ -150,3 +150,39 @@ describe('코드형 템플릿 표시 · 미리보기 (T-125)', () => {
     expect(buildTemplatePreviewUrl('demo', 'TPL_HOSPITAL_A')).toBe('http://localhost:3000/demo/preview?tpl=TPL_HOSPITAL_A')
   })
 })
+
+describe('적용 확인 — 템플릿별 구성 보관 안내 (T-308, 기획서 11.12)', () => {
+  const code: TemplateItem = { ...baseTemplate, renderer: 'code', has_sample_content: true }
+
+  it('보관 · 되살림 · 처음 구성 페이지 수를 알린다', () => {
+    render(
+      <ApplyConfirmDialog
+        template={code}
+        impact={{ archived_count: 12, restored_count: 30, fresh_page_count: 2 }}
+        isApplying={false}
+        onConfirm={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    )
+    expect(screen.getByText(/쓰던 블록 12개는 보관돼요/)).toBeInTheDocument()
+    expect(screen.getByText(/블록 30개\)이 그대로/)).toBeInTheDocument()
+    expect(screen.getByText(/2개 페이지는 이 템플릿 처음 구성/)).toBeInTheDocument()
+    expect(screen.getByText(/콘텐츠 · 게시판 글 · 사업체 정보는 그대로/)).toBeInTheDocument()
+    expect(screen.queryByText(/콘텐츠는 그대로 유지됩니다/)).not.toBeInTheDocument()
+    expect(screen.getByText(/지금 구성은 보관하고/)).toBeInTheDocument()
+  })
+
+  it('보관할 블록이 없으면 예전 안내 그대로', () => {
+    render(
+      <ApplyConfirmDialog
+        template={code}
+        impact={{ archived_count: 0, restored_count: 0, fresh_page_count: 0 }}
+        isApplying={false}
+        onConfirm={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    )
+    expect(screen.getByText(/콘텐츠는 그대로 유지됩니다/)).toBeInTheDocument()
+    expect(screen.queryByText(/보관돼요/)).not.toBeInTheDocument()
+  })
+})

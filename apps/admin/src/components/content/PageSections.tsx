@@ -1,8 +1,9 @@
 import { ReadOnlyFieldset } from '@/components/layout/ReadOnlyFieldset'
 import { useState } from 'react'
-import { Lock, Plus } from 'lucide-react'
+import { Lock, Plus, RotateCcw } from 'lucide-react'
 import { Button } from '@cms/ui'
 import { AddSectionModal } from '@/components/content/AddSectionModal'
+import { ResetSectionsDialog } from '@/components/content/ResetSectionsDialog'
 import { SectionList } from '@/components/content/SectionList'
 import { type SectionLimits, useSectionLimits, useSections } from '@/hooks/useSections'
 
@@ -66,6 +67,7 @@ function SectionsWithLimits({
   // 스위치가 꺼진 직접 페이지는 한도가 404 — 추가 막대 없이 목록만
   const { data: limits } = useSectionLimits(pageKey)
   const [adding, setAdding] = useState(false)
+  const [resetting, setResetting] = useState(false)
 
   return (
     <div className="space-y-4">
@@ -79,7 +81,14 @@ function SectionsWithLimits({
             : '이 페이지에는 아직 섹션이 없어요. 아래에서 추가해 주세요.'
         }
       />
-      {limits && <AddSectionBar limits={limits} onAdd={() => setAdding(true)} />}
+      {limits && (
+        <AddSectionBar
+          limits={limits}
+          onAdd={() => setAdding(true)}
+          onReset={limits.can_reset ? () => setResetting(true) : undefined}
+        />
+      )}
+      <ResetSectionsDialog open={resetting} pageKey={pageKey} onClose={() => setResetting(false)} />
       {limits && (
         <AddSectionModal
           open={adding}
@@ -92,7 +101,16 @@ function SectionsWithLimits({
   )
 }
 
-function AddSectionBar({ limits, onAdd }: { limits: SectionLimits; onAdd: () => void }) {
+function AddSectionBar({
+  limits,
+  onAdd,
+  onReset,
+}: {
+  limits: SectionLimits
+  onAdd: () => void
+  /** 코드형 기본 페이지 — [기본 구성으로 되돌리기] (T-308) */
+  onReset?: () => void
+}) {
   const usage =
     limits.limit === null ? `${limits.count}개 사용 중` : `${limits.count} / ${limits.limit}개`
   return (
@@ -106,10 +124,18 @@ function AddSectionBar({ limits, onAdd }: { limits: SectionLimits; onAdd: () => 
           </p>
         )}
       </div>
-      <Button type="button" onClick={onAdd} disabled={!limits.can_add}>
-        <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
-        섹션 추가
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        {onReset && (
+          <Button type="button" variant="secondary" onClick={onReset} disabled={!limits.can_delete}>
+            <RotateCcw className="mr-1 h-4 w-4" aria-hidden="true" />
+            기본 구성으로 되돌리기
+          </Button>
+        )}
+        <Button type="button" onClick={onAdd} disabled={!limits.can_add}>
+          <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
+          섹션 추가
+        </Button>
+      </div>
     </div>
   )
 }

@@ -21,21 +21,6 @@ function toSettingItems(settings: SampleSection['settings']): PublicSettingItem[
   }))
 }
 
-function hasValue(item: PublicSettingItem): boolean {
-  return item.field_value != null && item.field_value.trim() !== ''
-}
-
-/**
- * 페이지에 그릴 섹션 목록을 만든다 (기획서 11.8 · 11.9).
- *
- * - 매니페스트 페이지의 default_sections 순서대로
- * - 같은 타입이 여러 번 나오면(CONTENT_BLOCK 등) 순서대로 짝을 맞춘다:
- *   n번째 자리 ↔ 테넌트의 같은 페이지·타입 섹션 중 display_order n번째 ↔ 샘플의 n번째
- * - 테넌트에 같은 타입 섹션이 있으면 그 값을 쓰고, 비어 있는 키만 샘플로 채운다
- * - 테넌트 섹션이 비활성(is_active=false)이면 그리지 않는다
- * - 테넌트에 없으면 샘플만으로 그리고 편집 불가로 표시한다
- *   (샘플은 템플릿 적용 시 테넌트 데이터로 복사되는 것이 원칙 — T-120)
- */
 /**
  * 직접 만든 페이지 (T-239) — 매니페스트 자리가 없으니 테넌트 섹션을 순서대로.
  * 이 템플릿이 그릴 수 있는 종류 · 켜진 섹션만, 샘플은 없다
@@ -62,6 +47,16 @@ function customPageSections(
  */
 export const LINKED_SECTION_TYPES: readonly SectionType[] = ['BOARD_LATEST', 'CONTENT_LIST']
 
+/**
+ * 페이지에 그릴 섹션 목록을 만든다 (기획서 11.8 · 11.9 · 11.12).
+ *
+ * - 기본 페이지도 사업체 섹션을 관리자 순서(display_order)대로 그린다 (T-308) — 템플릿
+ *   블록을 더하고 · 지우고 · 순서를 바꾼 그대로. 숨긴(is_active=false) 섹션은 빼고
+ * - 그 페이지에 템플릿 섹션이 하나도 없을 때만(미리보기 · 적용 전) 샘플로 —
+ *   매니페스트 자리 순서, 연결 섹션은 그 뒤
+ * - 예전처럼 비어 있는 칸을 샘플로 채우지 않는다 — 기존 사업체는 배포 때 서버 정리
+ *   스크립트(fill_code_sections)가 칸을 채워 두었다
+ */
 export function resolvePageSections(
   manifest: TemplateManifest,
   sample: SampleContent,
@@ -70,71 +65,62 @@ export function resolvePageSections(
 ): ResolvedSection[] {
   const page = manifest.pages.find((p) => p.key === pageKey)
   if (!page) return customPageSections(manifest, tenantSections, pageKey)
+  const ownOnPage = tenantSections.some(
+    (s) =>
+      (s.page_key ?? 'home') === pageKey &&
+      !LINKED_SECTION_TYPES.includes(s.section_type as SectionType) &&
+      manifest.sections.includes(s.section_type as SectionType),
+  )
+  if (ownOnPage) return customPageSections(manifest, tenantSections, pageKey)
+  return samplePageSections(manifest, sample, tenantSections, pageKey)
+}
 
+/**
+ * 템플릿 섹션이 없는 기본 페이지 — 샘플을 매니페스트 자리 순서로 (편집 불가),
+ * 연결 섹션은 관리자 순서대로 그 사이 · 뒤에.
+ */
+function samplePageSections(
+  manifest: TemplateManifest,
+  sample: SampleContent,
+  tenantSections: PublicSection[],
+  pageKey: string,
+): ResolvedSection[] {
+  const page = manifest.pages.find((p) => p.key === pageKey)
+  if (!page) return []
   const samples = sample.pages[pageKey] ?? []
-  const result: ResolvedSection[] = []
   const seen = new Map<string, number>()
-  const tenantOnPage = tenantSections
-    .filter((s) => (s.page_key ?? 'home') === pageKey)
-    .sort((a, b) => a.display_order - b.display_order)
-  // 자리마다 관리자 순서 — 샘플만 있는 자리는 바로 앞 자리 순서를 따른다 (연결 섹션 끼우기용)
-  const slotOrders: number[] = []
-  let lastOrder = Number.NEGATIVE_INFINITY
-
+  const result: ResolvedSection[] = []
   page.default_sections.forEach((type, index) => {
     const nth = seen.get(type) ?? 0
     seen.set(type, nth + 1)
     if (!manifest.sections.includes(type)) return
-
-    const tenant = tenantOnPage.filter((s) => s.section_type === type)[nth]
-    if (tenant) lastOrder = tenant.display_order
-    if (tenant && !tenant.is_active) return
-
     const sampleSection = samples.filter((s) => s.section_type === type)[nth]
-    if (!tenant && !sampleSection) return
-
-    const merged = new Map<string, PublicSettingItem>()
-    const sampleKeys = new Set<string>()
-    for (const item of sampleSection ? toSettingItems(sampleSection.settings) : []) {
-      merged.set(item.field_key, item)
-      sampleKeys.add(item.field_key)
-    }
-    for (const item of tenant?.settings ?? []) {
-      if (!hasValue(item)) continue
-      merged.set(item.field_key, item)
-      sampleKeys.delete(item.field_key)
-    }
-
+    if (!sampleSection) return
+    const settings = toSettingItems(sampleSection.settings)
     result.push({
       section: {
-        id: tenant?.id ?? `${SAMPLE_ID_PREFIX}${pageKey}:${type}:${nth}`,
+        id: `${SAMPLE_ID_PREFIX}${pageKey}:${type}:${nth}`,
         section_type: type,
-        label: tenant?.label ?? sampleSection?.label ?? type,
+        label: sampleSection.label ?? type,
         display_order: index,
         is_active: true,
-        settings: [...merged.values()],
+        settings,
       },
-      editable: Boolean(tenant),
-      sampleKeys: [...sampleKeys],
+      editable: false,
+      sampleKeys: settings.map((item) => item.field_key),
     })
-    slotOrders.push(lastOrder)
   })
-
-  // 연결 섹션은 자기보다 순서가 큰 첫 자리 앞에, 없으면 맨 뒤에
-  const linked = tenantOnPage.filter(
-    (s) =>
-      s.is_active &&
-      LINKED_SECTION_TYPES.includes(s.section_type as SectionType) &&
-      manifest.sections.includes(s.section_type as SectionType),
-  )
-  for (const section of linked) {
-    const at = slotOrders.findIndex((order) => order > section.display_order)
-    const index = at === -1 ? result.length : at
-    result.splice(index, 0, { section, editable: true, sampleKeys: [] })
-    slotOrders.splice(index, 0, section.display_order)
-  }
-
-  return result
+  const linked = tenantSections
+    .filter(
+      (s) =>
+        (s.page_key ?? 'home') === pageKey &&
+        s.is_active &&
+        LINKED_SECTION_TYPES.includes(s.section_type as SectionType) &&
+        manifest.sections.includes(s.section_type as SectionType),
+    )
+    .sort((a, b) => a.display_order - b.display_order)
+    .map((section) => ({ section, editable: true, sampleKeys: [] }))
+  return [...result, ...linked]
 }
 
 /**

@@ -176,3 +176,12 @@
     }
   }
 }
+
+// 블록 자유 구성 (T-308, 기획서 11.12) — 히어로는 본문 내내 sticky 라, 그 뒤 섹션이 위치 ·
+// 배경 없이 오면(서브 페이지 블록 등) 히어로 밑에 깔린다. 홈 본문 섹션의 기본값만 준다
+// (:where — 명시도 0, 섹션마다 정한 위치 · 배경이 늘 이긴다)
+:where(.main:not(.main--sub) > [data-section-root]:not(.hero-slider)) {
+  position: relative;
+  background-color: var(--color-background);
+}
+

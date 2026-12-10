@@ -132,8 +132,10 @@ export interface SectionLimits {
   reason: string | null
   /** variant — 코드형 직접 페이지의 사진+글 배치 (T-241), 추가할 때 그대로 보낸다 */
   addable_types: Array<{ section_type: string; label: string; variant?: string | null }>
-  /** 지울 수 있는 종류 — null 이면 모두. 코드형 기본 페이지는 연결 섹션만 (T-262) */
+  /** 지울 수 있는 종류 — null 이면 모두. 코드형 기본 페이지는 상단 제목 띠 · 게시판 · 예약 빼고 (T-307) */
   deletable_types?: string[] | null
+  /** [기본 구성으로 되돌리기] — 코드형 기본 페이지 (T-307) */
+  can_reset?: boolean
 }
 
 /** 요금제 판단은 서버가 한다 — 화면은 can_add · can_delete · reason 만 따른다. 페이지마다 (T-241) */
@@ -166,6 +168,20 @@ export function useCreateSection() {
     },
     onSettled: () => {
       // ['sections'] 접두로 목록 · 한도를 함께 새로 읽는다
+      queryClient.invalidateQueries({ queryKey: SECTIONS_QUERY_KEY })
+    },
+  })
+}
+
+/** [기본 구성으로 되돌리기] (T-307 · T-308) — 그 페이지 템플릿 섹션은 휴지통, 샘플 구성으로 */
+export function useResetSections() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (pageKey: string) => {
+      const { data } = await api.post('/v1/sections/reset', { page_key: pageKey })
+      return data.data as Section[]
+    },
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: SECTIONS_QUERY_KEY })
     },
   })

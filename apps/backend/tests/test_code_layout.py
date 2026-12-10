@@ -496,3 +496,48 @@ class TestVersionRestore:
         )
         assert resp.status_code == 409, resp.text
         assert "다른 템플릿" in resp.json()["error"]["message"]
+
+
+class TestPreview:
+    """템플릿 미리보기 — 코드형은 바꾸면 보일 모습 (T-308)"""
+
+    async def _preview(self, client: AsyncClient, slug: str, template_id: str):
+        resp = await client.get(
+            f"/api/public/preview/{slug}", params={"tpl": template_id}
+        )
+        assert resp.status_code == 200, resp.text
+        return resp.json()["data"]["sections"]
+
+    async def test_code_preview_uses_that_template_sections_only(
+        self, client: AsyncClient, auth_headers, test_tenant, templates
+    ):
+        await _apply(client, auth_headers, templates["oliva"])
+        linked = (
+            await client.post(
+                _URL, headers=auth_headers, json={"section_type": "BOARD_LATEST"}
+            )
+        ).json()["data"]["id"]
+        oliva_ids = {s["id"] for s in await _sections(client, auth_headers)}
+        # 처음 보는 템플릿 — 올리바 섹션 없이 연결 섹션만 (페이지는 샘플로 그린다)
+        first = await self._preview(client, test_tenant["slug"], templates["hospital"])
+        assert [s["id"] for s in first] == [linked]
+
+        await _apply(client, auth_headers, templates["hospital"])
+        hospital_ids = {s["id"] for s in await _sections(client, auth_headers)} - {
+            linked
+        }
+        await _apply(client, auth_headers, templates["oliva"])
+        # 다시 보면 그때 보관한 hospital-a 구성 + 연결 섹션
+        again = await self._preview(client, test_tenant["slug"], templates["hospital"])
+        assert {s["id"] for s in again} == hospital_ids | {linked}
+        # 지금 템플릿 미리보기는 지금 섹션 그대로
+        same = await self._preview(client, test_tenant["slug"], templates["oliva"])
+        assert {s["id"] for s in same} == oliva_ids
+
+    async def test_theme_preview_unchanged(
+        self, client: AsyncClient, auth_headers, templates, test_tenant
+    ):
+        await _apply(client, auth_headers, templates["oliva"])
+        live = {s["id"] for s in await _sections(client, auth_headers)}
+        data = await self._preview(client, test_tenant["slug"], templates["theme"])
+        assert {s["id"] for s in data} == live

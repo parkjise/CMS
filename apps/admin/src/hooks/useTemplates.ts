@@ -97,6 +97,30 @@ export function useApplyTemplate() {
   })
 }
 
+/** 템플릿을 바꾸면 생기는 일 — 적용 확인 창 숫자 (T-307 · T-308, 기획서 11.12) */
+export interface TemplateSwitchImpact {
+  /** 지금 템플릿에서 쓰던 블록 중 보관되는 수 (연결 섹션 제외) */
+  archived_count: number
+  /** 그 템플릿을 쓰던 때 보관한 블록 — 되살아나는 수 */
+  restored_count: number
+  /** 그 템플릿 처음 구성(샘플)으로 시작하는 페이지 수 */
+  fresh_page_count: number
+}
+
+export function useSwitchImpact(templateId: string | null) {
+  return useQuery({
+    queryKey: ['templates', 'switch-impact', templateId],
+    queryFn: async (): Promise<TemplateSwitchImpact> => {
+      const { data } = await api.get(`/v1/templates/${templateId}/switch-impact`)
+      return data.data
+    },
+    enabled: Boolean(templateId),
+    staleTime: 0,
+    meta: { suppressGlobalError: true },
+    retry: false,
+  })
+}
+
 export function useRollbackTemplate() {
   const invalidate = useInvalidateTemplates()
   const queryClient = useQueryClient()

@@ -529,19 +529,34 @@ async def build_preview(
 
     template = await _get_template(db, template_id)
 
+    from app.services import code_layout
+
     await set_rls_context(db, tenant.id)
-    sections = list(
-        (
-            await db.execute(
-                select(Section)
-                .where(Section.deleted_at.is_(None))
-                .order_by(Section.display_order)
-                .options(selectinload(Section.settings))
-            )
+    # 코드형은 바꾸면 보일 모습 (T-307) — 지금 섹션 중 그 템플릿이 그리는 것 + 그
+    # 템플릿을 쓰던 때 보관한 섹션. 둘 다 없는 페이지는 홈페이지가 샘플로 그린다.
+    # 테마형 미리보기는 예전 그대로 지금 섹션 (코드형 내용 안내는 홈페이지가)
+    code = code_layout.owner_code(template)
+    rows = (
+        await db.execute(
+            select(Section)
+            .where(Section.deleted_at.is_(None) | Section.archived.is_(True))
+            .order_by(Section.display_order)
+            .options(selectinload(Section.settings))
         )
-        .scalars()
-        .all()
-    )
+    ).scalars()
+
+    def shown(s: Section) -> bool:
+        if template.renderer != "code":
+            return s.deleted_at is None
+        if s.deleted_at is None:
+            return code_layout.drawable(s.section_type, s.template_code, code)
+        return (
+            s.archived
+            and s.template_code == code
+            and s.section_type not in code_layout.LINKED_TYPES
+        )
+
+    sections = [s for s in rows if shown(s)]
 
     return PublicSiteResponse(
         tenant=PublicTenantResponse.model_validate(tenant),
