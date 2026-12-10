@@ -261,7 +261,11 @@ class TestPublishedMatchesLiveSite:
         key = lambda s: (s["page_key"], s["display_order"])  # noqa: E731
         assert sorted(map(strip, flat), key=key) == sorted(
             [
-                {**s, "settings": sorted(s["settings"], key=lambda x: x["field_key"])}
+                # bound_keys 는 연결 결과로 붙이는 표시 (T-310) — 발행본 칸이 아니다
+                {
+                    **{k: v for k, v in s.items() if k != "bound_keys"},
+                    "settings": sorted(s["settings"], key=lambda x: x["field_key"]),
+                }
                 for s in public
             ],
             key=key,

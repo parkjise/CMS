@@ -85,6 +85,7 @@ export function SectionRenderer({ section, tenantSlug, boards, draftToken }: Sec
         sectionId={section.id}
         label={section.label}
         mobileHidden={isMobileHidden(section)}
+        connected={Boolean(section.bound_keys?.length)}
       />
       <SectionInner
         section={section}

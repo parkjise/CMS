@@ -2,6 +2,7 @@ import { EditableText } from '@/components/edit/EditableText'
 import { RICH_TEXT_VALUE_TYPE, sanitizeRichHtml } from '@/lib/richText'
 import { getString, getValueType } from '@/lib/sectionSettings'
 import type { PublicSection } from '@/lib/publicSite.types'
+import { isBoundField } from '@/lib/boundFields'
 
 type Tag = 'h1' | 'h2' | 'h3' | 'h4' | 'p' | 'span' | 'div'
 
@@ -42,7 +43,8 @@ export function TemplateText({
 
   const classes = [className, multiline ? 'u-pre-line' : null].filter(Boolean).join(' ')
 
-  if (editable) {
+  // 데이터 연결로 채운 칸은 고치지 않는다 (T-310)
+  if (editable && !isBoundField(section, field)) {
     return (
       <EditableText
         as={as}

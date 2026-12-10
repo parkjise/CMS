@@ -39,6 +39,8 @@ export interface PublicSection {
   /** 데이터 연결 (T-282) — mode 'content' 면 칸 값은 서버가 연결 결과로 바꿔 보낸다 */
   /** display — 출력 방식 CARD · LIST · GALLERY (T-296, 카드 그리드만) */
   data_source?: { mode?: string; empty_text?: string; display?: string } | null
+  /** 데이터 연결 결과로 채운 칸 (T-310) — 편집 모드에서 잠근다 */
+  bound_keys?: string[]
 }
 
 export interface PublicSnsSettings {

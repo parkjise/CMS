@@ -327,3 +327,44 @@ describe('글자 목록 · 여러 줄 · 굵게 표기 칸 (T-125-E)', () => {
     })
   })
 })
+
+describe('데이터 연결로 채운 칸 잠금 (T-310)', () => {
+  beforeEach(() => {
+    useEditStore.setState({ isEditMode: true, isPreview: false, pendingChanges: {}, isDirty: false })
+  })
+  afterEach(cleanup)
+
+  const bound = { ...section, bound_keys: ['features'] } as PublicSection
+
+  it('연결한 목록 글자는 편집 모드에서도 고칠 수 없다', () => {
+    render(
+      <TemplateListText section={bound} editable field="features" index={0} itemKey="name" label="1번 기능 이름" />,
+    )
+    expect(screen.getByText('전문 상담')).not.toHaveAttribute('data-editable')
+    expect(screen.queryByRole('textbox', { name: '1번 기능 이름' })).toBeNull()
+  })
+
+  it('연결한 목록 사진은 사진 변경 버튼이 없다 · 연결 안 한 칸은 그대로', () => {
+    render(
+      <TemplateImage
+        section={bound}
+        editable
+        item={{ field: 'features', index: 0, key: 'icon_url' }}
+        sizes="100px"
+        alt=""
+      />,
+    )
+    expect(screen.queryByRole('button', { name: /사진 변경/ })).toBeNull()
+    cleanup()
+    render(
+      <TemplateImage
+        section={section}
+        editable
+        item={{ field: 'features', index: 0, key: 'icon_url' }}
+        sizes="100px"
+        alt=""
+      />,
+    )
+    expect(screen.getByRole('button', { name: /사진 변경/ })).toBeInTheDocument()
+  })
+})

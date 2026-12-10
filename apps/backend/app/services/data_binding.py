@@ -327,8 +327,6 @@ _DEFAULTS: dict[str, tuple[str, ...]] = {
     "title_it": ("title",),
     "text": ("summary", "body"),
     "alt": ("title",),
-    "eyebrow": ("summary",),
-    "meta": ("summary",),
 }
 
 
@@ -898,7 +896,9 @@ def _with_values(
         )
         for key, value in values.items()
     ]
-    return section.model_copy(update={"settings": settings})
+    return section.model_copy(
+        update={"settings": settings, "bound_keys": sorted(values)}
+    )
 
 
 async def apply_to_sections(
@@ -1172,6 +1172,13 @@ async def problems(
                 _problem(LEVEL_WARNING, CODE_SOURCE_EMPTY, MSG_P_EMPTY, "source")
             )
     return result
+
+
+def section_bound_keys(section: Section) -> list[str]:
+    """칸을 읽어 둔 섹션 행 — 연결 중이면 연결로 채우는 칸 (관리자 폼 잠금, T-310)"""
+    if not is_connected(section.data_source):
+        return []
+    return sorted(bound_settings(loaded_widget(section)))
 
 
 def bound_settings(widget: Widget | None) -> set[str]:

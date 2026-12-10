@@ -4,6 +4,7 @@ import { useState, type ImgHTMLAttributes, type MouseEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { ImagePlus } from 'lucide-react'
 import { ImageUploadModal } from '@/components/edit/ImageUploadModal'
+import { isBoundField } from '@/lib/boundFields'
 import { selectEditingUi, useEditStore } from '@/lib/editStore'
 import type { ImageContext } from '@/lib/uploadImage'
 import type { PublicSection } from '@/lib/publicSite.types'
@@ -117,7 +118,8 @@ export function ImageEditButtons({
   const pc = useTemplateImage(section, targets.pc)
   const mobile = useTemplateImage(section, targets.mobile)
 
-  if (!editable || !isEditing) return null
+  // 데이터 연결로 채운 목록 · 칸의 사진은 바꾸지 않는다 (T-310)
+  if (!editable || !isEditing || isBoundField(section, targets.pc.field)) return null
 
   return (
     <span className={['tpl-image-edit-group', className].filter(Boolean).join(' ')}>

@@ -15,9 +15,9 @@ vi.mock('@/lib/api', () => ({
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 const SECTIONS = [
-  { id: 'a', label: '메인 비주얼', display_order: 0, mobileHidden: false },
-  { id: 'b', label: '대표 메뉴', display_order: 1, mobileHidden: true },
-  { id: 'c', label: '공지', display_order: 2, mobileHidden: false },
+  { id: 'a', label: '메인 비주얼', display_order: 0, mobileHidden: false, connected: false },
+  { id: 'b', label: '대표 메뉴', display_order: 1, mobileHidden: true, connected: true },
+  { id: 'c', label: '공지', display_order: 2, mobileHidden: false, connected: false },
 ]
 
 /** 템플릿 마크업 — 섹션 맨 바깥 data-section-root, 게시판은 display: contents 감싸개 */
@@ -71,6 +71,9 @@ describe('CodeSectionControls', () => {
     ).toContain('공지 목록')
     expect(order()).toEqual(['a', 'b', 'c'])
     expect(screen.getByText('📱 휴대폰에서 숨김')).toBeInTheDocument()
+    // 데이터 연결한 블록은 배지 (T-310)
+    expect(screen.getByRole('toolbar', { name: '대표 메뉴 섹션 컨트롤' })).toHaveTextContent('콘텐츠에 연결됨')
+    expect(screen.getByRole('toolbar', { name: '메인 비주얼 섹션 컨트롤' })).not.toHaveTextContent('콘텐츠에 연결됨')
   })
 
   it('아래로 — 표식을 건너뛰어 다음 섹션과 바꾸고 순서를 저장한다', async () => {
@@ -134,7 +137,7 @@ describe('CodeSectionControls', () => {
       },
     ] as unknown as ResolvedSection[]
     expect(codeSectionControls(resolved)).toEqual([
-      { id: 'x', label: '소개', display_order: 3, mobileHidden: false },
+      { id: 'x', label: '소개', display_order: 3, mobileHidden: false, connected: false },
     ])
   })
 })

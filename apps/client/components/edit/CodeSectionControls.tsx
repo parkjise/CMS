@@ -61,6 +61,7 @@ export function CodeSectionControls({ sections }: { sections: CodeSectionControl
             sectionId={section.id}
             label={section.label}
             mobileHidden={section.mobileHidden}
+            connected={section.connected}
           />,
           element,
           section.id

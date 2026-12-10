@@ -59,6 +59,8 @@ class PublicSectionResponse(BaseModel):
     data_source: dict[str, Any] | None = None
     schema_version: int = 1
     parent_section_id: uuid.UUID | None = None
+    # 데이터 연결 결과로 채운 칸 (T-310) — 편집 모드에서 잠근다
+    bound_keys: list[str] = []
 
     model_config = {"from_attributes": True}
 

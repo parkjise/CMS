@@ -245,3 +245,28 @@ describe('DataConnectionPanel', () => {
     expect(toastSuccess).toHaveBeenCalledWith('직접 입력으로 돌렸어요.')
   })
 })
+
+describe('코드형 템플릿 블록 (T-310)', () => {
+  it('개수 상한은 블록 것 · 출력 방식은 없다', async () => {
+    const code = view({
+      section_type: 'CONTENT_BLOCK',
+      widget: { label: '대표 메뉴', repeat: true, displays: [], max_limit: 4, slots: [...slots] },
+    })
+    get.mockImplementation((url: string) =>
+      Promise.resolve({ data: { data: url.endsWith('/data-source') ? code : [] } })
+    )
+    const user = userEvent.setup()
+    renderWithQuery(<DataConnectionPanel pageId="p1" section={section('CONTENT_BLOCK')} />)
+    await user.click(await screen.findByRole('radio', { name: '콘텐츠 연결' }))
+    const count = screen.getByLabelText(/표시 개수 \(최대 4개\)/)
+    expect(count).toHaveAttribute('max', '4')
+    expect(count).toHaveValue(4)
+    expect(screen.queryByText('출력 방식')).toBeNull()
+  })
+
+  it('연결할 수 없는 블록 안내에 코드형 목록 블록도 적는다', async () => {
+    get.mockResolvedValue({ data: { data: view({ supported: false, widget: null, sources: [] }) } })
+    renderWithQuery(<DataConnectionPanel pageId="p1" section={section('SUB_HERO')} />)
+    expect(await screen.findByText(/코드형 템플릿의 메뉴 · 카드 · 사진 · 문답/)).toBeInTheDocument()
+  })
+})
