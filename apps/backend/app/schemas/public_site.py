@@ -111,6 +111,8 @@ class PublicPageResponse(BaseModel):
     parent_key: str | None = None
     show_in_menu: bool = True
     is_public: bool = True
+    # 접근 권한 (T-305) — 잠긴 페이지 섹션은 sections 에 없고 page-sections 로
+    access_level: str = "PUBLIC"
     seo_title: str | None = None
     seo_description: str | None = None
     og_image_url: str | None = None

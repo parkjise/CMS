@@ -91,6 +91,13 @@
 - 탭: **기본**(페이지명* · slug* · 상위 · 시작 방식 빈/템플릿 복사 · 메뉴 표시 · 공개 상태 · 언어) / **SEO**(title · description · OG 이미지) / **고급**(canonical URL · 검색 제외)
 - 검사: 필수, 같은 사이트 · **언어** · 부모에서 slug 중복, 예약 경로, URL 형식. 경로 변경 시 "이전 주소는 새 주소로 연결돼요" 안내(기존 `page_redirects`)
 - 구현(T-268): 추가 창 · 설정 화면 모두 세 탭, 오류 탭 표시. canonical 은 공백 없는 http(s) 주소만 — 비면 사이트 대표 주소 + 경로(T-129). 홈은 SEO · 고급 모두 사이트 SEO 설정. 복제는 원본 설정 위에 보낸 칸만 덮어쓴다. 언어 칸은 V3-20 전까지 한국어로 잠금
+- **접근 권한 (T-305 · T-306, 2026-12-10 사용자 결정 — 와이어프레임 '공개 및 접근 권한'):** 기본 탭에 누구나 · 회원만 · 비밀번호.
+  - 대상: 직접 만든 페이지 + 템플릿 기본 페이지. 홈 · 언어 홈 · 게시판(BOARD)이 들어간 템플릿 페이지(공지 · 상담 · 예약)는 잠글 수 없다 — 게시판 글은 게시판 '회원만 읽기'로 막는다
+  - 회원만: 방문자 회원 기능(SITE_MEMBER)이 켜졌을 때만 고를 수 있다. 나중에 꺼지면 아무도 못 본다
+  - 비밀번호: 4~20자, bcrypt 로만 저장 · 응답에는 `has_access_password` 만. 처음 바꿀 때 필수, 이미 있으면 비워 두면 그대로. 공개로 바꾸면 지운다. 복제본은 원본 잠금을 그대로
+  - 공개 데이터(`GET /public/site/{slug}` · `/sections`)에서 잠긴 페이지 섹션은 뺀다(캐시에 남지 않게). 페이지 목록에는 `access_level` 과 `noindex: true`
+  - 열람: `POST /public/site/{slug}/pages/unlock {page_key, password}` → 2시간 열람 토큰(분당 10번, 비밀번호를 바꾸면 이전 토큰 무효) · `GET /public/site/{slug}/page-sections?page_key=` — 회원 토큰(`Authorization`) 또는 열람 토큰(`X-Page-Access`), `Cache-Control: private, no-store`. 401(로그인 · 비밀번호 필요) · 403(다른 사업체 · 관리자 토큰 · 회원 기능 꺼짐)
+  - 변경 기록 `PAGE_ACCESS_CHANGED`(비밀번호는 남기지 않음), 목록 · 제목 옆 '회원만' · '비밀번호' 표시
 
 ### PM-03 비주얼 디자인 편집기 (핵심)
 - **화면:** `/admin/pages/:key/design` 전체 화면
@@ -173,7 +180,7 @@
 
 | 표 (원본 이름 → 실제) | 내용 |
 |---|---|
-| `pages` (있음 → 넓힘) | `parent_id`(트리), `locale`, `canonical_url`, `status`(draft_only · published · changed), `updated_by`, `deleted_at`(휴지통) |
+| `pages` (있음 → 넓힘) | `parent_id`(트리), `locale`, `canonical_url`, `status`(draft_only · published · changed), `updated_by`, `deleted_at`(휴지통), `access_level`(PUBLIC · MEMBERS · PASSWORD) · `access_password_hash` (T-305, 0083) |
 | `sections` (있음 → 넓힘) | 초안. `style JSONB`(기기별) · `data_source JSONB`(입력 방식 · 소스 · 필터 · 정렬 · 개수 · 매핑) · `schema_version` · `parent_section_id`(위젯 계층) |
 | `page_versions` (신규) | page_id · version · `layout_json`(섹션 · 칸 · style · data_source 스냅샷) · author · memo |
 | `page_publications` (신규) | page_id · published_version_id · published_at · published_by · status(published · unpublished · scheduled) · publish_at |
@@ -207,6 +214,7 @@
 - AI 센터: `POST /ai/content-assist/{task}` · `GET /ai/content-assist/history`
 - 성과: `POST /public/site/{slug}/events`(조회 · 클릭, 개인정보 없이) · `GET /contents/analytics` · `/pages/analytics`
 - 공개: `GET /public/site/{slug}` 이 발행본만, `/{slug}/{locale}/…` 언어 경로(G-4)
+- 잠긴 페이지(T-305): `POST /public/site/{slug}/pages/unlock` · `GET /public/site/{slug}/page-sections?page_key=` — PM-02 접근 권한 참조
 
 ### E-3. 컴포넌트
 - admin: `pages/PageDesignPage.tsx`(3단), `components/design/` — `DesignToolbar` · `LayerTree` · `CanvasFrame`(iframe + postMessage 브리지) · `InspectorPanel`(콘텐츠 · 디자인 · 데이터 탭) · `StyleControls`(기기별) · `DataBindingPanel`(매핑) · `SaveStatusBar` · `useDesignHistory`(되돌리기) · `useAutosave`, `pages/PageVersionsPage.tsx`(비교 · 롤백), 콘텐츠 `ReviewQueuePage` · `TranslationsPage` · `AiCenterPage` · `ContentAnalyticsPage`

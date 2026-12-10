@@ -42,6 +42,7 @@ import {
 } from '@/hooks/useSiteLocales'
 import { pickErrorMessage } from '@/lib/errorMessages'
 import { adminPagePath, pagePath, treeOrder } from '@/lib/pageKey'
+import { ACCESS_BADGE } from '@/lib/pageAccess'
 
 type Tab = 'pages' | 'trash'
 type OriginFilter = 'all' | 'TEMPLATE' | 'CUSTOM'
@@ -575,6 +576,11 @@ function PageRow({
           >
             {page.is_public ? '공개' : '숨김'}
           </span>
+          {page.access_level && page.access_level !== 'PUBLIC' && (
+            <span className={`${BADGE} bg-violet-50 text-violet-700`}>
+              {ACCESS_BADGE[page.access_level]}
+            </span>
+          )}
           {publish && <span className={`${BADGE} ${publish[1]}`}>{publish[0]}</span>}
         </div>
       </td>

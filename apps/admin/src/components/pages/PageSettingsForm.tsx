@@ -7,8 +7,15 @@ import { SITE_CARD } from '@/components/site/SitePage'
 import { ReadOnlyFieldset } from '@/components/layout/ReadOnlyFieldset'
 import { useCanEdit } from '@/hooks/useCanEdit'
 import { AiFillAssist } from '@/components/ai/AiFillAssist'
-import { HOME_PAGE, type Page, type PageInput, useUpdatePage } from '@/hooks/usePages'
+import {
+  HOME_PAGE,
+  type Page,
+  type PageAccessLevel,
+  type PageInput,
+  useUpdatePage,
+} from '@/hooks/usePages'
 import { AI_SITE_ASSIST } from '@/lib/aiAssist'
+import { accessPasswordError } from '@/lib/pageAccess'
 import { pickErrorMessage } from '@/lib/errorMessages'
 import {
   canonicalError,
@@ -19,6 +26,7 @@ import {
   slugOf,
 } from '@/lib/pageKey'
 import { usePageKeyProblem } from '@/hooks/usePageKeyProblem'
+import { PageAccessField } from './PageAccessField'
 import { PageKeyField } from './PageKeyField'
 import { PageAdvancedFields, PageFormTabs, PageLanguageField, PageSeoFields } from './PageFormParts'
 import { PageTranslations } from './PageTranslations'
@@ -34,6 +42,9 @@ interface FormValues {
   og_image_url: string
   noindex: boolean
   canonical_url: string
+  access_level: PageAccessLevel
+  /** 새 비밀번호 — 저장된 비밀번호는 내려오지 않는다 */
+  access_password: string
 }
 
 const valuesOf = (page: Page): FormValues => ({
@@ -48,6 +59,8 @@ const valuesOf = (page: Page): FormValues => ({
   og_image_url: page.og_image_url ?? '',
   noindex: page.noindex,
   canonical_url: page.canonical_url ?? '',
+  access_level: page.access_level ?? 'PUBLIC',
+  access_password: '',
 })
 
 /** 바뀐 칸만 보낸다 — 템플릿 기본 페이지는 주소 · 상위 · 메뉴 표시가 없다 */
@@ -61,16 +74,21 @@ const changedInput = (page: Page, values: FormValues): PageInput => {
   if (input.canonical_url !== undefined) input.canonical_url = input.canonical_url.trim()
   // 비우면 지우기 — 사이트 SEO 공유 이미지로 돌아간다
   if (input.og_image_url !== undefined) input.og_image_url = input.og_image_url || null
+  // 비밀번호는 비밀번호 페이지일 때만, 레벨과 함께 보낸다 (T-305)
+  if (values.access_level !== 'PASSWORD') delete input.access_password
+  else if (input.access_password) input.access_level = 'PASSWORD'
   return input
 }
 
 interface PageSettingsFormProps {
   page: Page
   pages: Page[]
+  /** 방문자 회원 기능 — 꺼져 있으면 접근 권한 '회원만'을 못 고른다 */
+  memberEnabled?: boolean
 }
 
 /** 페이지 설정 (T-238, 기획서 PM-02) — 기본 · SEO · 고급 탭(T-268), 아래 저장 막대 · 나가기 확인 */
-export function PageSettingsForm({ page, pages }: PageSettingsFormProps) {
+export function PageSettingsForm({ page, pages, memberEnabled = false }: PageSettingsFormProps) {
   const update = useUpdatePage()
   const canEdit = useCanEdit()
   // 저장한 값 기준 — 저장 직후 목록을 다시 읽기 전에도 '바뀐 것 없음'이 되게
@@ -78,12 +96,14 @@ export function PageSettingsForm({ page, pages }: PageSettingsFormProps) {
   const [values, setValues] = useState<FormValues>(() => valuesOf(page))
   const [keyError, setKeyError] = useState<string>()
   const [canonicalServerError, setCanonicalServerError] = useState<string>()
+  const [accessServerError, setAccessServerError] = useState<string>()
   const [tab, setTab] = useState<PageFormTab>('basic')
   useEffect(() => {
     setBase(page)
     setValues(valuesOf(page))
     setKeyError(undefined)
     setCanonicalServerError(undefined)
+    setAccessServerError(undefined)
   }, [page])
 
   const isCustom = page.origin === 'CUSTOM'
@@ -104,7 +124,13 @@ export function PageSettingsForm({ page, pages }: PageSettingsFormProps) {
     ? (pageKeyError(values.page_key) ?? keyProblem ?? keyError)
     : undefined
   const canonicalProblem = canonicalError(values.canonical_url) ?? canonicalServerError
-  const blocked = titleError ?? keyBlocked ?? canonicalProblem
+  const accessProblem =
+    accessPasswordError(
+      values.access_level,
+      values.access_password,
+      Boolean(base.has_access_password)
+    ) ?? accessServerError
+  const blocked = titleError ?? keyBlocked ?? accessProblem ?? canonicalProblem
 
   const set = <K extends keyof FormValues>(key: K, value: FormValues[K]) =>
     setValues((v) => ({ ...v, [key]: value }))
@@ -129,6 +155,9 @@ export function PageSettingsForm({ page, pages }: PageSettingsFormProps) {
       if (field === 'page_key') {
         setKeyError(message)
         setTab('basic')
+      } else if (field === 'access_level' || field === 'access_password') {
+        setAccessServerError(message)
+        setTab('basic')
       } else if (field === 'canonical_url') {
         setCanonicalServerError(message)
         setTab('advanced')
@@ -143,7 +172,10 @@ export function PageSettingsForm({ page, pages }: PageSettingsFormProps) {
         idPrefix="page-settings"
         value={tab}
         onChange={setTab}
-        errors={{ basic: Boolean(titleError ?? keyBlocked), advanced: Boolean(canonicalProblem) }}
+        errors={{
+          basic: Boolean(titleError ?? keyBlocked ?? accessProblem),
+          advanced: Boolean(canonicalProblem),
+        }}
       />
       <section
         className={SITE_CARD}
@@ -216,6 +248,23 @@ export function PageSettingsForm({ page, pages }: PageSettingsFormProps) {
             />
           </div>
         )}
+        <PageAccessField
+          level={values.access_level}
+          saved={base.access_level ?? 'PUBLIC'}
+          password={values.access_password}
+          hasPassword={Boolean(base.has_access_password)}
+          lockProblem={page.access_lock_problem}
+          memberEnabled={memberEnabled}
+          error={accessProblem}
+          onLevelChange={(level) => {
+            set('access_level', level)
+            setAccessServerError(undefined)
+          }}
+          onPasswordChange={(value) => {
+            set('access_password', value)
+            setAccessServerError(undefined)
+          }}
+        />
         {isCustom && (
           <div>
             <Toggle
@@ -319,6 +368,7 @@ export function PageSettingsForm({ page, pages }: PageSettingsFormProps) {
           setValues(valuesOf(base))
           setKeyError(undefined)
           setCanonicalServerError(undefined)
+          setAccessServerError(undefined)
         }}
         onSave={() => void save()}
       />

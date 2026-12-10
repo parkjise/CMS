@@ -47,14 +47,14 @@ def _error(code: int, message: str) -> HTTPException:
     return HTTPException(status_code=code, detail={"code": name, "message": message})
 
 
-async def _member_from_token(
+async def member_from_token(
     db: AsyncSession,
-    board: Board,
+    tenant_id: UUID,
     credentials: HTTPAuthorizationCredentials | None,
     login_message: str,
     forbidden_message: str,
 ) -> SiteMember:
-    """이 게시판 사업체의 로그인한 회원 — 아니면 401 · 403."""
+    """이 사업체의 로그인한 회원 — 아니면 401 · 403 (페이지 접근 권한 T-305 도 쓴다)."""
     unauthorized = _error(status.HTTP_401_UNAUTHORIZED, login_message)
     forbidden = _error(status.HTTP_403_FORBIDDEN, forbidden_message)
     if credentials is None:
@@ -65,19 +65,32 @@ async def _member_from_token(
         raise unauthorized from e
     if payload.get("role") != SITE_MEMBER_ROLE or payload.get("type"):
         raise forbidden
-    if payload.get("tenant_id") != str(board.tenant_id):
+    if payload.get("tenant_id") != str(tenant_id):
         raise forbidden
-    tenant = await db.get(Tenant, board.tenant_id)
+    tenant = await db.get(Tenant, tenant_id)
     if tenant is None or not (await member_features.flags_for(db, tenant)).enabled:
         raise forbidden
     try:
         member_id = UUID(str(payload.get("sub")))
     except ValueError as e:
         raise unauthorized from e
-    member = await member_auth_service.get_active_member(db, board.tenant_id, member_id)
+    member = await member_auth_service.get_active_member(db, tenant_id, member_id)
     if member is None or issued_before(payload, member.password_changed_at):
         raise unauthorized
     return member
+
+
+async def _member_from_token(
+    db: AsyncSession,
+    board: Board,
+    credentials: HTTPAuthorizationCredentials | None,
+    login_message: str,
+    forbidden_message: str,
+) -> SiteMember:
+    """이 게시판 사업체의 로그인한 회원 — 아니면 401 · 403."""
+    return await member_from_token(
+        db, board.tenant_id, credentials, login_message, forbidden_message
+    )
 
 
 async def ensure_member_reader(
