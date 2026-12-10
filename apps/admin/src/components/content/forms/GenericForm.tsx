@@ -84,14 +84,19 @@ export function GenericForm({ section, isSaving, onSubmit }: SectionFormProps) {
       )
   )
 
+  // 데이터 연결로 채우는 칸 (T-310) — 여기서 고쳐도 홈페이지는 연결 결과를 보여 줘 잠근다
+  const bound = new Set(section.bound_keys ?? [])
+
   const handleSave = async () => {
     await onSubmit([
-      ...Object.entries(values).map(([key, value]) =>
-        // 목록 칸은 JSON 그대로 (T-037-E)
-        listKeys.has(key)
-          ? { field_key: key, field_value: value, value_type: 'JSON' as const }
-          : strSetting(key, value)
-      ),
+      ...Object.entries(values)
+        .filter(([key]) => !bound.has(key))
+        .map(([key, value]) =>
+          // 목록 칸은 JSON 그대로 (T-037-E)
+          listKeys.has(key)
+            ? { field_key: key, field_value: value, value_type: 'JSON' as const }
+            : strSetting(key, value)
+        ),
       ...(isLatest ? latestSettings(latest) : []),
     ])
   }
@@ -133,7 +138,9 @@ export function GenericForm({ section, isSaving, onSubmit }: SectionFormProps) {
         />
       )}
       {Object.entries(values).map(([key, value]) =>
-        listKeys.has(key) ? (
+        bound.has(key) ? (
+          <BoundFieldNote key={key} label={fieldLabel(key)} />
+        ) : listKeys.has(key) ? (
           <ListField
             key={key}
             field={key}
@@ -177,5 +184,19 @@ export function GenericForm({ section, isSaving, onSubmit }: SectionFormProps) {
       )}
       <SaveBar isSaving={isSaving} />
     </form>
+  )
+}
+
+/** 데이터 연결로 채우는 칸 안내 (T-310, 기획서 PM-05) */
+function BoundFieldNote({ label }: { label: string }) {
+  return (
+    <p
+      className="rounded-md border border-sky-200 bg-sky-50 p-3 text-sm text-sky-800"
+      role="note"
+    >
+      <span className="font-medium">{label}</span> — 콘텐츠에 연결돼 있어 여기서 고칠 수 없어요.
+      페이지 디자인 편집기의 [데이터 연결] 탭에서 연결을 바꾸거나, 연결을 해제하고 직접 고쳐
+      주세요.
+    </p>
   )
 }

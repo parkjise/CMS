@@ -11,6 +11,7 @@ from app.core.deps import (
     require_feature,
 )
 from app.core.redis import get_redis
+from app.models.section import Section
 from app.models.tenant import Tenant
 from app.models.user import User
 from app.schemas.common import ApiResponse
@@ -50,6 +51,15 @@ def _cache_key(tenant_id: UUID) -> str:
     return site_cache.sections_key(tenant_id)
 
 
+def _response(section: Section | None) -> SectionResponse:
+    """섹션 응답 — 데이터 연결 결과로 채우는 칸(bound_keys)을 함께 (T-310 폼 잠금)"""
+    if section is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
+    return SectionResponse.model_validate(section).model_copy(
+        update={"bound_keys": data_binding.section_bound_keys(section)}
+    )
+
+
 @router.get("", response_model=ApiResponse[list[SectionResponse]])
 async def list_sections(
     db: AsyncSession = Depends(get_db_with_rls),
@@ -62,7 +72,7 @@ async def list_sections(
         return ApiResponse.ok(json.loads(cached))
 
     sections = await section_service.get_sections(db, tenant_id)
-    response_data = [SectionResponse.model_validate(s) for s in sections]
+    response_data = [_response(s) for s in sections]
     serialized = json.dumps(
         [r.model_dump(mode="json") for r in response_data], default=str
     )
@@ -118,7 +128,7 @@ async def create_section(
     except section_manage.SectionTypeError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     section = await section_service.get_section_by_id(db, section_id, tenant_id)
-    return ApiResponse.ok(SectionResponse.model_validate(section))
+    return ApiResponse.ok(_response(section))
 
 
 @router.post("/reset", response_model=ApiResponse[list[SectionResponse]])
@@ -141,11 +151,7 @@ async def reset_page_sections(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     sections = await section_service.get_sections(db, tenant_id)
     return ApiResponse.ok(
-        [
-            SectionResponse.model_validate(s)
-            for s in sections
-            if s.page_key == body.page_key
-        ]
+        [_response(s) for s in sections if s.page_key == body.page_key]
     )
 
 
@@ -191,7 +197,7 @@ async def duplicate_section(
     if copy_id is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
     section = await section_service.get_section_by_id(db, copy_id, tenant_id)
-    return ApiResponse.ok(SectionResponse.model_validate(section))
+    return ApiResponse.ok(_response(section))
 
 
 @router.put("/{section_id}/style", response_model=ApiResponse[SectionResponse])
@@ -208,7 +214,7 @@ async def update_section_style(
     )
     if section is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
-    response = SectionResponse.model_validate(section)
+    response = _response(section)
     await site_cache.purge_site(db, tenant_id)
     return ApiResponse.ok(response)
 
@@ -311,7 +317,7 @@ async def get_section(
     section = await section_service.get_section_by_id(db, section_id, tenant_id)
     if not section:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
-    return ApiResponse.ok(SectionResponse.model_validate(section))
+    return ApiResponse.ok(_response(section))
 
 
 @router.patch(
@@ -350,7 +356,7 @@ async def update_section(
     if not section:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
 
-    response = SectionResponse.model_validate(section)
+    response = _response(section)
     # 공통 블록(참조형)이면 블록 · 다른 이어진 섹션도 같은 값으로 (T-260)
     await content_block.sync_from_section(db, tenant_id, section_id, current_user.id)
     await site_cache.purge_site(db, tenant_id)
@@ -402,4 +408,4 @@ async def toggle_section(
         db, section_id, not current.is_active, tenant_id
     )
     await site_cache.purge_site(db, tenant_id)
-    return ApiResponse.ok(SectionResponse.model_validate(section))
+    return ApiResponse.ok(_response(section))

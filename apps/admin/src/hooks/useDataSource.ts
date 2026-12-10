@@ -66,7 +66,14 @@ export interface DataSourceView {
   section_id: string
   section_type: string
   supported: boolean
-  widget: { label: string; repeat: boolean; displays?: DataDisplay[]; slots: DataSlot[] } | null
+  widget: {
+    label: string
+    repeat: boolean
+    displays?: DataDisplay[]
+    /** 반복 위젯 개수 상한 — 코드형 템플릿 블록은 블록마다 (T-309) */
+    max_limit?: number
+    slots: DataSlot[]
+  } | null
   data_source: DataSourceValue | null
   sources: DataSourceOption[]
   block_name: string | null

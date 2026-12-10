@@ -12,6 +12,7 @@ import {
   type ItemKey,
 } from './listDraft'
 import { RichLine } from './RichLine'
+import { isBoundField } from '@/lib/boundFields'
 
 type Tag = 'strong' | 'span' | 'p' | 'h2' | 'h3' | 'h4' | 'li' | 'time'
 
@@ -98,7 +99,8 @@ export function TemplateListText({
   // 어느 칸인지 — 편집 글자(EditableText)처럼 방문자 화면에도 단다 (서버 · 첫 화면 같게)
   const dataField = [field, index, ...[itemKey ?? []].flat()].filter((p) => p !== undefined).join('.')
 
-  if (!editable || !isEditing) {
+  // 데이터 연결로 채운 목록은 고치지 않는다 (T-310)
+  if (!editable || !isEditing || isBoundField(section, field)) {
     return value ? (
       <Tag className={className} lang={lang} data-field={dataField} data-section-id={section.id}>
         {shown}

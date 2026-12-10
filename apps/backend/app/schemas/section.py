@@ -26,6 +26,8 @@ class SectionResponse(BaseModel):
     # 공통 블록(참조형)이면 그 블록 (T-260)
     block_id: uuid.UUID | None = None
     settings: list[SectionSettingResponse] = []
+    # 데이터 연결 결과로 채우는 칸 (T-310) — 관리자 섹션 폼에서 잠근다
+    bound_keys: list[str] = []
     created_at: datetime
     updated_at: datetime
 

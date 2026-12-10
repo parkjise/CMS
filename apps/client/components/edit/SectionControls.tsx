@@ -25,6 +25,8 @@ interface Props {
   label: string
   /** 휴대폰에서 숨기는 섹션 — 편집 모드에서 배지로 알린다 (T-037-D) */
   mobileHidden?: boolean
+  /** 데이터 연결한 섹션 — 연결로 채운 칸은 여기서 못 고친다고 알린다 (T-310) */
+  connected?: boolean
 }
 
 interface OrderPayloadItem {
@@ -51,7 +53,12 @@ const buildOrderPayload = (wrappers: HTMLElement[]): OrderPayloadItem[] => {
   }))
 }
 
-export function SectionControls({ sectionId, label, mobileHidden = false }: Props) {
+export function SectionControls({
+  sectionId,
+  label,
+  mobileHidden = false,
+  connected = false,
+}: Props) {
   // 미리보기 중에는 편집 UI 를 숨긴다 (T-065-B)
   const isEditMode = useEditStore(selectEditingUi)
   const canReorder = useClientAuthStore(featureOn('DRAG_SECTION_ORDER'))
@@ -160,6 +167,14 @@ export function SectionControls({ sectionId, label, mobileHidden = false }: Prop
         <span className="flex items-center gap-1 px-1 font-medium">
           <GripVertical className="h-3.5 w-3.5 text-[color:var(--color-text-muted)]" />
           <span className="max-w-[10rem] truncate">{label}</span>
+          {connected && (
+            <span
+              className="ml-1 whitespace-nowrap rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-medium text-sky-800"
+              title="연결한 칸은 관리자 디자인 편집기 [데이터 연결]에서 바꿔요"
+            >
+              🔗 콘텐츠에 연결됨
+            </span>
+          )}
           {mobileHidden && (
             <span className="ml-1 whitespace-nowrap rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">
               📱 휴대폰에서 숨김

@@ -398,3 +398,46 @@ class TestPageCheck:
         assert any(
             p["level"] == "error" and p["field"] == "mapping.name" for p in problems
         )
+
+
+async def _clear_list_cache(tenant_id: str) -> None:
+    from app.api.v1.endpoints.sections import _cache_key
+    from app.core.redis import get_redis
+
+    await (await get_redis()).delete(_cache_key(uuid.UUID(tenant_id)))
+
+
+class TestBoundKeys:
+    """연결로 채우는 칸 — 관리자 폼 · 편집 모드 잠금 (T-310)"""
+
+    async def test_admin_list_and_public_mark_bound_list(
+        self, client: AsyncClient, auth_headers: dict, contents_on: dict, templates
+    ):
+        await _apply(client, auth_headers, templates["oliva"])
+        t = await _menu_type(client, auth_headers)
+        sid = await _block(contents_on["id"], "home", "CONTENT_BLOCK", "menu-showcase")
+        listed = (await client.get(SECTIONS, headers=auth_headers)).json()["data"]
+        assert next(s for s in listed if s["id"] == sid)["bound_keys"] == []
+
+        await _put(client, auth_headers, sid, _menu_source(t["id"]))
+        await _clear_list_cache(contents_on["id"])  # 실제로는 저장 뒤 purge_site
+        listed = (await client.get(SECTIONS, headers=auth_headers)).json()["data"]
+        assert next(s for s in listed if s["id"] == sid)["bound_keys"] == ["dishes"]
+        one = await client.get(f"{SECTIONS}/{sid}", headers=auth_headers)
+        assert one.json()["data"]["bound_keys"] == ["dishes"]
+        public = await _public(contents_on["id"])
+        assert public[sid].bound_keys == ["dishes"]
+        others = [s for k, s in public.items() if k != sid]
+        assert all(s.bound_keys == [] for s in others)
+
+    async def test_manual_mode_unlocks(
+        self, client: AsyncClient, auth_headers: dict, contents_on: dict, templates
+    ):
+        await _apply(client, auth_headers, templates["oliva"])
+        t = await _menu_type(client, auth_headers)
+        sid = await _block(contents_on["id"], "home", "CONTENT_BLOCK", "menu-showcase")
+        await _put(client, auth_headers, sid, _menu_source(t["id"]))
+        await _put(client, auth_headers, sid, _menu_source(t["id"], mode="manual"))
+        await _clear_list_cache(contents_on["id"])
+        listed = (await client.get(SECTIONS, headers=auth_headers)).json()["data"]
+        assert next(s for s in listed if s["id"] == sid)["bound_keys"] == []

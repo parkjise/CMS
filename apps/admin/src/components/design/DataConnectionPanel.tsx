@@ -58,7 +58,7 @@ export function DataConnectionPanel({ pageId, section }: DataConnectionPanelProp
       <p className="rounded-lg bg-slate-50 p-4 text-sm leading-relaxed text-slate-600">
         {LINKED_IN_FORM.has(section.section_type)
           ? '이 섹션은 [콘텐츠] 탭에서 보여 줄 콘텐츠 · 게시판을 골라요.'
-          : '이 위젯은 데이터 연결을 쓸 수 없어요. 카드 그리드 · 자주 묻는 질문 · 텍스트 위젯을 연결할 수 있어요.'}
+          : '이 위젯은 데이터 연결을 쓸 수 없어요. 카드 그리드 · 자주 묻는 질문 · 텍스트 위젯과 코드형 템플릿의 메뉴 · 카드 · 사진 · 문답 같은 목록 블록을 연결할 수 있어요.'}
       </p>
     )
   }
@@ -73,7 +73,7 @@ const initialValue = (view: DataSourceView): DataSourceValue => {
     mode: view.data_source?.mode ?? 'manual',
     source: first ? { kind: first.kind, id: first.id } : undefined,
     sort: first?.sorts[0],
-    limit: view.widget?.repeat ? 6 : undefined,
+    limit: view.widget?.repeat ? Math.min(6, view.widget.max_limit ?? LIMIT_MAX) : undefined,
     display: view.widget?.displays?.[0],
     mapping: first ? { ...first.suggested_mapping } : {},
   }
@@ -114,8 +114,10 @@ function ConnectionForm({ pageId, view }: { pageId: string; view: DataSourceView
     })
   }
   const missing = widget.slots.filter((s) => s.required && !value.mapping?.[s.key])
-  // 출력 방식 (T-296, 원본 PM-05) — 반복 카드 위젯만
+  // 출력 방식 (T-296, 원본 PM-05) — 반복 카드 위젯만. 코드형 블록은 템플릿 디자인 그대로라 없음
   const displays = widget.displays ?? []
+  // 개수 상한 — 코드형 템플릿 블록은 디자인에 맞는 만큼 (T-309)
+  const limitMax = widget.max_limit ?? LIMIT_MAX
   const applyNow = () =>
     save.mutate(value, {
       onSuccess: async () => {
@@ -258,13 +260,15 @@ function ConnectionForm({ pageId, view }: { pageId: string; view: DataSourceView
               </label>
               {widget.repeat ? (
                 <label className="block">
-                  <span className="mb-1 block text-xs text-slate-500">표시 개수</span>
+                  <span className="mb-1 block text-xs text-slate-500">
+                    표시 개수 (최대 {limitMax}개)
+                  </span>
                   <input
                     type="number"
                     min={1}
-                    max={LIMIT_MAX}
+                    max={limitMax}
                     className={SELECT}
-                    value={value.limit ?? 6}
+                    value={value.limit ?? Math.min(6, limitMax)}
                     onChange={(e) => set({ limit: Number(e.target.value) })}
                   />
                 </label>

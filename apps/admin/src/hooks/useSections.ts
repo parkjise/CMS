@@ -22,6 +22,8 @@ export interface Section {
   /** 공통 블록(참조형)으로 쓰는 섹션이면 그 블록 (T-260) */
   block_id?: string | null
   settings: SectionSetting[]
+  /** 데이터 연결 결과로 채우는 칸 (T-310) — 섹션 폼에서 잠근다 */
+  bound_keys?: string[]
   created_at: string
   updated_at: string
 }

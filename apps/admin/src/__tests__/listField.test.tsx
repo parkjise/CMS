@@ -211,3 +211,28 @@ describe('GenericForm 목록 칸', () => {
     expect(screen.getByDisplayValue('제목')).toBeInTheDocument()
   })
 })
+
+describe('데이터 연결로 채우는 칸 잠금 (T-310)', () => {
+  it('연결한 목록은 편집기 대신 안내 · 저장에서 빠진다', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined)
+    const user = userEvent.setup()
+    renderWithQuery(
+      <GenericForm
+        section={{
+          ...section('CONTENT_BLOCK', {
+            title: '계절 메뉴',
+            dishes: JSON.stringify([{ name: '부라타' }]),
+          }),
+          bound_keys: ['dishes'],
+        }}
+        isSaving={false}
+        onSubmit={onSubmit}
+      />,
+    )
+    expect(screen.getByRole('note')).toHaveTextContent('콘텐츠에 연결돼 있어 여기서 고칠 수 없어요')
+    expect(screen.queryByRole('button', { name: /추가/ })).toBeNull()
+    await user.click(screen.getByRole('button', { name: /저장/ }))
+    const saved = onSubmit.mock.calls[0][0] as Array<{ field_key: string }>
+    expect(saved.map((s) => s.field_key)).toEqual(['title'])
+  })
+})
