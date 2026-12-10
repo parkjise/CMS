@@ -37,12 +37,12 @@ from app.models.content import (
     ContentType,
     ContentTypeField,
 )
-from app.models.section import Section
+from app.models.section import Section, SectionSetting
 from app.models.tenant import Tenant
 from app.schemas.public_site import PublicSectionResponse, PublicSettingItem
 from app.services import board as board_service
 from app.services import board_field as field_service
-from app.services import content_reference, content_section
+from app.services import code_layout, content_reference, content_section
 from app.services import feature as feature_service
 from app.services.ai_content_category import body_text
 from app.services.content_taxonomy import same_name
@@ -125,6 +125,8 @@ class Widget:
     slots: tuple[Slot, ...]
     setting_key: str | None = None
     displays: tuple[str, ...] = ()
+    # 반복 위젯 개수 상한 — 코드형 템플릿 블록은 디자인에 맞는 만큼 (T-309)
+    max_limit: int = LIMIT_MAX
 
     @property
     def repeat(self) -> bool:
@@ -161,6 +163,153 @@ WIDGETS: dict[str, Widget] = {
     ),
 }
 
+# 코드형 템플릿 블록 (T-309, 페이지 · 콘텐츠 기획서 PM-05 · G-10)
+# (템플릿 코드, 섹션 종류, 배치 layout) → 위젯. 자리 key 는 템플릿 목록 칸 이름 그대로라
+# 서버가 연결 결과를 그 목록 칸(JSON)에 넣으면 템플릿 화면은 고치지 않아도 된다.
+# 출력 방식은 템플릿 디자인이 정해져 있어 없다.
+_PHOTO = Slot("image_url", "사진", KIND_IMAGE)
+_DESC = Slot("description", "설명", KIND_TEXT)
+_PRICE = Slot("price", "가격", KIND_TEXT)
+_NAME = Slot("name", "이름", KIND_TEXT, required=True)
+_NAME_IT = Slot("name_it", "이탈리아어 이름", KIND_TEXT)
+_TITLE = Slot("title", "제목", KIND_TEXT, required=True)
+_LINK = Slot("link_url", "링크", KIND_LINK)
+HOSPITAL_A = "TPL_HOSPITAL_A"
+OLIVA = "TPL_RESTAURANT_OLIVA"
+_DISHES = Widget("대표 메뉴", (_PHOTO, _NAME_IT, _NAME, _PRICE, _DESC), "dishes", (), 6)
+CODE_WIDGETS: dict[tuple[str, str, str | None], Widget] = {
+    (HOSPITAL_A, "SERVICES", None): Widget(
+        "서비스 카드",
+        (_PHOTO, Slot("eyebrow", "소제목", KIND_TEXT), _TITLE, _DESC, _LINK),
+        "cards",
+        (),
+        8,
+    ),
+    (HOSPITAL_A, "CONTENT_BLOCK", "area-rows"): Widget(
+        "영역 소개", (_PHOTO, _TITLE, _DESC, _LINK), "rows", (), 6
+    ),
+    (HOSPITAL_A, "CONTENT_BLOCK", "photo-gallery"): Widget(
+        "사진 모음",
+        (
+            Slot("image_url", "사진", KIND_IMAGE, required=True),
+            Slot("alt", "사진 설명", KIND_TEXT),
+        ),
+        "photos",
+        (),
+        12,
+    ),
+    (HOSPITAL_A, "CONTENT_BLOCK", "criteria-cards"): Widget(
+        "기준 카드", (_PHOTO, _TITLE, Slot("text", "글", KIND_TEXT)), "cards", (), 6
+    ),
+    (OLIVA, "CONTENT_BLOCK", "menu-showcase"): _DISHES,
+    (OLIVA, "CONTENT_BLOCK", "menu-signature"): _DISHES,
+    (OLIVA, "CONTENT_BLOCK", "menu-carte"): Widget(
+        "메뉴판",
+        (
+            Slot("group_it", "분류 (이탈리아어)", KIND_TEXT),
+            Slot("group", "분류", KIND_TEXT),
+            Slot("group_desc", "분류 설명", KIND_TEXT),
+            _NAME,
+            _PRICE,
+            _DESC,
+        ),
+        "carte_items",
+        (),
+        24,
+    ),
+    (OLIVA, "CONTENT_BLOCK", "drink-list"): Widget(
+        "음료 목록", (_NAME, _PRICE, _DESC), "drinks", (), 12
+    ),
+    (OLIVA, "CONTENT_BLOCK", "wine-selection"): Widget(
+        "와인",
+        (Slot("name_it", "이름", KIND_TEXT, required=True), _DESC, _PRICE),
+        "wines",
+        (),
+        6,
+    ),
+    (OLIVA, "CONTENT_BLOCK", "seat-cards"): Widget(
+        "자리 소개",
+        (_PHOTO, _TITLE, Slot("title_it", "이탈리아어 제목", KIND_TEXT), _DESC),
+        "seats",
+        (),
+        4,
+    ),
+    (OLIVA, "CONTENT_BLOCK", "light-time"): Widget(
+        "시간대 소개", (_PHOTO, _NAME_IT, _NAME, _DESC), "scenes", (), 4
+    ),
+    (OLIVA, "CONTENT_BLOCK", "photo-collection"): Widget(
+        "공간 사진", (_PHOTO, _TITLE, _DESC), "space_photos", (), 9
+    ),
+    (OLIVA, "CONTENT_BLOCK", "story-moments"): Widget(
+        "장면 소개",
+        (
+            _PHOTO,
+            Slot("title_it", "제목", KIND_TEXT, required=True),
+            Slot("meta", "소제목", KIND_TEXT),
+            _DESC,
+        ),
+        "moments",
+        (),
+        4,
+    ),
+    (OLIVA, "CONTENT_BLOCK", "visit-faq"): Widget(
+        "방문 문답",
+        (
+            Slot("question", "질문", KIND_TEXT, required=True),
+            Slot("answer", "답변", KIND_TEXT, required=True),
+        ),
+        "faqs",
+        (),
+        12,
+    ),
+}
+LAYOUT_KEY = "layout"
+
+
+def widget_for(
+    section_type: str, template_code: str | None, layout: str | None
+) -> Widget | None:
+    """그 섹션의 위젯 — 코드형 템플릿 섹션은 템플릿 + 종류 + 배치로, 아니면 종류로."""
+    if template_code:
+        return CODE_WIDGETS.get(
+            (
+                template_code,
+                section_type,
+                layout if section_type == "CONTENT_BLOCK" else None,
+            )
+        )
+    return WIDGETS.get(section_type)
+
+
+def _layout_of(settings: Any) -> str | None:
+    for item in settings or []:
+        if item.field_key == LAYOUT_KEY:
+            return item.field_value or None
+    return None
+
+
+def loaded_widget(section: Section) -> Widget | None:
+    """칸(settings)을 읽어 둔 섹션의 위젯 (발행 전 검사)"""
+    return widget_for(
+        section.section_type, section.template_code, _layout_of(section.settings)
+    )
+
+
+async def section_widget(db: AsyncSession, section: Section) -> Widget | None:
+    """섹션 행의 위젯 — 배치(layout)는 칸에서 읽는다"""
+    layout = None
+    if section.template_code and section.section_type == "CONTENT_BLOCK":
+        layout = (
+            await db.execute(
+                select(SectionSetting.field_value).where(
+                    SectionSetting.section_id == section.id,
+                    SectionSetting.field_key == LAYOUT_KEY,
+                )
+            )
+        ).scalar_one_or_none()
+    return widget_for(section.section_type, section.template_code, layout)
+
+
 # 처음 추천 — 자리마다 먼저 볼 기본 칸 (이름이 같은 칸이 있으면 그것을 먼저)
 _DEFAULTS: dict[str, tuple[str, ...]] = {
     "title": ("title",),
@@ -172,6 +321,14 @@ _DEFAULTS: dict[str, tuple[str, ...]] = {
     "image_url": ("thumbnail",),
     "image_alt": ("title",),
     "link_url": ("url",),
+    # 코드형 템플릿 블록 (T-309)
+    "name": ("title",),
+    "name_it": ("title",),
+    "title_it": ("title",),
+    "text": ("summary", "body"),
+    "alt": ("title",),
+    "eyebrow": ("summary",),
+    "meta": ("summary",),
 }
 
 
@@ -469,13 +626,12 @@ def _uuid(raw: Any, message: str, field: str) -> UUID:
 
 
 async def validate(
-    db: AsyncSession, tenant_id: UUID, section_type: str, raw: dict[str, Any]
+    db: AsyncSession, tenant_id: UUID, widget: Widget | None, raw: dict[str, Any]
 ) -> dict[str, Any]:
     """저장할 data_source — 모양 · 원본 · 필터 · 매핑 · 필수 자리를 확인해 정리한다.
 
     직접 입력(manual)이면 연결 설정은 검사 없이 남긴다(되돌릴 때 쓰게).
     """
-    widget = WIDGETS.get(section_type)
     if widget is None:
         raise _invalid(MSG_UNSUPPORTED, "section_type")
     mode = raw.get("mode")
@@ -559,8 +715,10 @@ async def validate(
             limit = int(raw.get("limit") or DEFAULT_LIMIT)
         except (TypeError, ValueError) as exc:
             raise _invalid(MSG_LIMIT, "limit") from exc
-        if not LIMIT_MIN <= limit <= LIMIT_MAX:
-            raise _invalid(MSG_LIMIT, "limit")
+        if not LIMIT_MIN <= limit <= widget.max_limit:
+            raise _invalid(
+                f"개수는 {LIMIT_MIN}~{widget.max_limit}개로 정해 주세요.", "limit"
+            )
         clean["limit"] = limit
     if widget.displays:
         display = raw.get("display") or widget.displays[0]
@@ -688,18 +846,19 @@ async def _rows(
 async def resolve(
     db: AsyncSession,
     tenant: Tenant,
-    section_type: str,
+    widget: Widget | None,
     data_source: dict[str, Any],
     *,
     limit: int | None = None,
     locale: str | None = None,
 ) -> list[dict[str, str]] | None:
     """연결 결과 — 항목마다 {위젯 자리: 값}. 못 보여 주면 None."""
-    widget = WIDGETS.get(section_type)
     if widget is None or not is_connected(data_source):
         return None
     count = limit or (
-        int(data_source.get("limit") or DEFAULT_LIMIT) if widget.repeat else 1
+        min(int(data_source.get("limit") or DEFAULT_LIMIT), widget.max_limit)
+        if widget.repeat
+        else 1
     )
     loaded = await _rows(db, tenant, data_source, count, locale)
     if loaded is None:
@@ -745,16 +904,28 @@ def _with_values(
 async def apply_to_sections(
     db: AsyncSession, tenant: Tenant, sections: list[PublicSectionResponse]
 ) -> list[PublicSectionResponse]:
-    """홈페이지에 내보낼 섹션 — 연결한 위젯은 칸 값을 연결 결과로 바꾼다."""
+    """홈페이지에 내보낼 섹션 — 연결한 위젯은 칸 값을 연결 결과로 바꾼다.
+
+    코드형 템플릿 블록(T-309)은 지금 템플릿 + 종류 + 배치로 찾는다 — 공개 데이터의
+    섹션은 지금 템플릿이 그리는 것뿐이다(다른 템플릿 섹션은 보관돼 빠짐). 그 템플릿이
+    그 블록을 연결 블록으로 등록하지 않았으면 연결은 남기고 직접 입력 값 그대로.
+    """
+    if not any(is_connected(s.data_source) for s in sections):
+        return sections
+    code = await code_layout.current_code(db, tenant.id)
     result = []
     for section in sections:
-        widget = WIDGETS.get(section.section_type)
+        widget = widget_for(
+            section.section_type,
+            None if section.section_type in code_layout.LINKED_TYPES else code,
+            _layout_of(section.settings),
+        )
         if widget is not None and is_connected(section.data_source):
             # 언어 페이지(T-285)면 그 언어 번역으로
             items = await resolve(
                 db,
                 tenant,
-                section.section_type,
+                widget,
                 section.data_source or {},
                 locale=locale_of_key(section.page_key or "home"),
             )
@@ -764,14 +935,14 @@ async def apply_to_sections(
     return result
 
 
-def widget_view(section_type: str) -> dict | None:
-    widget = WIDGETS.get(section_type)
+def widget_view(widget: Widget | None) -> dict | None:
     if widget is None:
         return None
     return {
         "label": widget.label,
         "repeat": widget.repeat,
         "displays": list(widget.displays),
+        "max_limit": widget.max_limit,
         "slots": [
             {"key": s.key, "label": s.label, "kind": s.kind, "required": s.required}
             for s in widget.slots
@@ -799,7 +970,7 @@ async def get_section(db: AsyncSession, tenant_id: UUID, section_id: UUID) -> Se
 
 async def view(db: AsyncSession, tenant_id: UUID, section: Section) -> dict:
     """[데이터 연결] 탭 — 위젯 자리 · 고를 수 있는 데이터 · 지금 연결."""
-    widget = WIDGETS.get(section.section_type)
+    widget = await section_widget(db, section)
     block_name = None
     if section.block_id is not None:
         block_name = (
@@ -814,12 +985,12 @@ async def view(db: AsyncSession, tenant_id: UUID, section: Section) -> dict:
         "section_id": section.id,
         "section_type": section.section_type,
         "supported": widget is not None,
-        "widget": widget_view(section.section_type),
+        "widget": widget_view(widget),
         "data_source": section.data_source,
         "sources": await list_sources(db, tenant_id, widget) if widget else [],
         "block_name": block_name,
         "problems": await problems(
-            db, await _tenant(db, tenant_id), section.section_type, section.data_source
+            db, await _tenant(db, tenant_id), widget, section.data_source
         ),
     }
 
@@ -828,7 +999,7 @@ async def save(
     db: AsyncSession, tenant_id: UUID, section: Section, raw: dict[str, Any]
 ) -> dict[str, Any]:
     """검사해 초안 섹션에 저장 — 홈페이지는 발행하면 바뀐다(디자인과 같게)."""
-    clean = await validate(db, tenant_id, section.section_type, raw)
+    clean = await validate(db, tenant_id, await section_widget(db, section), raw)
     if clean["mode"] == MODE_CONTENT:
         source = clean["source"]
         # 화면 구성이 자기 자신으로 돌아오는 연결은 막는다 (T-283, PM-05 참조 순환)
@@ -849,10 +1020,11 @@ async def preview(
     db: AsyncSession, tenant: Tenant, section: Section, raw: dict[str, Any]
 ) -> dict:
     """저장 전 값으로 실제 결과 앞 3개."""
-    clean = await validate(db, tenant.id, section.section_type, raw)
+    widget = await section_widget(db, section)
+    clean = await validate(db, tenant.id, widget, raw)
     if clean["mode"] != MODE_CONTENT:
         return {"available": False, "items": [], "empty_text": None}
-    items = await resolve(db, tenant, section.section_type, clean, limit=PREVIEW_COUNT)
+    items = await resolve(db, tenant, widget, clean, limit=PREVIEW_COUNT)
     return {
         "available": items is not None,
         "items": (items or [])[:PREVIEW_COUNT],
@@ -917,13 +1089,12 @@ async def _filter_gone(
 
 
 async def problems(
-    db: AsyncSession, tenant: Tenant, section_type: str, data_source: Any
+    db: AsyncSession, tenant: Tenant, widget: Widget | None, data_source: Any
 ) -> list[dict]:
     """연결한 위젯의 문제 — 원본 지워짐 · 꺼짐 · 매핑 칸 사라짐 · 종류 바뀜 · 빈 결과.
 
     오류(error)는 발행을 막고, 경고(warning)는 확인 뒤 발행 (발행 전 검사 T-276).
     """
-    widget = WIDGETS.get(section_type)
     if widget is None or not isinstance(data_source, dict):
         return []
     if not is_connected(data_source):
@@ -1003,9 +1174,8 @@ async def problems(
     return result
 
 
-def bound_settings(section_type: str) -> set[str]:
+def bound_settings(widget: Widget | None) -> set[str]:
     """연결하면 연결 결과로 바뀌는 위젯 칸 — 발행 전 필수 칸 검사에서 뺀다."""
-    widget = WIDGETS.get(section_type)
     if widget is None:
         return set()
     if widget.setting_key:
@@ -1024,12 +1194,12 @@ async def local_copy(
     db: AsyncSession, tenant: Tenant, section: Section
 ) -> list[dict[str, str]]:
     """연결 해제(로컬 복사) — 지금 연결 결과를 위젯 칸 값으로 (저장은 부른 쪽이)."""
-    widget = WIDGETS.get(section.section_type)
+    widget = await section_widget(db, section)
     if widget is None or not is_connected(section.data_source):
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=MSG_NOT_CONNECTED
         )
-    items = await resolve(db, tenant, section.section_type, section.data_source or {})
+    items = await resolve(db, tenant, widget, section.data_source or {})
     if items is None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=MSG_DETACH_UNAVAILABLE

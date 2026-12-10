@@ -20,6 +20,8 @@ class DataWidget(BaseModel):
     repeat: bool
     # 고를 수 있는 출력 방식 (T-296) — CARD · LIST · GALLERY, 비면 위젯 모양 그대로
     displays: list[str] = []
+    # 반복 위젯 개수 상한 — 코드형 템플릿 블록은 블록마다 (T-309)
+    max_limit: int = 24
     slots: list[DataSlot]
 
 
