@@ -446,7 +446,7 @@ def mismatch_reason(slot: Slot, field: SourceField) -> str | None:
 
 
 def suggest_mapping(widget: Widget, fields: list[SourceField]) -> dict[str, str]:
-    """이름이 같은 칸 → 기본 칸 순서로, 맞는 종류만."""
+    """이름이 같은 칸 → 기본 칸 → 자리 이름으로 시작하는 칸 하나, 맞는 종류만."""
     mapping: dict[str, str] = {}
     for slot in widget.slots:
         usable = [f for f in fields if mismatch_reason(slot, f) is None]
@@ -457,6 +457,14 @@ def suggest_mapping(widget: Widget, fields: list[SourceField]) -> dict[str, str]
             (f for key in _DEFAULTS.get(slot.key, ()) for f in usable if f.key == key),
             None,
         )
+        if picked is None:
+            # 자리 이름으로 시작하는 칸이 하나면 그것 — '가격' ← '가격 안내' (T-311)
+            prefix = [
+                f
+                for f in usable
+                if same_name(f.label).startswith(same_name(slot.label))
+            ]
+            picked = prefix[0] if len(prefix) == 1 else None
         if picked is None and slot.kind != KIND_TEXT:
             # 사진 · 링크 자리는 그 종류 칸이 하나면 그것
             only = [f for f in usable if f.kind == slot.kind]

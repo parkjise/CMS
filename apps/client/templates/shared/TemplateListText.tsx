@@ -41,6 +41,22 @@ interface Props {
    * (서버 컴포넌트에서 쓰므로 그리는 함수 대신 켜고 끄는 값으로 받는다)
    */
   boldMarks?: boolean
+  /**
+   * 끝에 붙은 '†'(제안 메뉴 표시)를 이 클래스의 작은 글자로 — 평소에만, 고칠 때는 원문 그대로 (T-311).
+   * 템플릿이 표시 모양을 정한다 (올리바 'oliva-mark')
+   */
+  markClass?: string
+}
+
+/** '이름 †' → '이름' + 작은 † — 표시가 없으면 글자 그대로 */
+const withMark = (text: string, markClass: string) => {
+  const match = /^(.*?)\s*†$/.exec(text)
+  if (!match) return text
+  return (
+    <>
+      {match[1]} <span className={markClass}>†</span>
+    </>
+  )
 }
 
 /** 고친 글 정리 — 한 줄 칸은 줄바꿈을 한 칸 띄움으로, 여러 줄 칸은 빈 줄을 하나까지만 */
@@ -71,6 +87,7 @@ export function TemplateListText({
   label,
   multiline = false,
   boldMarks = false,
+  markClass,
 }: Props) {
   const isEditing = useEditStore(selectEditingUi)
   const { value: raw } = useFieldDraft(section, field)
@@ -95,7 +112,7 @@ export function TemplateListText({
     selection?.addRange(range)
   }, [editing])
 
-  const shown = boldMarks ? <RichLine text={value} /> : value
+  const shown = boldMarks ? <RichLine text={value} /> : markClass ? withMark(value, markClass) : value
   // 어느 칸인지 — 편집 글자(EditableText)처럼 방문자 화면에도 단다 (서버 · 첫 화면 같게)
   const dataField = [field, index, ...[itemKey ?? []].flat()].filter((p) => p !== undefined).join('.')
 

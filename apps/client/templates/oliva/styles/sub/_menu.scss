@@ -431,6 +431,21 @@
       grid-template-columns: 1fr;
       gap: 48px;
     }
+
+    // 묶음이 하나뿐인 줄 (T-311) — 묶음은 한 칸 전체, 메뉴는 두 칸으로 나눠 오른쪽이 비지 않게
+    &--single {
+      grid-template-columns: 1fr;
+
+      .oliva-menu-item-list {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        column-gap: 72px;
+
+        @media (max-width: 900px) {
+          grid-template-columns: 1fr;
+        }
+      }
+    }
   }
 
   &__notes {

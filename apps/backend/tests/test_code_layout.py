@@ -340,6 +340,32 @@ class TestReset:
         assert after[-1]["id"] == linked
         assert not {s["id"] for s in after[:-1]} & {s["id"] for s in home}
 
+    async def test_reset_keeps_data_connected_block(
+        self, client: AsyncClient, auth_headers, templates
+    ):
+        """T-311: 콘텐츠 데이터를 연결한 블록은 휴지통으로 보내지 않고 뒤로 남긴다"""
+        await _apply(client, auth_headers, templates["oliva"])
+        home = await _sections(client, auth_headers, "home")
+        bound = home[1]["id"]
+        await _sql(
+            "UPDATE sections SET data_source = CAST(:ds AS jsonb) WHERE id = :id",
+            {"ds": json.dumps({"mode": "content"}), "id": bound},
+        )
+        resp = await client.post(
+            f"{_URL}/reset", headers=auth_headers, json={"page_key": "home"}
+        )
+        assert resp.status_code == 200, resp.text
+        after = sorted(resp.json()["data"], key=lambda s: s["display_order"])
+        assert [s["section_type"] for s in after][:-1] == _sample_types(OLIVA, "home")
+        assert after[-1]["id"] == bound
+        others = {s["id"] for s in home} - {bound}
+        assert not {s["id"] for s in after} & others
+
+    def test_mode_matches_data_binding(self):
+        from app.services import data_binding
+
+        assert code_layout._MODE_CONTENT == data_binding.MODE_CONTENT
+
     async def test_reset_unavailable_on_theme(
         self, client: AsyncClient, auth_headers, templates
     ):

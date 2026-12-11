@@ -15,6 +15,8 @@ interface TextOptions {
   maxLength?: number
   lang?: string
   id?: string
+  /** 목록 글자 끝의 '†' 를 작게 그릴 클래스 (TemplateListText markClass) */
+  markClass?: string
 }
 
 /**
@@ -59,6 +61,7 @@ export const blockParts = ({ section, editable }: CodeSectionProps, block: strin
       lang={opts.lang}
       maxLength={opts.maxLength ?? 120}
       multiline={opts.multiline}
+      markClass={opts.markClass}
       label={label}
     />
   )

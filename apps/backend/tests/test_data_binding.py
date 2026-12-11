@@ -148,6 +148,22 @@ class TestMapping:
         faq = data_binding.suggest_mapping(data_binding.WIDGETS["FAQ"], fields)
         assert faq == {"question": "title", "answer": "body"}
 
+    def test_suggests_field_starting_with_slot_name(self):
+        """T-311: '가격' 자리 ← '가격 안내' 칸 (그런 칸이 하나일 때만)"""
+        widget = data_binding.CODE_WIDGETS[
+            (data_binding.OLIVA, "CONTENT_BLOCK", "menu-carte")
+        ]
+        price = data_binding.custom_field("price_note", "가격 안내", "TEXT")
+        fields = [*data_binding._CONTENT_BUILTINS, price]
+        assert (
+            data_binding.suggest_mapping(widget, fields)["price"] == "field:price_note"
+        )
+        two = [
+            *fields,
+            data_binding.custom_field("price_kids", "가격 (어린이)", "TEXT"),
+        ]
+        assert "price" not in data_binding.suggest_mapping(widget, two)
+
 
 class TestPanel:
     async def test_unsupported_and_block_widgets(
