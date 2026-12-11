@@ -27,7 +27,7 @@ export default tseslint.config(
       'docs/mockups/design-templates/references/aigocy/**',
       'docs/mockups/design-templates/references/rayo/**',
       'docs/mockups/design-templates/references/mobbin/**',
-      'docs/mockups/design-templates/hospital-obgyn/**',
+      'docs/mockups/design-templates/mira/**',
     ],
   },
 

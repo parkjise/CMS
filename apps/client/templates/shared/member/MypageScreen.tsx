@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * hospital-a 마이페이지 — 목업 components/sub/mypage.html 마크업 그대로 (T-124).
+ * dyna 마이페이지 — 목업 components/sub/mypage.html 마크업 그대로 (T-124).
  * 로직은 공통 화면과 같은 훅(hooks/member/useMypage · useMemberAccount).
  */
 import { useState } from 'react'

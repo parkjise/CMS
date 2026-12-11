@@ -112,7 +112,7 @@ async def code_template(test_tenant: dict, monkeypatch):
 
 
 def test_hospital_a_menu_file():
-    menu = load_menu("TPL_HOSPITAL_A")
+    menu = load_menu("TPL_DYNA")
     assert [m["key"] for m in menu if not m.get("parent")] == [
         "about",
         "business",

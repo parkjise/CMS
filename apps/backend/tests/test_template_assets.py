@@ -51,13 +51,13 @@ def asset_base(monkeypatch):
 class TestResolveSampleUrl:
     def test_without_base_keeps_relative(self, monkeypatch):
         monkeypatch.setattr(settings, "template_asset_base_url", "")
-        url = "/templates/hospital-a/1.0.0/logo.svg"
+        url = "/templates/dyna/1.0.0/logo.svg"
         assert resolve_sample_url(url) == url
 
     def test_with_base_points_to_shared_storage(self, asset_base):
         assert (
-            resolve_sample_url("/templates/hospital-a/1.0.0/logo.svg")
-            == f"{CDN}/templates/hospital-a/1.0.0/logo.svg"
+            resolve_sample_url("/templates/dyna/1.0.0/logo.svg")
+            == f"{CDN}/templates/dyna/1.0.0/logo.svg"
         )
 
     def test_other_values_untouched(self, asset_base):
@@ -94,7 +94,7 @@ class _RecordingS3:
 class TestProtectedKeys:
     @pytest.mark.parametrize(
         "key",
-        ["templates/hospital-a/1.0.0/a.jpg", "/templates/x", "./templates/x"],
+        ["templates/dyna/1.0.0/a.jpg", "/templates/x", "./templates/x"],
     )
     def test_template_paths_are_protected(self, key):
         assert is_protected_key(key)
@@ -109,7 +109,7 @@ class TestProtectedKeys:
         s3 = _RecordingS3()
         monkeypatch.setattr(image_service, "_get_s3_client", lambda: s3)
         with pytest.raises(ProtectedAssetError):
-            image_service.delete_from_storage("templates/hospital-a/1.0.0/logo.svg")
+            image_service.delete_from_storage("templates/dyna/1.0.0/logo.svg")
         assert s3.calls == []
 
     def test_upload_to_storage_refuses_shared_original(self, monkeypatch):
@@ -231,7 +231,7 @@ class _FakeBucket:
 
 
 def _make_source(root: Path, sources: str = VERIFIED) -> Path:
-    version = root / "hospital-a" / "1.0.0"
+    version = root / "dyna" / "1.0.0"
     (version / "unsplash").mkdir(parents=True)
     (version / "head.jpg").write_bytes(b"jpg-bytes")
     (version / "card.avif").write_bytes(b"avif")
@@ -247,7 +247,7 @@ class TestUploadScript:
     def test_uploads_to_versioned_shared_keys(self, tmp_path):
         bucket = _FakeBucket()
         report = script.upload(_make_source(tmp_path), client=bucket)
-        prefix = "templates/hospital-a/1.0.0/"
+        prefix = "templates/dyna/1.0.0/"
         assert sorted(report.uploaded) == sorted(
             prefix + p
             for p in ("card.avif", "head.jpg", "logo.svg", "unsplash/hero.jpg")
@@ -262,9 +262,9 @@ class TestUploadScript:
         bucket = _FakeBucket()
         source = _make_source(tmp_path)
         script.upload(source, client=bucket)
-        (source / "hospital-a" / "1.0.0" / "head.jpg").write_bytes(b"changed")
+        (source / "dyna" / "1.0.0" / "head.jpg").write_bytes(b"changed")
         report = script.upload(source, client=bucket)
-        assert report.uploaded == ["templates/hospital-a/1.0.0/head.jpg"]
+        assert report.uploaded == ["templates/dyna/1.0.0/head.jpg"]
         assert len(report.skipped) == 3
 
     def test_dry_run_does_not_touch_storage(self, tmp_path, monkeypatch):
@@ -297,15 +297,15 @@ class TestUploadScript:
         bucket = _FakeBucket()
         source = _make_source(tmp_path, "| a.jpg | **확인 필요** |")
         with pytest.raises(
-            script.AssetUploadError, match="hospital-a/1.0.0: SOURCES.md"
+            script.AssetUploadError, match="dyna/1.0.0: SOURCES.md"
         ):
             script.upload(source, client=bucket)
         assert bucket.puts == []
 
     def test_missing_sources_file_is_refused(self, tmp_path):
         source = _make_source(tmp_path)
-        (source / "hospital-a" / "1.0.0" / "SOURCES.md").unlink()
-        (source / "hospital-a" / "1.0.0" / "unsplash" / "SOURCES.md").unlink()
+        (source / "dyna" / "1.0.0" / "SOURCES.md").unlink()
+        (source / "dyna" / "1.0.0" / "unsplash" / "SOURCES.md").unlink()
         with pytest.raises(script.AssetUploadError, match="SOURCES.md 없음"):
             script.upload(source, client=_FakeBucket())
 

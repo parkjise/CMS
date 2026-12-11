@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * hospital-a 회원 화면 공통 조각 — 목업 components/sub/{password-field · phone-verify · member-agree ·
+ * dyna 회원 화면 공통 조각 — 목업 components/sub/{password-field · phone-verify · member-agree ·
  * member-sns · find-tabs}.html 마크업 그대로. 로직은 hooks/member (공통 화면과 같은 훅).
  */
 import { forwardRef, useState, type InputHTMLAttributes, type ReactNode } from 'react'

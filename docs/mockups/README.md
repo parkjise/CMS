@@ -46,10 +46,10 @@
 ```
 docs/mockups/
   design-templates/            ← 디자인 템플릿 목업 (업종-특징 이름, 2026-12-08 hospital/ 에서 이름 변경)
-    hospital-dental/ hospital-obgyn/ franchise-landing/ restaurant-oliva/ corporate-platform/
-                               ← 업종별 시안 (hospital-a 의 마크업 · SCSS 를 상대 경로로 참조)
+    luma/ mira/ vela/ oliva/ atlas/
+                               ← 업종별 시안 (dyna 의 마크업 · SCSS 를 상대 경로로 참조)
     references/                ← 외부 사이트 참고 재구성 (aigocy · rayo · mobbin, git 제외)
-    hospital-a/                ← 코드형 템플릿 hospital-a 의 원본 목업 (옛 templates/)
+    dyna/                ← 코드형 템플릿 dyna 의 원본 목업 (옛 templates/)
       _template.html           ← 메인 페이지 스캐폴드 (data-include 목록만, 로컬 서버로 열기)
       _sub-template.html       ← 서브 페이지 스캐폴드 (복사해서 about.html 등으로, 같은 폴더에)
       about.html               ← 서브: 브랜드 소개
@@ -111,14 +111,14 @@ docs/mockups/
 
 - **로컬 서버로 열어야 한다** (file:// 에서는 fetch 차단 → 안내 문구만 표시됨)
   - VSCode **Live Server** 확장 → `_template.html` 우클릭 → *Open with Live Server*
-  - 또는 `npx serve docs/mockups/design-templates/hospital-a`
+  - 또는 `npx serve docs/mockups/design-templates/dyna`
 - partial 안의 이미지 경로는 **페이지 기준** (`./assets/images/...`)
 - 컴포넌트 DOM 이 필요한 스크립트는 `document.addEventListener('includes:loaded', ...)` 안에서 실행
 - 이식 시 1:1 대응: `components/sections/service-cards.html` → `sections/ServiceCards.tsx`
 
 ### 서브 페이지
 
-- **위치: `hospital-a/` 루트 (메인 `_template.html` 과 같은 폴더)**. 파일명으로 구분한다.
+- **위치: `dyna/` 루트 (메인 `_template.html` 과 같은 폴더)**. 파일명으로 구분한다.
   `about.html`, `about-history.html`, `services.html` …
   - 하위 폴더(`pages/`)에 두면 partial 의 상대경로(`./assets/…`, `components/…`)가 깨진다.
   - `<base href="../">` 로 우회하면 `#main` 같은 앵커가 메인 페이지로 이동해버려 쓰지 않는다.
@@ -137,7 +137,7 @@ VSCode **Live Sass Compiler** 의 "Watch Sass" 사용 (전역 설정 `savePath: 
 
 수동 컴파일:
 ```bash
-cd docs/mockups/design-templates/hospital-a
+cd docs/mockups/design-templates/dyna
 npx sass --watch assets/styles/template.scss assets/css/template.css
 ```
 
@@ -158,7 +158,7 @@ npx sass --watch assets/styles/template.scss assets/css/template.css
 ### 시안 복제 (새 시안 만들 때)
 
 ```bash
-cd docs/mockups/design-templates/hospital-a
+cd docs/mockups/design-templates/dyna
 cp _template.html clinic-a.html
 # 시안마다 스타일을 분리하려면 scss도 함께 복제 후 컴파일
 cp assets/styles/template.scss assets/styles/clinic-a.scss
@@ -170,7 +170,7 @@ npx sass assets/styles/clinic-a.scss assets/css/clinic-a.css
 
 | 파일 | 대상 화면 | 상태 | 이식 경로 |
 |---|---|---|---|
-| design-templates/hospital-a/_template.html | 병원 템플릿 기본 스캐폴드 | 작업중 | - |
+| design-templates/dyna/_template.html | 병원 템플릿 기본 스캐폴드 | 작업중 | - |
 
 ## 이식 현황
 

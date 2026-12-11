@@ -11,8 +11,8 @@ import { CODE_TEMPLATE_META, findTemplateMeta } from './meta'
 import type { CodeTemplateEntry } from './shared/contracts'
 
 const LOADERS: Record<string, CodeTemplateEntry['load']> = {
-  'hospital-a': () => import('./hospital-a/Template'),
-  'restaurant-oliva': () => import('./restaurant-oliva/Template'),
+  'dyna': () => import('./dyna/Template'),
+  'oliva': () => import('./oliva/Template'),
 }
 
 export const CODE_TEMPLATES: CodeTemplateEntry[] = CODE_TEMPLATE_META.map((meta) => ({
@@ -20,7 +20,7 @@ export const CODE_TEMPLATES: CodeTemplateEntry[] = CODE_TEMPLATE_META.map((meta)
   load: LOADERS[meta.manifest.key],
 }))
 
-/** 템플릿 ID('TPL_HOSPITAL_A') 또는 폴더 키('hospital-a')로 찾는다 */
+/** 템플릿 ID('TPL_DYNA') 또는 폴더 키('dyna')로 찾는다 */
 export function findCodeTemplate(
   idOrKey: string | null | undefined,
   entries: CodeTemplateEntry[] = CODE_TEMPLATES,

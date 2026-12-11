@@ -174,21 +174,21 @@ _NAME = Slot("name", "이름", KIND_TEXT, required=True)
 _NAME_IT = Slot("name_it", "이탈리아어 이름", KIND_TEXT)
 _TITLE = Slot("title", "제목", KIND_TEXT, required=True)
 _LINK = Slot("link_url", "링크", KIND_LINK)
-HOSPITAL_A = "TPL_HOSPITAL_A"
-OLIVA = "TPL_RESTAURANT_OLIVA"
+DYNA = "TPL_DYNA"
+OLIVA = "TPL_OLIVA"
 _DISHES = Widget("대표 메뉴", (_PHOTO, _NAME_IT, _NAME, _PRICE, _DESC), "dishes", (), 6)
 CODE_WIDGETS: dict[tuple[str, str, str | None], Widget] = {
-    (HOSPITAL_A, "SERVICES", None): Widget(
+    (DYNA, "SERVICES", None): Widget(
         "서비스 카드",
         (_PHOTO, Slot("eyebrow", "소제목", KIND_TEXT), _TITLE, _DESC, _LINK),
         "cards",
         (),
         8,
     ),
-    (HOSPITAL_A, "CONTENT_BLOCK", "area-rows"): Widget(
+    (DYNA, "CONTENT_BLOCK", "area-rows"): Widget(
         "영역 소개", (_PHOTO, _TITLE, _DESC, _LINK), "rows", (), 6
     ),
-    (HOSPITAL_A, "CONTENT_BLOCK", "photo-gallery"): Widget(
+    (DYNA, "CONTENT_BLOCK", "photo-gallery"): Widget(
         "사진 모음",
         (
             Slot("image_url", "사진", KIND_IMAGE, required=True),
@@ -198,7 +198,7 @@ CODE_WIDGETS: dict[tuple[str, str, str | None], Widget] = {
         (),
         12,
     ),
-    (HOSPITAL_A, "CONTENT_BLOCK", "criteria-cards"): Widget(
+    (DYNA, "CONTENT_BLOCK", "criteria-cards"): Widget(
         "기준 카드", (_PHOTO, _TITLE, Slot("text", "글", KIND_TEXT)), "cards", (), 6
     ),
     (OLIVA, "CONTENT_BLOCK", "menu-showcase"): _DISHES,

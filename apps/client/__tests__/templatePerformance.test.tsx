@@ -35,7 +35,7 @@ describe('Remix Icon 축소본', () => {
   })
 
   it('템플릿은 원본 remixicon.css(3천여 개 규칙)를 불러오지 않는다', () => {
-    const template = read('templates/hospital-a/Template.tsx')
+    const template = read('templates/dyna/Template.tsx')
     expect(template).not.toContain("remixicon/fonts/remixicon.css")
     expect(template).toContain("../shared/styles/remixicon-subset.css")
   })
@@ -44,7 +44,7 @@ describe('Remix Icon 축소본', () => {
 describe('Noto Sans KR 범위', () => {
   it('루트 레이아웃 · 코드형 템플릿 라우트에는 없고 테마형 레이아웃에만', () => {
     expect(read('app/layout.tsx')).not.toContain('next/font')
-    expect(read('app/(code)/tpl-hospital-a/[tenant_slug]/layout.tsx')).toContain('TenantShell')
+    expect(read('app/(code)/tpl-dyna/[tenant_slug]/layout.tsx')).toContain('TenantShell')
     expect(read('app/[tenant_slug]/TenantShell.tsx')).not.toContain('@/lib/fonts')
     expect(read('app/[tenant_slug]/layout.tsx')).toContain('@/lib/fonts')
   })
@@ -123,7 +123,7 @@ describe('optimizedImg — 스토리지 이미지', () => {
 
   it('로컬 MinIO 주소(공용 템플릿 이미지 · 업로드)도 변환', async () => {
     const optimizedImg = await load()
-    const src = 'http://localhost:9000/cms-media/templates/hospital-a/1.0.0/head_slide1.jpg'
+    const src = 'http://localhost:9000/cms-media/templates/dyna/1.0.0/head_slide1.jpg'
     const img = optimizedImg(src, '100vw')
     expect(img.src).toBe(`/_next/image?url=${encodeURIComponent(src)}&w=2048&q=75`)
     expect(img.srcSet).toContain(' 640w')

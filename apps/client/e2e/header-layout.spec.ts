@@ -3,7 +3,7 @@ import { compile } from 'sass'
 import { resolve } from 'node:path'
 
 const LONG_BRAND = '아주긴상호명으로등록된우리동네가족건강의원'
-const css = compile(resolve(__dirname, '../templates/hospital-a/styles/index.scss')).css
+const css = compile(resolve(__dirname, '../templates/dyna/styles/index.scss')).css
 // 실제 템플릿 SCSS + Tailwind preflight에 해당하는 기본 리셋. React 동작은 단위 시험에서 확인한다.
 const reset =
   '*{box-sizing:border-box}body,h1,ul{margin:0;padding:0}ul{list-style:none}a{color:inherit;text-decoration:none}button{font:inherit}body{font-family:Arial,sans-serif}'
@@ -24,7 +24,7 @@ const fixture = ({ account, logo, brand = LONG_BRAND, collapsed = false }: Fixtu
   const image = logo
     ? '<img class="header__logo-image" width="2496" height="1696" alt="" src="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%222496%22 height=%221696%22%3E%3Crect width=%222496%22 height=%221696%22 fill=%22teal%22/%3E%3C/svg%3E">'
     : ''
-  return `<style>${reset}${css}</style><div data-template="hospital-a">
+  return `<style>${reset}${css}</style><div data-template="dyna">
     <header class="header${collapsed ? ' header--collapsed' : ''}"><div class="header__inner">
       <h1 class="header__logo"><a class="header__logo-link" href="/demo">${image}<span class="header__brand" title="${brand}">${brand}</span></a></h1>
       <nav class="header__nav"><ul class="header__menu"><li><a class="header__menu-link" href="/demo/about">소개</a></li></ul></nav>

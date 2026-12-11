@@ -1,6 +1,6 @@
 """테마형 템플릿으로 바꿔도 홈이 비지 않게 (T-055-A).
 
-코드형 템플릿(하스피털 A)용 내용은 칸 이름이 달라 테마형 섹션이 읽지 못한다.
+코드형 템플릿(다이나)용 내용은 칸 이름이 달라 테마형 섹션이 읽지 못한다.
 테마형 적용(내용 유지) 시 빠진 종류만 시작 문구로 채우고, 되돌리면 추가분만 정리한다.
 """
 
@@ -82,7 +82,7 @@ class TestThemeApplyFillsHome:
         test_tenant: dict,
         theme_template: str,
     ):
-        """하스피털 A 식 내용 → 테마형 적용 시 배너·소개·서비스·문의 (팀 제외)"""
+        """다이나 식 내용 → 테마형 적용 시 배너·소개·서비스·문의 (팀 제외)"""
         t = test_tenant["id"]
         await _section(t, "HERO_SLIDER", {"slides": "[]"})
         code_intro = await _section(

@@ -5,7 +5,7 @@
 ## 최신 기록: T-176 테마형 공지 페이지 (Claude, 2026-11-10)
 
 - 브랜치 `feat/T-176`, 폴더 `/Users/Js/Work/cms-T-176`, 기준 main `8d9747c`.
-- 서버: `list_public_boards(include_notice=)` — 공개 사이트(`public.py`, 적용 템플릿이 코드형이 아니면)와 메뉴 후보(`_menu_candidates`, 코드형이 아니면)만 켠다. 코드형은 그대로라 hospital-a 의 `/notice` 페이지 · 메뉴 키 `notice` 는 바뀌지 않는다. 테마형 메뉴 키는 `board:{id}`.
+- 서버: `list_public_boards(include_notice=)` — 공개 사이트(`public.py`, 적용 템플릿이 코드형이 아니면)와 메뉴 후보(`_menu_candidates`, 코드형이 아니면)만 켠다. 코드형은 그대로라 dyna 의 `/notice` 페이지 · 메뉴 키 `notice` 는 바뀌지 않는다. 테마형 메뉴 키는 `board:{id}`.
 - 홈페이지: `boardPageKey('notice') = 'notice'` 라 메뉴 · 목록 · 상세 · 사이트맵 링크가 모두 `/notice`. 테마형 화면 본문은 `components/board/ThemeBoardRoute.tsx` 로 옮겨 `/b/[...path]` 와 새 `/notice/[[...path]]` 가 같이 쓴다(페이지 파일은 Next 규칙상 추가 export 불가). `/b/notice` 는 페이지 · 미들웨어 모두 404, 테마형 `/notice` 는 미들웨어가 공지 글 API 로 확인해 없는 글 · `write` · `edit` 를 404.
 - 관리자: "지금 템플릿에는 표시되지 않습니다" 제거, 공지 열기 · 홈페이지에서 보기 링크를 테마형에도. 홈페이지 연결 탭의 메뉴 키는 코드형 `notice` / 테마형 `board:{id}`.
 - 시험: backend 3(테마형 포함 · 코드형 제외 · 사용 안 함 제외) / client 9 / admin 4, 전체 통과. 실제 서버: 개발 DB 복사본 `cms_t176_check` 에서 qa-site 를 병원 A 로 바꿔 공지 작성 → 일반 기본으로 되돌린 뒤 3100/8101 로 목록 · 상세 · 검색 · 메뉴 · 사이트맵 · 404 주소를 HTML 로 확인(Playwright 연결 실패라 화면 캡처는 없음).
@@ -117,10 +117,10 @@
 - PR: [#117](https://github.com/parkjise/CMS/pull/117). 생성 시점 미병합이며 세 CI가 모두 통과하면 병합한다. 현재 상태는 GitHub에서 확인한다.
 - 브랜치: `codex/T-167-mobile-header`, 폴더: `/private/tmp/cms-T-167`, 기준 main: `8b5539d`.
 - 이전 T-166: #116 최종 head의 backend · frontend · e2e 성공 뒤 병합, main 포함 확인. 병합 커밋 `8b5539d`. 기존 DeferredStylesheets 비동기 정리 보완도 포함됐다.
-- 구현: hospital-a Header.tsx의 상호를 header__brand span으로 감싸 전체 텍스트/title/홈 링크를 유지한다. styles/header/_header.scss에서 로고 제목 영역 min-width:0/shrink를 허용하고 브랜드만 overflow hidden/ellipsis/nowrap으로 표시한다. 로고 이미지/메뉴 토글은 줄어들지 않는다. 펼친 lg 헤더의 상호는 기존대로 shrink:0, collapsed에서는 shrink:1이라 기존 메뉴 overflow 측정과 접기 정책을 보존한다. 계정 링크/회원 상태 전환·서버 API · DB · 로그인 · 권한 정책 변경 없음.
+- 구현: dyna Header.tsx의 상호를 header__brand span으로 감싸 전체 텍스트/title/홈 링크를 유지한다. styles/header/_header.scss에서 로고 제목 영역 min-width:0/shrink를 허용하고 브랜드만 overflow hidden/ellipsis/nowrap으로 표시한다. 로고 이미지/메뉴 토글은 줄어들지 않는다. 펼친 lg 헤더의 상호는 기존대로 shrink:0, collapsed에서는 shrink:1이라 기존 메뉴 overflow 측정과 접기 정책을 보존한다. 계정 링크/회원 상태 전환·서버 API · DB · 로그인 · 권한 정책 변경 없음.
 - 재현/브라우저: 실제 템플릿 SCSS를 컴파일한 Chromium CSS 레이아웃 픽스처에서 변경 전 320px 화면의 header inner 280px에 scrollWidth 588px으로 넘침을 확인했다. 수정 후 e2e/header-layout.spec.ts 19개(320/390/768px × 방문자/회원/회원 기능 꺼짐 × 로고 유무 = 18, 1024px 접힘/1920px 펼침 = 1) 통과. 내부/문서 넘침, 링크/토글 전체 viewport 포함, 상호/계정 겹침 없음, 한 줄 계정, 전체 상호 이름을 확인한다. 390px guest/로고 캡처를 직접 확인해 상호 말줄임과 로그인/회원가입/토글 한 줄을 확인했다.
 - 브라우저 검증 한계: 실제 SCSS + 동일 구조의 HTML과 기본 리셋을 쓰는 독립 레이아웃 픽스처다. 실제 홈페이지 전체 렌더/서버 데이터/로그인 요청/실제 아이콘 폰트를 검증한 것은 아니다. React SSR을 Playwright 안에서 직접 실행하려던 초기 하네스는 JSX 변환 차이로 실패해 제거했고, 제품 React 동작과 CSS 레이아웃 시험을 분리했다. 임시 header-layout.local.config.ts는 삭제했으며 정식 Playwright 설정은 바꾸지 않았다.
-- 최종 로컬 검증: 홈페이지 전체 67개 파일 · 767개 시험(신규 headerBrand 4개) 통과. 실제 Header의 로고 유무, 전체 상호/title/홈 링크, 회원 꺼짐, 회원 마이페이지/로그아웃을 검증했다. 기존 hospitalATemplate의 메뉴 overflow/버튼/Esc 시험도 함께 통과한다. 전체 프런트 타입 검사, 홈페이지 빌드, SCSS lint, lint 오류 0(기존 이미지 경고 3개), 신규 시험/e2e Prettier · git diff --check 확인. 기존 Header의 무관한 포맷은 유지했다.
+- 최종 로컬 검증: 홈페이지 전체 67개 파일 · 767개 시험(신규 headerBrand 4개) 통과. 실제 Header의 로고 유무, 전체 상호/title/홈 링크, 회원 꺼짐, 회원 마이페이지/로그아웃을 검증했다. 기존 dynaTemplate의 메뉴 overflow/버튼/Esc 시험도 함께 통과한다. 전체 프런트 타입 검사, 홈페이지 빌드, SCSS lint, lint 오류 0(기존 이미지 경고 3개), 신규 시험/e2e Prettier · git diff --check 확인. 기존 Header의 무관한 포맷은 유지했다.
 - 검증 한계/작업 보호: 로컬 백엔드 시험은 재실행하지 않았다. 로컬 Node 25.2.1, Node 22와 전체 회귀는 원격 CI에서 확인한다. 사용자 원래 체크아웃의 Oliva 하위 페이지 SCSS/HTML 변경 및 .bkit/, Corporate_Template_Plan_v0.1.md를 건드리지 않았다. 임의로 긴 계정 링크 문구/커스텀 로고 크기는 범위 밖이다.
 - 후속: 본문/작성자 검색, 독립 표 열/너비/순서, 카테고리 확장 등. 테마형 공지 · 자동 파기 · 백업 · 법률 확인의 보류 결정을 유지한다.
 
@@ -135,7 +135,7 @@
 - 관리자: PostsOverviewPage와 useBoards 필터 타입에 공개일 추가. 기준/날짜만 바꾸면 조회하지 않고 검색 시 현재 기준 조건만 남긴다. 기간 초기화는 세 날짜 범위를 모두 비우며 나머지 조건은 유지한다. 적용/초기화의 페이지/글 선택 초기화, 기존 postDateFilters 달력 자정→UTC/종료일 포함/서머타임 처리를 재사용한다. 오류/입력 라벨은 현재 기준 이름이다.
 - 최종 로컬 검증: 관리자 전체 68개 파일 · 568개 통과/기존 시간대 전용 1개 스킵. 날짜 UI 신규 6개(공개일과 작성일 양방향 전환/수정일에서 공개일 전환, 검색 전 요청 없음, 기존 기준 제거, 페이지·선택/상태/제목 유지, 오류/선택 유지, 휴지통/전체 기간 초기화, 뷰어). 별도 TZ=America/New_York의 날짜 시험 22개 모두 통과(서머타임 포함). 전체 프런트 타입 검사, 관리자 빌드, lint 오류 0(기존 경고 5개) 통과.
 - 백엔드 test_board_overview.py 71개(신규 12개)를 전용 cms_test_db/cms_app RLS로 통과: 공개일 양쪽/단일 경계와 미공개 초안/비공개 제외, 작성/수정일과 구분, total/페이지/분류/게시판/제목/상태·타 사업체 격리, 비공개/재공개/휴지통 뒤 최초 공개 유지, 잘못된/시간대 없는/역전 범위, 세 날짜 교집합, 뷰어 조회. 전체 app Ruff lint/format · mypy 174개 파일, 변경 페이지/시험 Prettier · git diff --check 통과. useBoards의 무관한 기존 포맷은 유지했다.
-- CI 실패 보완: 최신 커밋 0bad03f의 frontend 실행 [42348635267](https://github.com/parkjise/CMS/actions/runs/42348635267)에서 홈페이지 759개 시험은 통과했지만 hospitalATemplate 시험 종료 후 DeferredStylesheets.appendSwapped → appendLink가 document is not defined 미처리 거절을 발생시켰다. 최초 인수인계에도 있던 기존 문제다. 병합을 멈추고 shared/DeferredStylesheets에 effect별 AbortController와 cleanup abort를 추가했다. fetch/본문 대기 뒤 취소 여부를 확인하며 취소된 요청은 일반 링크 fallback도 붙이지 않는다. 이미 붙인 스타일은 기존대로 유지하고 정상 swap/CORS 실패 fallback은 보존한다. 정상 제품 정책 변경이 아니라 비동기 생명주기 버그 수정으로 기획 동작 추가는 없다.
+- CI 실패 보완: 최신 커밋 0bad03f의 frontend 실행 [42348635267](https://github.com/parkjise/CMS/actions/runs/42348635267)에서 홈페이지 759개 시험은 통과했지만 dynaTemplate 시험 종료 후 DeferredStylesheets.appendSwapped → appendLink가 document is not defined 미처리 거절을 발생시켰다. 최초 인수인계에도 있던 기존 문제다. 병합을 멈추고 shared/DeferredStylesheets에 effect별 AbortController와 cleanup abort를 추가했다. fetch/본문 대기 뒤 취소 여부를 확인하며 취소된 요청은 일반 링크 fallback도 붙이지 않는다. 이미 붙인 스타일은 기존대로 유지하고 정상 swap/CORS 실패 fallback은 보존한다. 정상 제품 정책 변경이 아니라 비동기 생명주기 버그 수정으로 기획 동작 추가는 없다.
 - 추가 검증: 신규 deferredStylesheetsLifecycle.test.tsx 4개(해제 후 fetch 성공/실패, 본문 대기 후 해제, 주소 전환의 이전 취소/새 CSS 적용)를 포함한 홈페이지 전체 66개 파일 · 763개 시험 통과. templatePerformance의 fetch 기대값에 signal을 반영했다. 홈페이지 lint 오류 0(기존 이미지 경고 3개), 전체 프런트 타입 검사, 홈페이지 프로덕션 빌드, 신규 시험/로더 Prettier와 git diff --check 통과. 이 보완 뒤 최신 head의 세 CI를 새로 확인해야 한다.
 - 검증 한계: 실제 브라우저 화면과 백엔드 전체 로컬 시험은 수행하지 않았다. 로컬 Node 25.2.1, Node 22와 전체 회귀는 원격 CI에서 확인한다. 원래 체크아웃의 `.bkit/`, `docs/Corporate_Template_Plan_v0.1.md`와 Oliva 작업은 건드리지 않았다.
 - 후속: 본문/작성자 검색, 독립 표 열/너비/순서, 카테고리 확장 등. 테마형 공지 · 자동 파기 · 백업 · 법률 확인의 보류 결정을 유지한다.
@@ -298,7 +298,7 @@
 - 테스트: `boards.test.tsx`에 이름 · 복합 조건 · 4종 유형 · URL 복원/변경/초기화 · 보기 전용 · 결과 없음 · 글쓰기 바로가기 검증 추가. 해당 파일 32개 통과, 관리자 전체 61개 파일 · 475개 시험 통과(Node 25.2.1).
 - 관리자 타입 검사 · 빌드 통과. lint 오류 0, 변경 밖 기존 react-refresh 경고 5건. 실제 브라우저 화면은 확인하지 않았다.
 - BM-01 기획서와 TASK(T-153 · 전체 태스크 수 · 후속 후보)를 갱신했다. DB · 권한 정책 · API 변경 없음.
-- 인수인계 PR #102의 frontend CI 실패를 발견해 로그 확인: 고객 홈페이지 `hospitalASubPages.test.tsx` 종료 뒤 `DeferredStylesheets.tsx`의 비동기 CSS 로딩이 `document is not defined`를 발생시킴. 734개 시험 자체는 통과했으나 미처리 오류 5건으로 job 실패. T-153 변경 전의 실행에서 발생했으며, 이번 관리자 검색 변경과 별개다. 해당 실패를 전체 CI 성공으로 기록하거나 재현 확인 없이 무시하지 않는다. 로그: https://github.com/parkjise/CMS/actions/runs/42198325573/job/127827080107
+- 인수인계 PR #102의 frontend CI 실패를 발견해 로그 확인: 고객 홈페이지 `dynaSubPages.test.tsx` 종료 뒤 `DeferredStylesheets.tsx`의 비동기 CSS 로딩이 `document is not defined`를 발생시킴. 734개 시험 자체는 통과했으나 미처리 오류 5건으로 job 실패. T-153 변경 전의 실행에서 발생했으며, 이번 관리자 검색 변경과 별개다. 해당 실패를 전체 CI 성공으로 기록하거나 재현 확인 없이 무시하지 않는다. 로그: https://github.com/parkjise/CMS/actions/runs/42198325573/job/127827080107
 - 다음 후보: 전체 글의 분류 필터, 목록 URL · 수정일 표시 등. 테마형 공지는 사용자가 스킵했으므로 자동으로 다시 시작하지 않는다.
 
 아래는 최초 인수인계 당시 기록이다. 현재 작업 내용은 위 최신 기록을 우선한다.

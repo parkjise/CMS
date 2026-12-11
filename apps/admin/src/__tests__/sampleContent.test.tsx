@@ -14,7 +14,7 @@ import type { TemplateItem } from '@/hooks/useTemplates'
 const codeTemplate: TemplateItem = {
   id: 'tpl-code',
   template_type: 'HOSPITAL',
-  name: '하스피털 A',
+  name: '다이나',
   description: null,
   thumbnail_url: null,
   css_variables: {},
@@ -22,7 +22,7 @@ const codeTemplate: TemplateItem = {
   is_active: true,
   min_plan: 'BASIC',
   locked: false,
-  code: 'TPL_HOSPITAL_A',
+  code: 'TPL_DYNA',
   renderer: 'code',
   styling: 'scss',
   has_sample_content: true,

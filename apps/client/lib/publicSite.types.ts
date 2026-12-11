@@ -80,7 +80,7 @@ export interface PublicSeoSettings {
 
 export interface PublicTemplate {
   template_type: string
-  /** 템플릿 코드 ('TPL_HOSPITAL_A') — 코드형 템플릿 레지스트리 키 (T-117) */
+  /** 템플릿 코드 ('TPL_DYNA') — 코드형 템플릿 레지스트리 키 (T-117) */
   code?: string | null
   renderer?: 'theme' | 'code'
   styling?: 'tailwind' | 'scss'

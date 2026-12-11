@@ -1,6 +1,6 @@
-"""T-304 레스토랑(restaurant-oliva) 서브 페이지 — 직접 페이지에 넣을 섹션 · 추천 구성.
+"""T-304 레스토랑(oliva) 서브 페이지 — 직접 페이지에 넣을 섹션 · 추천 구성.
 
-DB 없이 샘플(app/data/templates/TPL_RESTAURANT_OLIVA.json)과
+DB 없이 샘플(app/data/templates/TPL_OLIVA.json)과
 section_manage 의 이름표만 검증한다.
 """
 
@@ -12,7 +12,7 @@ from app.services.section_manage import (
     code_page_kinds,
 )
 
-CODE = "TPL_RESTAURANT_OLIVA"
+CODE = "TPL_OLIVA"
 
 
 def test_sample_has_five_sub_pages_and_notice():

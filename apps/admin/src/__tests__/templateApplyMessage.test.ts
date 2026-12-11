@@ -16,8 +16,8 @@ describe('applyResultMessage', () => {
   })
 
   it('샘플로 교체', () => {
-    expect(applyResultMessage('하스피털 A', 'replace_with_sample', 9)).toBe(
-      "'하스피털 A' 템플릿 샘플로 교체했습니다.",
+    expect(applyResultMessage('다이나', 'replace_with_sample', 9)).toBe(
+      "'다이나' 템플릿 샘플로 교체했습니다.",
     )
   })
 })

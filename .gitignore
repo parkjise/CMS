@@ -87,12 +87,12 @@ docs/mockups/docs/
 apps/client/templates/*/css/
 apps/client/templates/*/styles/index.css
 apps/client/templates/*/styles/index.css.map
-docs/mockups/design-templates/hospital-a/assets/styles/template.css
-docs/mockups/design-templates/hospital-a/assets/styles/template.css.map
+docs/mockups/design-templates/dyna/assets/styles/template.css
+docs/mockups/design-templates/dyna/assets/styles/template.css.map
 
 # 디자인 참고용 목업 (외부 테마 재구성 — 저장소에 올리지 않음)
 docs/mockups/design-templates/references/aigocy/
 docs/mockups/design-templates/references/rayo/
 docs/mockups/design-templates/references/mobbin/
 # 실제 병원 사이트 이미지가 대부분(170MB) — 로컬에서만 작업 (2026-12-08 사용자 결정)
-docs/mockups/design-templates/hospital-obgyn/
+docs/mockups/design-templates/mira/

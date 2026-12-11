@@ -1,5 +1,5 @@
 
-/Users/Js/Work/CMS/docs/mockups/design-templates/hospital-a 
+/Users/Js/Work/CMS/docs/mockups/design-templates/dyna 
 템플릿을 수정할거야 
 1. 메뉴 구성을 아래 자료 참고해서 해줘 
 /Users/Js/Work/CMS/docs/mockups/기획/기업/중소/SME_CMS_website_planning_wireframes.html

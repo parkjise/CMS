@@ -75,7 +75,7 @@ const Linked = ({
   )
 
 /**
- * 콘텐츠 연결 (CONTENT_LIST) — hospital-a 디자인 (T-263, 콘텐츠 관리 기획서 5장).
+ * 콘텐츠 연결 (CONTENT_LIST) — dyna 디자인 (T-263, 콘텐츠 관리 기획서 5장).
  * 데이터 · 칸 · 동작은 테마형(components/sections/ContentList)과 같고 화면만 템플릿 BEM + SCSS.
  * 카드는 게시판 갤러리형, 목록은 웹진형, FAQ 는 FAQ형 스타일을 그대로 쓰고 연혁 · 로고 줄은 content-list.
  * 스위치 꺼짐 · 유형 없음은 관리자에게만 안내 (T-261).

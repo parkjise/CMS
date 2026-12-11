@@ -242,7 +242,7 @@ async def test_analytics(test_tenant: dict) -> dict:
         await session.execute(
             text(
                 "INSERT INTO site_analytics (id, tenant_id, date, page_views, unique_visitors, created_at, updated_at) "  # noqa: E501
-                "VALUES (:id, :tenant_id, CURRENT_DATE, 42, 17, now(), now()) "
+                "VALUES (:id, :tenant_id, (now() AT TIME ZONE 'Asia/Seoul')::date, 42, 17, now(), now()) "  # noqa: E501 — 대시보드는 한국 날짜로 센다
                 "ON CONFLICT (tenant_id, date) DO UPDATE SET page_views = 42, unique_visitors = 17"  # noqa: E501
             ),
             {"id": str(analytics_id), "tenant_id": test_tenant["id"]},

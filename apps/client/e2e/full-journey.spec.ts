@@ -521,7 +521,7 @@ test.describe('T-078 전체 통합 시나리오', () => {
     expect(await homeIds()).toEqual(before)
   })
 
-  test('시나리오 13: 하스피털 A 로 바꾸면 곧바로 그 화면이 나오고, 편집 모드로 글을 고칠 수 있다 (T-125-A)', async ({
+  test('시나리오 13: 다이나 로 바꾸면 곧바로 그 화면이 나오고, 편집 모드로 글을 고칠 수 있다 (T-125-A)', async ({
     page,
     request,
   }) => {

@@ -1,7 +1,7 @@
 'use client'
 
 /**
- * hospital-a 회원 탈퇴 — 목업 components/sub/withdraw-form.html 마크업 그대로 (T-124).
+ * dyna 회원 탈퇴 — 목업 components/sub/withdraw-form.html 마크업 그대로 (T-124).
  * 로직은 공통 화면과 같은 훅(useWithdrawForm). 완료 화면은 로그인 확인 밖에서 그린다 (T-114 E2E 발견).
  */
 import { useEffect, useState } from 'react'

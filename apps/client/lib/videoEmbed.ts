@@ -7,7 +7,7 @@ const FILE = /^https:\/\/[^\s/]+\/\S+\.(?:mp4|webm)(?:\?\S*)?$/i
 
 export function videoEmbed(url: string): VideoEmbed | null {
   const youtube = url.match(YOUTUBE)
-  // 쿠키를 남기지 않는 주소 — hospital-a 영상 목록과 같다
+  // 쿠키를 남기지 않는 주소 — dyna 영상 목록과 같다
   if (youtube) return { kind: 'iframe', src: `https://www.youtube-nocookie.com/embed/${youtube[1]}?rel=0` }
   const vimeo = url.match(VIMEO)
   if (vimeo) return { kind: 'iframe', src: `https://player.vimeo.com/video/${vimeo[1]}?dnt=1` }

@@ -1,6 +1,6 @@
 import { type SitePolicy, policyDate, policyParagraphs } from '@/lib/sitePolicy'
 
-/** 이용약관 · 개인정보처리방침 본문 — hospital-a (T-200 · T-224 버전) */
+/** 이용약관 · 개인정보처리방침 본문 — dyna (T-200 · T-224 버전) */
 export function PolicyView({ policy }: { policy: SitePolicy }) {
   const history = policy.history ?? []
   return (

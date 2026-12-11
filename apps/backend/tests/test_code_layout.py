@@ -18,8 +18,8 @@ from app.data.template_samples import load_sample
 from app.services import code_layout, page_version
 from tests.conftest import _TestSession  # type: ignore
 
-OLIVA = "TPL_RESTAURANT_OLIVA"
-HOSPITAL = "TPL_HOSPITAL_A"
+OLIVA = "TPL_OLIVA"
+HOSPITAL = "TPL_DYNA"
 _URL = "/api/v1/sections"
 
 
@@ -527,7 +527,7 @@ class TestPreview:
             linked
         }
         await _apply(client, auth_headers, templates["oliva"])
-        # 다시 보면 그때 보관한 hospital-a 구성 + 연결 섹션
+        # 다시 보면 그때 보관한 dyna 구성 + 연결 섹션
         again = await self._preview(client, test_tenant["slug"], templates["hospital"])
         assert {s["id"] for s in again} == hospital_ids | {linked}
         # 지금 템플릿 미리보기는 지금 섹션 그대로

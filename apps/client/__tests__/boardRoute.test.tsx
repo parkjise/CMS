@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PublicSite } from '@/lib/publicSite.types'
-import { hospitalAManifest } from '@/templates/hospital-a/manifest'
+import { dynaManifest } from '@/templates/dyna/manifest'
 
 const { fetchPublicSite, fetchPublicPost, renderer } = vi.hoisted(() => ({
   fetchPublicSite: vi.fn(),
@@ -23,11 +23,11 @@ vi.mock('@/components/edit/EditToolbar', () => ({ EditToolbar: () => null }))
 vi.mock('@/components/layout/FloatingButtons', () => ({ FloatingButtons: () => null }))
 
 import { CodeRoutePage, codeRouteMetadata } from '@/templates/codeRoute'
-import { hospitalAEntry } from '@/templates/hospital-a/entry'
+import { dynaEntry } from '@/templates/dyna/entry'
 import { TemplateSwitching } from '@/templates/shared/TemplateSwitching'
 
 const news = { id: 'b1', name: '병원 소식', slug: 'news', description: '', board_type: 'LIST' as const }
-const site = (template = { renderer: 'code', code: 'TPL_HOSPITAL_A' }): PublicSite =>
+const site = (template = { renderer: 'code', code: 'TPL_DYNA' }): PublicSite =>
   ({
     tenant: { id: 't', slug: 'demo', name: '데모', template_type: 'HOSPITAL', plan_type: 'BASIC', custom_domain: 'clinic.example' },
     sections: [],
@@ -39,8 +39,8 @@ const site = (template = { renderer: 'code', code: 'TPL_HOSPITAL_A' }): PublicSi
 
 const params = (...path: string[]) => ({ tenant_slug: 'demo', path })
 const page = (...path: string[]) =>
-  CodeRoutePage({ entry: hospitalAEntry, params: params(...path), searchParams: {} })
-const meta = (...path: string[]) => codeRouteMetadata(hospitalAEntry, params(...path))
+  CodeRoutePage({ entry: dynaEntry, params: params(...path), searchParams: {} })
+const meta = (...path: string[]) => codeRouteMetadata(dynaEntry, params(...path))
 const NOT_FOUND = '페이지를 찾을 수 없습니다'
 
 beforeEach(() => {
@@ -112,6 +112,6 @@ describe('새 게시판 주소 (T-140-B)', () => {
   })
 
   it('매니페스트 페이지 key 와 겹치지 않는다', () => {
-    expect(hospitalAManifest.pages.map((p) => p.key)).not.toContain('b')
+    expect(dynaManifest.pages.map((p) => p.key)).not.toContain('b')
   })
 })

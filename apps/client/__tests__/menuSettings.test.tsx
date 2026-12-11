@@ -5,7 +5,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { Navbar } from '@/components/layout/Navbar'
 import { applyMenu } from '@/lib/menuSettings'
 import type { PublicSection } from '@/lib/publicSite.types'
-import { hospitalAManifest } from '@/templates/hospital-a/manifest'
+import { dynaManifest } from '@/templates/dyna/manifest'
 
 // 상단 메뉴 설정 (T-036-B)
 
@@ -153,10 +153,10 @@ describe('테마형 상단 메뉴 — 새 게시판 (T-141)', () => {
 })
 
 describe('코드형 메뉴 기본값 동기화', () => {
-  it('백엔드 메뉴 파일(TPL_HOSPITAL_A.menu.json)이 매니페스트 gnb 페이지 · 그 하위 페이지와 같다', () => {
-    const file = join(__dirname, '../../backend/app/data/templates/TPL_HOSPITAL_A.menu.json')
+  it('백엔드 메뉴 파일(TPL_DYNA.menu.json)이 매니페스트 gnb 페이지 · 그 하위 페이지와 같다', () => {
+    const file = join(__dirname, '../../backend/app/data/templates/TPL_DYNA.menu.json')
     const backend = JSON.parse(readFileSync(file, 'utf8')) as { key: string; title: string; parent?: string }[]
-    const pages = hospitalAManifest.pages
+    const pages = dynaManifest.pages
     const expected = pages
       .filter((p) => p.menu === 'gnb')
       .flatMap((p) => [

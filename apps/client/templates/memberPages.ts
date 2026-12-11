@@ -21,4 +21,4 @@ export const isMemberPage = (value: string | undefined): value is MemberPageKey 
   Boolean(value && Object.prototype.hasOwnProperty.call(MEMBER_PAGES, value))
 
 /** 회원 화면을 템플릿 디자인으로 직접 그리는 코드형 템플릿 (폴더 키) */
-export const MEMBER_SCREEN_TEMPLATES = new Set(['hospital-a'])
+export const MEMBER_SCREEN_TEMPLATES = new Set(['dyna'])

@@ -53,19 +53,19 @@ describe('CreateTenantModal', () => {
     expect(mutateAsync.mock.calls[0][0]).not.toHaveProperty('template_code')
   })
 
-  it('시작 템플릿을 고르면 template_code 와 업종을 함께 보낸다 (T-120)', async () => {
+  it('시작 템플릿을 고르면 template_code 를 보내고 범용 템플릿은 고른 업종을 그대로 둔다 (T-120 · T-313)', async () => {
     const user = userEvent.setup()
     mutateAsync.mockResolvedValue({})
     render(<CreateTenantModal open onClose={() => {}} />)
     await user.type(screen.getByLabelText('사업체명'), '새의원')
     await user.type(screen.getByLabelText('slug (URL 식별자)'), 'newclinic')
-    await user.selectOptions(screen.getByLabelText('시작 템플릿'), 'TPL_HOSPITAL_A')
+    await user.selectOptions(screen.getByLabelText('시작 템플릿'), 'TPL_DYNA')
     await user.type(screen.getByLabelText('관리자 이메일'), 'a@clinic.com')
     await user.type(screen.getByLabelText('관리자 초기 비밀번호'), 'password123')
     await user.click(screen.getByRole('button', { name: '생성' }))
     await waitFor(() =>
       expect(mutateAsync).toHaveBeenCalledWith(
-        expect.objectContaining({ template_code: 'TPL_HOSPITAL_A', template_type: 'HOSPITAL' }),
+        expect.objectContaining({ template_code: 'TPL_DYNA', template_type: 'GENERAL' }),
       ),
     )
   })

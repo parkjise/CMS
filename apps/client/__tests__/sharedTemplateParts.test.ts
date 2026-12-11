@@ -15,7 +15,7 @@ describe('코드형 템플릿 공용 화면 (T-302)', () => {
     const offenders = walk(SHARED)
       .filter((file) => /\.(tsx?|scss)$/.test(file))
       .filter((file) =>
-        /(from|import|@use|@forward)\s+['"][^'"\n]*(hospital-a|restaurant-oliva)\//.test(readFileSync(file, 'utf8')),
+        /(from|import|@use|@forward)\s+['"][^'"\n]*(dyna|oliva)\//.test(readFileSync(file, 'utf8')),
       )
     expect(offenders).toEqual([])
   })

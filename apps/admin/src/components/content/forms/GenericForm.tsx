@@ -25,14 +25,14 @@ const EXTRA_ITEM_KEYS: Record<string, string[]> = {
   faq_items: ['question', 'answer'],
   // 숫자 섹션 (STATS, T-298)
   stats: ['number', 'label', 'icon_url'],
-  // 레스토랑 템플릿 (restaurant-oliva, T-303)
+  // 레스토랑 템플릿 (oliva, T-303)
   hero_photos: ['image_url', 'alt', 'quote'],
   dishes: ['image_url', 'name_it', 'name', 'price', 'description'],
   extras: ['group_it', 'group', 'name', 'price'],
   principles: ['label', 'description'],
   wines: ['name_it', 'description', 'price'],
   service_times: ['label', 'value'],
-  // 레스토랑 서브 페이지 (restaurant-oliva, T-304)
+  // 레스토랑 서브 페이지 (oliva, T-304)
   categories: ['label', 'href'],
   promises: ['name_it', 'title', 'description'],
   moments: ['image_url', 'title_it', 'meta', 'description'],

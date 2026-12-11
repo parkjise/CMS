@@ -69,7 +69,7 @@ const LABELS: Record<string, string> = {
   faq_items: '질문 · 답변',
   question: '질문',
   answer: '답변',
-  // 레스토랑 템플릿 (restaurant-oliva, T-303)
+  // 레스토랑 템플릿 (oliva, T-303)
   title_en: '원어 제목',
   button_label: '버튼 문구',
   button_url: '버튼 주소',
@@ -106,7 +106,7 @@ const LABELS: Record<string, string> = {
   value: '시간',
   closed_note: '휴무 안내',
   map_button_label: '지도 버튼 문구',
-  // 레스토랑 서브 페이지 (restaurant-oliva, T-304)
+  // 레스토랑 서브 페이지 (oliva, T-304)
   variant: '배치',
   title_it: '원어 제목',
   caption_it: '사진 원어 글',

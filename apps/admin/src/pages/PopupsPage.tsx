@@ -228,7 +228,7 @@ export const PopupsPage = () => {
     <SitePage
       title="팝업 관리"
       summary="홈페이지 첫 화면에 뜨는 사진 팝업"
-      description="이벤트 · 휴진 안내처럼 방문자에게 먼저 알릴 내용을 올리세요. 여러 장이면 순서대로 넘겨 보이고, 방문자는 '오늘 하루 보지 않기'로 닫을 수 있어요. 지금은 하스피털 A 템플릿에서 보여요."
+      description="이벤트 · 휴진 안내처럼 방문자에게 먼저 알릴 내용을 올리세요. 여러 장이면 순서대로 넘겨 보이고, 방문자는 '오늘 하루 보지 않기'로 닫을 수 있어요. 지금은 다이나 템플릿에서 보여요."
     >
       <section className={SITE_CARD} aria-label="팝업 목록">
         <div className="flex flex-wrap items-center justify-between gap-3">

@@ -30,7 +30,7 @@ const hideForToday = (tenantSlug: string) => {
 interface Options {
   popups: PublicPopup[]
   tenantSlug: string
-  /** 열리고 닫힐 때 — hospital-a 는 메인 슬라이드를 멈춘다 (popupGate) */
+  /** 열리고 닫힐 때 — dyna 는 메인 슬라이드를 멈춘다 (popupGate) */
   onOpenChange?: (open: boolean) => void
 }
 
@@ -38,7 +38,7 @@ interface Options {
  * 홈페이지 팝업 열기 · 닫기 (T-299, 테마형 공용 T-300)
  * - 지금 노출 기간인 팝업만, 오늘 하루 보지 않기(24시간) · Esc · 편집 모드에서는 띄우지 않음
  * - 열린 동안 본문 스크롤 잠금 · 닫기 버튼에 초점, 닫으면 원래 초점으로
- * 화면(마크업 · 스타일)은 템플릿마다 따로 — hospital-a 는 SCSS, 테마형은 Tailwind
+ * 화면(마크업 · 스타일)은 템플릿마다 따로 — dyna 는 SCSS, 테마형은 Tailwind
  */
 export function usePopupDialog({ popups, tenantSlug, onOpenChange }: Options) {
   const isEditing = useEditStore(selectEditingUi)

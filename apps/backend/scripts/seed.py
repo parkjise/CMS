@@ -179,14 +179,14 @@ TEMPLATES = [
 # fmt: off
 CODE_TEMPLATES = [
     {
-        "code": "TPL_HOSPITAL_A",
+        "code": "TPL_DYNA",
         "renderer": "code",
         "styling": "scss",
         "version": "1.0.0",
-        "template_type": "HOSPITAL",
-        "name": "하스피털 A",
-        "description": "큰 비주얼 슬라이드와 명조 타이포의 병원·클리닉 템플릿",
-        "thumbnail_url": "/templates/hospital-a/1.0.0/head_slide1.jpg",
+        "template_type": "GENERAL",
+        "name": "다이나",
+        "description": "큰 비주얼 슬라이드와 숫자 카드로 회사를 소개하는 범용 템플릿",
+        "thumbnail_url": "/templates/dyna/1.0.0/head_slide1.jpg",
         "css_variables": {
             "primary": "#0ea5a0",
             "primary_hover": "#0c8a86",
@@ -208,18 +208,18 @@ CODE_TEMPLATES = [
             "NOTICE_LATEST",
         ],
         "min_plan": "BASIC",
-        "sample_content": load_sample("TPL_HOSPITAL_A"),
+        "sample_content": load_sample("TPL_DYNA"),
     },
-    # 레스토랑 (Phase 26, T-303) — 음식점 업종, 목업 restaurant-oliva
+    # 레스토랑 (Phase 26, T-303) — 음식점 업종, 목업 oliva
     {
-        "code": "TPL_RESTAURANT_OLIVA",
+        "code": "TPL_OLIVA",
         "renderer": "code",
         "styling": "scss",
         "version": "1.0.0",
         "template_type": "RESTAURANT",
-        "name": "레스토랑 올리바",
+        "name": "올리바",
         "description": "아치형 사진과 크림 · 올리브 색의 이탈리안 레스토랑 템플릿",
-        "thumbnail_url": "/templates/restaurant-oliva/1.0.0/dining-room.webp",
+        "thumbnail_url": "/templates/oliva/1.0.0/dining-room.webp",
         "css_variables": {
             "primary": "#303c2b",
             "primary_hover": "#242d20",
@@ -245,7 +245,7 @@ CODE_TEMPLATES = [
             "CONTENT_BLOCK", "RESERVATION", "MAP",
         ],
         "min_plan": "BASIC",
-        "sample_content": load_sample("TPL_RESTAURANT_OLIVA"),
+        "sample_content": load_sample("TPL_OLIVA"),
     },
 ]
 # fmt: on

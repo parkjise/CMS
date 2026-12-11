@@ -16,7 +16,7 @@ export function buildTemplatePreviewUrl(
 }
 
 /**
- * 미리보기에 넘길 템플릿 식별자 — 코드형은 템플릿 코드('TPL_HOSPITAL_A'),
+ * 미리보기에 넘길 템플릿 식별자 — 코드형은 템플릿 코드('TPL_DYNA'),
  * 테마형은 템플릿 ID. 홈페이지 미리보기가 코드로 코드형 화면을 고른다 (T-125).
  */
 export function previewTemplateRef(template: { id: string; code?: string | null }): string {

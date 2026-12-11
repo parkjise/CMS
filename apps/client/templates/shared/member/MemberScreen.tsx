@@ -1,6 +1,6 @@
 'use client'
 
-/** hospital-a 회원 화면 분기 (T-124) — /{slug}/member/{page} */
+/** dyna 회원 화면 분기 (T-124) — /{slug}/member/{page} */
 import MemberProviders from '@/components/member/MemberProviders'
 import RequireMember from '@/components/member/RequireMember'
 import type { MemberRoute } from '../contracts'

@@ -12,5 +12,5 @@ export interface StartTemplateOption {
 
 export const START_TEMPLATES: StartTemplateOption[] = [
   { code: '', label: '기본 섹션으로 시작' },
-  { code: 'TPL_HOSPITAL_A', label: '하스피털 A — 샘플 문구·이미지 포함', templateType: 'HOSPITAL' },
+  { code: 'TPL_DYNA', label: '다이나 — 샘플 문구·이미지 포함' },
 ]

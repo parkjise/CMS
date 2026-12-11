@@ -37,7 +37,7 @@ const yearOf = (post: PublicSectionPost): string => {
 }
 
 /**
- * 게시판 연결 (BOARD_LATEST) — hospital-a 디자인 (T-264, 페이지 기획서 PM-04 · T-243).
+ * 게시판 연결 (BOARD_LATEST) — dyna 디자인 (T-264, 페이지 기획서 PM-04 · T-243).
  * 데이터 · 칸 · 동작은 테마형(components/sections/BoardLatest)과 같고 화면만 템플릿 BEM + SCSS.
  * 목록 = 공지 목록(board-list), 카드 = 갤러리형(board-gallery), FAQ = FAQ형(board-faq),
  * 연혁 = 콘텐츠 연결과 같은 content-list 연혁. 비밀글 · 회원 전용 게시판 글은 서버가 보내지 않는다.

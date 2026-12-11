@@ -21,7 +21,7 @@ const site = (overrides: Partial<PublicSite> = {}): PublicSite =>
     sections: [],
     seo_settings: null,
     sns_settings: null,
-    template: { renderer: 'code', code: 'TPL_HOSPITAL_A' },
+    template: { renderer: 'code', code: 'TPL_DYNA' },
     boards: [news],
     ...overrides,
   }) as unknown as PublicSite

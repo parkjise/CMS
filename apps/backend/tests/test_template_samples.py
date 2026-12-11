@@ -32,8 +32,30 @@ _spec.loader.exec_module(_seed)
 
 
 def _client_key(code: str) -> str:
-    """TPL_HOSPITAL_A → hospital-a (클라이언트 폴더 이름)."""
+    """TPL_DYNA → dyna (클라이언트 폴더 이름)."""
     return code.removeprefix("TPL_").lower().replace("_", "-")
+
+
+_INDUSTRY_WORDS = ("HOSPITAL", "PENSION", "RESTAURANT", "STARTUP", "CLINIC", "DENTAL")
+
+
+class TestTemplateNames:
+    """T-313 — 코드형 템플릿 코드 · 폴더 이름에 업종을 넣지 않는다.
+
+    업종은 template_type 으로만 구분한다.
+    """
+
+    @pytest.mark.parametrize("template", _seed.CODE_TEMPLATES, ids=lambda t: t["code"])
+    def test_code_has_no_industry_word(self, template: dict):
+        assert not any(w in template["code"] for w in _INDUSTRY_WORDS)
+
+    def test_client_folders_have_no_industry_word(self):
+        folders = [p.name.upper() for p in CLIENT_TEMPLATES.iterdir() if p.is_dir()]
+        assert not [f for f in folders if any(w in f for w in _INDUSTRY_WORDS)]
+
+    def test_dyna_is_general(self):
+        dyna = next(t for t in _seed.CODE_TEMPLATES if t["code"] == "TPL_DYNA")
+        assert dyna["template_type"] == "GENERAL"
 
 
 class TestSampleFiles:
@@ -115,15 +137,15 @@ async def super_headers() -> dict:
 
 @pytest.fixture
 async def hospital_template():
-    """시드와 같은 TPL_HOSPITAL_A 템플릿 (테스트 DB 에 없으면 만들고 끝나면 지움)."""
-    definition = next(t for t in _seed.CODE_TEMPLATES if t["code"] == "TPL_HOSPITAL_A")
+    """시드와 같은 TPL_DYNA 템플릿 (테스트 DB 에 없으면 만들고 끝나면 지움)."""
+    definition = next(t for t in _seed.CODE_TEMPLATES if t["code"] == "TPL_DYNA")
     async with _TestSession() as session:
         await session.execute(
             text("SELECT set_config('app.is_super_admin', 'true', true)")
         )
         existing = (
             await session.execute(
-                text("SELECT id FROM templates WHERE code = 'TPL_HOSPITAL_A'")
+                text("SELECT id FROM templates WHERE code = 'TPL_DYNA'")
             )
         ).scalar_one_or_none()
         created = existing is None
@@ -135,7 +157,7 @@ async def hospital_template():
                     " section_layouts, is_active, min_plan, code, renderer, styling,"
                     " version, sample_content, created_at, updated_at) VALUES"
                     " (:id, 'HOSPITAL', :name, CAST(:css AS jsonb), '[]'::jsonb, true,"
-                    " 'BASIC', 'TPL_HOSPITAL_A', 'code', 'scss', :ver,"
+                    " 'BASIC', 'TPL_DYNA', 'code', 'scss', :ver,"
                     " CAST(:sample AS jsonb), now(), now())"
                 ),
                 {
@@ -212,7 +234,7 @@ class TestTenantCreateWithTemplate:
             resp = await client.post(
                 "/api/super/v1/tenants",
                 headers=super_headers,
-                json=_payload(slug, "TPL_HOSPITAL_A"),
+                json=_payload(slug, "TPL_DYNA"),
             )
             assert resp.status_code == 200, resp.text
             tid = resp.json()["data"]["tenant"]["id"]
@@ -234,7 +256,7 @@ class TestTenantCreateWithTemplate:
                 tid, "SELECT DISTINCT page_key FROM sections WHERE tenant_id = :t"
             )
             sample_pages = next(
-                t for t in _seed.CODE_TEMPLATES if t["code"] == "TPL_HOSPITAL_A"
+                t for t in _seed.CODE_TEMPLATES if t["code"] == "TPL_DYNA"
             )["sample_content"]["pages"]
             assert {p.page_key for p in pages} == {
                 key for key, sections in sample_pages.items() if sections
@@ -255,7 +277,7 @@ class TestTenantCreateWithTemplate:
 
             site = await client.get(f"/api/public/site/{slug}")
             data = site.json()["data"]
-            assert data["template"]["code"] == "TPL_HOSPITAL_A"
+            assert data["template"]["code"] == "TPL_DYNA"
             intro = next(s for s in data["sections"] if s["section_type"] == "INTRO")
             title = next(st for st in intro["settings"] if st["field_key"] == "title")
             assert title["field_value"] == "Every Detail\nBegins with You"

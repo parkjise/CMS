@@ -25,7 +25,7 @@ class Template(Base, TimestampMixin):
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
     template_type: Mapped[str] = mapped_column(String(50), nullable=False, index=True)
-    # 템플릿 코드 ('TPL_HOSPITAL_A') — 클라이언트 레지스트리 키 (기획서 11.7)
+    # 템플릿 코드 ('TPL_DYNA') — 클라이언트 레지스트리 키 (기획서 11.7)
     code: Mapped[str | None] = mapped_column(String(50), nullable=True, unique=True)
     # theme: 공용 섹션 컴포넌트 + CSS 변수 / code: 템플릿 전용 마크업·스타일
     renderer: Mapped[str] = mapped_column(
