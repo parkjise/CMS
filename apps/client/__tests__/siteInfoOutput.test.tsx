@@ -258,7 +258,7 @@ describe('코드형(dyna) 푸터 · 오시는 길', () => {
         })}
       />
     )
-    const hours = screen.getByRole('heading', { name: '운영 시간' }).parentElement as HTMLElement
+    const hours = screen.getByRole('heading', { name: '업무 시간' }).parentElement as HTMLElement
     expect(within(hours).getByText('월~금')).toBeInTheDocument()
     expect(within(hours).getByText('10:00 ~ 14:00')).toBeInTheDocument()
     expect(within(hours).getByText('설 연휴 휴진')).toBeInTheDocument()
@@ -270,7 +270,7 @@ describe('코드형(dyna) 푸터 · 오시는 길', () => {
 
   it('요일별 표가 없으면 예전 평일 · 토요일 글자 그대로', () => {
     render(<HospitalFooter info={resolved({ hours_weekday: '09:00 - 18:00' })} />)
-    const hours = screen.getByRole('heading', { name: '운영 시간' }).parentElement as HTMLElement
+    const hours = screen.getByRole('heading', { name: '업무 시간' }).parentElement as HTMLElement
     // 두 글자 요일 이름은 예전처럼 자간을 넓혀 줄을 맞춘다
     expect(within(hours).getByText('평일')).toHaveClass('footer__hours-day--spaced')
     expect(within(hours).getByText('09:00 - 18:00')).toBeInTheDocument()

@@ -280,7 +280,9 @@ class TestTenantCreateWithTemplate:
             assert data["template"]["code"] == "TPL_DYNA"
             intro = next(s for s in data["sections"] if s["section_type"] == "INTRO")
             title = next(st for st in intro["settings"] if st["field_key"] == "title")
-            assert title["field_value"] == "Every Detail\nBegins with You"
+            assert title["field_value"] == (
+                "Precision in Every Detail\nInnovation for Tomorrow"
+            )
             assert title["is_sample"] is True
         finally:
             await _cleanup_tenant(slug)

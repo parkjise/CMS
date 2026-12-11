@@ -199,14 +199,14 @@ describe('메인 최신 공지 (T-139)', () => {
   it('공개 글이 있으면 실제 글', () => {
     render(home({ total: 1, page: 1, size: 4, has_posts: true, items: [post] }))
     expect(screen.getByRole('link', { name: /실제 공지/ })).toHaveAttribute('href', '/demo/notice/post-1')
-    expect(screen.queryByText('연말연시 운영 시간 안내')).not.toBeInTheDocument()
+    expect(screen.queryByText('본사 및 스마트 제조센터 운영 안내')).not.toBeInTheDocument()
   })
 
   it.each([[null], [undefined], [{ total: 0, page: 1, size: 4, has_posts: false, items: [] }]])(
     '공개 글이 없으면 샘플 (%s)',
     (latest) => {
       render(home(latest))
-      expect(screen.getByText('연말연시 운영 시간 안내')).toBeInTheDocument()
+      expect(screen.getByText('본사 및 스마트 제조센터 운영 안내')).toBeInTheDocument()
     },
   )
 })

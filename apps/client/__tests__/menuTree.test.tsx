@@ -237,6 +237,10 @@ describe('코드형(dyna) 상단 메뉴 트리', () => {
       'href',
       '/demo/about'
     )
-    expect(nav.querySelector('.header__submenu')).toBeNull()
+    // 트리가 없으면 기본 페이지 묶음이 드롭다운 (T-314a) — 이름 바꾼 묶음도 같은 하위 페이지
+    const parent = within(nav).getByRole('link', { name: '예전 이름' }).closest('li') as HTMLElement
+    expect(
+      Array.from(parent.querySelectorAll('.header__sub-link')).map((a) => a.textContent)
+    ).toEqual(['브랜드 소개', '연혁', '오시는 길'])
   })
 })

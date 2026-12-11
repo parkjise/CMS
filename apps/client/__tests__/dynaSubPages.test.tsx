@@ -171,14 +171,23 @@ describe('게시판을 2단계 메뉴에 (T-216)', () => {
         board={board}
       />,
     )
+  // 상단 메뉴 칸만 — 하위 메뉴 드롭다운은 빼고 (T-314a)
   const gnb = () =>
-    within(screen.getByRole('navigation', { name: '주 메뉴' }))
-      .getAllByRole('link')
-      .map((a) => a.textContent)
+    Array.from(
+      screen.getByRole('navigation', { name: '주 메뉴' }).querySelectorAll('a.header__menu-link'),
+    ).map((a) => a.textContent)
+  const dropdown = (title: string) =>
+    Array.from(
+      Array.from(screen.getByRole('navigation', { name: '주 메뉴' }).querySelectorAll('.header__menu-item'))
+        .find((li) => li.querySelector('.header__menu-link')?.textContent === title)
+        ?.querySelectorAll('.header__sub-link') ?? [],
+    ).map((a) => a.textContent)
 
   it('묶음 아래 게시판은 상단 메뉴에서 빠지고 그 묶음의 하위 탭 끝에 나온다', () => {
     renderWith('about', [press])
     expect(gnb()).not.toContain('보도자료')
+    // 상단 메뉴 드롭다운에는 묶음 페이지 + 게시판 (T-314a)
+    expect(dropdown('회사소개')).toEqual(['브랜드 소개', '연혁', '오시는 길', '보도자료'])
     const tabs = screen.getByRole('navigation', { name: '하위 메뉴' })
     expect(within(tabs).getAllByRole('link').map((a) => a.textContent)).toEqual([
       '브랜드 소개',
