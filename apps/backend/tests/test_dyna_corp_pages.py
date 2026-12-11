@@ -41,6 +41,9 @@ def test_corp_blocks_are_offered_with_readable_labels():
         "corp-location",
         "corp-table",
         "corp-badges",
+        "corp-mix",
+        "corp-partners",
+        "corp-downloads",
     }
     for variant, label in corp.items():
         assert label == LAYOUT_LABELS[variant]
@@ -62,4 +65,23 @@ def test_business_group_has_four_pages_in_sample_and_menu():
     assert menu["business"] is None
     assert all(menu[key] == "business" for key in BUSINESS[1:])
     for key in BUSINESS:
+        assert "BAZZAR" not in str(pages[key]), key
+
+
+PORTFOLIO_PR = {
+    "portfolio": None,
+    "portfolio-projects": "portfolio",
+    "portfolio-partners": "portfolio",
+    "notice": None,
+    "news": "notice",
+    "downloads": "notice",
+}
+
+
+def test_portfolio_and_pr_groups_in_sample_and_menu():
+    pages = load_sample(CODE)["pages"]
+    menu = {m["key"]: m.get("parent") for m in load_menu(CODE)}
+    for key, parent in PORTFOLIO_PR.items():
+        assert key in pages
+        assert menu[key] == parent
         assert "BAZZAR" not in str(pages[key]), key

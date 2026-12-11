@@ -77,7 +77,7 @@ describe('dyna 서브 페이지 (T-122)', () => {
       new Set([
         // 기업형 회사 페이지 (T-314b · T-314c)
         'corp-stats', 'corp-profile', 'corp-cards', 'corp-cta', 'corp-greeting', 'corp-values', 'corp-statements',
-        'corp-org', 'corp-location', 'corp-table', 'corp-badges',
+        'corp-org', 'corp-location', 'corp-table', 'corp-badges', 'corp-mix', 'corp-partners', 'corp-downloads',
       ]),
     )
   })
@@ -215,11 +215,13 @@ describe('게시판을 2단계 메뉴에 (T-216)', () => {
     expect(within(tabs).getByRole('link', { name: '회사개요' })).toBeInTheDocument()
   })
 
-  it('하위 페이지가 없던 묶음도 게시판이 들어가면 탭이 생긴다', () => {
+  it('홍보센터 묶음 아래 게시판도 하위 탭 끝에 (T-314d)', () => {
     renderWith('notice', [{ ...press, menu_parent: 'notice' }])
     const tabs = screen.getByRole('navigation', { name: '하위 메뉴' })
     expect(within(tabs).getAllByRole('link').map((a) => a.textContent)).toEqual([
       '공지사항',
+      '회사소식·뉴스',
+      '자료실',
       '보도자료',
     ])
   })

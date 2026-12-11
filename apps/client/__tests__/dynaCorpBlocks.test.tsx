@@ -9,9 +9,12 @@ import {
   CorpBadges,
   CorpCards,
   CorpCta,
+  CorpDownloads,
   CorpGreeting,
   CorpLocation,
+  CorpMix,
   CorpOrg,
+  CorpPartners,
   CorpProfile,
   CorpStats,
   CorpTable,
@@ -160,5 +163,29 @@ describe('다이나 회사 블록 (T-314b)', () => {
     const { container } = render(<CorpBadges section={block('business-cert', 'corp-badges')} editable={false} tenantSlug="demo" />)
     expect(container.querySelectorAll('.corp-cert__group--2')).toHaveLength(8)
     expect(screen.getByText('IATF 16949:2016')).toHaveClass('corp-cert__title')
+  })
+
+  it('사업 비중: 도넛 · 막대 모두 비중만큼 (SVG), 레퍼런스 목록 (T-314d)', () => {
+    const { container } = render(<CorpMix section={block('portfolio', 'corp-mix')} editable={false} tenantSlug="demo" />)
+    const segments = container.querySelectorAll('.corp-achievements__donut-segment')
+    expect([...segments].map((c) => c.getAttribute('stroke-dasharray'))).toEqual(['48 52', '32 68', '20 80'])
+    expect([...container.querySelectorAll('.corp-mix__bar-fill')].map((r) => r.getAttribute('width'))).toEqual(['48', '32', '20'])
+    expect(container.querySelectorAll('.corp-achievements__reference-card')).toHaveLength(5)
+  })
+
+  it('파트너: 묶음마다 이름 카드 — 샘플은 가상의 회사 이름 (실제 기업 로고 없음)', () => {
+    const { container } = render(<CorpPartners section={block('portfolio-partners', 'corp-partners')} editable={false} tenantSlug="demo" />)
+    expect(container.querySelectorAll('.corp-partners__group')).toHaveLength(3)
+    expect(container.querySelectorAll('.corp-partners__label')).toHaveLength(12)
+    expect(container.querySelector('img')).toBeNull()
+  })
+
+  it('자료실: 총 건수 · 자료명 거르기 · 내려받기 링크', () => {
+    const { container } = render(<CorpDownloads section={block('downloads', 'corp-downloads')} editable={false} tenantSlug="demo" />)
+    expect(container.querySelector('.corp-downloads__group--2')).toHaveTextContent('5')
+    fireEvent.change(screen.getByRole('searchbox', { name: '자료명 검색' }), { target: { value: '카탈로그' } })
+    expect([...container.querySelectorAll<HTMLElement>('[data-search]')].filter((r) => !r.hidden)).toHaveLength(2)
+    expect(container.querySelector('.corp-downloads__group--2')).toHaveTextContent('2')
+    expect(screen.getAllByRole('link', { name: /다운로드/ })[0]).toHaveAttribute('download')
   })
 })

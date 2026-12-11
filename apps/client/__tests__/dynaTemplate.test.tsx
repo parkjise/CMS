@@ -203,6 +203,7 @@ describe('dyna 화면 (T-121)', () => {
     expect(topMenuLinks().map((a) => a.getAttribute('href'))).toEqual([
       '/demo/about',
       '/demo/business',
+      '/demo/portfolio',
       '/demo/notice',
       '/demo/consult',
     ])
@@ -314,6 +315,7 @@ describe('dyna 화면 (T-121)', () => {
     expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
       ['진료과목', '/demo/business'],
       ['회사소개', '/demo/about'],
+      ['포트폴리오', '/demo/portfolio'],
       ['상담·예약', '/demo/consult'],
     ])
   })
