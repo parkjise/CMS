@@ -1,6 +1,6 @@
 /* Remix Icon v4.9.1 축소본 — scripts/remixicon-subset.mjs 가 생성 (직접 수정 금지, T-125)
  * Released under the Remix Icon License 1.0 — https://remixicon.com
- * glyphs: ea4e,ea60,ea64,ea6c,ea6e,ea8a,eaf5,eb0f,eb39,eb51,eb7b,eb81,eb99,ec7a,ec80,eca0,eca1,ecb5,ecb7,ecfd,ed0b,ed3c,ed3f,eda1,edcf,edf3,ee17,ee1f,ee6c,ee6d,eea3,eea8,eea9,eece,eeda,eefc,ef0a,ef14,ef28,ef3e,ef89,efd8,efec,f007,f00a,f00b,f096,f0d1,f0e8,f100,f102,f10a,f20f,f264,f2d4,f2e3,f2e5,f367,f3e8 */
+ * glyphs: ea4e,ea60,ea64,ea6c,ea6e,ea8a,eaf5,eb0f,eb39,eb51,eb7b,eb81,eb99,ebf0,ec12,ec54,ec7a,ec80,eca0,eca1,ecb5,ecb7,ecfd,ed0b,ed3c,ed3f,ed43,eda1,edcf,edf3,ee17,ee1f,ee6c,ee6d,eea3,eea8,eea9,eece,eeda,eefc,ef0a,ef14,ef28,ef3e,ef89,efd8,efec,eff6,f007,f00a,f00b,f092,f096,f0d1,f0e8,f100,f102,f10a,f20f,f264,f2d4,f2e3,f2e5,f367,f3c6,f3e8 */
 @font-face {
   font-family: "remixicon";
   src: url("./remixicon-subset.woff2") format("woff2");
@@ -29,16 +29,21 @@
 .ri-check-line:before { content: "\eb7b"; }
 .ri-checkbox-circle-line:before { content: "\eb81"; }
 .ri-close-line:before { content: "\eb99"; }
+.ri-cpu-line:before { content: "\ebf0"; }
+.ri-dashboard-3-line:before { content: "\ec12"; }
+.ri-download-2-line:before { content: "\ec54"; }
 .ri-earth-line:before { content: "\ec7a"; }
 .ri-edit-2-line:before { content: "\ec80"; }
 .ri-error-warning-fill:before { content: "\eca0"; }
 .ri-error-warning-line:before { content: "\eca1"; }
 .ri-eye-line:before { content: "\ecb5"; }
 .ri-eye-off-line:before { content: "\ecb7"; }
+.ri-file-pdf-2-line:before { content: "\f3c6"; }
 .ri-file-pdf-line:before { content: "\ecfd"; }
 .ri-file-shield-line:before { content: "\ed0b"; }
 .ri-flashlight-fill:before { content: "\ed3c"; }
 .ri-flask-line:before { content: "\ed3f"; }
+.ri-flight-takeoff-line:before { content: "\ed43"; }
 .ri-funds-box-line:before { content: "\eda1"; }
 .ri-global-line:before { content: "\edcf"; }
 .ri-hand-heart-line:before { content: "\edf3"; }
@@ -59,9 +64,11 @@
 .ri-navigation-line:before { content: "\ef89"; }
 .ri-pause-line:before { content: "\efd8"; }
 .ri-phone-line:before { content: "\efec"; }
+.ri-pie-chart-2-line:before { content: "\eff6"; }
 .ri-plant-line:before { content: "\f007"; }
 .ri-play-fill:before { content: "\f00a"; }
 .ri-play-line:before { content: "\f00b"; }
+.ri-robot-line:before { content: "\f092"; }
 .ri-rocket-line:before { content: "\f096"; }
 .ri-search-line:before { content: "\f0d1"; }
 .ri-settings-4-line:before { content: "\f0e8"; }

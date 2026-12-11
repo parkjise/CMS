@@ -3,6 +3,7 @@ import type { CodeSectionProps } from '../../../shared/contracts'
 import { blockParts } from '../../../shared/blockParts'
 import { CommonSettingsHint } from '../../../shared/CommonSettingsHint'
 import { CorpFilter } from './CorpFilter'
+import { CorpSearch } from './CorpSearch'
 
 /**
  * 기업형 회사 페이지 블록 — 목업 components/sub/corp-*.html (T-314b, CONTENT_BLOCK layout=corp-*)
@@ -197,6 +198,10 @@ interface Card {
   link_url?: string
   link2_label?: string
   link2_url?: string
+  /** 진행 상태 (✓ 양산 완료 등) — 꼬리표 오른쪽 */
+  status?: string
+  /** 사례 줄 [도전 과제] · [솔루션] · [성과] */
+  story?: Spec[]
 }
 
 /**
@@ -235,8 +240,26 @@ export function CorpCards(props: CodeSectionProps) {
               </div>
             )}
             <div className={`corp-card__body${wide ? ' corp-tech__group--3' : ''}`}>
-              {(card.tag || props.editable) && item('cards', i, 'tag', 'span', 'corp-card__tag', `${i + 1}번 꼬리표`, { maxLength: 20 })}
-              {item('cards', i, 'title', 'h4', 'corp-card__title', `${i + 1}번 제목`, { maxLength: 60 })}
+              {card.status ? (
+                <div className="corp-projects__layout">
+                  {item('cards', i, 'tag', 'span', 'corp-card__tag', `${i + 1}번 꼬리표`, { maxLength: 20 })}
+                  <span className="corp-projects__label">
+                    <i className="ri-check-line" aria-hidden="true" /> {card.status}
+                  </span>
+                </div>
+              ) : (
+                (card.tag || props.editable) && item('cards', i, 'tag', 'span', 'corp-card__tag', `${i + 1}번 꼬리표`, { maxLength: 20 })
+              )}
+              {item('cards', i, 'title', 'h4', 'corp-card__title', `${i + 1}번 제목`, { maxLength: 80 })}
+              {(card.story ?? []).length > 0 && (
+                <div className="corp-projects__layout--2">
+                  {(card.story ?? []).map((row, j) => (
+                    <div key={`${row.label}-${j}`}>
+                      <strong className="corp-projects__group">[{row.label}]</strong> {row.value}
+                    </div>
+                  ))}
+                </div>
+              )}
               {(card.description || props.editable) &&
                 item('cards', i, 'description', 'p', 'corp-card__desc', `${i + 1}번 설명`, { maxLength: 240, multiline: true })}
               {(card.specs ?? []).length > 0 && (
@@ -683,6 +706,192 @@ export function CorpLocation({ business = {}, ...props }: LocationProps) {
         </div>
       )}
       <CommonSettingsHint what="첫 거점의 주소 · 대표전화 · 주차" editable={props.editable} />
+    </CorpSection>
+  )
+}
+
+interface MixItem {
+  category_en?: string
+  title: string
+  /** 비중 0~100 */
+  percent: number | string
+}
+
+/** 비중 색 — 목업 세 가지(모빌리티 · 반도체 · 로봇)를 차례로 */
+const MIX_TONES = ['mobility', 'semiconductor', 'robotics'] as const
+
+/**
+ * 사업 비중 · 레퍼런스 (layout: corp-mix) — 목업 주요 실적 '포트폴리오 구성'.
+ * 넓은 화면은 도넛 카드, 휴대폰은 막대. 레퍼런스는 넓은 화면 번호 카드 · 휴대폰 목록
+ * 설정 키: kicker · title · description · items [{ category_en, title, percent }] · references_title · references[] · tone
+ */
+export function CorpMix(props: CodeSectionProps) {
+  const parts = partsOf(props, 'corp-mix')
+  const { list, text, item, id } = parts
+  const items = list<MixItem>('items')
+  const references = list<string>('references')
+  const pct = (value: MixItem['percent']) => Math.max(0, Math.min(100, Number(value) || 0))
+  return (
+    <CorpSection props={props} block="corp-mix corp-achievements" parts={parts}>
+      <div className="corp-grid-2 corp-achievements__portfolio corp-achievements__group--2">
+        <div className="corp-achievements__mix">
+          {text('kicker', 'span', 'corp-kicker corp-section__kicker', { lang: 'en', maxLength: 40 })}
+          {text('title', 'h2', 'corp-achievements__mix-title corp-achievements__title', { id, multiline: true, maxLength: 80 })}
+          {text('description', 'p', 'corp-achievements__mix-desc corp-achievements__text', { multiline: true, maxLength: 300 })}
+          <div className="corp-achievements__chart" role="group" aria-label="분야별 비중">
+            {items.map((mix, i) => {
+              const p = pct(mix.percent)
+              return (
+                <figure
+                  className={`corp-achievements__chart-card corp-achievements__chart-card--${MIX_TONES[i % MIX_TONES.length]}`}
+                  key={`${mix.title}-${i}`}
+                >
+                  <div className="corp-achievements__donut">
+                    <svg className="corp-achievements__donut-svg" viewBox="0 0 120 120" role="img" aria-label={`${mix.title}: ${p}%`}>
+                      <circle className="corp-achievements__donut-track" cx="60" cy="60" r="48" />
+                      <circle className="corp-achievements__donut-segment" cx="60" cy="60" r="48" pathLength="100" strokeDasharray={`${p} ${100 - p}`} />
+                    </svg>
+                    <div className="corp-achievements__donut-center" aria-hidden="true">
+                      <strong>
+                        {p}
+                        <small>%</small>
+                      </strong>
+                      <span>비중</span>
+                    </div>
+                  </div>
+                  <figcaption className="corp-achievements__chart-caption">
+                    {mix.category_en && (
+                      <span className="corp-achievements__chart-category" lang="en">
+                        {mix.category_en}
+                      </span>
+                    )}
+                    {item('items', i, 'title', 'h3', 'corp-achievements__chart-title', `${i + 1}번 분야`, { maxLength: 40 })}
+                  </figcaption>
+                </figure>
+              )
+            })}
+          </div>
+          <div className="corp-achievements__bars corp-achievements__layout" aria-hidden="true">
+            {items.map((mix, i) => {
+              const p = pct(mix.percent)
+              const tone = MIX_TONES[i % MIX_TONES.length]
+              return (
+                <div className={`corp-achievements__chart-card--${tone}`} key={`${mix.title}-${i}`}>
+                  <div className="corp-achievements__layout--2">
+                    <span>{mix.title}</span>
+                    <span className="corp-mix__percent">{p}%</span>
+                  </div>
+                  <svg className="corp-mix__bar" viewBox="0 0 100 10" preserveAspectRatio="none">
+                    <rect className="corp-mix__bar-track" width="100" height="10" rx="5" />
+                    <rect className="corp-mix__bar-fill" width={p} height="10" rx="5" />
+                  </svg>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+        {references.length > 0 && (
+          <div className="corp-achievements__references corp-achievements__panel">
+            {text('references_title', 'h3', 'corp-achievements__reference-title corp-achievements__subtitle', { maxLength: 40 })}
+            <ul className="corp-achievements__list">
+              {references.map((ref, i) => (
+                <li className="corp-achievements__reference-card" key={`${ref}-${i}`}>
+                  {ref}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </CorpSection>
+  )
+}
+
+interface PartnerGroup {
+  icon_class?: string
+  title: string
+  partners: { name: string; logo_url?: string }[]
+}
+
+/**
+ * 고객사 · 파트너 (layout: corp-partners) — 묶음마다 제목 + 이름(또는 로고) 카드
+ * 설정 키: 공통 + groups [{ icon_class, title, partners [{ name, logo_url }] }]
+ */
+export function CorpPartners(props: CodeSectionProps) {
+  const parts = partsOf(props, 'corp-partners')
+  const { list } = parts
+  const groups = list<PartnerGroup>('groups')
+  return (
+    <CorpSection props={props} block="corp-partners" parts={parts}>
+      <CorpHead parts={parts} />
+      {groups.map((group, i) => (
+        <div className="corp-partners__group" key={`${group.title}-${i}`}>
+          <h3 className="corp-partners__title">
+            <Icon name={group.icon_class} className="corp-partners__icon" /> {group.title}
+          </h3>
+          <div data-style-grid className="corp-grid-4">
+            {(group.partners ?? []).map((partner, j) => (
+              <div data-style-card className="corp-card corp-partners__layout" key={`${partner.name}-${j}`}>
+                {partner.logo_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- 고객이 올린 로고 (크기 제각각)
+                  <img className="corp-partner-logo" src={partner.logo_url} alt={partner.name} loading="lazy" />
+                ) : (
+                  <span className="corp-partners__label">{partner.name}</span>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </CorpSection>
+  )
+}
+
+interface Download {
+  icon_class?: string
+  tag?: string
+  title: string
+  text?: string
+  file_url?: string
+}
+
+/**
+ * 자료실 목록 (layout: corp-downloads) — 총 건수 · 자료명 거르기 · 내려받기 버튼
+ * 설정 키: 공통 + files [{ icon_class, tag, title, text, file_url }]
+ */
+export function CorpDownloads(props: CodeSectionProps) {
+  const parts = partsOf(props, 'corp-downloads')
+  const { list, item } = parts
+  const files = list<Download>('files')
+  const panels = ['corp-downloads__panel', 'corp-downloads__panel--2', 'corp-downloads__panel--3']
+  const rows = (
+    <div className="corp-downloads__layout--3">
+      {files.map((file, i) => (
+        <div data-style-card data-search={file.title} className="corp-card corp-downloads__layout--4" key={`${file.title}-${i}`}>
+          <div className="corp-downloads__layout--5">
+            <div className={panels[i % panels.length]}>
+              <i className={/^ri-[a-z0-9-]+$/.test(file.icon_class ?? '') ? file.icon_class : 'ri-file-pdf-2-line'} aria-hidden="true" />
+            </div>
+            <div>
+              {(file.tag || props.editable) && item('files', i, 'tag', 'span', 'corp-card__tag corp-downloads__label', `${i + 1}번 분류`, { maxLength: 20 })}
+              {item('files', i, 'title', 'h3', 'corp-downloads__title', `${i + 1}번 자료명`, { maxLength: 80 })}
+              {(file.text || props.editable) && item('files', i, 'text', 'p', 'corp-downloads__text', `${i + 1}번 설명`, { maxLength: 160 })}
+            </div>
+          </div>
+          {file.file_url && (
+            <a href={file.file_url} className="corp-cta__btn corp-cta__btn--primary corp-downloads__link" download>
+              <i className="ri-download-2-line" aria-hidden="true" /> 다운로드
+              <span className="sr-only">: {file.title}</span>
+            </a>
+          )}
+        </div>
+      ))}
+    </div>
+  )
+  return (
+    <CorpSection props={props} block="corp-downloads" parts={parts}>
+      <CorpHead parts={parts} />
+      {props.editable ? rows : <CorpSearch total={files.length}>{rows}</CorpSearch>}
     </CorpSection>
   )
 }

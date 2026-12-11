@@ -62,6 +62,9 @@ const BY_VARIANT: Record<string, SectionTileInfo> = {
   'corp-location': { shape: 'map', description: '거점 안내와 지도' },
   'corp-table': { shape: 'list', description: '여러 칸 표 (장비 · 사양)' },
   'corp-badges': { shape: 'cards', description: '인증 · 특허를 작은 카드로' },
+  'corp-mix': { shape: 'circles', description: '분야별 비중 그래프와 레퍼런스' },
+  'corp-partners': { shape: 'cards', description: '고객사 · 파트너 이름(로고) 묶음' },
+  'corp-downloads': { shape: 'list', description: '내려받을 자료 목록과 검색' },
 }
 
 const FALLBACK: SectionTileInfo = { shape: 'text', description: '내용을 넣어 꾸며요' }

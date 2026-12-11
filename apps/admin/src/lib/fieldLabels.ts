@@ -208,6 +208,17 @@ const LABELS: Record<string, string> = {
   c3: '넷째 칸',
   badges: '인증 · 특허',
   issuer: '발급처',
+  status: '진행 상태',
+  story: '사례 줄 (도전 과제 · 솔루션 · 성과)',
+  percent: '비중 (%)',
+  category_en: '영문 분류',
+  references_title: '레퍼런스 제목',
+  references: '레퍼런스',
+  groups: '묶음',
+  partners: '파트너',
+  logo_url: '로고',
+  files: '자료',
+  file_url: '파일 주소',
 }
 
 export const fieldLabel = (key: string): string => LABELS[key] ?? key

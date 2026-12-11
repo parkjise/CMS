@@ -9,7 +9,12 @@
   { "key": "business-products", "title": "제품·서비스", "parent": "business" },
   { "key": "business-tech", "title": "기술력·경쟁력", "parent": "business" },
   { "key": "business-cert", "title": "인증 및 특허", "parent": "business" },
-  { "key": "notice", "title": "공지사항" },
+  { "key": "portfolio", "title": "포트폴리오" },
+  { "key": "portfolio-projects", "title": "프로젝트·납품 사례", "parent": "portfolio" },
+  { "key": "portfolio-partners", "title": "고객사·파트너", "parent": "portfolio" },
+  { "key": "notice", "title": "홍보센터" },
+  { "key": "news", "title": "회사소식·뉴스", "parent": "notice" },
+  { "key": "downloads", "title": "자료실", "parent": "notice" },
   { "key": "consult", "title": "상담·예약" },
   { "key": "reservation", "title": "온라인 예약", "parent": "consult" }
 ]

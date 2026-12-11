@@ -1448,15 +1448,296 @@
         }
       }
     ],
+    "portfolio": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단 비주얼",
+        "settings": {
+          "eyebrow": "Major Achievements",
+          "title": "주요 실적",
+          "category": "포트폴리오",
+          "image_url": "/templates/dyna/1.0.0/corp/office-hero.webp"
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "실적 수치",
+        "settings": {
+          "layout": "corp-stats",
+          "eyebrow": "MAJOR ACHIEVEMENTS",
+          "title": "숫자로 입증하는 기술 경쟁력과\n글로벌 납품 실적",
+          "description": "다이나텍은 대한민국을 넘어 북미, 유럽, 아시아 유수의 글로벌 탑티어 기업들과 함께\n지속 가능한 파트너십을 구축하며 탁월한 성과를 증명해 왔습니다.",
+          "stats": [
+            {
+              "icon_class": "ri-pie-chart-2-line",
+              "number": "150",
+              "unit": "+",
+              "label": "글로벌 탑티어 고객사",
+              "text": "완성차 OEM 및 글로벌 반도체 파트너"
+            },
+            {
+              "icon_class": "ri-dashboard-3-line",
+              "number": "1.2",
+              "unit": "억 개",
+              "label": "연간 부품 양산 공급",
+              "text": "스마트 자동화 라인을 통한 안정적 공급력"
+            },
+            {
+              "icon_class": "ri-checkbox-circle-line",
+              "number": "0.1",
+              "unit": "PPM",
+              "label": "공정 불량률 달성",
+              "text": "1,000만 개당 1개 미만의 초무결점 품질"
+            },
+            {
+              "icon_class": "ri-flight-takeoff-line",
+              "number": "7,000",
+              "unit": "만불",
+              "label": "연간 해외 수출 실적",
+              "text": "미국·독일·일본 등 전 세계 35개국 직수출"
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "사업 비중 · 레퍼런스",
+        "settings": {
+          "layout": "corp-mix",
+          "kicker": "PORTFOLIO MIX",
+          "title": "안정적인 사업 포트폴리오와\n고부가가치 제품 중심 구성",
+          "description": "특정 산업군에 편중되지 않고, 급성장하는 친환경 모빌리티와 슈퍼사이클을 이어가는 반도체 장비, 스마트 공장 자동화 시장에 균형 잡힌 공급 체계를 갖추고 있습니다.",
+          "items": [
+            {
+              "category_en": "E-MOBILITY",
+              "title": "친환경 e-모빌리티 전동화 부품",
+              "percent": 48
+            },
+            {
+              "category_en": "SEMICONDUCTOR",
+              "title": "첨단 반도체·디스플레이 정밀 장비 부품",
+              "percent": 32
+            },
+            {
+              "category_en": "ROBOTICS & AUTOMATION",
+              "title": "스마트 팩토리 로보틱스 & 자동화",
+              "percent": 20
+            }
+          ],
+          "references_title": "주요 프로젝트 공급 레퍼런스",
+          "references": [
+            "글로벌 H사 전용 전기차 플랫폼 통합 냉각 모듈 전수 공급 (2022~현재)",
+            "북미 선도 EV 제조사 열관리 밸브 5년 장기 공급 계약 체결",
+            "국내 1위 반도체 종합 기업 12인치 진공 챔버 게이트 밸브 단독 승인",
+            "유럽 자동차 Tier-1 전동식 팽창 밸브(EXV) 누적 300만 개 수출 달성",
+            "2차전지 배터리 기가팩토리 무인 이송 AMR 구동 휠 2,000대 라인 적용"
+          ]
+        }
+      }
+    ],
+    "portfolio-projects": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단 비주얼",
+        "settings": {
+          "eyebrow": "Case Studies",
+          "title": "프로젝트·납품 사례",
+          "category": "포트폴리오",
+          "image_url": "/templates/dyna/1.0.0/corp/office-hero.webp"
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "납품 사례",
+        "settings": {
+          "layout": "corp-cards",
+          "card_style": "wide",
+          "eyebrow": "CASE STUDIES",
+          "title": "복잡한 기술적 난제를 해결한\n다이나텍의 대표 성공 사례",
+          "description": "다이나텍은 고객사의 까다로운 요구조건과 극한의 기술 스펙을 완벽하게 충족하며 신뢰할 수 있는 솔루션을 제공해 왔습니다.",
+          "cards": [
+            {
+              "image_url": "/templates/dyna/1.0.0/corp/biz-ev-charging.webp",
+              "tag": "모빌리티 전동화",
+              "status": "양산 완료 (연 60만 대)",
+              "title": "차세대 EV 배터리 멀티채널 통합 냉각 밸브 개발",
+              "story": [
+                {
+                  "label": "도전 과제",
+                  "value": "혹한기 급속 충전 시 배터리 온도 불균일 및 에너지 손실 문제 극복"
+                },
+                {
+                  "label": "솔루션",
+                  "value": "4포트 유로 일체형 구조와 초정밀 스테핑 모터 제어로 유량을 0.1% 단위 정밀 조절"
+                },
+                {
+                  "label": "성과",
+                  "value": "저온 충전 속도 25% 단축, 주행거리 12% 향상, 글로벌 완성차 Tier-1 전수 공급"
+                }
+              ]
+            },
+            {
+              "image_url": "/templates/dyna/1.0.0/corp/biz-circuit.webp",
+              "tag": "첨단 반도체 부품",
+              "status": "단독 승인 공급",
+              "title": "3nm 파운드리 초미세 공정용 진공 챔버 게이트 밸브 국산화",
+              "story": [
+                {
+                  "label": "도전 과제",
+                  "value": "나노 공정 챔버 내 미세 파티클 발생 및 초고진공 상태 누설 제로화 요구"
+                },
+                {
+                  "label": "솔루션",
+                  "value": "자성유체 비접촉 씰링과 특수 표면 세라믹 코팅 기술을 접목한 무마찰 밸브 설계"
+                },
+                {
+                  "label": "성과",
+                  "value": "진공 누설률 10⁻¹⁰ Pa·m³/s 달성, 챔버 유지보수 주기 200만 사이클 무보수 보증"
+                }
+              ]
+            },
+            {
+              "image_url": "/templates/dyna/1.0.0/corp/biz-robot-arm.webp",
+              "tag": "스마트 자동화 로봇",
+              "status": "북미 기가팩토리 가동",
+              "title": "글로벌 2차전지 기가팩토리 무인 이송 AMR 구동 휠 구축",
+              "story": [
+                {
+                  "label": "도전 과제",
+                  "value": "800kg 이상 고하중 전극 롤을 클린룸 내에서 진동 없이 초저소음 고속 이송"
+                },
+                {
+                  "label": "솔루션",
+                  "value": "고토크 BLDC와 듀얼 엔코더가 일체화된 인휠 드라이브 모듈(IWM-800) 2,000대 라인 공급"
+                },
+                {
+                  "label": "성과",
+                  "value": "라인 물류 처리 속도 35% 증대, 클린룸 파티클 기준 Class 100 완벽 준수"
+                }
+              ]
+            },
+            {
+              "image_url": "/templates/dyna/1.0.0/corp/biz-hydrogen.webp",
+              "tag": "수소 모빌리티",
+              "status": "글로벌 규격 인증",
+              "title": "700 bar 초고압 수소차 전용 레귤레이터 및 감압 밸브 개발",
+              "story": [
+                {
+                  "label": "도전 과제",
+                  "value": "700기압에 달하는 수소 가스 환경에서 수소 취화(Hydrogen Embrittlement) 방지"
+                },
+                {
+                  "label": "솔루션",
+                  "value": "고강도 특수 합금 가공 기법 및 다층 메탈 씰링 구조 적용"
+                },
+                {
+                  "label": "성과",
+                  "value": "105 MPa 파괴 내압 시험 통과, 유럽 ECE R134 안전 인증 획득"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "portfolio-partners": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단 비주얼",
+        "settings": {
+          "eyebrow": "Clients & Partners",
+          "title": "고객사·파트너",
+          "category": "포트폴리오",
+          "image_url": "/templates/dyna/1.0.0/corp/office-hero.webp"
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "파트너",
+        "settings": {
+          "layout": "corp-partners",
+          "eyebrow": "GLOBAL PARTNERS",
+          "title": "세계 일류 기업들과 함께\n미래 산업의 지평을 넓혀갑니다",
+          "description": "다이나텍은 국내외 150여 개 이상의 선도 기업들과 강력한 기술 협력 및 전략적 파트너십을 구축하고 있습니다.",
+          "groups": [
+            {
+              "icon_class": "ri-car-line",
+              "title": "글로벌 완성차 및 전동화 파트너",
+              "partners": [
+                {
+                  "name": "NOVA MOTORS"
+                },
+                {
+                  "name": "ORION AUTO"
+                },
+                {
+                  "name": "VOLTA MOBILITY"
+                },
+                {
+                  "name": "HELIX ENERGY"
+                }
+              ]
+            },
+            {
+              "icon_class": "ri-cpu-line",
+              "title": "글로벌 반도체 및 장비 파트너",
+              "partners": [
+                {
+                  "name": "LUMEN SEMI"
+                },
+                {
+                  "name": "QUANTA CHIPS"
+                },
+                {
+                  "name": "VERTEX EQUIPMENT"
+                },
+                {
+                  "name": "ARC VACUUM"
+                }
+              ]
+            },
+            {
+              "icon_class": "ri-robot-line",
+              "title": "지능형 스마트 제조 및 로보틱스 파트너",
+              "partners": [
+                {
+                  "name": "ATLAS ROBOTICS"
+                },
+                {
+                  "name": "KINETIC LABS"
+                },
+                {
+                  "name": "MOTUS AUTOMATION"
+                },
+                {
+                  "name": "PRISM VISION"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "안내 배너",
+        "settings": {
+          "layout": "corp-cta",
+          "title": "DYNATECH과 기술 협력 파트너가 되어보세요",
+          "description": "신규 프로젝트 개발, 부품 국산화 검토, OEM/ODM 협업 등 글로벌 경쟁력을 함께 키워갈 기업을 환영합니다.",
+          "primary_label": "비즈니스 협력 제안하기",
+          "primary_url": "#contact"
+        }
+      }
+    ],
     "notice": [
       {
         "section_type": "SUB_HERO",
-        "label": "상단",
+        "label": "상단 비주얼",
         "settings": {
-          "eyebrow": "Notice",
+          "eyebrow": "Notice & Announcement",
           "title": "공지사항",
-          "category": "Notice",
-          "plain": true
+          "category": "홍보센터",
+          "image_url": "/templates/dyna/1.0.0/unsplash/about-hero.jpg"
         }
       },
       {
@@ -1464,7 +1745,7 @@
         "label": "공지사항",
         "settings": {
           "board": "notice",
-          "title": "BAZZAR의 다양한 소식을 확인해보세요.",
+          "title": "DYNATECH의 공지와 안내를 확인해 보세요.",
           "items": [
             {
               "id": "n1",
@@ -1474,11 +1755,11 @@
                 {
                   "type": "image",
                   "src": "/templates/dyna/1.0.0/head_slide1.jpg",
-                  "alt": "새롭게 단장한 BAZZAR 홈페이지 메인 화면"
+                  "alt": "새롭게 단장한 DYNATECH 홈페이지 메인 화면"
                 },
                 {
                   "type": "p",
-                  "text": "안녕하세요, BAZZAR입니다.\n고객 여러분께 더 편리하고 따뜻한 경험을 드리기 위해 홈페이지를 새롭게 단장했습니다."
+                  "text": "안녕하세요, DYNATECH입니다.\n고객 여러분께 더 편리하고 따뜻한 경험을 드리기 위해 홈페이지를 새롭게 단장했습니다."
                 },
                 {
                   "type": "p",
@@ -1506,7 +1787,7 @@
               "body": [
                 {
                   "type": "p",
-                  "text": "안녕하세요, BAZZAR입니다.\n2027년 멤버십 혜택 변경 안내 드립니다."
+                  "text": "안녕하세요, DYNATECH입니다.\n2027년 멤버십 혜택 변경 안내 드립니다."
                 },
                 {
                   "type": "p",
@@ -1522,7 +1803,7 @@
               "body": [
                 {
                   "type": "p",
-                  "text": "안녕하세요, BAZZAR입니다.\n개인정보 처리방침 개정 안내 드립니다."
+                  "text": "안녕하세요, DYNATECH입니다.\n개인정보 처리방침 개정 안내 드립니다."
                 },
                 {
                   "type": "p",
@@ -1538,7 +1819,7 @@
               "body": [
                 {
                   "type": "p",
-                  "text": "안녕하세요, BAZZAR입니다.\n연말연시 운영 시간 안내 드립니다."
+                  "text": "안녕하세요, DYNATECH입니다.\n연말연시 운영 시간 안내 드립니다."
                 },
                 {
                   "type": "p",
@@ -1553,7 +1834,7 @@
               "body": [
                 {
                   "type": "p",
-                  "text": "안녕하세요, BAZZAR입니다.\n고객 만족도 조사 결과 안내 드립니다."
+                  "text": "안녕하세요, DYNATECH입니다.\n고객 만족도 조사 결과 안내 드립니다."
                 },
                 {
                   "type": "p",
@@ -1568,7 +1849,7 @@
               "body": [
                 {
                   "type": "p",
-                  "text": "안녕하세요, BAZZAR입니다.\n추석 연휴 운영 안내 드립니다."
+                  "text": "안녕하세요, DYNATECH입니다.\n추석 연휴 운영 안내 드립니다."
                 },
                 {
                   "type": "p",
@@ -1583,7 +1864,7 @@
               "body": [
                 {
                   "type": "p",
-                  "text": "안녕하세요, BAZZAR입니다.\n창립 14주년 고객 감사 주간 안내 드립니다."
+                  "text": "안녕하세요, DYNATECH입니다.\n창립 14주년 고객 감사 주간 안내 드립니다."
                 },
                 {
                   "type": "p",
@@ -1598,7 +1879,7 @@
               "body": [
                 {
                   "type": "p",
-                  "text": "안녕하세요, BAZZAR입니다.\n광복절 정상 운영 안내 드립니다."
+                  "text": "안녕하세요, DYNATECH입니다.\n광복절 정상 운영 안내 드립니다."
                 },
                 {
                   "type": "p",
@@ -1613,7 +1894,7 @@
               "body": [
                 {
                   "type": "p",
-                  "text": "안녕하세요, BAZZAR입니다.\n온라인 예약 시스템 점검 안내 드립니다."
+                  "text": "안녕하세요, DYNATECH입니다.\n온라인 예약 시스템 점검 안내 드립니다."
                 },
                 {
                   "type": "p",
@@ -1628,13 +1909,145 @@
               "body": [
                 {
                   "type": "p",
-                  "text": "안녕하세요, BAZZAR입니다.\n여름 휴가 기간 운영 안내 드립니다."
+                  "text": "안녕하세요, DYNATECH입니다.\n여름 휴가 기간 운영 안내 드립니다."
                 },
                 {
                   "type": "p",
                   "text": "자세한 내용은 고객 상담(02-1234-5678)으로 문의해 주세요. 감사합니다."
                 }
               ]
+            }
+          ]
+        }
+      }
+    ],
+    "news": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단 비주얼",
+        "settings": {
+          "eyebrow": "Corporate News & Press",
+          "title": "회사소식·뉴스",
+          "category": "홍보센터",
+          "image_url": "/templates/dyna/1.0.0/unsplash/about-hero.jpg"
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "회사 소식",
+        "settings": {
+          "layout": "corp-cards",
+          "filter": "true",
+          "eyebrow": "PRESS & MEDIA",
+          "title": "다이나텍의 생생한 소식과\n새로운 도전을 전해드립니다",
+          "description": "언론 보도자료, 전시회 참가 소식, 신제품 발표 및 지속 가능한 기업 활동을 확인하세요.",
+          "cards": [
+            {
+              "image_url": "/templates/dyna/1.0.0/corp/biz-ev-charging.webp",
+              "tag": "보도자료",
+              "title": "다이나텍, 북미 글로벌 완성차 OEM에 ‘EV 차세대 열관리 밸브’ 500억 공급 계약 체결",
+              "description": "자체 개발한 4포트 통합 냉각 밸브 모듈을 북미 대표 전기차 플랫폼에 5년간 독점 공급하며 글로벌 입지를 한층 강화했습니다.",
+              "meta_left": "2026. 11. 04",
+              "meta_right": "한국경제 / 매일경제"
+            },
+            {
+              "image_url": "/templates/dyna/1.0.0/corp/network-factory.webp",
+              "tag": "기업소식",
+              "title": "인천 송도 스마트제조센터 제2공장 준공… 연간 1.2억 개 부품 생산 체제 가동",
+              "description": "AI 비전 무인 검사 라인과 Class 100 클린룸을 갖춘 송도 2공장을 완공하여 차세대 반도체 및 전장 부품 공급 역량을 대폭 확대했습니다.",
+              "meta_left": "2026. 10. 18",
+              "meta_right": "다이나텍 홍보팀"
+            },
+            {
+              "image_url": "/templates/dyna/1.0.0/corp/biz-circuit.webp",
+              "tag": "기술·전시",
+              "title": "3nm 파운드리 공정용 진공 챔버 게이트 밸브 산업통상자원부 신기술(NET) 인증 획득",
+              "description": "무마찰 자성유체 씰링 원천기술로 초고진공 상태 누설을 원천 차단하는 기술력을 국가 공인 신기술로 공식 인증받았습니다.",
+              "meta_left": "2026. 09. 25",
+              "meta_right": "전자신문"
+            },
+            {
+              "image_url": "/templates/dyna/1.0.0/corp/news-interview.webp",
+              "tag": "보도자료",
+              "title": "[CEO 인터뷰] 박진우 대표 “28년 정밀가공 집념으로 미래차·반도체 글로벌 톱5 도약할 것”",
+              "description": "기술 제일주의와 무결점 품질을 바탕으로 글로벌 시장에서 K-엔지니어링의 위상을 높이고 있는 다이나텍의 경영 비전을 밝혔습니다.",
+              "meta_left": "2026. 08. 30",
+              "meta_right": "조선비즈"
+            },
+            {
+              "image_url": "/templates/dyna/1.0.0/corp/news-office.webp",
+              "tag": "기술·전시",
+              "title": "독일 뮌헨 ‘The Smarter E Europe 2026’ 참가 성료… 유럽 40여 개 바이어 상담",
+              "description": "유럽 최대 모빌리티 에너지 전시회에서 다이나텍의 고효율 EXV 팽창밸브와 통합 모듈이 현지 Tier-1 기업들의 높은 주목을 받았습니다.",
+              "meta_left": "2026. 07. 12",
+              "meta_right": "글로벌비즈니스팀"
+            },
+            {
+              "image_url": "/templates/dyna/1.0.0/corp/network-global.webp",
+              "tag": "기업소식",
+              "title": "2026 다이나텍 ESG 지속가능경영보고서 발간 및 2040 탄소중립 로드맵 선포",
+              "description": "친환경 스마트 공장 구축, 재생에너지 전환, 공급망 상생 협력 등 ESG 경영 실천 과제를 투명하게 공개했습니다.",
+              "meta_left": "2026. 06. 20",
+              "meta_right": "ESG위원회"
+            }
+          ]
+        }
+      }
+    ],
+    "downloads": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단 비주얼",
+        "settings": {
+          "eyebrow": "Resource Center",
+          "title": "자료실",
+          "category": "홍보센터",
+          "image_url": "/templates/dyna/1.0.0/unsplash/about-hero.jpg"
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "자료실",
+        "settings": {
+          "layout": "corp-downloads",
+          "eyebrow": "RESOURCE CENTER",
+          "title": "다이나텍의 최신 카탈로그와\n기술 자료를 다운로드하세요",
+          "description": "기업 브로슈어, 사업 부문별 상세 제품 카탈로그, 공인 인증서 및 기술 백서를 자유롭게 열람하실 수 있습니다.",
+          "files": [
+            {
+              "icon_class": "ri-file-pdf-2-line",
+              "tag": "회사소개서",
+              "title": "2026 다이나텍 종합 기업 브로슈어 (국문판)",
+              "text": "기업 개요, 경영 비전, 사업 영역 및 글로벌 네트워크 종합 소개 자료 (PDF, 14.8 MB)",
+              "file_url": "#"
+            },
+            {
+              "icon_class": "ri-file-pdf-2-line",
+              "tag": "BROCHURE",
+              "title": "2026 DYNATECH Global Corporate Brochure (English)",
+              "text": "Corporate profile, business divisions, core technology and global facilities (PDF, 15.2 MB)",
+              "file_url": "#"
+            },
+            {
+              "icon_class": "ri-file-pdf-2-line",
+              "tag": "제품 카탈로그",
+              "title": "친환경 e-모빌리티 열관리 부품 종합 카탈로그",
+              "text": "배터리 냉각 4채널 밸브(ITV), 전자식 팽창밸브(EXV), 수소 고압 레귤레이터 사양서 (PDF, 28.4 MB)",
+              "file_url": "#"
+            },
+            {
+              "icon_class": "ri-file-pdf-2-line",
+              "tag": "제품 카탈로그",
+              "title": "첨단 반도체·디스플레이 정밀 장비 부품 카탈로그",
+              "text": "초진공 게이트 밸브(SGV-250), 정전척(ESC-300), 초청정 유체 블록 사양 (PDF, 22.1 MB)",
+              "file_url": "#"
+            },
+            {
+              "icon_class": "ri-shield-star-line",
+              "tag": "품질 인증서",
+              "title": "IATF 16949 / ISO 9001·14001·45001 통합 인증서 사본",
+              "text": "글로벌 공인 인증기관 인증서 원본 대조 사본 및 인증 현황 안내 (PDF, 8.6 MB)",
+              "file_url": "#"
             }
           ]
         }

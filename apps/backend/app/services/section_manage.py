@@ -261,6 +261,9 @@ LAYOUT_LABELS: dict[str, str] = {
     "corp-location": "거점 안내 · 지도",
     "corp-table": "사양 표",
     "corp-badges": "인증 · 특허 카드",
+    "corp-mix": "사업 비중 · 레퍼런스",
+    "corp-partners": "고객사 · 파트너",
+    "corp-downloads": "자료실 목록",
 }
 
 

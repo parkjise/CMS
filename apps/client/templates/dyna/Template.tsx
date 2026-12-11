@@ -46,9 +46,12 @@ import {
   CorpBadges,
   CorpCards,
   CorpCta,
+  CorpDownloads,
   CorpGreeting,
   CorpLocation,
+  CorpMix,
   CorpOrg,
+  CorpPartners,
   CorpProfile,
   CorpStatements,
   CorpStats,
@@ -320,6 +323,12 @@ export default function DynaTemplate({
         return <CorpTable {...props} />
       case 'corp-badges':
         return <CorpBadges {...props} />
+      case 'corp-mix':
+        return <CorpMix {...props} />
+      case 'corp-partners':
+        return <CorpPartners {...props} />
+      case 'corp-downloads':
+        return <CorpDownloads {...props} />
       default:
         return null
     }

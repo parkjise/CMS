@@ -59,8 +59,20 @@ export const dynaManifest: TemplateManifest = {
     { key: 'business-products', title: '제품·서비스', menu: 'sub', parent: 'business', default_sections: ['SUB_HERO', 'CONTENT_BLOCK'] },
     { key: 'business-tech', title: '기술력·경쟁력', menu: 'sub', parent: 'business', default_sections: ['SUB_HERO', 'CONTENT_BLOCK', 'CONTENT_BLOCK'] },
     { key: 'business-cert', title: '인증 및 특허', menu: 'sub', parent: 'business', default_sections: ['SUB_HERO', 'CONTENT_BLOCK', 'CONTENT_BLOCK'] },
-    // 게시판 (T-123) — BOARD 섹션의 board 값: notice | consult | reservation
-    { key: 'notice', title: '공지사항', menu: 'gnb', default_sections: ['SUB_HERO', 'BOARD'] },
+    // 포트폴리오 3쪽 — 기업형 목업 (T-314d)
+    {
+      key: 'portfolio',
+      title: '포트폴리오',
+      tab_title: '주요 실적',
+      menu: 'gnb',
+      default_sections: ['SUB_HERO', 'CONTENT_BLOCK', 'CONTENT_BLOCK'],
+    },
+    { key: 'portfolio-projects', title: '프로젝트·납품 사례', menu: 'sub', parent: 'portfolio', default_sections: ['SUB_HERO', 'CONTENT_BLOCK'] },
+    { key: 'portfolio-partners', title: '고객사·파트너', menu: 'sub', parent: 'portfolio', default_sections: ['SUB_HERO', 'CONTENT_BLOCK', 'CONTENT_BLOCK'] },
+    // 홍보센터 3쪽 (T-314d) — 공지사항은 게시판 (T-123). BOARD 섹션의 board 값: notice | consult | reservation
+    { key: 'notice', title: '홍보센터', tab_title: '공지사항', menu: 'gnb', default_sections: ['SUB_HERO', 'BOARD'] },
+    { key: 'news', title: '회사소식·뉴스', menu: 'sub', parent: 'notice', default_sections: ['SUB_HERO', 'CONTENT_BLOCK'] },
+    { key: 'downloads', title: '자료실', menu: 'sub', parent: 'notice', default_sections: ['SUB_HERO', 'CONTENT_BLOCK'] },
     {
       key: 'consult',
       title: '상담·예약',
