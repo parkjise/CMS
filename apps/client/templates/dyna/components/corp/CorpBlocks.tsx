@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { CodeSectionProps } from '../../../shared/contracts'
 import { blockParts } from '../../../shared/blockParts'
+import { CommonSettingsHint } from '../../../shared/CommonSettingsHint'
 
 /**
  * 기업형 회사 페이지 블록 — 목업 components/sub/corp-*.html (T-314b, CONTENT_BLOCK layout=corp-*)
@@ -405,8 +406,32 @@ interface Site {
 }
 
 interface LocationProps extends CodeSectionProps {
-  /** 사이트 공통 정보 — 지도 주소를 숨겼으면 지도를 그리지 않는다 */
+  /** 사이트 공통 정보 (resolveSiteInfo) — 첫 거점의 주소 · 대표전화 · 주차는 여기서 (T-125-F 와 같게) */
   business?: Record<string, string>
+}
+
+/** 첫 거점 줄 중 공통 설정에서 가져오는 칸 — 줄 이름 → 공통 정보 키 · 숨김 묶음 */
+const COMMON_LINES: Record<string, { key: string; group: string }> = {
+  주소: { key: 'address', group: 'address' },
+  대표전화: { key: 'phone', group: 'phone' },
+  '주차 안내': { key: 'parking', group: 'parking' },
+  주차: { key: 'parking', group: 'parking' },
+}
+
+/**
+ * 첫 거점 줄 — 공통 설정 값이 있으면 그 값, 관리자가 숨긴 항목은 줄을 뺀다.
+ * 공통 설정이 비어 있으면 섹션 값(템플릿 샘플) 그대로
+ */
+const withCommon = (lines: SiteLine[], business: Record<string, string>): SiteLine[] => {
+  const hidden = (business.hidden_fields ?? '').split(',')
+  return lines.flatMap((line) => {
+    const common = COMMON_LINES[line.label]
+    if (!common) return [line]
+    if (hidden.includes(common.group)) return []
+    const value = business[common.key]
+    if (!value) return [line]
+    return [{ ...line, value: common.key === 'phone' && business.fax ? `${value} | 팩스 ${business.fax}` : value }]
+  })
 }
 
 const external = { target: '_blank', rel: 'noopener noreferrer' } as const
@@ -435,7 +460,7 @@ export function CorpLocation({ business = {}, ...props }: LocationProps) {
                 item('sites', i, 'description', 'p', 'corp-card__desc', `${i + 1}번 설명`, { maxLength: 120 })}
               {(site.lines ?? []).length > 0 && (
                 <div className="corp-location__group--2">
-                  {(site.lines ?? []).map((line, j) => (
+                  {(i === 0 ? withCommon(site.lines ?? [], business) : (site.lines ?? [])).map((line, j) => (
                     <p className="corp-location__text" key={`${line.label}-${j}`}>
                       <strong>{line.label}:</strong> {line.value}
                     </p>
@@ -475,6 +500,7 @@ export function CorpLocation({ business = {}, ...props }: LocationProps) {
           />
         </div>
       )}
+      <CommonSettingsHint what="첫 거점의 주소 · 대표전화 · 주차" editable={props.editable} />
     </CorpSection>
   )
 }

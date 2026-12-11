@@ -5358,7 +5358,7 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
 - [x] 회사개요 · CEO 인사말 · 연혁 · 비전·핵심가치 · 조직도 · 오시는 길 — 상단 메뉴 '회사소개' 아래 6쪽(하위 탭 · 드롭다운 · 메뉴 파일)
 - [x] 회사 블록 9종(`CONTENT_BLOCK` layout): `corp-stats` 숫자 카드 · `corp-profile` 회사 정보 표 · `corp-cards` 사진 카드 · `corp-cta` 안내 배너 · `corp-greeting` 대표 인사말 · `corp-values` 아이콘 카드 · `corp-statements` 미션·비전 · `corp-org` 조직도 · `corp-location` 거점 안내·지도. 공통 설정 `head_style`(sub) · `tone`(alt). 다른 페이지 · 직접 만든 페이지에도 넣을 수 있음
 - [x] 목업 SCSS(`sub/_corporate-*` · `_corp-*`)를 그대로 옮김. 목업이 JS 로 바꾸던 모양(표 → 카드, 인사말 PC 모양)은 CSS 로 — 휴대폰은 표를 항목 · 내용 한 줄씩
-- 연혁은 기존 `HISTORY_TIMELINE`(목업 PC 화면) 그대로, 브랜드 이름만 DYNATECH. 오시는 길은 사이트 공통 주소 대신 거점 카드(여러 곳) — 공통 주소를 쓰는 `MAP` 블록도 그대로 넣을 수 있음
+- 연혁은 기존 `HISTORY_TIMELINE`(목업 PC 화면) 그대로, 브랜드 이름만 DYNATECH. 오시는 길은 거점 카드(여러 곳) + 지도 — 첫 거점의 주소 · 대표전화 · 주차는 사이트 공통 설정 값(T-125-F 와 같게, 비었으면 샘플)
 - 아이콘은 Remix Icon 이름(`icon_class`) — 축소본에 없는 이름은 안 보임. 공용 `templates/shared/blockParts.tsx`(올리바에서 옮김)
 - DB 변경 없음. 기존 회사소개 블록(media-row 등)은 샘플에서 빠져 '블록 추가' 목록에서는 안 보이지만, 이미 넣은 사업체 화면은 그대로 그린다
 - **테스트:** client 회사 블록 8 · 서브 페이지 · 메뉴 테스트 갱신, backend 회사 페이지 3. 전체 client 1143 · admin 1190 (Node 22) · 1440/390 브라우저 확인

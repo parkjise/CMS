@@ -64,7 +64,7 @@ describe('다이나 회사 블록 (T-314b)', () => {
 
   it('아이콘 카드: 아이콘 이름이 아니면 그리지 않는다', () => {
     const section = block('about-vision', 'corp-values')
-    const values = JSON.parse(section.settings.find((s) => s.field_key === 'values')!.field_value) as object[]
+    const values = JSON.parse(section.settings.find((s) => s.field_key === 'values')?.field_value ?? '[]') as object[]
     const broken = {
       ...section,
       settings: section.settings.map((s) =>
@@ -82,6 +82,23 @@ describe('다이나 회사 블록 (T-314b)', () => {
     expect(within(container.querySelector('.corp-org__root') as HTMLElement).getByText('대표이사 / CEO')).toBeInTheDocument()
     expect(container.querySelectorAll('.corp-org__node')).toHaveLength(4)
     expect(container.querySelectorAll('.corp-organization__group')).toHaveLength(1)
+  })
+
+  it('오시는 길: 첫 거점의 주소 · 대표전화 · 주차는 사이트 공통 설정 값 (둘째 거점은 그대로)', () => {
+    const { container } = render(
+      <CorpLocation
+        section={block('about-location', 'corp-location')}
+        editable={false}
+        tenantSlug="demo"
+        business={{ address: '서울 E2E구 7', phone: '02-111-2222', fax: '02-111-3333', parking: '주차 가능' }}
+      />,
+    )
+    const [first, second] = container.querySelectorAll('.corp-card')
+    expect(first).toHaveTextContent('서울 E2E구 7')
+    expect(first).toHaveTextContent('02-111-2222 | 팩스 02-111-3333')
+    expect(first).toHaveTextContent('주차 가능')
+    expect(first).toHaveTextContent('선릉역') // 공통 설정에 없는 줄은 섹션 값
+    expect(second).toHaveTextContent('송도바이오대로')
   })
 
   it('오시는 길: 주소를 숨긴 사업체는 지도를 그리지 않는다', () => {
