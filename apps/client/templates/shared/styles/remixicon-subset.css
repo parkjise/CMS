@@ -1,6 +1,6 @@
 /* Remix Icon v4.9.1 축소본 — scripts/remixicon-subset.mjs 가 생성 (직접 수정 금지, T-125)
  * Released under the Remix Icon License 1.0 — https://remixicon.com
- * glyphs: ea4e,ea60,ea64,ea6c,ea6e,eb51,eb7b,eb81,eb99,ec80,eca0,eca1,ecb5,ecb7,ed3c,edf3,ee17,ee1f,ee2a,ee6c,ee6d,eece,eeda,eefc,ef0a,ef14,ef3e,efd8,efec,f00a,f00b,f0d1,f100,f20f,f2d4,f2e3,f2e5,f367 */
+ * glyphs: ea4e,ea60,ea64,ea6c,ea6e,eb51,eb7b,eb81,eb99,ec80,eca0,eca1,ecb5,ecb7,ed3c,edf3,ee17,ee1f,ee2a,ee6c,ee6d,eece,eeda,eefc,ef0a,ef14,ef3e,efd8,efec,f00a,f00b,f0d1,f100,f20f,f264,f2d4,f2e3,f2e5,f367 */
 @font-face {
   font-family: "remixicon";
   src: url("./remixicon-subset.woff2") format("woff2");
@@ -51,4 +51,5 @@
 .ri-shield-check-line:before { content: "\f100"; }
 .ri-skip-up-line:before { content: "\f367"; }
 .ri-time-line:before { content: "\f20f"; }
+.ri-user-line:before { content: "\f264"; }
 .ri-youtube-fill:before { content: "\f2d4"; }

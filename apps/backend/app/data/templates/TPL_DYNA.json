@@ -1,20 +1,19 @@
 {
   "version": "1.0.0",
   "site": {
-    "brand_name": "BAZZAR",
+    "brand_name": "DYNATECH",
     "logo_url": "/templates/dyna/1.0.0/logo.svg",
-    "phone": "02-1234-5678",
+    "phone": "02-555-8890",
     "kakao_url": "#",
-    "hours_weekday": "오전 10:00 - 오후 7:00",
-    "hours_saturday": "오전 10:00 - 오후 4:00",
-    "hours_note": "일요일 · 공휴일 휴무",
-    "address": "서울특별시 강남구 테헤란로 123, 4층",
+    "hours_weekday": "09:00 - 18:00 (점심 12:00 - 13:00)",
+    "hours_note": "토요일 · 일요일 · 법정공휴일 휴무",
+    "address": "서울특별시 강남구 테헤란로 425 다이나텍 테크타워 12F",
     "naver_map_url": "#",
     "kakao_map_url": "#",
     "tmap_url": "#",
-    "parking": "건물 내 주차 2시간 무료 · 발렛 서비스 가능",
-    "ceo": "김온도",
-    "business_number": "123-45-67890",
+    "parking": "방문 차량은 지하 2층 방문자 주차장 (2시간 무료)",
+    "ceo": "박진우",
+    "business_number": "214-86-12345",
     "terms_url": "#",
     "privacy_url": "#"
   },
@@ -26,22 +25,23 @@
         "settings": {
           "slides": [
             {
+              "image_url": "/templates/dyna/1.0.0/head_slide3.jpg",
+              "video_url": "/templates/dyna/1.0.0/movie.mp4",
+              "title": "초정밀 기술로 미래 산업의 기준을 만듭니다",
+              "copy_primary": "Precision Engineering",
+              "copy_secondary": "Innovation for Tomorrow"
+            },
+            {
               "image_url": "/templates/dyna/1.0.0/head_slide2.jpg",
-              "title": "당신의 하루에 알맞은 온도",
-              "copy_primary": "Warm Moments",
-              "copy_secondary": "Crafted with Care"
+              "title": "검증된 기술과 품질로 신뢰를 완성합니다",
+              "copy_primary": "Technology & Trust",
+              "copy_secondary": "Quality in Every Detail"
             },
             {
               "image_url": "/templates/dyna/1.0.0/head_slide1.jpg",
-              "title": "오래 머물고 싶은 경험을 설계합니다",
-              "copy_primary": "Timeless Value",
-              "copy_secondary": "Designed to Last"
-            },
-            {
-              "image_url": "/templates/dyna/1.0.0/head_slide3.jpg",
-              "title": "작은 차이가 만드는 깊은 신뢰",
-              "copy_primary": "Quiet Confidence",
-              "copy_secondary": "In Every Detail"
+              "title": "고객과 함께 더 넓은 가능성을 만듭니다",
+              "copy_primary": "Global Partnership",
+              "copy_secondary": "Growing Together"
             }
           ]
         }
@@ -50,40 +50,40 @@
         "section_type": "INTRO",
         "label": "브랜드 소개",
         "settings": {
-          "title": "Every Detail\nBegins with You",
-          "description": "보이지 않는 곳까지 세심하게. 머무는 모든 순간이 특별해지도록 BAZZAR가 먼저 생각합니다.",
+          "title": "Precision in Every Detail\nInnovation for Tomorrow",
+          "description": "작은 부품의 정밀함에서 산업의 큰 변화까지.\nDYNATECH은 축적된 엔지니어링 기술과 끊임없는 연구개발로 고객의 아이디어를 실현합니다.",
           "gallery": [
             {
               "image_url": "/templates/dyna/1.0.0/proj1.jpg",
-              "alt": "브랜드 대표 이미지 1"
+              "alt": "차세대 공간 컴퓨팅 및 VR 인터페이스 경험"
             },
             {
               "image_url": "/templates/dyna/1.0.0/proj2.jpg",
-              "alt": "브랜드 대표 이미지 2"
+              "alt": "디지털 워크스페이스와 제품 개발 현장"
             },
             {
               "image_url": "/templates/dyna/1.0.0/proj3.jpg",
-              "alt": "브랜드 대표 이미지 3"
+              "alt": "미니멀한 차세대 하드웨어 기술"
             }
           ],
-          "signature_title": "BAZZAR\nSIGNATURE",
-          "signature_desc": "365일, 처음과 같은 마음으로.",
+          "signature_title": "DYNATECH\nTECHNOLOGY",
+          "signature_desc": "설계부터 양산까지, 기술과 품질로 답합니다.",
           "features": [
             {
-              "name": "맞춤 컨설팅",
-              "name_en": "Personal Consulting",
+              "name": "초정밀 엔지니어링",
+              "name_en": "Precision Engineering",
               "icon_url": "/templates/dyna/1.0.0/icon-01.svg",
               "link_url": "#"
             },
             {
-              "name": "프리미엄 케어",
-              "name_en": "Premium Care",
+              "name": "스마트 제조 솔루션",
+              "name_en": "Smart Manufacturing",
               "icon_url": "/templates/dyna/1.0.0/icon-02.svg",
               "link_url": "#"
             },
             {
-              "name": "멤버십 혜택",
-              "name_en": "Membership Benefits",
+              "name": "글로벌 기술 파트너십",
+              "name_en": "Global Partnership",
               "icon_url": "/templates/dyna/1.0.0/icon-03.svg",
               "link_url": "#"
             }
@@ -92,35 +92,35 @@
       },
       {
         "section_type": "STATS",
-        "label": "숫자로 보는 병원",
+        "label": "숫자로 보는 회사",
         "settings": {
           "eyebrow": "Data & Trust",
-          "title": "숫자로 보는 우리 병원",
-          "description": "한자리에서 오래 쌓아 온 경험으로\n환자 한 분 한 분을 끝까지 책임집니다.",
+          "title": "데이터와 기술로 증명하는 혁신, DYNATECH",
+          "description": "정밀한 측정, 철저한 검증, 끊임없는 연구개발.\nDYNATECH은 축적된 기술과 데이터로 고객이 신뢰할 수 있는 결과를 만듭니다.",
           "stats": [
             {
-              "number": "15+",
-              "label": "한자리에서 쌓아 온 15년 이상의 진료 경험",
+              "number": "150+",
+              "label": "기술과 신뢰로 연결된 국내외 고객사·파트너",
               "icon_url": "/templates/dyna/1.0.0/stat-icon-01.webp"
             },
             {
-              "number": "12",
-              "label": "분야별 전문의가 함께 보는 협진 의료진",
+              "number": "28",
+              "label": "1998년부터 축적해 온 정밀 엔지니어링 전문성",
               "icon_url": "/templates/dyna/1.0.0/stat-icon-02.webp"
             },
             {
-              "number": "1:1",
-              "label": "상담부터 사후 관리까지 한 의료진이 맡는 1:1 진료",
+              "number": "120+",
+              "label": "기술 경쟁력을 뒷받침하는 글로벌 특허 및 인증",
               "icon_url": "/templates/dyna/1.0.0/stat-icon-04.webp"
             },
             {
-              "number": "365",
-              "label": "주말 · 공휴일에도 열려 있는 진료 시간",
+              "number": "35",
+              "label": "미래 산업을 함께 여는 글로벌 수출 네트워크",
               "icon_url": "/templates/dyna/1.0.0/stat-icon-03.webp"
             },
             {
-              "number": "30분",
-              "label": "첫 진료 상담에 충분히 들이는 평균 시간",
+              "number": "98.5%",
+              "label": "스마트 제조 시스템으로 지키는 고객 납기 준수율",
               "icon_url": "/templates/dyna/1.0.0/stat-icon-05.webp"
             }
           ]
@@ -128,45 +128,45 @@
       },
       {
         "section_type": "SERVICES",
-        "label": "서비스",
+        "label": "사업 분야",
         "settings": {
           "eyebrow": "Our Expertise",
-          "title": "한 분야에 깊이 집중해 온 시간,\n그 시간이 곧 신뢰가 됩니다.",
-          "description": "처음 만나는 순간부터 그 이후까지, 가장 가까운 곳에서 함께하겠습니다.",
+          "title": "핵심 부품에서 제조 혁신까지,\n미래 산업을 움직이는 DYNATECH",
+          "description": "친환경 모빌리티, 첨단 반도체, 스마트 자동화. 고객의 산업과 요구에 맞는 최적의 기술 솔루션을 제공합니다.",
           "cards": [
             {
               "image_url": "/templates/dyna/1.0.0/card1.avif",
-              "eyebrow": "Signature",
-              "title": "시그니처",
-              "description": "BAZZAR만의 프로그램",
+              "eyebrow": "e-Mobility",
+              "title": "친환경 모빌리티",
+              "description": "전동화 시대를 위한 정밀 열관리 부품",
               "link_url": "#"
             },
             {
               "image_url": "/templates/dyna/1.0.0/card2.avif",
-              "eyebrow": "Consulting",
-              "title": "1:1 컨설팅",
-              "description": "목표에 꼭 맞춘 맞춤형 제안",
+              "eyebrow": "Engineering",
+              "title": "맞춤 엔지니어링",
+              "description": "요구 사양에 맞춘 설계와 시제품 개발",
               "link_url": "#"
             },
             {
               "image_url": "/templates/dyna/1.0.0/card3.avif",
-              "eyebrow": "Premium",
-              "title": "프리미엄",
-              "description": "한 단계 높은 경험을 위한 선택",
+              "eyebrow": "Semiconductor",
+              "title": "첨단 반도체 부품",
+              "description": "극한의 정밀도를 구현하는 핵심 부품",
               "link_url": "#"
             },
             {
               "image_url": "/templates/dyna/1.0.0/card4.avif",
-              "eyebrow": "Care",
-              "title": "케어 서비스",
-              "description": "세심한 관리로 완성되는 만족",
+              "eyebrow": "Smart Factory",
+              "title": "스마트 제조",
+              "description": "데이터로 연결되는 지능형 생산 공정",
               "link_url": "#"
             },
             {
               "image_url": "/templates/dyna/1.0.0/card5.avif",
-              "eyebrow": "Membership",
-              "title": "멤버십",
-              "description": "오래 함께할수록 커지는 혜택",
+              "eyebrow": "Quality",
+              "title": "품질·신뢰성 검증",
+              "description": "정밀 측정과 시험으로 검증하는 품질",
               "link_url": "#"
             }
           ]
@@ -176,32 +176,32 @@
         "section_type": "VIDEO_PLAYLIST",
         "label": "영상",
         "settings": {
-          "eyebrow": "BAZZAR Youtube",
-          "title": "BAZZAR가 전하는 이야기,\n영상으로 만나보세요",
-          "description": "브랜드의 철학과 일상의 순간을 담은 공식 유튜브 채널",
+          "eyebrow": "DYNATECH Stories",
+          "title": "DYNATECH의 기술과 사람,\n혁신의 현장을 만나보세요",
+          "description": "연구개발부터 스마트 제조 현장까지, 다이나텍이 만들어가는 내일",
           "channel_url": "https://www.youtube.com/@CHANNEL_HANDLE",
           "videos": [
             {
               "video_id": "VIDEO_ID_1",
-              "title": "브랜드 필름 — 당신의 하루에 알맞은 온도",
+              "title": "DYNATECH 브랜드 필름 — 정밀 기술로 여는 미래",
               "duration": "2:48",
               "thumb_url": "/templates/dyna/1.0.0/photo1.avif"
             },
             {
               "video_id": "VIDEO_ID_2",
-              "title": "BAZZAR가 일하는 방식 — 보이지 않는 곳까지 세심하게",
+              "title": "스마트팩토리 — 데이터로 연결되는 생산 현장",
               "duration": "4:12",
               "thumb_url": "/templates/dyna/1.0.0/photo2.avif"
             },
             {
               "video_id": "VIDEO_ID_3",
-              "title": "처음 방문하셨나요? 3분 만에 살펴보는 BAZZAR 이용 가이드",
+              "title": "R&D 스토리 — 한계를 넘어서는 연구개발",
               "duration": "3:05",
               "thumb_url": "/templates/dyna/1.0.0/photo3.avif"
             },
             {
               "video_id": "VIDEO_ID_4",
-              "title": "고객이 직접 전하는 이야기 | 다시 찾게 되는 이유",
+              "title": "품질 이야기 — 정밀 측정으로 지키는 약속",
               "duration": "5:30",
               "thumb_url": "/templates/dyna/1.0.0/photo4.avif"
             }
@@ -213,15 +213,15 @@
         "label": "공지",
         "settings": {
           "title": "NOTICE",
-          "description": "BAZZAR의 새로운 소식과 안내를 가장 먼저 전해드립니다.",
+          "description": "DYNATECH의 기술 혁신과 기업 소식을 전합니다.",
           "items": [
             {
-              "subject": "홈페이지 리뉴얼 오픈 안내",
+              "subject": "DYNATECH 공식 홈페이지 리뉴얼 안내",
               "date": "2026-10-20",
               "id": "n1"
             },
             {
-              "subject": "연말연시 운영 시간 안내",
+              "subject": "본사 및 스마트 제조센터 운영 안내",
               "date": "2026-10-15",
               "id": "n4"
             },
@@ -231,7 +231,7 @@
               "id": "n3"
             },
             {
-              "subject": "고객 만족도 조사 결과 안내",
+              "subject": "고객과 함께 만든 기술 혁신 이야기",
               "date": "2026-09-24",
               "id": "n5"
             }

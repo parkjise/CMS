@@ -99,6 +99,12 @@ const EMPTY_SITE_SETTINGS = {
   favicon_url: null,
 }
 
+/** 헤더 상단 메뉴 칸 — 하위 메뉴 드롭다운 링크는 빼고 (T-314a) */
+const topMenuLinks = () =>
+  Array.from(
+    screen.getByRole('navigation', { name: '주 메뉴' }).querySelectorAll<HTMLAnchorElement>('a.header__menu-link'),
+  )
+
 describe('dyna 매니페스트 · 샘플 (T-121)', () => {
   it('코드형 SCSS 템플릿이고 메인 섹션 6종을 순서대로 그린다 (숫자 카드 T-298)', () => {
     expect(dynaManifest.renderer).toBe('code')
@@ -193,8 +199,8 @@ describe('dyna 화면 (T-121)', () => {
         preview={false}
       />,
     )
-    const nav = screen.getByRole('navigation', { name: '주 메뉴' })
-    expect(within(nav).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual([
+    // 상단 메뉴 칸 (하위 메뉴 드롭다운은 빼고)
+    expect(topMenuLinks().map((a) => a.getAttribute('href'))).toEqual([
       '/demo/about',
       '/demo/business',
       '/demo/notice',
@@ -253,8 +259,7 @@ describe('dyna 화면 (T-121)', () => {
           {...extra}
         />,
       )
-      const nav = screen.getByRole('navigation', { name: '주 메뉴' })
-      return within(nav).getAllByRole('link').map((a) => [a.textContent, a.getAttribute('href')])
+      return topMenuLinks().map((a) => [a.textContent, a.getAttribute('href')])
     }
 
     it('페이지 뒤에 게시판이 붙는다', () => {
@@ -305,8 +310,7 @@ describe('dyna 화면 (T-121)', () => {
         ]}
       />,
     )
-    const nav = screen.getByRole('navigation', { name: '주 메뉴' })
-    const links = within(nav).getAllByRole('link')
+    const links = topMenuLinks()
     expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
       ['진료과목', '/demo/business'],
       ['회사소개', '/demo/about'],
@@ -371,7 +375,9 @@ describe('dyna 화면 (T-121)', () => {
     const panels = container.querySelectorAll('.hero-slider__content')
     expect(panels).toHaveLength(3)
     expect([...panels].filter((p) => !(p as HTMLElement).hidden)).toHaveLength(1)
-    expect(screen.getByText('당신의 하루에 알맞은 온도')).toBeVisible()
+    expect(screen.getByText('초정밀 기술로 미래 산업의 기준을 만듭니다')).toBeVisible()
+    // 첫 슬라이드는 목업처럼 소리 없는 영상 (T-314a)
+    expect(container.querySelector('.hero-slider__slide--video video')).toHaveAttribute('src', expect.stringContaining('movie.mp4'))
     expect(screen.getByRole('button', { name: '자동 재생 정지' })).toBeInTheDocument()
   })
 
@@ -397,12 +403,12 @@ describe('dyna 화면 (T-121)', () => {
 
   it('숫자 카드: 샘플 5개는 목업 배치(--bento)로, 숫자 · 설명 · 아이콘을 그린다 (T-298)', () => {
     const { container } = render(<Stats {...byType('STATS')} tenantSlug="demo" />)
-    expect(screen.getByRole('heading', { level: 2, name: '숫자로 보는 우리 병원' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: '데이터와 기술로 증명하는 혁신, DYNATECH' })).toBeInTheDocument()
     const grid = container.querySelector('.data-sect__grid')
     expect(grid).toHaveClass('data-sect__grid--bento')
     expect(container.querySelectorAll('.data-sect__card')).toHaveLength(5)
-    expect(screen.getByText('15+')).toHaveClass('data-sect__num')
-    expect(screen.getByRole('heading', { level: 3, name: /15년 이상의 진료 경험/ })).toBeInTheDocument()
+    expect(screen.getByText('150+')).toHaveClass('data-sect__num')
+    expect(screen.getByRole('heading', { level: 3, name: /국내외 고객사·파트너/ })).toBeInTheDocument()
     expect(container.querySelectorAll('.data-sect__media img')).toHaveLength(5)
     // 그림은 꾸밈 — 화면 읽기 프로그램에 읽히지 않는다
     container.querySelectorAll('.data-sect__media').forEach((media) => {
@@ -432,7 +438,7 @@ describe('dyna 화면 (T-121)', () => {
     fireEvent.click(screen.getByRole('button', { name: /영상 재생/ }))
     const iframe = container.querySelector('iframe')
     expect(iframe).toHaveAttribute('src', expect.stringContaining('youtube-nocookie.com/embed/VIDEO_ID_3'))
-    expect(iframe).toHaveAttribute('title', expect.stringContaining('3분 만에'))
+    expect(iframe).toHaveAttribute('title', expect.stringContaining('R&D 스토리'))
   })
 
   it('공지: 날짜를 점 형식으로 보여주고 목록 페이지로 연결한다', () => {
@@ -441,23 +447,53 @@ describe('dyna 화면 (T-121)', () => {
     expect(screen.getByRole('link', { name: /VIEW MORE/ })).toHaveAttribute('href', '/demo/notice')
   })
 
-  it('헤더: 메뉴 버튼으로 열고 Esc 로 닫는다', () => {
-    render(
+  it('헤더: 전체 메뉴 버튼으로 열고 Esc 로 닫는다 — 메뉴마다 카드, 하위 메뉴 · 고객 상담 (T-314a)', () => {
+    const { container } = render(
       <Header
         brandName="데모"
         logoUrl="/logo.svg"
         homeHref="/demo"
-        menu={[{ href: '/demo/about', title: '회사소개' }]}
+        menu={[
+          {
+            href: '/demo/about',
+            title: '회사소개',
+            en: 'Company',
+            children: [
+              { href: '/demo/about', title: '회사개요' },
+              { href: '/demo/about-history', title: '연혁' },
+            ],
+          },
+        ]}
         account={[]}
         tenantSlug="demo"
+        allMenu={{
+          phone: '02-555-8890',
+          hours: [{ days: '평일', time: '09:00 - 18:00' }],
+          contact: { href: '/demo/inquiry', title: '문의하기' },
+          links: [{ href: '/demo/privacy', title: '개인정보처리방침' }],
+        }}
       />,
     )
+    // 넓은 화면 드롭다운 — 하위 메뉴
+    expect(container.querySelectorAll('.header__sub-menu .header__sub-link')).toHaveLength(2)
+    const allMenu = container.querySelector('#all-menu')
+    expect(allMenu).toHaveAttribute('aria-hidden', 'true')
+
     const toggle = screen.getByRole('button', { name: '전체 메뉴 열기' })
     fireEvent.click(toggle)
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getByRole('navigation', { name: '주 메뉴' })).toHaveClass('header__nav--open')
+    expect(allMenu).toHaveClass('all-menu--open')
+    expect(document.body.style.overflow).toBe('hidden')
+    const dialog = screen.getByRole('dialog', { name: '사이트 전체메뉴' })
+    expect(dialog).toHaveTextContent('Company')
+    expect(within(dialog).getByRole('link', { name: '연혁' })).toHaveAttribute('href', '/demo/about-history')
+    expect(screen.getByRole('link', { name: '02-555-8890' })).toHaveAttribute('href', 'tel:025558890')
+    expect(screen.getByRole('link', { name: /문의하기/ })).toHaveAttribute('href', '/demo/inquiry')
+
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.getByRole('button', { name: '전체 메뉴 열기' })).toHaveAttribute('aria-expanded', 'false')
+    expect(allMenu).not.toHaveClass('all-menu--open')
+    expect(document.body.style.overflow).toBe('')
   })
 
   it('간편상담: 필수값 안내 후, 올바르게 입력하면 문의 API 로 접수한다', async () => {

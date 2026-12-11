@@ -188,20 +188,24 @@ CODE_TEMPLATES = [
         "description": "큰 비주얼 슬라이드와 숫자 카드로 회사를 소개하는 범용 템플릿",
         "thumbnail_url": "/templates/dyna/1.0.0/head_slide1.jpg",
         "css_variables": {
-            "primary": "#0ea5a0",
-            "primary_hover": "#0c8a86",
+            "primary": "#0064ff",
+            "primary_hover": "#0052cc",
             "on_primary": "#ffffff",
-            "secondary": "#e8f6f5",
-            "accent": "#f59e0b",
+            "secondary": "#f0f5fa",
+            "accent": "#0064ff",
             "background": "#ffffff",
             "surface": "#f8fafc",
-            "text_primary": "#333333",
+            "text_primary": "#0f172a",
             "text_secondary": "#475569",
             "border": "#e2e8f0",
-            "font_heading": "'Pretendard', system-ui, sans-serif",
-            "font_body": "'Pretendard', system-ui, sans-serif",
-            "border_radius_base": "10px",
-            "border_radius_card": "16px",
+            "font_heading": (
+                "'Archivo', 'Pretendard Variable', 'Pretendard', system-ui, sans-serif"
+            ),
+            "font_body": (
+                "'Archivo', 'Pretendard Variable', 'Pretendard', system-ui, sans-serif"
+            ),
+            "border_radius_base": "8px",
+            "border_radius_card": "14px",
         },
         "section_layouts": [
             "HERO_SLIDER", "INTRO", "STATS", "SERVICES", "VIDEO_PLAYLIST",

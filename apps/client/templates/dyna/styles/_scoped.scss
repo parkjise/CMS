@@ -54,3 +54,6 @@
 
 @use 'footer/footer'; // Footer.tsx
 @use 'quick-menu/quick-menu'; // QuickMenu.tsx
+
+// 기업형 목업 공통 다듬기 (T-314a) — 위 규칙보다 뒤에
+@use 'corporate';

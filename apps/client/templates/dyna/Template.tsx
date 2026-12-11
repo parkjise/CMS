@@ -1,5 +1,7 @@
 // 아이콘 — 쓰는 아이콘만 담은 축소본 (pnpm icons:subset 으로 생성, T-125)
 import '../shared/styles/remixicon-subset.css'
+// 한글 글꼴 Pretendard — 글자 범위별로 나눈 파일이라 화면에 쓴 글자 묶음만 받는다 (T-314a)
+import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css'
 import './styles/index.scss'
 
 
@@ -13,7 +15,7 @@ import {
 } from '../shared/contracts'
 import { dynaManifest } from './manifest'
 import { Footer } from './components/Footer'
-import { Header, type HeaderLink } from './components/Header'
+import { Header, type AllMenuInfo, type HeaderLink } from './components/Header'
 import { QuickMenu, type QuickLink } from './components/QuickMenu'
 import { ScrollReveal } from './components/ScrollReveal'
 import { MainPopup } from '../shared/popup/MainPopup'
@@ -58,20 +60,17 @@ import { isMobileHidden } from '@/lib/mobileSettings'
 import { applyMenu } from '@/lib/menuSettings'
 import { menuLinks, type MenuLink } from '@/lib/menuTree'
 import { boardPageKey } from '@/lib/publicPosts'
+import { siteHoursRows } from '../shared/siteHoursRows'
 
 // 웹폰트 (목업 _base.scss 의 @import)
-// - Noto Serif KR: Google Fonts CSS (한글 글리프를 unicode-range 로 나눠 받음 — next/font 는 한글 서브셋이 없어 사용 안 함)
-// - the-seasons: Typekit 키트 (도메인 등록 필요, 미등록 도메인은 대체 글꼴). 키트 설정에서
-//   font-display 가 auto 라 적용할 때 swap 으로 바꾼다 (키트 설정에서 swap 으로 바꾸면 불필요)
+// - Archivo: 영문 본문 · 제목 (기업형 목업, T-314a — Typekit 'the-seasons' 를 대신함)
+// - Noto Serif KR: 국문 명조 소제목. Google Fonts CSS (한글 글리프를 unicode-range 로 나눠 받음 — next/font 는 한글 서브셋이 없어 사용 안 함)
 // - 두 CSS 모두 첫 화면을 막지 않게 늦게 적용 (DeferredStylesheets, T-125)
 // - 목업의 Cormorant Garamond 는 실제로 쓰는 곳이 없어 불러오지 않는다
-const TYPEKIT_URL = 'https://use.typekit.net/ley8ols.css'
 const FONT_URLS = [
+  'https://fonts.googleapis.com/css2?family=Archivo:wght@400..800&display=swap',
   'https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;500&display=swap',
-  TYPEKIT_URL,
 ]
-// 키트가 font-display:auto 라 첫 화면 영문 카피(LCP)가 글꼴을 기다리며 숨는다 → swap 으로 적용
-const SWAP_FONT_DISPLAY = [TYPEKIT_URL]
 
 /** 회원 · 새 게시판 화면 상단 — 이미지 없는 서브 히어로 (목업 sub-hero-plain) */
 const plainHero = (eyebrow: string, title: string, category: string, pageKey: string): PublicSection => ({
@@ -90,6 +89,18 @@ const plainHero = (eyebrow: string, title: string, category: string, pageKey: st
 })
 
 const IMG_BASE = `/templates/${dynaManifest.key}/${dynaManifest.version}`
+
+/** 전체 메뉴 카드의 영문 이름 — 기본 페이지 묶음만 (목업 all-menu) */
+const MENU_EN: Record<string, string> = {
+  about: 'Company',
+  business: 'Business',
+  portfolio: 'Portfolio',
+  notice: 'PR Center',
+  pr: 'PR Center',
+  support: 'Customer Support',
+  inquiry: 'Customer Support',
+  consult: 'Consulting',
+}
 
 /** 메뉴 트리 → 헤더 링크 (T-223). 묶음은 주소가 없다 */
 const toHeaderLinks = (links: MenuLink[]): HeaderLink[] =>
@@ -162,27 +173,45 @@ export default function DynaTemplate({
   const parentOf = (b: PublicBoard) =>
     b.menu_parent && gnbKeys.has(b.menu_parent) ? b.menu_parent : null
   const pageKeys = new Set(pages.map((p) => p.key))
-  const menu: HeaderLink[] = menuTree
-    ? // 메뉴 트리 (T-223) — 하위 메뉴는 드롭다운. 서버가 숨긴 메뉴 · 갈 곳 없는 메뉴를 이미 뺐다
-      toHeaderLinks(
-        menuLinks(menuTree, {
-          page: (key) => (pageKeys.has(key) ? { href: hrefFor(key) } : null),
-          board: (slug) => hrefFor(boardPageKey(slug)),
+  // 상단 메뉴 영문 이름은 주소로 찾는다 (메뉴 트리는 페이지 키 대신 주소를 준다)
+  const enByHref = new Map(Object.entries(MENU_EN).map(([key, en]) => [hrefFor(key), en]))
+  const withEn = (links: HeaderLink[]): HeaderLink[] =>
+    links.map((link) => ({ ...link, en: link.href ? enByHref.get(link.href) : undefined }))
+  // 기본 상단 메뉴의 하위 메뉴 — 같은 묶음의 페이지 · 묶음 아래 게시판 (목업 드롭다운 · 전체 메뉴 카드)
+  const subLinks = (key: string): HeaderLink[] => [
+    ...pages
+      .filter((p) => p.key === key || p.parent === key)
+      .map((p) => ({ href: hrefFor(p.key), title: p.tab_title ?? p.title })),
+    ...(boards ?? [])
+      .filter((b) => parentOf(b) === key)
+      .map((b) => ({ href: hrefFor(boardPageKey(b.slug)), title: b.name })),
+  ]
+  const menu: HeaderLink[] = withEn(
+    menuTree
+      ? // 메뉴 트리 (T-223) — 하위 메뉴는 드롭다운. 서버가 숨긴 메뉴 · 갈 곳 없는 메뉴를 이미 뺐다
+        toHeaderLinks(
+          menuLinks(menuTree, {
+            page: (key) => (pageKeys.has(key) ? { href: hrefFor(key) } : null),
+            board: (slug) => hrefFor(boardPageKey(slug)),
+          }),
+        )
+      : // 관리자 상단 메뉴 설정 — 이름 · 보이기 · 순서 (T-036-B). 새 게시판은 페이지 뒤에 (T-140-B)
+        applyMenu(
+          [
+            ...pages.filter((p) => p.menu === 'gnb').map((p) => ({ key: p.key, label: p.title, href: hrefFor(p.key) })),
+            ...(boards ?? []).filter((b) => !parentOf(b)).map((b) => ({
+              key: `board:${b.id}`,
+              label: b.name,
+              href: hrefFor(boardPageKey(b.slug)),
+            })),
+          ],
+          menuItems,
+          true,
+        ).map((p) => {
+          const children = subLinks(p.key)
+          return { href: p.href, title: p.label, children: children.length > 1 ? children : undefined }
         }),
-      )
-    : // 관리자 상단 메뉴 설정 — 이름 · 보이기 · 순서 (T-036-B). 새 게시판은 페이지 뒤에 (T-140-B)
-      applyMenu(
-        [
-          ...pages.filter((p) => p.menu === 'gnb').map((p) => ({ key: p.key, label: p.title, href: hrefFor(p.key) })),
-          ...(boards ?? []).filter((b) => !parentOf(b)).map((b) => ({
-            key: `board:${b.id}`,
-            label: b.name,
-            href: hrefFor(boardPageKey(b.slug)),
-          })),
-        ],
-        menuItems,
-        true,
-      ).map((p) => ({ href: p.href, title: p.label }))
+  )
   // 방문자 회원 화면 — 기획서 16.0 (/{slug}/member/*, T-113)
   const account: { href: string; title: string }[] = [
     { href: `${siteBase}/member/login`, title: '로그인' },
@@ -198,6 +227,22 @@ export default function DynaTemplate({
       ? [{ href: kakaoUrl, label: '카카오톡 상담', icon: 'ri-kakao-talk-line', external: true }]
       : []),
   ]
+
+  // 전체 메뉴 — 문의 버튼 · 고객 상담 · 아래 링크 (목업 all-menu)
+  const contactKey = ['inquiry', 'consult'].find((key) => pageKeys.has(key))
+  const allMenu: AllMenuInfo = {
+    phone: siteInfo.phone || undefined,
+    hours: siteHoursRows(siteInfo),
+    hoursNote: siteInfo.hours_note || undefined,
+    contact: contactKey
+      ? { href: hrefFor(contactKey), title: '문의하기' }
+      : { href: '#contact', title: '연락처 보기' },
+    links: [
+      { href: previewQuery ? '#' : `${siteBase}/privacy`, title: '개인정보처리방침' },
+      { href: previewQuery ? '#' : `${siteBase}/terms`, title: '이용약관' },
+      ...(pageKeys.has('about-location') ? [{ href: hrefFor('about-location'), title: '오시는 길' }] : []),
+    ],
+  }
 
   // 하위 탭: 같은 묶음(parent)의 페이지가 둘 이상일 때만. 묶음 아래 게시판도 탭으로 (T-216)
   const page = pages.find((p) => p.key === pageKey)
@@ -350,10 +395,8 @@ export default function DynaTemplate({
     <>
       {/* 웹폰트는 CSS → 폰트 파일 두 단계라 미리 연결해 둔다 */}
       <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-      <link rel="preconnect" href="https://use.typekit.net" crossOrigin="anonymous" />
-      <link rel="preconnect" href="https://p.typekit.net" crossOrigin="anonymous" />
       {/* 웹폰트 CSS 는 첫 화면을 막지 않게 — 미리 받고 화면을 그린 뒤 적용 (T-125) */}
-      <DeferredStylesheets hrefs={FONT_URLS} swapFontDisplay={SWAP_FONT_DISPLAY} />
+      <DeferredStylesheets hrefs={FONT_URLS} />
 
       <Header
         brandName={siteInfo.brand_name}
@@ -363,6 +406,7 @@ export default function DynaTemplate({
         account={account}
         tenantSlug={tenantSlug}
         memberEnabled={memberEnabled(site)}
+        allMenu={allMenu}
       />
 
       <main className={`main${pageKey === 'home' ? '' : ' main--sub'}`} id="main" tabIndex={-1}>
@@ -465,6 +509,7 @@ export default function DynaTemplate({
       </main>
 
       <Footer
+        contact={contactKey ? { href: hrefFor(contactKey), title: '온라인 문의' } : undefined}
         info={{
           ...siteInfo,
           // 약관 · 방침 페이지 (T-200) — 샘플의 '#' 대신. 미리보기는 샘플 그대로

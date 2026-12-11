@@ -2,6 +2,8 @@ import { siteHoursRows } from '../../shared/siteHoursRows'
 
 interface Props {
   info: Record<string, string>
+  /** 문의 페이지 버튼 (목업 'B2B 온라인 견적문의') — 문의 페이지가 있을 때만 */
+  contact?: { href: string; title: string }
 }
 
 const external = { target: '_blank', rel: 'noopener' } as const
@@ -10,7 +12,7 @@ const external = { target: '_blank', rel: 'noopener' } as const
  * 푸터 — 목업 components/footer.html
  * 값은 사이트 공통 정보(siteInfo): 샘플 + 테넌트 상호·SNS (기획서 11.8)
  */
-export function Footer({ info }: Props) {
+export function Footer({ info, contact }: Props) {
   const year = new Date().getFullYear()
   const tel = info.phone?.replace(/[^0-9]/g, '')
   const hours = siteHoursRows(info)
@@ -25,10 +27,10 @@ export function Footer({ info }: Props) {
   return (
     <footer className="footer" id="contact">
       <div className="page-container footer__inner">
-        {(info.phone || info.kakao_url) && (
+        {(info.phone || info.kakao_url || contact) && (
           <section className="footer__block footer__block--contact" aria-labelledby="footer-contact-title">
             <h2 className="footer__title" id="footer-contact-title">
-              고객 상담
+              대표 고객지원
             </h2>
             {info.phone && (
               <p className="footer__phone">
@@ -37,13 +39,22 @@ export function Footer({ info }: Props) {
                 </a>
               </p>
             )}
-            {info.kakao_url && (
+            {(info.kakao_url || contact) && (
               <ul className="footer__buttons">
-                <li>
-                  <a className="footer__button" href={info.kakao_url} {...external}>
-                    카카오톡 상담<span className="sr-only">(새 창)</span>
-                  </a>
-                </li>
+                {contact && (
+                  <li>
+                    <a className="footer__button" href={contact.href}>
+                      {contact.title}
+                    </a>
+                  </li>
+                )}
+                {info.kakao_url && (
+                  <li>
+                    <a className="footer__button" href={info.kakao_url} {...external}>
+                      카카오톡 상담<span className="sr-only">(새 창)</span>
+                    </a>
+                  </li>
+                )}
               </ul>
             )}
           </section>
@@ -52,7 +63,7 @@ export function Footer({ info }: Props) {
         {(hours.length > 0 || info.hours_note || info.hours_temp_note) && (
           <section className="footer__block footer__block--hours" aria-labelledby="footer-hours-title">
             <h2 className="footer__title" id="footer-hours-title">
-              운영 시간
+              업무 시간
             </h2>
             {hours.length > 0 && (
               <dl className="footer__hours">

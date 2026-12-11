@@ -39,10 +39,9 @@
       z-index: 1;
     }
 
-    // 동영상 슬라이드 (목업 hero-slider--video) — 움직이는 배경 위 글자가 읽히게 오버레이를 더 짙게.
-    // 목업의 남색 대신 청록 병원 디자인에 맞춘 무채색 그라데이션
+    // 동영상 슬라이드 (목업 hero-slider--video) — 움직이는 배경 위 글자가 읽히게 짙은 남색 오버레이 (기업형, T-314a)
     &--video::after {
-      background: linear-gradient(180deg, rgb(0 0 0 / 55%) 0%, rgb(0 0 0 / 45%) 45%, rgb(0 0 0 / 65%) 100%);
+      background: linear-gradient(180deg, rgb(4 15 36 / 82%) 0%, rgb(8 26 60 / 85%) 45%, rgb(2 9 24 / 92%) 100%);
     }
   }
   &__image,
