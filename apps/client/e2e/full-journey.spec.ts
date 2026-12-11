@@ -1007,6 +1007,8 @@ test.describe('T-078 전체 통합 시나리오', () => {
   }) => {
     // 사진 · 글자 교체와 페이지 이동이 많은 시나리오 — 기본 30초로는 개발 서버에서 빠듯하다
     test.setTimeout(180_000)
+    // 주소 · 화면만 기다린다 — CI 에서 사진 요청 하나가 끝나지 않아 load 가 30초를 넘긴 적이 있다 (T-311)
+    const DOM_READY = { waitUntil: 'domcontentloaded' } as const
     const headers = authHeader(token)
     const list = (await (await request.get(`${BACKEND_URL}/api/v1/templates`, { headers })).json())
       .data as { templates: Array<{ id: string; locked: boolean; renderer?: string }> }
@@ -1058,7 +1060,7 @@ test.describe('T-078 전체 통합 시나리오', () => {
     const srcOf = (img: ReturnType<typeof page.locator>) =>
       img.evaluate((el) => decodeURIComponent(el.getAttribute('src') ?? ''))
     const enterEditMode = async (url: string) => {
-      await page.goto(url)
+      await page.goto(url, DOM_READY)
       // 로그인 확인이 끝나야 버튼이 나온다 — 이미 편집 중이면(페이지 이동) 툴바가 바로 보인다
       const enter = page.getByRole('button', { name: '편집 모드' })
       const toolbar = page.getByRole('toolbar', { name: '편집 모드 툴바' })
@@ -1068,7 +1070,7 @@ test.describe('T-078 전체 통합 시나리오', () => {
     }
     try {
       await visitWhileSwitching(page, `${CLIENT_URL}/${slug}`, page.locator('aside.quick-menu'))
-      await page.goto(`${CLIENT_URL}/${slug}/login`)
+      await page.goto(`${CLIENT_URL}/${slug}/login`, DOM_READY)
       await page.locator('#login-email').fill(email)
       await page.locator('#login-password').fill(password)
       await page.locator('form button[type="submit"]').click()
@@ -1184,7 +1186,7 @@ test.describe('T-078 전체 통합 시나리오', () => {
 
       // 방문자 화면
       const visitor = await page.context().browser()!.newPage()
-      await visitor.goto(`${CLIENT_URL}/${slug}`)
+      await visitor.goto(`${CLIENT_URL}/${slug}`, DOM_READY)
       // 슬라이드는 반복 재생(loop)이라 DOM 순서가 바뀔 수 있다 — 어느 슬라이드든 그 사진이 있으면
       const slideSrcs = await visitor
         .locator('.hero-slider__image')
@@ -1195,19 +1197,19 @@ test.describe('T-078 전체 통합 시나리오', () => {
       await expect(visitor.locator('.service-cards__title').nth(1)).toHaveText('E2E 카드')
       await expect(visitor.locator('.hero-slider__title', { hasText: 'E2E 슬라이드' })).toHaveCount(1)
       expect(await srcOf(visitor.locator('.brand-intro__feature-icon-image').first())).toContain(iconUrl)
-      await visitor.goto(`${CLIENT_URL}/${slug}/about`)
+      await visitor.goto(`${CLIENT_URL}/${slug}/about`, DOM_READY)
       expect(await srcOf(visitor.locator('.sub-hero__image'))).toContain(heroUrl)
       await expect(visitor.locator('.corp-stat-card__label').first()).toContainText('E2E 강점')
       await expect(visitor.locator('.breadcrumb__item').nth(1)).toHaveText('E2E Cat')
-      await visitor.goto(`${CLIENT_URL}/${slug}/about-greeting`)
+      await visitor.goto(`${CLIENT_URL}/${slug}/about-greeting`, DOM_READY)
       // 편집 모드에서 줄을 바꿔 쓴 글은 서식 글로 저장 — 두 문단 모두 보인다
       const greetingBody = visitor.locator('.corp-greeting__group--2')
       await expect(greetingBody).toContainText('E2E 첫 문단')
       await expect(greetingBody).toContainText('E2E 둘째 문단')
       await expect(visitor.locator('.corp-greeting__signature')).toHaveText('E2E Sign')
-      await visitor.goto(`${CLIENT_URL}/${slug}/about-history`)
+      await visitor.goto(`${CLIENT_URL}/${slug}/about-history`, DOM_READY)
       await expect(visitor.locator('.history-timeline__event').first()).toHaveText('E2E 연혁')
-      await visitor.goto(`${CLIENT_URL}/${slug}`)
+      await visitor.goto(`${CLIENT_URL}/${slug}`, DOM_READY)
       await expect(visitor.locator('.video-playlist__title').first()).toHaveText('E2E 영상')
 
       // 오시는 길 — 주소 · 주차는 공통 설정(사업체 정보)에서 (T-125-F)
@@ -1216,7 +1218,7 @@ test.describe('T-078 전체 통합 시나리오', () => {
         data: { address: '서울특별시 E2E구 오시는길 7', address_detail: '3층', parking: 'E2E 주차 안내' },
       })
       expect(put.ok(), await put.text()).toBeTruthy()
-      await visitor.goto(`${CLIENT_URL}/${slug}/about-location`)
+      await visitor.goto(`${CLIENT_URL}/${slug}/about-location`, DOM_READY)
       // 첫 거점 카드 (기업형 오시는 길, T-314b)
       const info = visitor.locator('.corp-location .corp-card').first()
       await expect(info).toContainText('서울특별시 E2E구 오시는길 7 3층')
@@ -1227,7 +1229,7 @@ test.describe('T-078 전체 통합 시나리오', () => {
       await visitor.close()
 
       // 편집 모드에서는 공통 설정 안내 · 바로가기
-      await page.goto(`${CLIENT_URL}/${slug}/about-location`)
+      await page.goto(`${CLIENT_URL}/${slug}/about-location`, DOM_READY)
       await expect(page.getByRole('link', { name: /사이트 기본정보 열기/ })).toHaveAttribute('href', /\/admin\/site\/info$/)
     } finally {
       const restored = await request.put(siteSettingsUrl, { headers, data: originalSite })
