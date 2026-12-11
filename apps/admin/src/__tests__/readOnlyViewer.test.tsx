@@ -58,6 +58,8 @@ const templatesResponse = {
         is_active: true,
         min_plan: 'BASIC',
         locked: false,
+        renderer: 'code',
+        code: 'TPL_OTHER',
       },
     ],
   },

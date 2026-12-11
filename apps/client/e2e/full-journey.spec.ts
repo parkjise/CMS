@@ -621,10 +621,22 @@ test.describe('T-078 전체 통합 시나리오', () => {
     }
   })
 
-  test('시나리오 15: 관리자 템플릿 화면에서 AI 추천 3개를 보고 바로 적용한다 (T-070-A)', async ({
+  test('시나리오 15: 관리자 템플릿 화면에서 AI 추천(최대 3개)을 보고 바로 적용한다 (T-070-A · T-312)', async ({
     page,
     request,
   }) => {
+    // 추천 후보는 판매 중인 코드형 중 쓸 수 있고 지금 쓰지 않는 것 (T-312) — 최대 3개
+    const list = (await (await request.get(`${BACKEND_URL}/api/v1/templates`, { headers: authHeader(token) })).json())
+      .data as {
+      templates: Array<{ id: string; locked: boolean; renderer?: string }>
+      current_template_id: string | null
+    }
+    const expected = Math.min(
+      3,
+      list.templates.filter((t) => t.renderer === 'code' && !t.locked && t.id !== list.current_template_id).length,
+    )
+    expect(expected, '추천할 코드형 템플릿이 없음 — 시드 확인').toBeGreaterThan(0)
+
     await page.goto(`${ADMIN_URL}/login`)
     await page.getByLabel('이메일').fill(email)
     await page.getByLabel('비밀번호').fill(password)
@@ -634,8 +646,8 @@ test.describe('T-078 전체 통합 시나리오', () => {
 
     await page.goto(`${ADMIN_URL}/admin/templates`)
     const card = page.getByRole('region', { name: 'AI 템플릿 추천' })
-    // CI 에는 AI 키가 없어 업종 기준 기본 추천 — 그래도 3개가 이유와 함께 나온다
-    await expect(card.getByRole('listitem')).toHaveCount(3)
+    // CI 에는 AI 키가 없어 업종 기준 기본 추천 — 후보 수만큼 이유와 함께 나온다
+    await expect(card.getByRole('listitem')).toHaveCount(expected)
     await expect(card.getByText('기본 추천 (업종 기준)')).toBeVisible()
 
     const name = (await card.getByRole('listitem').first().locator('p').first().textContent())!

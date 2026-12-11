@@ -49,6 +49,17 @@ export const INDUSTRY_LABELS: Record<IndustryType, string> = {
   GENERAL: '범용',
 }
 
+/**
+ * 고객이 고를 수 있는 템플릿 — 판매는 코드형만 (T-312, 2026-12-10 결정).
+ * 지금 쓰고 있는 테마형은 남겨 자기 템플릿을 보고 되돌아갈 수 있게 한다.
+ */
+export function sellableTemplates(
+  templates: TemplateItem[],
+  currentId: string | null,
+): TemplateItem[] {
+  return templates.filter((t) => t.renderer === 'code' || t.id === currentId)
+}
+
 const templatesKey = (industry?: string) =>
   ['templates', industry ?? 'all'] as const
 

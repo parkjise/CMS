@@ -11,6 +11,7 @@ import {
   type ContentMode,
   type IndustryType,
   type TemplateItem,
+  sellableTemplates,
   useApplyTemplate,
   useCustomizeTemplate,
   useRollbackTemplate,
@@ -47,6 +48,8 @@ export function TemplatesPage() {
   const hasApplied = currentId !== null
 
   const currentTemplate = data?.templates.find((t) => t.id === currentId)
+  // 판매 중인 코드형 + 지금 쓰는 템플릿만 (T-312)
+  const visible = data ? sellableTemplates(data.templates, currentId) : []
   const customizeDefaults = {
     primary: currentTemplate?.css_variables.primary ?? '#1a73e8',
     accent: currentTemplate?.css_variables.accent ?? '#1a73e8',
@@ -149,9 +152,9 @@ export function TemplatesPage() {
                 />
               ))}
             </div>
-          ) : data && data.templates.length > 0 ? (
+          ) : visible.length > 0 ? (
             <div key="grid-ready" className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {data.templates.map((template) => (
+              {visible.map((template) => (
                 <TemplateCard
                   key={template.id}
                   template={template}
@@ -164,7 +167,7 @@ export function TemplatesPage() {
             </div>
           ) : (
             <p className="py-16 text-center text-sm text-slate-500">
-              해당 업종의 템플릿이 없습니다.
+              이 업종 템플릿은 준비 중이에요. [전체] 탭이나 범용 템플릿을 확인해 주세요.
             </p>
           )}
         </div>

@@ -189,7 +189,12 @@ async def recommend_templates(
         )
 
     items, current_id = await template_service.list_templates(db, tenant_id)
-    candidates = [t for t, locked in items if not locked and t.id != current_id]
+    # 판매는 코드형만 (T-312) — 테마형은 추천하지 않는다
+    candidates = [
+        t
+        for t, locked in items
+        if not locked and t.id != current_id and t.renderer == "code"
+    ]
     if not candidates:
         return TemplateRecommendResponse(recommendations=[], source="rule")
 
