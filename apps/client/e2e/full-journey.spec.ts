@@ -1198,8 +1198,10 @@ test.describe('T-078 전체 통합 시나리오', () => {
       await expect(visitor.locator('.corp-stat-card__label').first()).toContainText('E2E 강점')
       await expect(visitor.locator('.breadcrumb__item').nth(1)).toHaveText('E2E Cat')
       await visitor.goto(`${CLIENT_URL}/${slug}/about-greeting`)
-      // 빈 줄마다 문단
-      await expect(visitor.locator('.corp-greeting__group--2 p')).toHaveText(['E2E 첫 문단', 'E2E 둘째 문단'])
+      // 편집 모드에서 줄을 바꿔 쓴 글은 서식 글로 저장 — 두 문단 모두 보인다
+      const greetingBody = visitor.locator('.corp-greeting__group--2')
+      await expect(greetingBody).toContainText('E2E 첫 문단')
+      await expect(greetingBody).toContainText('E2E 둘째 문단')
       await expect(visitor.locator('.corp-greeting__signature')).toHaveText('E2E Sign')
       await visitor.goto(`${CLIENT_URL}/${slug}/about-history`)
       await expect(visitor.locator('.history-timeline__event').first()).toHaveText('E2E 연혁')
