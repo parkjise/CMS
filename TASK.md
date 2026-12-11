@@ -5339,7 +5339,7 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
 - [x] AI 템플릿 추천 후보는 코드형만 (`ai_template.recommend_templates`)
 - [x] 업종 탭 결과가 비면 '이 업종 템플릿은 준비 중이에요. [전체] 탭이나 범용 템플릿을 확인해 주세요.'
 - [x] 목록 API(`GET /templates`) · 테마형 적용 · 슈퍼 어드민 템플릿 관리는 그대로 (E2E · 기존 사업체 되돌리기가 씀). 다시 팔 때는 `sellableTemplates` 조건과 추천 필터만 푼다
-- **테스트:** backend 추천에서 테마형 제외 1(후보 픽스처를 코드형으로), admin `sellableTemplates` 2 · 뷰어 화면 목업을 코드형으로. 전체 admin 1190 (Node 22)
+- **테스트:** backend 추천에서 테마형 제외 1(후보 픽스처를 코드형으로), admin `sellableTemplates` 2 · 뷰어 화면 목업을 코드형으로, E2E 시나리오 15 추천 개수를 판매 후보 수(최대 3)로. 전체 admin 1190 (Node 22)
 
 ### T-314: 바뀐 목업 디자인(DYNATECH) 다이나에 적용 — 범위 확인 후
 
