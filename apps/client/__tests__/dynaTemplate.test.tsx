@@ -203,8 +203,9 @@ describe('dyna 화면 (T-121)', () => {
     expect(topMenuLinks().map((a) => a.getAttribute('href'))).toEqual([
       '/demo/about',
       '/demo/business',
+      '/demo/portfolio',
       '/demo/notice',
-      '/demo/consult',
+      '/demo/inquiry',
     ])
     expect(screen.getByRole('link', { name: '로그인' })).toHaveAttribute('href', '/demo/member/login')
     expect(screen.getByRole('main')).toHaveAttribute('id', 'main')
@@ -314,7 +315,8 @@ describe('dyna 화면 (T-121)', () => {
     expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
       ['진료과목', '/demo/business'],
       ['회사소개', '/demo/about'],
-      ['상담·예약', '/demo/consult'],
+      ['포트폴리오', '/demo/portfolio'],
+      ['고객지원', '/demo/inquiry'],
     ])
   })
 

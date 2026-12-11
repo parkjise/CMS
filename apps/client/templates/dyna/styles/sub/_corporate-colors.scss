@@ -1,0 +1,30 @@
+// 원본: docs/mockups/design-templates/dyna/assets/styles/sub/_corporate-colors.scss (기업형 회사 페이지, T-314b)
+/* Shared corporate colors for desktop and mobile; no layout overrides. */
+.corp-card__tag { color: #000 !important; background: #f2f2f2 !important; }
+.corp-stat-card__icon,
+.history-timeline__current-year,
+.data-sect__num { color: #000; }
+.corp-history-current-year { color: #000 !important; }
+.corp-stat-card__num small { color: #94a3b8; }
+.corp-tabs__btn.is-active { background: #000; border-color: #000; color: #fff; }
+.corp-greeting__signature { color: #000 !important; }
+.corp-vision .corp-vision__mission {
+  color: #111;
+  background: linear-gradient(135deg, #f5f5f5 0%, #dedede 100%);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 5%);
+}
+.corp-vision__mission .corp-vision__label { color: #111; }
+.corp-vision__mission .corp-vision__text { color: #475569; }
+.corp-vision .corp-vision__vision { border-color: transparent; }
+.corp-vision .corp-vision__value-icon,
+.corp-org .corp-org__node i,
+.corp-cert i { color: #000; }
+
+.corp-achievements .corp-achievements__references { background: transparent; border-color: var(--color-border); }
+.corp-achievements__reference-card { background: #fff; border-color: var(--color-border); }
+.corp-greeting__icon-box .corp-greeting__icon { opacity: .4; }
+
+.corp-org .corp-org__node .corp-organization__icon {
+  color: var(--color-primary);
+  opacity: .4;
+}

@@ -32,3 +32,305 @@
 .history-timeline__current-year {
   color: #000;
 }
+
+// ── 회사 페이지 (T-314b) — 목업 _desktop-corporate.scss 중 문구와 상관없는 모양 ──
+// 표(기업 개요 등)는 휴대폰에서 표, 넓은 화면에서 카드 (목업은 JS 로 카드를 만들었다 — CMS 는 둘 다 그린다)
+.corp-info-cards {
+  display: none;
+}
+
+@include lg {
+  .corp-table-wrap--desktop-cards {
+    display: none;
+  }
+  .corp-info-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+  }
+  .corp-info-card {
+    margin: 0;
+    padding: 28px;
+    border: 1px solid #e5e7eb;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 6px 24px rgb(0 0 0 / 3%);
+
+    dt {
+      margin-bottom: 12px;
+      color: #64748b;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    dd {
+      margin: 0;
+      color: #111;
+      font-size: 16px;
+      line-height: 1.7;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+    }
+  }
+
+  // 긴 소개 글 · 제목 — 줄바꿈 없이 고르게
+  .corp-section__desc {
+    max-width: 1100px;
+    font-size: 18px;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    text-wrap: balance;
+  }
+  .corp-section__desc br {
+    display: none;
+  }
+  .corp-section__title {
+    max-width: 960px;
+    font-size: clamp(28px, 2.7vw, 38px);
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    text-wrap: balance;
+  }
+  .corp-section__title br {
+    display: none;
+  }
+
+  // CEO 인사말 — 넓은 화면은 사진 위 이름 띠를 빼고 본문을 크게
+  .corp-greeting__overlay {
+    display: none;
+  }
+  .corp-greeting__group--2 {
+    font-size: 18px;
+  }
+  .corp-greeting__signature {
+    color: #000;
+    font-family: 'Archivo', 'Pretendard Variable', 'Pretendard', sans-serif;
+  }
+}
+
+// 이어지는 회색 바탕 블록은 하나의 영역처럼 (목업은 한 섹션 안에 표 · 카드 · 배너)
+.corp-section--alt + .corp-section--alt {
+  padding-top: 0;
+  border-top: 0;
+}
+
+// 조직도 부서 이름 — 목업 h5 와 같은 모양 (CMS 는 제목 순서를 지켜 h3)
+.corp-org__node .corp-org__title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  margin: 0 0 8px;
+
+  @include lg {
+    font-size: 18px;
+  }
+}
+
+// 편집 모드에서는 표를 넓은 화면에서도 보여 준다 (카드는 읽기 전용)
+@include lg {
+  .corp-table-wrap--desktop-cards:not(:has(+ .corp-info-cards)) {
+    display: block;
+  }
+}
+
+// 앞 블록에 이어지는 작은 머리 · 머리 없는 블록은 한 영역처럼 (목업은 한 섹션 안 — 핵심가치 · 인력 구성)
+$corp-plain: '.corp-section:not(.corp-section--alt)';
+#{$corp-plain} + #{$corp-plain}:has(> .page-container > .section-head--sub) {
+  padding-top: 0;
+}
+#{$corp-plain} + #{$corp-plain}:not(:has(> .page-container > .section-head)) {
+  padding-top: 0;
+}
+
+// 휴대폰 — 표 칸이 좁아 글자가 세로로 쌓이므로 항목 · 내용 한 쌍씩 한 줄로
+@include down(md) {
+  .corp-table tr {
+    display: grid;
+    grid-template-columns: minmax(96px, 30%) 1fr;
+  }
+  .corp-table th {
+    width: auto;
+    min-width: 0;
+  }
+  .corp-table tr:not(:last-child) td:last-child,
+  .corp-table tr:not(:last-child) th:last-of-type {
+    border-bottom: 1px solid var(--color-border);
+  }
+}
+
+// 거르기 탭으로 숨긴 카드 (T-314c) — 카드의 display 규칙보다 앞서게
+.corp-card[hidden] {
+  display: none !important;
+}
+
+// 사양 표 넓은 화면 카드 (목업 desktop-corporate — 연구 설비)
+@include lg {
+  .corp-info-cards--equipment {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    dl {
+      margin: 0;
+      display: grid;
+      gap: 20px;
+    }
+    dt {
+      margin-bottom: 4px;
+    }
+    dd {
+      font-size: 16px;
+    }
+  }
+  .corp-info-card__index {
+    display: inline-block;
+    margin-bottom: 24px;
+    color: #111;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+  }
+  .corp-info-card h4 {
+    margin: 0 0 28px;
+    color: #111;
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+}
+
+// ── 주요 실적 · 자료실 (T-314d) — 목업 _desktop-corporate 의 실적 도넛 · 레퍼런스 카드 ──
+.corp-achievements__chart-card--mobility { --chart-color: var(--portfolio-mobility); --chart-track: var(--portfolio-mobility-track); }
+.corp-achievements__chart-card--semiconductor { --chart-color: var(--portfolio-semiconductor); --chart-track: var(--portfolio-semiconductor-track); }
+.corp-achievements__chart-card--robotics { --chart-color: var(--portfolio-robotics); --chart-track: var(--portfolio-robotics-track); }
+
+// 휴대폰 막대 (목업 bar-track · bar-fill 을 SVG 로 — 비중을 글자 크기 대신 도형 폭으로)
+.corp-mix__bar {
+  display: block;
+  width: 100%;
+  height: 10px;
+}
+.corp-mix__bar-track { fill: var(--chart-track); }
+.corp-mix__bar-fill { fill: var(--chart-color); }
+.corp-mix__percent { color: var(--chart-color); }
+
+.corp-achievements__chart { display: none; }
+
+@include lg {
+  .corp-achievements .corp-achievements__portfolio { grid-template-columns: minmax(0, 1fr); align-items: stretch; gap: 40px; }
+  .corp-achievements .corp-achievements__mix-title { font-size: 26px; word-break: keep-all; }
+  .corp-achievements__mix-title br { display: none; }
+  .corp-achievements .corp-achievements__mix-desc { max-width: 1100px; font-size: 18px; word-break: keep-all; }
+  .corp-achievements .corp-achievements__bars { display: none; }
+  .corp-achievements__chart {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+    margin: 32px 0 0;
+  }
+  .corp-achievements__chart-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+    margin: 0;
+    padding: 32px 24px;
+    border: 1px solid var(--color-border);
+    border-radius: 16px;
+    background: #fff;
+  }
+  .corp-achievements__donut { position: relative; width: min(100%, 220px); aspect-ratio: 1; }
+  .corp-achievements__donut-svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); }
+  .corp-achievements__donut-track,
+  .corp-achievements__donut-segment { fill: none; stroke-width: 14; }
+  .corp-achievements__donut-track { stroke: var(--chart-track); }
+  .corp-achievements__donut-segment { stroke: var(--chart-color); stroke-dashoffset: 0; }
+  .corp-achievements__donut-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+  .corp-achievements__donut-center strong { color: var(--chart-color); font-family: 'Archivo', 'Pretendard Variable', 'Pretendard', sans-serif; font-size: 44px; font-weight: 600; line-height: 1; }
+  .corp-achievements__donut-center small { margin-left: 3px; font-size: 22px; }
+  .corp-achievements__donut-center > span { font-size: 13px; color: #64748b; }
+  .corp-achievements__chart-caption { width: 100%; text-align: center; }
+  .corp-achievements__chart-category { display: block; margin-bottom: 10px; color: var(--chart-color); font-family: 'Archivo', 'Pretendard Variable', 'Pretendard', sans-serif; font-size: 12px; font-weight: 600; letter-spacing: .04em; }
+  .corp-achievements__chart-title { margin: 0; color: #111; font-size: 17px; font-weight: 600; line-height: 1.6; word-break: keep-all; text-wrap: balance; }
+
+  // 레퍼런스 — 번호 카드 3칸
+  .corp-achievements .corp-achievements__references { padding: 0; border: 0; border-radius: 0; background: transparent; }
+  .corp-achievements .corp-achievements__reference-title { margin-bottom: 24px; white-space: nowrap; }
+  .corp-achievements__references .corp-achievements__list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+    counter-reset: project-reference;
+    font-size: 16px;
+    line-height: 1.7;
+  }
+  .corp-achievements__reference-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    min-width: 0;
+    padding: 24px 20px;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    background: #fff;
+    color: var(--color-text-primary);
+    font-size: 16px;
+    font-weight: 500;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    counter-increment: project-reference;
+  }
+  .corp-achievements__reference-card::before {
+    content: counter(project-reference, decimal-leading-zero);
+    flex: 0 0 auto;
+    color: #64748b;
+    font-family: 'Archivo', 'Pretendard Variable', 'Pretendard', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  // 파트너 로고
+  img.corp-partner-logo { display: block; width: 100%; max-width: 200px; height: 64px; object-fit: contain; }
+}
+
+// 자료실 — 검색은 화면 폭과 상관없이 하나 (목업은 휴대폰 · PC 검색을 따로 두었다)
+.corp-downloads__search.corp-search {
+  display: flex;
+}
+
+// ── 고객지원 (T-314e) ──
+// 자주 묻는 질문 — 목업은 is-open 클래스, CMS 는 details · summary
+.corp-accordion summary.corp-accordion__header {
+  list-style: none;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+}
+.corp-accordion details[open] > .corp-accordion__body {
+  display: block;
+}
+.corp-accordion details[open] .corp-accordion__icon {
+  transform: rotate(180deg);
+  color: var(--color-primary);
+}
+.corp-accordion__body {
+  margin: 0;
+}
+
+// 문의 폼 결과 안내
+.corp-form__status {
+  min-height: 1.6em;
+  margin: 16px 0 0;
+  font-size: 14px;
+  color: #dc2626;
+
+  &--ok {
+    color: #16a34a;
+  }
+}
+.corp-form__submit:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}

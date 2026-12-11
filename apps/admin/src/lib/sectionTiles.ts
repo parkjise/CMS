@@ -50,6 +50,24 @@ const BY_VARIANT: Record<string, SectionTileInfo> = {
   'banner-split': { shape: 'split', description: '배너 그림과 글' },
   'criteria-cards': { shape: 'cards', description: '기준을 카드로' },
   'value-circles': { shape: 'circles', description: '가치를 동그라미로' },
+  // 다이나 회사 페이지 (기업형, T-314b)
+  'corp-stats': { shape: 'cards', description: '숫자와 설명 카드' },
+  'corp-profile': { shape: 'list', description: '회사 정보 표' },
+  'corp-cards': { shape: 'cards', description: '사진 카드 여러 개' },
+  'corp-cta': { shape: 'cta', description: '안내 배너와 버튼 두 개' },
+  'corp-greeting': { shape: 'split', description: '대표 사진과 인사말' },
+  'corp-values': { shape: 'cards', description: '아이콘 카드 (원칙 · 가치)' },
+  'corp-statements': { shape: 'split', description: '미션과 비전 두 칸' },
+  'corp-org': { shape: 'timeline', description: '조직도' },
+  'corp-location': { shape: 'map', description: '거점 안내와 지도' },
+  'corp-table': { shape: 'list', description: '여러 칸 표 (장비 · 사양)' },
+  'corp-badges': { shape: 'cards', description: '인증 · 특허를 작은 카드로' },
+  'corp-mix': { shape: 'circles', description: '분야별 비중 그래프와 레퍼런스' },
+  'corp-partners': { shape: 'cards', description: '고객사 · 파트너 이름(로고) 묶음' },
+  'corp-downloads': { shape: 'list', description: '내려받을 자료 목록과 검색' },
+  'corp-faq': { shape: 'faq', description: '질문을 누르면 답이 펼쳐져요' },
+  'corp-jobs': { shape: 'list', description: '채용 공고와 지원 버튼' },
+  'corp-inquiry': { shape: 'form', description: '회사 · 담당자 문의 폼과 상담 안내' },
 }
 
 const FALLBACK: SectionTileInfo = { shape: 'text', description: '내용을 넣어 꾸며요' }

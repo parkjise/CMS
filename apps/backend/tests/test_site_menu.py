@@ -111,19 +111,32 @@ async def code_template(test_tenant: dict, monkeypatch):
     await _sql("DELETE FROM templates WHERE id = :t", {"t": template_id})
 
 
-def test_hospital_a_menu_file():
+def test_dyna_menu_file():
+    """기업형 다이나 상단 메뉴 5묶음 (T-314) — 상담 · 예약은 메뉴 밖."""
     menu = load_menu("TPL_DYNA")
     assert [m["key"] for m in menu if not m.get("parent")] == [
         "about",
         "business",
+        "portfolio",
         "notice",
-        "consult",
+        "inquiry",
     ]
     # 하위 페이지는 부모와 함께 (T-223)
     assert {m["key"]: m.get("parent") for m in menu if m.get("parent")} == {
+        "about-greeting": "about",
         "about-history": "about",
+        "about-vision": "about",
+        "about-organization": "about",
         "about-location": "about",
-        "reservation": "consult",
+        "business-products": "business",
+        "business-tech": "business",
+        "business-cert": "business",
+        "portfolio-projects": "portfolio",
+        "portfolio-partners": "portfolio",
+        "news": "notice",
+        "downloads": "notice",
+        "faq": "inquiry",
+        "recruit": "inquiry",
     }
     assert load_menu("TPL_NOT_THERE") == []
 

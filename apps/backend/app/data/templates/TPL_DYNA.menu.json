@@ -1,9 +1,21 @@
 [
   { "key": "about", "title": "회사소개" },
+  { "key": "about-greeting", "title": "CEO 인사말", "parent": "about" },
   { "key": "about-history", "title": "연혁", "parent": "about" },
+  { "key": "about-vision", "title": "비전·핵심가치", "parent": "about" },
+  { "key": "about-organization", "title": "조직도", "parent": "about" },
   { "key": "about-location", "title": "오시는 길", "parent": "about" },
-  { "key": "business", "title": "사업영역" },
-  { "key": "notice", "title": "공지사항" },
-  { "key": "consult", "title": "상담·예약" },
-  { "key": "reservation", "title": "온라인 예약", "parent": "consult" }
+  { "key": "business", "title": "사업분야" },
+  { "key": "business-products", "title": "제품·서비스", "parent": "business" },
+  { "key": "business-tech", "title": "기술력·경쟁력", "parent": "business" },
+  { "key": "business-cert", "title": "인증 및 특허", "parent": "business" },
+  { "key": "portfolio", "title": "포트폴리오" },
+  { "key": "portfolio-projects", "title": "프로젝트·납품 사례", "parent": "portfolio" },
+  { "key": "portfolio-partners", "title": "고객사·파트너", "parent": "portfolio" },
+  { "key": "notice", "title": "홍보센터" },
+  { "key": "news", "title": "회사소식·뉴스", "parent": "notice" },
+  { "key": "downloads", "title": "자료실", "parent": "notice" },
+  { "key": "inquiry", "title": "고객지원" },
+  { "key": "faq", "title": "자주 묻는 질문", "parent": "inquiry" },
+  { "key": "recruit", "title": "채용정보", "parent": "inquiry" }
 ]

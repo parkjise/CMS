@@ -3,7 +3,8 @@
 기획서 12.4, T-065-B. 버튼 링크 · 이미지 주소가 `javascript:` 같은 주소로
 저장되면 방문자 화면에서 실행될 수 있다.
 허용: http(s) · 메일 · 전화 · 사이트 안 경로(`/about`) · 같은 페이지 위치(`#문의`),
-게시판 글 주소(`post:{게시판}:{글 id}`, T-283), 빈 값.
+게시판 글 주소(`post:{게시판}:{글 id}`, T-283),
+사이트 페이지(`page:{페이지 키}`, T-314e), 빈 값.
 주소 안의 공백 · 꺾쇠 · 따옴표는 거절한다.
 """
 
@@ -15,7 +16,9 @@ _C = r"[^\s<>\"'`]"  # 공백 · 꺾쇠 · 따옴표 제외
 _SAFE_URL = re.compile(
     rf"^(https?://{_C}+|mailto:{_C}+|tel:[0-9+\-() ]+|/(?!/){_C}*|#{_C}*"
     # 게시판 글 주소 (T-283 데이터 연결 로컬 복사) — 홈페이지가 사이트 주소로 바꾼다
-    r"|post:[a-z0-9-]{1,60}:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$"
+    r"|post:[a-z0-9-]{1,60}:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+    # 사이트 페이지 (T-314e) — 홈페이지가 사이트 주소로 바꾼다
+    r"|page:[a-z0-9][a-z0-9/-]{0,99})$"
 )
 URL_MAX_LEN = 500
 
@@ -39,7 +42,7 @@ def validate_link_url(field: str, value: str | None) -> str | None:
         raise LinkUrlError(f"{field} 주소는 {URL_MAX_LEN}자 이하여야 합니다.")
     if not _SAFE_URL.match(url):
         raise LinkUrlError(
-            f"{field} 주소는 https:// · tel: · mailto: · / 로 시작해야 합니다."
+            f"{field} 주소는 https:// · tel: · mailto: · / · page: 로 시작해야 합니다."
         )
     return url
 

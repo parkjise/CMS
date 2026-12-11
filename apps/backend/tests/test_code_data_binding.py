@@ -188,9 +188,12 @@ def _setting(section: PublicSectionResponse, key: str) -> str | None:
 
 
 class TestRegistry:
-    def test_fourteen_blocks_with_template_list_keys(self):
-        assert len(data_binding.CODE_WIDGETS) == 14
+    def test_code_blocks_with_template_list_keys(self):
+        # 다이나 기업형 블록 4개 더함, 옛 블록 3개는 이미 넣은 사업체를 위해 남김 (T-314e)
+        assert len(data_binding.CODE_WIDGETS) == 18
         for (code, stype, layout), widget in data_binding.CODE_WIDGETS.items():
+            if (code, stype, layout) in data_binding.LEGACY_CODE_LAYOUTS:
+                continue
             sample = load_sample(code)["pages"]
             found = [
                 s["settings"]

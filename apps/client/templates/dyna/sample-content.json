@@ -73,19 +73,19 @@
               "name": "초정밀 엔지니어링",
               "name_en": "Precision Engineering",
               "icon_url": "/templates/dyna/1.0.0/icon-01.svg",
-              "link_url": "#"
+              "link_url": "page:business"
             },
             {
               "name": "스마트 제조 솔루션",
               "name_en": "Smart Manufacturing",
               "icon_url": "/templates/dyna/1.0.0/icon-02.svg",
-              "link_url": "#"
+              "link_url": "page:business"
             },
             {
               "name": "글로벌 기술 파트너십",
               "name_en": "Global Partnership",
               "icon_url": "/templates/dyna/1.0.0/icon-03.svg",
-              "link_url": "#"
+              "link_url": "page:business"
             }
           ]
         }
@@ -139,35 +139,35 @@
               "eyebrow": "e-Mobility",
               "title": "친환경 모빌리티",
               "description": "전동화 시대를 위한 정밀 열관리 부품",
-              "link_url": "#"
+              "link_url": "page:business"
             },
             {
               "image_url": "/templates/dyna/1.0.0/card2.avif",
               "eyebrow": "Engineering",
               "title": "맞춤 엔지니어링",
               "description": "요구 사양에 맞춘 설계와 시제품 개발",
-              "link_url": "#"
+              "link_url": "page:business"
             },
             {
               "image_url": "/templates/dyna/1.0.0/card3.avif",
               "eyebrow": "Semiconductor",
               "title": "첨단 반도체 부품",
               "description": "극한의 정밀도를 구현하는 핵심 부품",
-              "link_url": "#"
+              "link_url": "page:business-products"
             },
             {
               "image_url": "/templates/dyna/1.0.0/card4.avif",
               "eyebrow": "Smart Factory",
               "title": "스마트 제조",
               "description": "데이터로 연결되는 지능형 생산 공정",
-              "link_url": "#"
+              "link_url": "page:business-tech"
             },
             {
               "image_url": "/templates/dyna/1.0.0/card5.avif",
               "eyebrow": "Quality",
               "title": "품질·신뢰성 검증",
               "description": "정밀 측정과 시험으로 검증하는 품질",
-              "link_url": "#"
+              "link_url": "page:business-cert"
             }
           ]
         }
@@ -244,110 +244,215 @@
         "section_type": "SUB_HERO",
         "label": "상단 비주얼",
         "settings": {
-          "eyebrow": "About",
-          "title": "브랜드 소개",
-          "category": "About",
-          "image_url": "/templates/dyna/1.0.0/unsplash/about-hero.jpg"
+          "eyebrow": "Company Overview",
+          "title": "회사개요",
+          "category": "회사소개",
+          "image_url": "/templates/dyna/1.0.0/head_slide2.jpg"
         }
       },
       {
         "section_type": "CONTENT_BLOCK",
-        "label": "브랜드 이야기",
+        "label": "핵심 수치",
         "settings": {
-          "layout": "media-row",
-          "eyebrow": "Our Story",
-          "title": "작은 온기가 모여\n오래 기억되는 브랜드가 됩니다.",
-          "description": "BAZZAR는 처음 만나는 순간부터 그 이후까지, 한결같은 마음으로 곁을 지킵니다.",
-          "image_url": "/templates/dyna/1.0.0/unsplash/about-lounge.jpg",
-          "image_alt": "원형 좌석과 따뜻한 조명이 있는 넓은 라운지",
-          "body_title": "왜 BAZZAR는 처음부터 끝까지\n한 곳에서 함께할까요?",
-          "body_text": "상담부터 관리까지, 고객에게 필요한 모든 과정을\n하나의 공간에서 끊김 없이 이어갑니다.\n준비와 실행, 회복과 관리가 자연스럽게 연결되는\n— 오래 머물고 싶은 경험을 지향합니다."
+          "layout": "corp-stats",
+          "eyebrow": "ABOUT DYNATECH",
+          "title": "초정밀 엔지니어링 기술로 글로벌\n미래 산업의 새로운 기준을 만듭니다",
+          "description": "다이나텍(DYNATECH)은 1998년 창립 이래 28년간 축적된 정밀 가공 및 스마트 제어 기술을 기반으로,\n차세대 친환경 모빌리티, 고성능 반도체 부품, 지능형 공장 자동화 솔루션을 전 세계 파트너사에 공급하고 있습니다.",
+          "stats": [
+            {
+              "icon_class": "ri-building-line",
+              "number": "1998",
+              "unit": "년",
+              "label": "설립 및 업력",
+              "text": "28년간 축적된 정밀 기술력과 신뢰"
+            },
+            {
+              "icon_class": "ri-award-line",
+              "number": "120",
+              "unit": "+",
+              "label": "글로벌 특허 및 인증",
+              "text": "국내외 등록 특허 및 품질 인증"
+            },
+            {
+              "icon_class": "ri-global-line",
+              "number": "35",
+              "unit": "개국",
+              "label": "글로벌 수출 네트워크",
+              "text": "북미·유럽·아시아 글로벌 탑티어 공급"
+            },
+            {
+              "icon_class": "ri-funds-box-line",
+              "number": "1,500",
+              "unit": "억",
+              "label": "연간 매출 규모",
+              "text": "견고한 재무구조와 지속 가능한 성장"
+            }
+          ]
         }
       },
       {
         "section_type": "CONTENT_BLOCK",
-        "label": "약속",
+        "label": "기업 개요 정보",
         "settings": {
-          "layout": "strength-list",
-          "eyebrow": "Why BAZZAR",
-          "title": "BAZZAR의 약속",
-          "items": [
-            "처음부터 끝까지 한 곳에서 이어지는 토탈 케어",
-            "분야별 전문가가 직접 상담하고 진행",
-            "검증된 프로세스로 지키는 안전과 신뢰",
-            "다양한 고난도 사례로 쌓아온 경험",
-            "이용 후에도 이어지는 전담 사후관리",
-            "1:1 맞춤 진행 · 프라이빗 공간"
-          ],
-          "image_url": "/templates/dyna/1.0.0/unsplash/about-reception.jpg",
-          "image_alt": "부드러운 채광과 조각 장식이 있는 리셉션 공간"
-        }
-      },
-      {
-        "section_type": "CONTENT_BLOCK",
-        "label": "서비스 영역",
-        "settings": {
-          "layout": "area-rows",
-          "eyebrow": "Our Services",
-          "title": "서비스 영역",
+          "layout": "corp-profile",
+          "tone": "alt",
+          "head_style": "sub",
+          "eyebrow": "CORPORATE PROFILE",
+          "title": "기업 개요 정보",
+          "description": "투명한 경영과 기술 제일주의를 원칙으로 고객사와 함께 동반 성장하고 있습니다.",
           "rows": [
             {
-              "image_url": "/templates/dyna/1.0.0/unsplash/business-meeting.jpg",
-              "title": "시그니처 프로그램",
-              "link_url": "#",
-              "description": "1:1 맞춤 상담 · 시그니처 케어 · 프리미엄 패키지 · 정기 관리 · 멤버십 전용 프로그램 · 사후관리센터"
+              "label": "회사명",
+              "value": "주식회사 다이나텍 (DYNATECH Co., Ltd.)"
             },
             {
-              "image_url": "/templates/dyna/1.0.0/unsplash/about-hallway.jpg",
-              "title": "라이프 케어",
-              "link_url": "#",
-              "description": "데일리 케어 · 시즌 스페셜 · 컨디션 관리 · 원데이 클래스 · 웰니스 프로그램"
+              "label": "대표이사",
+              "value": "박진우 (Jin-Woo Park)"
+            },
+            {
+              "label": "설립일",
+              "value": "1998년 5월 18일"
+            },
+            {
+              "label": "기업 형태",
+              "value": "코스닥 상장법인 / 기술혁신형 중소기업 (INNO-BIZ)"
+            },
+            {
+              "label": "주요 사업",
+              "value": "친환경 전기차·자율주행차 정밀 열관리 모듈 및 구동 부품 제조 / 반도체 장비 정밀 부품 가공 / 스마트팩토리 자동화 시스템 구축",
+              "wide": true
+            },
+            {
+              "label": "본사 및 연구소",
+              "value": "서울특별시 강남구 테헤란로 425 다이나텍 테크타워 11~14F (R&D 첨단기술연구소)",
+              "wide": true
+            },
+            {
+              "label": "스마트 팩토리",
+              "value": "인천광역시 연수구 송도바이오대로 234 송도 지식정보산업단지 다이나텍 스마트제조센터 (제1·제2공장)",
+              "wide": true
+            },
+            {
+              "label": "해외 법인 및 지사",
+              "value": "미국 디트로이트 법인(DYNATECH North America), 독일 프랑크푸르트 사무소, 베트남 하노이 제조법인",
+              "wide": true
+            },
+            {
+              "label": "인증 현황",
+              "value": "IATF 16949:2016, ISO 9001:2015, ISO 14001:2015, ISO 45001:2018 인증 획득",
+              "wide": true
             }
           ]
         }
       },
       {
         "section_type": "CONTENT_BLOCK",
-        "label": "공간 둘러보기",
+        "label": "주요 거점 네트워크",
         "settings": {
-          "layout": "photo-gallery",
-          "eyebrow": "Space Tour",
-          "title": "BAZZAR 둘러보기",
-          "photos": [
+          "layout": "corp-cards",
+          "tone": "alt",
+          "head_style": "sub",
+          "eyebrow": "GLOBAL NETWORK",
+          "title": "주요 거점 네트워크",
+          "cards": [
             {
-              "image_url": "/templates/dyna/1.0.0/unsplash/about-lounge.jpg",
-              "alt": "라운지"
+              "image_url": "/templates/dyna/1.0.0/corp/network-hq.webp",
+              "tag": "본사 & 중앙연구원",
+              "title": "서울 R&D 이노베이션 센터",
+              "description": "신소재 연구, 초정밀 해석 및 차세대 모빌리티 선행 R&D를 전담하는 다이나텍의 브레인 기지입니다.",
+              "meta_left": "서울 강남구 테헤란로",
+              "meta_right": "연구인력 85명",
+              "link_url": ""
             },
             {
-              "image_url": "/templates/dyna/1.0.0/unsplash/about-reception.jpg",
-              "alt": "안내 데스크"
+              "image_url": "/templates/dyna/1.0.0/corp/network-factory.webp",
+              "tag": "첨단 생산 기지",
+              "title": "송도 스마트 팩토리 (1·2공장)",
+              "description": "AI 비전 기반 자동화 라인과 항온·항습 클린룸을 완비한 4차 산업혁명형 스마트 제조 허브입니다.",
+              "meta_left": "인천 송도지식정보단지",
+              "meta_right": "연 1.2억 개 부품 생산",
+              "link_url": ""
             },
             {
-              "image_url": "/templates/dyna/1.0.0/unsplash/business-meeting.jpg",
-              "alt": "회의 공간"
-            },
-            {
-              "image_url": "/templates/dyna/1.0.0/unsplash/business-hero.jpg",
-              "alt": "건물 외관"
-            },
-            {
-              "image_url": "/templates/dyna/1.0.0/unsplash/about-hero.jpg",
-              "alt": "소파와 안락의자가 있는 밝은 휴게 공간"
-            },
-            {
-              "image_url": "/templates/dyna/1.0.0/unsplash/about-hallway.jpg",
-              "alt": "창가 의자로 이어지는 조용한 복도"
+              "image_url": "/templates/dyna/1.0.0/corp/network-global.webp",
+              "tag": "글로벌 거점",
+              "title": "글로벌 세일즈 & 공급망",
+              "description": "미국 디트로이트 및 독일 법인을 통해 글로벌 완성차 및 반도체 고객사에 24시간 실시간 밀착 대응합니다.",
+              "meta_left": "북미 / 유럽 / 동남아",
+              "meta_right": "35개국 150+ 고객사",
+              "link_url": ""
             }
           ]
         }
       },
       {
         "section_type": "CONTENT_BLOCK",
-        "label": "상담 · 예약 안내",
+        "label": "안내 배너",
         "settings": {
-          "layout": "consult-links",
-          "eyebrow": "Consultation & Reservation",
-          "title": "상담 · 예약 안내"
+          "layout": "corp-cta",
+          "tone": "alt",
+          "title": "DYNATECH과 함께 새로운 성공 비즈니스를 시작하세요",
+          "description": "최고의 정밀 기술력과 엄격한 품질 신뢰성을 바탕으로 고객 맞춤형 최적 엔지니어링 솔루션을 제안합니다.",
+          "primary_label": "B2B 프로젝트 문의하기",
+          "primary_url": "page:inquiry",
+          "secondary_label": "핵심 사업분야 둘러보기",
+          "secondary_url": "page:business"
+        }
+      }
+    ],
+    "about-greeting": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단 비주얼",
+        "settings": {
+          "eyebrow": "CEO Message",
+          "title": "CEO 인사말",
+          "category": "회사소개",
+          "image_url": "/templates/dyna/1.0.0/head_slide2.jpg"
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "대표 인사말",
+        "settings": {
+          "layout": "corp-greeting",
+          "image_url": "/templates/dyna/1.0.0/corp/ceo-portrait.webp",
+          "image_caption": "DYNATECH CEO & FOUNDER",
+          "image_name": "대표이사 박진우",
+          "kicker": "CEO GREETING",
+          "title": "한계를 뛰어넘는 기술 혁신으로\n고객과 함께 더 넓은 미래를 열어가겠습니다.",
+          "body": "안녕하십니까, 다이나텍(DYNATECH)을 아껴주시고 격려해 주시는 고객 여러분과 주주, 협력사 가족 여러분께 진심으로 감사드립니다.\n\n1998년 작은 정밀가공 작업장에서 첫걸음을 뗀 다이나텍은 ‘기술 독립과 최고 품질’이라는 단 하나의 신념으로 지난 28년간 전력 질주해 왔습니다. 수입에만 의존하던 고정밀 제어 부품의 완전 국산화를 시작으로, 이제는 글로벌 완성차와 첨단 반도체 라인에서 성능과 품질을 인정받는 대한민국 대표 엔지니어링 기업으로 성장하였습니다.\n\n우리가 마주한 글로벌 산업 생태계는 친환경 전동화, 자율주행, AI 기반 지능형 제조로의 대전환기를 맞이하고 있습니다. 다이나텍은 미래 산업의 핵심인 전기차 열관리 모듈, 차세대 반도체 장비 부품, AI 비전 로보틱스 솔루션에 과감한 R&D 투자를 집중하여 시장의 변화를 앞서 주도하고 있습니다.\n\n‘타협 없는 품질, 고객과의 절대적 신뢰, 환경과 사회를 생각하는 ESG 지속가능 경영’을 경영의 최우선 원칙으로 삼아, 고객의 성공을 견인하는 가장 든든한 파트너가 될 것을 약속드립니다. 다이나텍이 열어갈 눈부신 미래를 따뜻한 시선으로 지켜봐 주시기 바랍니다.",
+          "company": "주식회사 다이나텍",
+          "signer": "대표이사 박 진 우",
+          "signature": "Jin-Woo Park"
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "경영 원칙",
+        "settings": {
+          "layout": "corp-values",
+          "tone": "alt",
+          "eyebrow": "MANAGEMENT PHILOSOPHY",
+          "title": "다이나텍 경영 3대 원칙",
+          "description": "정직과 기술, 사람을 귀하게 여기는 정도경영의 길을 걷습니다.",
+          "values": [
+            {
+              "icon_class": "ri-lightbulb-flash-line",
+              "title": "01. 기술 제일주의 (Technology First)",
+              "description": "매출액의 8% 이상을 R&D에 지속 재투자하여 핵심 원천 기술을 확보하고, 글로벌 경쟁사와의 초격차를 유지합니다."
+            },
+            {
+              "icon_class": "ri-shield-check-line",
+              "title": "02. 무결점 품질 신뢰 (Zero Defect)",
+              "description": "엄격한 전수 비전 검사와 국제 인증 시스템을 기반으로 불량률 0.1 PPM 이하의 완벽한 품질만을 고객에게 공급합니다."
+            },
+            {
+              "icon_class": "ri-plant-line",
+              "title": "03. 지속가능 ESG 경영 (Sustainable Future)",
+              "description": "친환경 공정 혁신, 탄소 배출 저감, 안전한 일터 구축과 투명한 지배구조로 사회와 공존하는 100년 기업의 기틀을 다집니다."
+            }
+          ]
         }
       }
     ],
@@ -356,10 +461,10 @@
         "section_type": "SUB_HERO",
         "label": "상단 비주얼",
         "settings": {
-          "eyebrow": "History",
+          "eyebrow": "Our History",
           "title": "연혁",
-          "category": "About",
-          "image_url": "/templates/dyna/1.0.0/unsplash/about-hero.jpg"
+          "category": "회사소개",
+          "image_url": "/templates/dyna/1.0.0/head_slide2.jpg"
         }
       },
       {
@@ -368,7 +473,7 @@
         "settings": {
           "eyebrow": "Our History",
           "title": "한결같은 온도로\n걸어온 시간들",
-          "description": "2012년 첫 문을 연 이후, BAZZAR는 고객과 함께 한 걸음씩 성장해 왔습니다.",
+          "description": "2012년 첫 문을 연 이후, DYNATECH는 고객과 함께 한 걸음씩 성장해 왔습니다.",
           "ranges": [
             {
               "from": 2024,
@@ -409,7 +514,7 @@
                   "month": 7,
                   "events": [
                     {
-                      "text": "BAZZAR 서울 플래그십 2호점 오픈",
+                      "text": "DYNATECH 서울 플래그십 2호점 오픈",
                       "highlight": true
                     },
                     {
@@ -446,7 +551,7 @@
                   "month": 6,
                   "events": [
                     {
-                      "text": "멤버십 프로그램 ‘BAZZAR CLUB’ 론칭",
+                      "text": "멤버십 프로그램 ‘DYNATECH CLUB’ 론칭",
                       "highlight": false
                     },
                     {
@@ -615,7 +720,7 @@
                   "month": 7,
                   "events": [
                     {
-                      "text": "BAZZAR 설립",
+                      "text": "DYNATECH 설립",
                       "highlight": true
                     },
                     {
@@ -630,29 +735,214 @@
         }
       }
     ],
+    "about-vision": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단 비주얼",
+        "settings": {
+          "eyebrow": "Vision & Values",
+          "title": "비전·핵심가치",
+          "category": "회사소개",
+          "image_url": "/templates/dyna/1.0.0/head_slide2.jpg"
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "미션 · 비전",
+        "settings": {
+          "layout": "corp-statements",
+          "eyebrow": "VISION 2030",
+          "title": "초정밀 기술로 인류의 지속 가능한 미래를 밝히는\n글로벌 탑티어 엔지니어링 솔루션 리더",
+          "description": "다이나텍은 기술적 한계를 뛰어넘어 고객에게 독보적인 가치를 제공하고,\n환경과 사람 중심의 스마트한 산업 생태계를 창조해 나갑니다.",
+          "mission_label": "MISSION",
+          "mission_title": "우리의 사명 (Mission)",
+          "mission_text": "“완벽한 정밀 기술과 스마트한 제조 혁신으로 고객의 상상을 현실로 구현하고, 보다 안전하고 풍요로운 미래 사회에 기여한다.”",
+          "vision_label": "VISION",
+          "vision_title": "우리의 비전 (Vision 2030)",
+          "vision_text": "“2030년까지 차세대 친환경 모빌리티 열관리 및 반도체 정밀 엔지니어링 분야 글로벌 Top 5 파트너로 도약한다.”"
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "핵심가치",
+        "settings": {
+          "layout": "corp-values",
+          "head_style": "sub",
+          "eyebrow": "CORE VALUES",
+          "title": "다이나텍을 움직이는 4가지 핵심가치",
+          "description": "모든 임직원의 사고와 행동 기준이 되는 기본 가치입니다.",
+          "values": [
+            {
+              "icon_class": "ri-lightbulb-line",
+              "title": "혁신 (Innovation)",
+              "description": "기존의 한계에 안주하지 않고 끊임없는 연구개발과 창의적 발상으로 새로운 기술 표준을 선도합니다."
+            },
+            {
+              "icon_class": "ri-shield-check-line",
+              "title": "신뢰 (Trust)",
+              "description": "고객과의 약속은 어떤 순간에도 반드시 지키며, 투명하고 원칙 있는 품질로 절대적 신뢰를 쌓습니다."
+            },
+            {
+              "icon_class": "ri-rocket-line",
+              "title": "도전 (Challenge)",
+              "description": "글로벌 시장의 치열한 경쟁 속에서도 두려움 없이 과감하게 부딪치며 새로운 비즈니스 영역을 개척합니다."
+            },
+            {
+              "icon_class": "ri-leaf-line",
+              "title": "지속가능성 (ESG)",
+              "description": "친환경 공정 및 에너지 절감을 실천하고, 임직원과 지역사회, 협력사가 함께 상생하는 생태계를 조성합니다."
+            }
+          ]
+        }
+      }
+    ],
+    "about-organization": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단 비주얼",
+        "settings": {
+          "eyebrow": "Organization",
+          "title": "조직도",
+          "category": "회사소개",
+          "image_url": "/templates/dyna/1.0.0/head_slide2.jpg"
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "조직도",
+        "settings": {
+          "layout": "corp-org",
+          "eyebrow": "ORGANIZATION",
+          "title": "신속한 의사결정과 전문성을 갖춘\n다이나텍의 유기적 조직 체계",
+          "description": "연구개발부터 첨단 스마트 제조, 엄격한 품질 보증, 글로벌 영업에 이르기까지\n고객 만족을 위해 전 부서가 긴밀하게 협업하는 원팀(One-Team) 체계를 운영합니다.",
+          "root_label": "BOARD & EXECUTIVE",
+          "root_title": "대표이사 / CEO",
+          "root_text": "이사회 및 지속가능경영위원회",
+          "branches": [
+            {
+              "icon_class": "ri-flask-line",
+              "title": "R&D 첨단연구원",
+              "text": "선행모빌리티개발팀\n초정밀설계해석팀\n스마트제어연구팀\n(석·박사 연구인력 85명)"
+            },
+            {
+              "icon_class": "ri-settings-4-line",
+              "title": "스마트제조본부",
+              "text": "송도 제1가공공장\n송도 제2조립공장\n생산기술팀 / 설비보전\n(클린룸 100 Class 완비)"
+            },
+            {
+              "icon_class": "ri-verified-badge-line",
+              "title": "품질혁신센터",
+              "text": "신뢰성환경시험실\n초정밀3차원측정실\n글로벌규격인증팀\n(0.1 PPM 무결점 목표)",
+              "highlight": true
+            },
+            {
+              "icon_class": "ri-earth-line",
+              "title": "글로벌사업본부",
+              "text": "국내모빌리티영업팀\n미주·유럽해외지사\n기술영업FAE팀\n(35개국 현지 밀착대응)"
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "인력 구성",
+        "settings": {
+          "layout": "corp-stats",
+          "stats": [
+            {
+              "number": "320",
+              "unit": "명",
+              "label": "총 임직원 현황",
+              "text": "전문 엔지니어 중심의 탄탄한 기술 인력 구성"
+            },
+            {
+              "number": "35",
+              "unit": "%",
+              "label": "R&D 연구 인력 비중",
+              "text": "업계 최고 수준의 연구개발 인재 풀 보유"
+            },
+            {
+              "number": "98.5",
+              "unit": "%",
+              "label": "고객 납기 준수율",
+              "text": "전 공정 MES/ERP 스마트 통합 연동 납기 보장"
+            }
+          ]
+        }
+      }
+    ],
     "about-location": [
       {
         "section_type": "SUB_HERO",
         "label": "상단 비주얼",
         "settings": {
-          "eyebrow": "Location",
+          "eyebrow": "Location & Contact",
           "title": "오시는 길",
-          "category": "About",
-          "image_url": "/templates/dyna/1.0.0/unsplash/about-hero.jpg"
+          "category": "회사소개",
+          "image_url": "/templates/dyna/1.0.0/head_slide2.jpg"
         }
       },
       {
-        "section_type": "MAP",
-        "label": "오시는 길",
+        "section_type": "CONTENT_BLOCK",
+        "label": "거점 안내",
         "settings": {
-          "eyebrow": "Location",
-          "title": "찾아오시는 길",
-          "description": "강남역 인근, 편안하게 찾아오실 수 있는 곳에서 기다리고 있습니다.",
-          "address": "서울특별시 강남구 테헤란로 123, 4층",
-          "phone": "02-1234-5678",
-          "transit": "지하철 2호선 강남역 4번 출구에서 도보 5분\n간선 140 · 402 / 지선 4412 ‘강남역’ 정류장 하차",
-          "parking": "건물 내 주차 2시간 무료 · 발렛 서비스 가능",
-          "map_embed_url": ""
+          "layout": "corp-location",
+          "eyebrow": "LOCATION & CONTACT",
+          "title": "다이나텍에 방문해 주셔서 환영합니다",
+          "description": "서울 강남 본사 R&D 센터 및 인천 송도 스마트팩토리 오시는 길과 연락처를 안내해 드립니다.",
+          "sites": [
+            {
+              "tag": "HEADQUARTERS & R&D",
+              "title": "서울 본사 및 R&D 이노베이션 센터",
+              "description": "경영기획, 글로벌 비즈니스, 선행 모빌리티 R&D 연구소",
+              "lines": [
+                {
+                  "label": "주소",
+                  "value": "서울특별시 강남구 테헤란로 425 다이나텍 테크타워 12F"
+                },
+                {
+                  "label": "대표전화",
+                  "value": "02-555-8890 | 팩스 02-555-8891"
+                },
+                {
+                  "label": "지하철",
+                  "value": "2호선·수인분당선 선릉역 1번 출구 도보 3분"
+                },
+                {
+                  "label": "주차 안내",
+                  "value": "건물 내 지하 3~5층 자주식 주차장 (방문 고객 2시간 무료)"
+                }
+              ],
+              "kakao_url": "https://map.kakao.com",
+              "naver_url": "https://map.naver.com"
+            },
+            {
+              "tag": "SMART FACTORY",
+              "title": "인천 송도 스마트 제조센터 (제1·제2공장)",
+              "description": "초정밀 CNC 가공 라인, 자동화 조립 클린룸, 신뢰성 시험소",
+              "lines": [
+                {
+                  "label": "주소",
+                  "value": "인천광역시 연수구 송도바이오대로 234 송도지식정보단지"
+                },
+                {
+                  "label": "공장직통",
+                  "value": "032-830-7700 | 품질센터 032-830-7750"
+                },
+                {
+                  "label": "대중교통",
+                  "value": "인천 1호선 테크노파크역 2번 출구 버스 10분"
+                },
+                {
+                  "label": "차량 방문",
+                  "value": "정문 안내실에서 신분증 확인 및 보안 서약 후 방문증 발급"
+                }
+              ],
+              "kakao_url": "https://map.kakao.com",
+              "naver_url": "https://map.naver.com"
+            }
+          ],
+          "map_embed_url": "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3165.3618175402633!2d127.05315187652755!3d37.50529552731802!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x357ca40a6b5a329d%3A0x6b2bdfad503923ef!2z7ISc7Jq47Yq567OE7IucIOqwleuCqOq1rCDthYztlqTrnoDroZAgNDI1!5e0!3m2!1sko!2skr!4v1700000000000!5m2!1sko!2skr"
         }
       }
     ],
@@ -661,166 +951,796 @@
         "section_type": "SUB_HERO",
         "label": "상단 비주얼",
         "settings": {
-          "eyebrow": "Business",
-          "title": "사업 소개",
-          "category": "Business",
+          "eyebrow": "Business Overview",
+          "title": "사업소개",
+          "category": "사업분야",
           "image_url": "/templates/dyna/1.0.0/unsplash/business-detail.jpg"
         }
       },
       {
         "section_type": "CONTENT_BLOCK",
-        "label": "사업 소개 문구",
+        "label": "사업 분야",
         "settings": {
-          "layout": "page-intro",
-          "eyebrow": "Our Business",
-          "title": "사람을 향한 생각으로\n더 나은 경험을 만듭니다.",
-          "description": "상담부터 실행, 사후 관리까지. BAZZAR는 모든 과정에 한결같은 기준과 진심을 담습니다."
-        }
-      },
-      {
-        "section_type": "CONTENT_BLOCK",
-        "label": "관점",
-        "settings": {
-          "layout": "split-story",
-          "lined": true,
-          "en_title": "BAZZAR PERSPECTIVE",
-          "sub_title": "좋은 서비스,\n왜 ‘온도’에서 시작할까요?",
-          "paragraphs": [
-            "만족은 결과만으로 만들어지지 않습니다.\n처음 건네는 인사, 기다리는 시간, 마지막 배웅까지\n작은 순간이 쌓여 하나의 경험이 됩니다.",
-            "신뢰도 마찬가지입니다.\n설명의 깊이, 약속을 지키는 태도, 꾸준한 관리가\n함께 맞물릴 때 비로소 단단해집니다.",
-            "화려한 기능을 더하는 것만으로는 한계가 있습니다.\n**사람과 사람 사이의 온도가 맞아야 고객이 다시 찾고, 오래 머무는 관계**가 됩니다.",
-            "BAZZAR가 서비스의 ‘온도’에 주목해 온 이유는 바로 이 지점에 있습니다."
-          ],
-          "image_url": "/templates/dyna/1.0.0/unsplash/business-office.jpg",
-          "image_alt": "목재 마감과 자연광이 어우러진 업무 공간"
-        }
-      },
-      {
-        "section_type": "CONTENT_BLOCK",
-        "label": "일하는 방식",
-        "settings": {
-          "layout": "split-story-reverse",
-          "en_title": "OUR APPROACH",
-          "sub_title": "결과 자체보다\n‘과정이 만드는 신뢰’에 주목합니다",
-          "paragraphs": [
-            "좋은 결과는 혼자 만들어지지 않습니다.\n충분한 상담과 정확한 진단, 꼼꼼한 준비가\n고객의 선택과 경험 전체에 영향을 줍니다.",
-            "한 번에 많은 것을 바꾸는 것이 아니라\n지금 필요한 것부터 차근차근 설계하고 확인하는 것.\n이것이 BAZZAR가 일하는 방식이며\n모든 서비스의 출발점입니다.",
-            "**BAZZAR는 고객이 안심하고 맡길 수 있는\n과정을 어떻게 설계할 것인가에 초점을 둡니다.**"
-          ],
-          "image_url": "/templates/dyna/1.0.0/unsplash/business-meeting.jpg",
-          "image_alt": "긴 목재 테이블과 의자가 배치된 회의실",
-          "caption": "사례와 결과는 모든 고객에게 동일하게 나타나지 않습니다.\n실제 진행은 고객의 목적, 일정, 예산, 환경을 함께 고려해 결정합니다."
-        }
-      },
-      {
-        "section_type": "CONTENT_BLOCK",
-        "label": "주요 이력",
-        "settings": {
-          "layout": "milestone-split",
-          "en_title": "TRACK RECORD",
-          "sub_title": "14년의 경험이 지금 이곳에 있습니다",
-          "paragraphs": [
-            "BAZZAR의 서비스 철학은\n오랜 현장 경험에서 출발했습니다.",
-            "BAZZAR의 노하우는 책 속의 이론이 아닙니다.\n14년 동안 쌓아 온 경험이 오늘의 서비스에 있습니다."
-          ],
-          "left_image_url": "/templates/dyna/1.0.0/unsplash/business-office.jpg",
-          "left_image_alt": "채광이 풍부한 현대적인 업무 공간",
-          "right_image_url": "/templates/dyna/1.0.0/unsplash/business-meeting.jpg",
-          "right_image_alt": "협업을 위한 회의 공간",
-          "milestones": [
-            {
-              "year": "2012",
-              "text": "BAZZAR 첫 문을 열다\n‘한결같은 온도’를 약속하며 서울 강남에서 시작"
-            },
-            {
-              "year": "2021",
-              "text": "본점 확장 이전\n프라이빗 라운지 신설로 1:1 상담 환경 완성"
-            },
-            {
-              "year": "2024",
-              "text": "시그니처 프로그램 2.0 출시\n고객 전담 매니저 제도 도입으로 사후 관리 강화"
-            }
-          ]
-        }
-      },
-      {
-        "section_type": "CONTENT_BLOCK",
-        "label": "품질 인증",
-        "settings": {
-          "layout": "banner-split",
-          "en_title": "CERTIFIED\nSERVICE\nQUALITY",
-          "sub_title": "서비스 품질 인증, BAZZAR",
-          "paragraphs": [
-            "서비스 품질 인증은 고객 응대, 운영 절차, 사후 관리 등\n서비스 전 과정을 객관적인 기준으로 평가하는 제도입니다.",
-            "전문 인증 기관이 공간, 인력, 운영 매뉴얼,\n고객 만족 관리 체계를 엄격하게 심사해\n기준을 충족한 곳에만 인증을 부여합니다.",
-            "**BAZZAR는 그 전문성과 신뢰성을 공식적으로 인정받았습니다.**"
-          ],
-          "image_url": "/templates/dyna/1.0.0/unsplash/business-entrance.jpg",
-          "image_alt": "빛이 들어오는 콘크리트 계단과 아치형 입구"
-        }
-      },
-      {
-        "section_type": "CONTENT_BLOCK",
-        "label": "맞춤 설계",
-        "settings": {
-          "layout": "criteria-cards",
-          "en_title": "PERSONALIZED PLAN",
-          "sub_title": "모든 서비스는\n개인별 상담에서 시작합니다",
-          "paragraphs": [
-            "좋은 서비스는 누구에게나 똑같이 적용되는 패키지가 아닙니다.\n같은 요청이라도 고객마다 필요한 것은 모두 다릅니다.",
-            "BAZZAR는 상품명보다 현재 상황을 먼저 살피고\n진행의 우선순위를 정하는 과정을 중요하게 생각합니다."
-          ],
+          "layout": "corp-cards",
+          "eyebrow": "BUSINESS OVERVIEW",
+          "title": "초정밀 기술력으로 완성하는\n다이나텍의 3대 핵심 미래 사업",
+          "description": "다이나텍은 친환경 e-모빌리티, 차세대 반도체 장비 부품, 지능형 스마트 팩토리 자동화의 세 축을 중심으로\n글로벌 산업 생태계의 패러다임 변화를 주도하고 있습니다.",
           "cards": [
             {
-              "image_url": "/templates/dyna/1.0.0/unsplash/business-meeting.jpg",
-              "title": "상담",
-              "text": "목적 · 일정 · 예산 · 선호"
+              "image_url": "/templates/dyna/1.0.0/corp/biz-ev-charging.webp",
+              "tag": "DIVISION 01",
+              "title": "친환경 e-모빌리티 솔루션",
+              "description": "전기차 및 수소차의 에너지 효율을 극대화하는 배터리 열관리 통합 모듈, 정밀 전동 액추에이터 및 초고압 제어 밸브를 생산합니다.",
+              "points": [
+                "배터리 팩 냉각 밸브 (Multi-way Valve)",
+                "전자식 팽창 밸브 (EXV)",
+                "수소연료전지 고압 레귤레이터"
+              ],
+              "link_label": "관련 제품 보기 →",
+              "link_url": "page:business-products"
             },
             {
-              "image_url": "/templates/dyna/1.0.0/unsplash/business-detail.jpg",
-              "title": "설계",
-              "text": "우선순위 · 범위 · 진행 방식"
+              "image_url": "/templates/dyna/1.0.0/corp/biz-circuit.webp",
+              "tag": "DIVISION 02",
+              "title": "첨단 반도체·디스플레이 부품",
+              "description": "나노급 공정을 지원하는 진공 챔버 핵심 부품, 초정밀 정전척(ESC), 고내식 표면처리 가스 유체 제어 블록을 공급합니다.",
+              "points": [
+                "진공 챔버 초정밀 리니어 부품",
+                "고청정 세라믹 복합 척(Chuck)",
+                "초정밀 가스 블록 & 매니폴드"
+              ],
+              "link_label": "관련 제품 보기 →",
+              "link_url": "page:business-products"
             },
             {
-              "image_url": "/templates/dyna/1.0.0/unsplash/business-office.jpg",
-              "title": "관리",
-              "text": "진행 점검 · 사후 관리 · 피드백"
+              "image_url": "/templates/dyna/1.0.0/corp/biz-robot-arm.webp",
+              "tag": "DIVISION 03",
+              "title": "스마트 팩토리 & 로보틱스",
+              "description": "생산성 향상과 무인화를 위한 협동로봇 전동 그리퍼, 자율이송로봇(AMR) 구동 모듈 및 AI 비전 고속 검사 솔루션을 제공합니다.",
+              "points": [
+                "지능형 정밀 전동 그리퍼 시스템",
+                "AMR/AGV 고하중 휠 드라이브",
+                "딥러닝 3D 표면 비전 검사기"
+              ],
+              "link_label": "관련 제품 보기 →",
+              "link_url": "page:business-products"
             }
           ]
         }
       },
       {
         "section_type": "CONTENT_BLOCK",
-        "label": "약속",
+        "label": "진행 단계",
         "settings": {
-          "layout": "value-circles",
-          "en_title": "BAZZAR PROMISE",
-          "sub_title": "화려한 약속보다 정직한 설명",
-          "paragraphs": [
-            "BAZZAR의 목표는\n고객이 오래 만족할 수 있는 조건을 이해하고\n그 조건을 고객 한 분 한 분에게 맞게 설계하는 것입니다.",
-            "시간이 만든 신뢰는\n시간과 계획을 가지고 지켜 가야 합니다."
-          ],
-          "bg_image_url": "/templates/dyna/1.0.0/unsplash/business-hero.jpg",
+          "layout": "corp-values",
+          "tone": "alt",
+          "head_style": "sub",
+          "card_style": "steps",
+          "eyebrow": "TOTAL SOLUTION WORKFLOW",
+          "title": "설계부터 양산·품질검증까지\n원스톱(One-Stop) 엔지니어링 프로세스",
+          "description": "고객의 요구 사양 접수부터 설계 해석, 시제품 제작, 대량 양산 및 전수 품질 검사까지\n자체 통합 시스템을 통해 개발 기간을 단축하고 최고의 신뢰성을 보장합니다.",
           "values": [
-            "화려한 약속보다\n정직한 설명",
-            "무리한 진행보다\n안전한 계획",
-            "일시적 만족보다\n오래 이어질\n신뢰"
+            {
+              "label": "STEP 01",
+              "title": "선행 R&D 및 CAE 해석",
+              "description": "3D 유동·구조 해석과 열해석을 통한 사전 구조 최적화 및 간섭 검증"
+            },
+            {
+              "label": "STEP 02",
+              "title": "초정밀 금형 & 프로토타입",
+              "description": "초고속 5축 머시닝센터 기반 신속한 시제품 제작 및 기능 성능 평가"
+            },
+            {
+              "label": "STEP 03",
+              "title": "스마트 양산 & 클린룸 조립",
+              "description": "Class 100 항온·항습 클린룸 및 자동화 라인에서 대량 정밀 생산"
+            },
+            {
+              "label": "STEP 04",
+              "title": "초신뢰성 시험 & 전수 검사",
+              "description": "-40℃~150℃ 가혹 내구 환경 시험 및 3D 광학 전수 불량 검사"
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "안내 배너",
+        "settings": {
+          "layout": "corp-cta",
+          "tone": "alt",
+          "title": "엔지니어링 제안 및 부품 개발 견적이 필요하신가요?",
+          "description": "고객사의 요구 사양에 맞춘 맞춤형 설계 및 견적 솔루션을 신속하게 제공해 드립니다.",
+          "primary_label": "개발 문의 및 견적 요청",
+          "primary_url": "page:inquiry",
+          "secondary_label": "사업 종합 카탈로그 보기",
+          "secondary_url": "page:downloads"
+        }
+      }
+    ],
+    "business-products": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단 비주얼",
+        "settings": {
+          "eyebrow": "Products & Solutions",
+          "title": "제품·서비스",
+          "category": "사업분야",
+          "image_url": "/templates/dyna/1.0.0/unsplash/business-detail.jpg"
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "제품 목록",
+        "settings": {
+          "layout": "corp-cards",
+          "filter": "true",
+          "eyebrow": "PRODUCTS & SERVICES",
+          "title": "초정밀 기술이 집약된\n다이나텍 대표 제품 라인업",
+          "description": "글로벌 표준 규격과 엄격한 신뢰성 테스트를 통과한 고성능 정밀 부품 및 시스템을 확인하세요.",
+          "cards": [
+            {
+              "image_url": "/templates/dyna/1.0.0/corp/biz-engineer.webp",
+              "tag": "친환경 e-모빌리티",
+              "title": "차세대 EV 배터리 멀티웨이 냉각 밸브 (ITV-400)",
+              "description": "배터리 팩, 모터, 실내 공조의 냉매 및 냉각수 흐름을 4채널로 통합 제어하는 차세대 고효율 밸브 모듈입니다.",
+              "specs": [
+                {
+                  "label": "작동 전압",
+                  "value": "DC 9V ~ 16V"
+                },
+                {
+                  "label": "응답 속도",
+                  "value": "≤ 0.25 sec"
+                },
+                {
+                  "label": "사용 온도",
+                  "value": "-40℃ ~ 125℃"
+                }
+              ],
+              "link_label": "견적 문의",
+              "link_url": "page:inquiry",
+              "link2_label": "카탈로그",
+              "link2_url": "page:downloads"
+            },
+            {
+              "image_url": "/templates/dyna/1.0.0/corp/biz-machining.webp",
+              "tag": "친환경 e-모빌리티",
+              "title": "초정밀 전자식 팽창 밸브 (EXV-80 Series)",
+              "description": "마이크로스텝 스테핑 모터와 정밀 오리피스를 탑재하여 미세 냉매 유량을 오차 없이 정밀 제어합니다.",
+              "specs": [
+                {
+                  "label": "제어 스텝",
+                  "value": "500 Pulse / Full Stroke"
+                },
+                {
+                  "label": "최대 압력",
+                  "value": "4.5 MPa"
+                },
+                {
+                  "label": "적용 유체",
+                  "value": "R134a, R1234yf, CO₂"
+                }
+              ],
+              "link_label": "견적 문의",
+              "link_url": "page:inquiry",
+              "link2_label": "카탈로그",
+              "link2_url": "page:downloads"
+            },
+            {
+              "image_url": "/templates/dyna/1.0.0/corp/biz-circuit.webp",
+              "tag": "첨단 반도체 부품",
+              "title": "초진공 챔버 펜듈럼 게이트 밸브 (SGV-250)",
+              "description": "반도체 박막 증착(CVD) 및 식각(Etch) 공정용 초고진공 상태를 무진동, 파티클 제로로 완벽 차단합니다.",
+              "specs": [
+                {
+                  "label": "도달 진공도",
+                  "value": "1 × 10⁻⁸ Torr"
+                },
+                {
+                  "label": "내구 수명",
+                  "value": "200만 Cycle 무보수"
+                },
+                {
+                  "label": "표면 처리",
+                  "value": "특수 하드 아노다이징 코팅"
+                }
+              ],
+              "link_label": "견적 문의",
+              "link_url": "page:inquiry",
+              "link2_label": "카탈로그",
+              "link2_url": "page:downloads"
+            },
+            {
+              "image_url": "/templates/dyna/1.0.0/corp/biz-lab.webp",
+              "tag": "첨단 반도체 부품",
+              "title": "나노급 세라믹 정전척 (ESC-300 Plus)",
+              "description": "12인치 웨이퍼를 균일한 정전 흡착력으로 고정하며 정밀한 다구역(Multi-zone) 히팅 및 냉각을 지원합니다.",
+              "specs": [
+                {
+                  "label": "적용 웨이퍼",
+                  "value": "300mm (12 Inch)"
+                },
+                {
+                  "label": "온도 제어 균일도",
+                  "value": "±0.5℃ 이내"
+                },
+                {
+                  "label": "소재",
+                  "value": "초고순도 Al₂O₃ / AlN 복합재"
+                }
+              ],
+              "link_label": "견적 문의",
+              "link_url": "page:inquiry",
+              "link2_label": "카탈로그",
+              "link2_url": "page:downloads"
+            },
+            {
+              "image_url": "/templates/dyna/1.0.0/corp/biz-robot-arm.webp",
+              "tag": "스마트 자동화·로봇",
+              "title": "지능형 협동로봇 전동 서보 그리퍼 (EG-60 Pro)",
+              "description": "공압 배관 없이 전기 신호만으로 파지력과 스트로크를 미세 제어하여 정밀 조립 및 이송 작업을 수행합니다.",
+              "specs": [
+                {
+                  "label": "파지력 조절",
+                  "value": "10N ~ 250N 가변 제어"
+                },
+                {
+                  "label": "스트로크",
+                  "value": "60mm (0.01mm 분해능)"
+                },
+                {
+                  "label": "통신 규격",
+                  "value": "EtherCAT / Modbus RTU"
+                }
+              ],
+              "link_label": "견적 문의",
+              "link_url": "page:inquiry",
+              "link2_label": "카탈로그",
+              "link2_url": "page:downloads"
+            },
+            {
+              "image_url": "/templates/dyna/1.0.0/corp/biz-robot.webp",
+              "tag": "스마트 자동화·로봇",
+              "title": "AMR 고하중 인휠 드라이브 모듈 (IWM-800)",
+              "description": "BLDC 모터, 고감속 유성기어, 전자기 브레이크 및 듀얼 엔코더가 일체화된 컴팩트 고출력 구동 휠입니다.",
+              "specs": [
+                {
+                  "label": "최대 적재 하중",
+                  "value": "축당 800 kg"
+                },
+                {
+                  "label": "정격 출력",
+                  "value": "750W (최대 속도 2.0 m/s)"
+                },
+                {
+                  "label": "보호 등급",
+                  "value": "IP65 방진방수"
+                }
+              ],
+              "link_label": "견적 문의",
+              "link_url": "page:inquiry",
+              "link2_label": "카탈로그",
+              "link2_url": "page:downloads"
+            }
+          ]
+        }
+      }
+    ],
+    "business-tech": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단 비주얼",
+        "settings": {
+          "eyebrow": "R&D Core Tech",
+          "title": "기술력·경쟁력",
+          "category": "사업분야",
+          "image_url": "/templates/dyna/1.0.0/unsplash/business-detail.jpg"
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "핵심 기술",
+        "settings": {
+          "layout": "corp-cards",
+          "card_style": "wide",
+          "eyebrow": "R&D & TECHNOLOGY",
+          "title": "초격차 기술로 미래를 선도하는\n다이나텍의 4대 핵심 역량",
+          "description": "다이나텍은 매년 매출의 8% 이상을 연구개발에 투자하며, 세계 최고 수준의 정밀도와 신뢰성을 구현하는\n독자 원천 기술을 지속적으로 고도화하고 있습니다.",
+          "cards": [
+            {
+              "image_url": "/templates/dyna/1.0.0/corp/biz-machining.webp",
+              "tag": "CORE TECH 01",
+              "title": "초정밀 미세 형상 가공 기술 (Micro-Precision Machining)",
+              "description": "±1μm(1마이크론) 이하의 초정밀 치수 공차와 Ra 0.05μm 급 경면 조도를 달성하는 다이나텍만의 초고속 다축 가공 알고리즘 및 열변위 보정 기술입니다.",
+              "points": [
+                "독일/스위스산 초정밀 5축 머시닝센터 및 복합 CNC 선반 라인 운용",
+                "실시간 가공열 자동 보정(Thermal Compensation) 시스템"
+              ]
+            },
+            {
+              "image_url": "/templates/dyna/1.0.0/corp/biz-engineer.webp",
+              "tag": "CORE TECH 02",
+              "title": "고기능성 표면처리 & 박막 코팅 기술",
+              "description": "부식성 가스와 마찰열이 발생하는 가혹 공정에서도 마모율을 90% 이상 저감하는 플라즈마 전해산화(PEO) 및 다이아몬드상 카본(DLC) 복합 코팅 기술을 보유하고 있습니다.",
+              "points": [
+                "친환경 무크롬 표면처리 및 나노 세라믹 복합 피막 형성",
+                "염수분무 1,000시간 방청 및 500℃ 초고온 내열 특성 확보"
+              ]
+            },
+            {
+              "image_url": "/templates/dyna/1.0.0/corp/biz-robot-arm.webp",
+              "tag": "CORE TECH 03",
+              "title": "딥러닝 AI 기반 인라인 전수 검사 시스템",
+              "description": "자체 개발한 AI 비전 알고리즘과 초고속 3D 레이저 스캐너를 통합하여 제조 라인에서 생산되는 전 제품의 0.1μm 미세 스크래치와 조립 불량을 실시간 100% 검출합니다.",
+              "points": [
+                "제품 1개당 0.15초 이내 초고속 전방위 검사 완료",
+                "딥러닝 가성 불량률 0.01% 이하 학습 최적화"
+              ]
+            },
+            {
+              "image_url": "/templates/dyna/1.0.0/corp/biz-lab.webp",
+              "tag": "CORE TECH 04",
+              "title": "극한 환경 신뢰성 시험 인프라",
+              "description": "-40℃ 극저온부터 150℃ 초고온까지 10,000사이클 이상의 급속 열충격 및 100G 고진동 시험을 수행할 수 있는 국가공인급 첨단 신뢰성 랩을 사내 구축하여 운영합니다.",
+              "points": [
+                "국제 공인 시험 규격 ISO 17025 준수 설비",
+                "전기차 15년 30만 km 주행 보증 내구 수명 시뮬레이션"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "연구 설비",
+        "settings": {
+          "layout": "corp-table",
+          "head_style": "sub",
+          "eyebrow": "R&D FACILITIES",
+          "title": "세계적 수준의 첨단 연구·측정 장비",
+          "columns": [
+            "장비명",
+            "제조사 / 모델",
+            "주요 성능 및 정밀도",
+            "운용 수량"
           ],
-          "more_label": "BAZZAR만의 서비스 더 알아보기",
-          "more_page": "home",
-          "more_hash": "services"
+          "rows": [
+            {
+              "title": "초정밀 5축 머시닝센터",
+              "c1": "독일 DMG MORI (DMU 65)",
+              "c2": "분해능 0.0001mm, 스핀들 30,000 RPM 초정밀 미세가공",
+              "c3": "12대"
+            },
+            {
+              "title": "초고정밀 3차원 측정기 (CMM)",
+              "c1": "독일 Carl Zeiss (Prismo Ultra)",
+              "c2": "최대 허용 오차 0.5 + L/500 μm, 나노 레벨 비접촉 광학 측정",
+              "c3": "4대"
+            },
+            {
+              "title": "급속 복합 열충격 챔버",
+              "c1": "일본 ESPEC (TSA Series)",
+              "c2": "온도 범위 -70℃ ~ 200℃, 5분 내 온도 전환 가혹 신뢰성 검증",
+              "c3": "6대"
+            },
+            {
+              "title": "초청정 클래스 100 클린룸",
+              "c1": "DYNATECH 자체 엔지니어링",
+              "c2": "입자 크기 0.1μm 이하 100개 미만 제어, 반도체급 조립 청정도",
+              "c3": "3개 라인"
+            }
+          ]
+        }
+      }
+    ],
+    "business-cert": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단 비주얼",
+        "settings": {
+          "eyebrow": "Certificates & Patents",
+          "title": "인증 및 특허",
+          "category": "사업분야",
+          "image_url": "/templates/dyna/1.0.0/unsplash/business-detail.jpg"
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "인증 · 특허 현황",
+        "settings": {
+          "layout": "corp-stats",
+          "eyebrow": "CERTIFICATES & PATENTS",
+          "title": "공인된 품질과 독자 지식재산권으로\n글로벌 신뢰를 증명합니다",
+          "description": "다이나텍은 국제 자동차 품질규격(IATF 16949) 및 ISO 통합 인증과 120여 건의 국내외 특허를 통해\n철저한 품질 관리와 기술적 독창성을 공식 인정받고 있습니다.",
+          "stats": [
+            {
+              "icon_class": "ri-shield-star-line",
+              "number": "85",
+              "unit": "건",
+              "label": "국내 특허 등록",
+              "text": "정밀 제어 밸브 및 가공 기술 독점 권리"
+            },
+            {
+              "icon_class": "ri-global-line",
+              "number": "38",
+              "unit": "건",
+              "label": "해외 PCT 특허",
+              "text": "미국·유럽·중국·일본 해외 특허 출원/등록"
+            },
+            {
+              "icon_class": "ri-verified-badge-line",
+              "number": "4",
+              "unit": "대",
+              "label": "글로벌 통합 인증",
+              "text": "IATF 16949, ISO 9001/14001/45001"
+            },
+            {
+              "icon_class": "ri-medal-line",
+              "number": "1",
+              "unit": "등급",
+              "label": "기술평가 최고등급",
+              "text": "기술신용보증기금 TCB 기술평가 TI-1"
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "인증 · 특허 목록",
+        "settings": {
+          "layout": "corp-badges",
+          "badges": [
+            {
+              "icon_class": "ri-car-line",
+              "tag": "국제 표준 규격",
+              "title": "IATF 16949:2016",
+              "text": "자동차 품질경영시스템 인증",
+              "issuer": "발급기관: Lloyd's Register"
+            },
+            {
+              "icon_class": "ri-award-line",
+              "tag": "품질 경영",
+              "title": "ISO 9001:2015",
+              "text": "품질경영시스템 국제인증",
+              "issuer": "발급기관: BSI Group"
+            },
+            {
+              "icon_class": "ri-leaf-line",
+              "tag": "환경 경영",
+              "title": "ISO 14001:2015",
+              "text": "환경경영시스템 국제인증",
+              "issuer": "발급기관: BSI Group"
+            },
+            {
+              "icon_class": "ri-shield-cross-line",
+              "tag": "안전 보건",
+              "title": "ISO 45001:2018",
+              "text": "안전보건경영시스템 국제인증",
+              "issuer": "발급기관: BSI Group"
+            },
+            {
+              "icon_class": "ri-lightbulb-line",
+              "tag": "정부 공인",
+              "title": "이노비즈 (INNO-BIZ)",
+              "text": "기술혁신형 중소기업 확인",
+              "issuer": "중소벤처기업부"
+            },
+            {
+              "icon_class": "ri-briefcase-line",
+              "tag": "정부 공인",
+              "title": "메인비즈 (Main-Biz)",
+              "text": "경영혁신형 중소기업 확인",
+              "issuer": "중소벤처기업부"
+            },
+            {
+              "icon_class": "ri-file-shield-line",
+              "tag": "등록 특허",
+              "title": "전기차 열관리 통합밸브",
+              "text": "등록번호 제10-2458921호",
+              "issuer": "대한민국 특허청"
+            },
+            {
+              "icon_class": "ri-file-shield-line",
+              "tag": "등록 특허",
+              "title": "초정밀 정전척 코팅기술",
+              "text": "등록번호 제10-2391084호",
+              "issuer": "대한민국 특허청"
+            }
+          ]
+        }
+      }
+    ],
+    "portfolio": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단 비주얼",
+        "settings": {
+          "eyebrow": "Major Achievements",
+          "title": "주요 실적",
+          "category": "포트폴리오",
+          "image_url": "/templates/dyna/1.0.0/corp/office-hero.webp"
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "실적 수치",
+        "settings": {
+          "layout": "corp-stats",
+          "eyebrow": "MAJOR ACHIEVEMENTS",
+          "title": "숫자로 입증하는 기술 경쟁력과\n글로벌 납품 실적",
+          "description": "다이나텍은 대한민국을 넘어 북미, 유럽, 아시아 유수의 글로벌 탑티어 기업들과 함께\n지속 가능한 파트너십을 구축하며 탁월한 성과를 증명해 왔습니다.",
+          "stats": [
+            {
+              "icon_class": "ri-pie-chart-2-line",
+              "number": "150",
+              "unit": "+",
+              "label": "글로벌 탑티어 고객사",
+              "text": "완성차 OEM 및 글로벌 반도체 파트너"
+            },
+            {
+              "icon_class": "ri-dashboard-3-line",
+              "number": "1.2",
+              "unit": "억 개",
+              "label": "연간 부품 양산 공급",
+              "text": "스마트 자동화 라인을 통한 안정적 공급력"
+            },
+            {
+              "icon_class": "ri-checkbox-circle-line",
+              "number": "0.1",
+              "unit": "PPM",
+              "label": "공정 불량률 달성",
+              "text": "1,000만 개당 1개 미만의 초무결점 품질"
+            },
+            {
+              "icon_class": "ri-flight-takeoff-line",
+              "number": "7,000",
+              "unit": "만불",
+              "label": "연간 해외 수출 실적",
+              "text": "미국·독일·일본 등 전 세계 35개국 직수출"
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "사업 비중 · 레퍼런스",
+        "settings": {
+          "layout": "corp-mix",
+          "kicker": "PORTFOLIO MIX",
+          "title": "안정적인 사업 포트폴리오와\n고부가가치 제품 중심 구성",
+          "description": "특정 산업군에 편중되지 않고, 급성장하는 친환경 모빌리티와 슈퍼사이클을 이어가는 반도체 장비, 스마트 공장 자동화 시장에 균형 잡힌 공급 체계를 갖추고 있습니다.",
+          "items": [
+            {
+              "category_en": "E-MOBILITY",
+              "title": "친환경 e-모빌리티 전동화 부품",
+              "percent": 48
+            },
+            {
+              "category_en": "SEMICONDUCTOR",
+              "title": "첨단 반도체·디스플레이 정밀 장비 부품",
+              "percent": 32
+            },
+            {
+              "category_en": "ROBOTICS & AUTOMATION",
+              "title": "스마트 팩토리 로보틱스 & 자동화",
+              "percent": 20
+            }
+          ],
+          "references_title": "주요 프로젝트 공급 레퍼런스",
+          "references": [
+            "글로벌 H사 전용 전기차 플랫폼 통합 냉각 모듈 전수 공급 (2022~현재)",
+            "북미 선도 EV 제조사 열관리 밸브 5년 장기 공급 계약 체결",
+            "국내 1위 반도체 종합 기업 12인치 진공 챔버 게이트 밸브 단독 승인",
+            "유럽 자동차 Tier-1 전동식 팽창 밸브(EXV) 누적 300만 개 수출 달성",
+            "2차전지 배터리 기가팩토리 무인 이송 AMR 구동 휠 2,000대 라인 적용"
+          ]
+        }
+      }
+    ],
+    "portfolio-projects": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단 비주얼",
+        "settings": {
+          "eyebrow": "Case Studies",
+          "title": "프로젝트·납품 사례",
+          "category": "포트폴리오",
+          "image_url": "/templates/dyna/1.0.0/corp/office-hero.webp"
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "납품 사례",
+        "settings": {
+          "layout": "corp-cards",
+          "card_style": "wide",
+          "eyebrow": "CASE STUDIES",
+          "title": "복잡한 기술적 난제를 해결한\n다이나텍의 대표 성공 사례",
+          "description": "다이나텍은 고객사의 까다로운 요구조건과 극한의 기술 스펙을 완벽하게 충족하며 신뢰할 수 있는 솔루션을 제공해 왔습니다.",
+          "cards": [
+            {
+              "image_url": "/templates/dyna/1.0.0/corp/biz-ev-charging.webp",
+              "tag": "모빌리티 전동화",
+              "status": "양산 완료 (연 60만 대)",
+              "title": "차세대 EV 배터리 멀티채널 통합 냉각 밸브 개발",
+              "story": [
+                {
+                  "label": "도전 과제",
+                  "value": "혹한기 급속 충전 시 배터리 온도 불균일 및 에너지 손실 문제 극복"
+                },
+                {
+                  "label": "솔루션",
+                  "value": "4포트 유로 일체형 구조와 초정밀 스테핑 모터 제어로 유량을 0.1% 단위 정밀 조절"
+                },
+                {
+                  "label": "성과",
+                  "value": "저온 충전 속도 25% 단축, 주행거리 12% 향상, 글로벌 완성차 Tier-1 전수 공급"
+                }
+              ]
+            },
+            {
+              "image_url": "/templates/dyna/1.0.0/corp/biz-circuit.webp",
+              "tag": "첨단 반도체 부품",
+              "status": "단독 승인 공급",
+              "title": "3nm 파운드리 초미세 공정용 진공 챔버 게이트 밸브 국산화",
+              "story": [
+                {
+                  "label": "도전 과제",
+                  "value": "나노 공정 챔버 내 미세 파티클 발생 및 초고진공 상태 누설 제로화 요구"
+                },
+                {
+                  "label": "솔루션",
+                  "value": "자성유체 비접촉 씰링과 특수 표면 세라믹 코팅 기술을 접목한 무마찰 밸브 설계"
+                },
+                {
+                  "label": "성과",
+                  "value": "진공 누설률 10⁻¹⁰ Pa·m³/s 달성, 챔버 유지보수 주기 200만 사이클 무보수 보증"
+                }
+              ]
+            },
+            {
+              "image_url": "/templates/dyna/1.0.0/corp/biz-robot-arm.webp",
+              "tag": "스마트 자동화 로봇",
+              "status": "북미 기가팩토리 가동",
+              "title": "글로벌 2차전지 기가팩토리 무인 이송 AMR 구동 휠 구축",
+              "story": [
+                {
+                  "label": "도전 과제",
+                  "value": "800kg 이상 고하중 전극 롤을 클린룸 내에서 진동 없이 초저소음 고속 이송"
+                },
+                {
+                  "label": "솔루션",
+                  "value": "고토크 BLDC와 듀얼 엔코더가 일체화된 인휠 드라이브 모듈(IWM-800) 2,000대 라인 공급"
+                },
+                {
+                  "label": "성과",
+                  "value": "라인 물류 처리 속도 35% 증대, 클린룸 파티클 기준 Class 100 완벽 준수"
+                }
+              ]
+            },
+            {
+              "image_url": "/templates/dyna/1.0.0/corp/biz-hydrogen.webp",
+              "tag": "수소 모빌리티",
+              "status": "글로벌 규격 인증",
+              "title": "700 bar 초고압 수소차 전용 레귤레이터 및 감압 밸브 개발",
+              "story": [
+                {
+                  "label": "도전 과제",
+                  "value": "700기압에 달하는 수소 가스 환경에서 수소 취화(Hydrogen Embrittlement) 방지"
+                },
+                {
+                  "label": "솔루션",
+                  "value": "고강도 특수 합금 가공 기법 및 다층 메탈 씰링 구조 적용"
+                },
+                {
+                  "label": "성과",
+                  "value": "105 MPa 파괴 내압 시험 통과, 유럽 ECE R134 안전 인증 획득"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "portfolio-partners": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단 비주얼",
+        "settings": {
+          "eyebrow": "Clients & Partners",
+          "title": "고객사·파트너",
+          "category": "포트폴리오",
+          "image_url": "/templates/dyna/1.0.0/corp/office-hero.webp"
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "파트너",
+        "settings": {
+          "layout": "corp-partners",
+          "eyebrow": "GLOBAL PARTNERS",
+          "title": "세계 일류 기업들과 함께\n미래 산업의 지평을 넓혀갑니다",
+          "description": "다이나텍은 국내외 150여 개 이상의 선도 기업들과 강력한 기술 협력 및 전략적 파트너십을 구축하고 있습니다.",
+          "groups": [
+            {
+              "icon_class": "ri-car-line",
+              "title": "글로벌 완성차 및 전동화 파트너",
+              "partners": [
+                {
+                  "name": "NOVA MOTORS"
+                },
+                {
+                  "name": "ORION AUTO"
+                },
+                {
+                  "name": "VOLTA MOBILITY"
+                },
+                {
+                  "name": "HELIX ENERGY"
+                }
+              ]
+            },
+            {
+              "icon_class": "ri-cpu-line",
+              "title": "글로벌 반도체 및 장비 파트너",
+              "partners": [
+                {
+                  "name": "LUMEN SEMI"
+                },
+                {
+                  "name": "QUANTA CHIPS"
+                },
+                {
+                  "name": "VERTEX EQUIPMENT"
+                },
+                {
+                  "name": "ARC VACUUM"
+                }
+              ]
+            },
+            {
+              "icon_class": "ri-robot-line",
+              "title": "지능형 스마트 제조 및 로보틱스 파트너",
+              "partners": [
+                {
+                  "name": "ATLAS ROBOTICS"
+                },
+                {
+                  "name": "KINETIC LABS"
+                },
+                {
+                  "name": "MOTUS AUTOMATION"
+                },
+                {
+                  "name": "PRISM VISION"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "안내 배너",
+        "settings": {
+          "layout": "corp-cta",
+          "title": "DYNATECH과 기술 협력 파트너가 되어보세요",
+          "description": "신규 프로젝트 개발, 부품 국산화 검토, OEM/ODM 협업 등 글로벌 경쟁력을 함께 키워갈 기업을 환영합니다.",
+          "primary_label": "비즈니스 협력 제안하기",
+          "primary_url": "page:inquiry"
         }
       }
     ],
     "notice": [
       {
         "section_type": "SUB_HERO",
-        "label": "상단",
+        "label": "상단 비주얼",
         "settings": {
-          "eyebrow": "Notice",
+          "eyebrow": "Notice & Announcement",
           "title": "공지사항",
-          "category": "Notice",
-          "plain": true
+          "category": "홍보센터",
+          "image_url": "/templates/dyna/1.0.0/unsplash/about-hero.jpg"
         }
       },
       {
@@ -828,7 +1748,7 @@
         "label": "공지사항",
         "settings": {
           "board": "notice",
-          "title": "BAZZAR의 다양한 소식을 확인해보세요.",
+          "title": "DYNATECH의 공지와 안내를 확인해 보세요.",
           "items": [
             {
               "id": "n1",
@@ -838,11 +1758,11 @@
                 {
                   "type": "image",
                   "src": "/templates/dyna/1.0.0/head_slide1.jpg",
-                  "alt": "새롭게 단장한 BAZZAR 홈페이지 메인 화면"
+                  "alt": "새롭게 단장한 DYNATECH 홈페이지 메인 화면"
                 },
                 {
                   "type": "p",
-                  "text": "안녕하세요, BAZZAR입니다.\n고객 여러분께 더 편리하고 따뜻한 경험을 드리기 위해 홈페이지를 새롭게 단장했습니다."
+                  "text": "안녕하세요, DYNATECH입니다.\n고객 여러분께 더 편리하고 따뜻한 경험을 드리기 위해 홈페이지를 새롭게 단장했습니다."
                 },
                 {
                   "type": "p",
@@ -870,7 +1790,7 @@
               "body": [
                 {
                   "type": "p",
-                  "text": "안녕하세요, BAZZAR입니다.\n2027년 멤버십 혜택 변경 안내 드립니다."
+                  "text": "안녕하세요, DYNATECH입니다.\n2027년 멤버십 혜택 변경 안내 드립니다."
                 },
                 {
                   "type": "p",
@@ -886,7 +1806,7 @@
               "body": [
                 {
                   "type": "p",
-                  "text": "안녕하세요, BAZZAR입니다.\n개인정보 처리방침 개정 안내 드립니다."
+                  "text": "안녕하세요, DYNATECH입니다.\n개인정보 처리방침 개정 안내 드립니다."
                 },
                 {
                   "type": "p",
@@ -902,7 +1822,7 @@
               "body": [
                 {
                   "type": "p",
-                  "text": "안녕하세요, BAZZAR입니다.\n연말연시 운영 시간 안내 드립니다."
+                  "text": "안녕하세요, DYNATECH입니다.\n연말연시 운영 시간 안내 드립니다."
                 },
                 {
                   "type": "p",
@@ -917,7 +1837,7 @@
               "body": [
                 {
                   "type": "p",
-                  "text": "안녕하세요, BAZZAR입니다.\n고객 만족도 조사 결과 안내 드립니다."
+                  "text": "안녕하세요, DYNATECH입니다.\n고객 만족도 조사 결과 안내 드립니다."
                 },
                 {
                   "type": "p",
@@ -932,7 +1852,7 @@
               "body": [
                 {
                   "type": "p",
-                  "text": "안녕하세요, BAZZAR입니다.\n추석 연휴 운영 안내 드립니다."
+                  "text": "안녕하세요, DYNATECH입니다.\n추석 연휴 운영 안내 드립니다."
                 },
                 {
                   "type": "p",
@@ -947,7 +1867,7 @@
               "body": [
                 {
                   "type": "p",
-                  "text": "안녕하세요, BAZZAR입니다.\n창립 14주년 고객 감사 주간 안내 드립니다."
+                  "text": "안녕하세요, DYNATECH입니다.\n창립 14주년 고객 감사 주간 안내 드립니다."
                 },
                 {
                   "type": "p",
@@ -962,7 +1882,7 @@
               "body": [
                 {
                   "type": "p",
-                  "text": "안녕하세요, BAZZAR입니다.\n광복절 정상 운영 안내 드립니다."
+                  "text": "안녕하세요, DYNATECH입니다.\n광복절 정상 운영 안내 드립니다."
                 },
                 {
                   "type": "p",
@@ -977,7 +1897,7 @@
               "body": [
                 {
                   "type": "p",
-                  "text": "안녕하세요, BAZZAR입니다.\n온라인 예약 시스템 점검 안내 드립니다."
+                  "text": "안녕하세요, DYNATECH입니다.\n온라인 예약 시스템 점검 안내 드립니다."
                 },
                 {
                   "type": "p",
@@ -992,13 +1912,380 @@
               "body": [
                 {
                   "type": "p",
-                  "text": "안녕하세요, BAZZAR입니다.\n여름 휴가 기간 운영 안내 드립니다."
+                  "text": "안녕하세요, DYNATECH입니다.\n여름 휴가 기간 운영 안내 드립니다."
                 },
                 {
                   "type": "p",
                   "text": "자세한 내용은 고객 상담(02-1234-5678)으로 문의해 주세요. 감사합니다."
                 }
               ]
+            }
+          ]
+        }
+      }
+    ],
+    "news": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단 비주얼",
+        "settings": {
+          "eyebrow": "Corporate News & Press",
+          "title": "회사소식·뉴스",
+          "category": "홍보센터",
+          "image_url": "/templates/dyna/1.0.0/unsplash/about-hero.jpg"
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "회사 소식",
+        "settings": {
+          "layout": "corp-cards",
+          "filter": "true",
+          "eyebrow": "PRESS & MEDIA",
+          "title": "다이나텍의 생생한 소식과\n새로운 도전을 전해드립니다",
+          "description": "언론 보도자료, 전시회 참가 소식, 신제품 발표 및 지속 가능한 기업 활동을 확인하세요.",
+          "cards": [
+            {
+              "image_url": "/templates/dyna/1.0.0/corp/biz-ev-charging.webp",
+              "tag": "보도자료",
+              "title": "다이나텍, 북미 글로벌 완성차 OEM에 ‘EV 차세대 열관리 밸브’ 500억 공급 계약 체결",
+              "description": "자체 개발한 4포트 통합 냉각 밸브 모듈을 북미 대표 전기차 플랫폼에 5년간 독점 공급하며 글로벌 입지를 한층 강화했습니다.",
+              "meta_left": "2026. 11. 04",
+              "meta_right": "한국경제 / 매일경제"
+            },
+            {
+              "image_url": "/templates/dyna/1.0.0/corp/network-factory.webp",
+              "tag": "기업소식",
+              "title": "인천 송도 스마트제조센터 제2공장 준공… 연간 1.2억 개 부품 생산 체제 가동",
+              "description": "AI 비전 무인 검사 라인과 Class 100 클린룸을 갖춘 송도 2공장을 완공하여 차세대 반도체 및 전장 부품 공급 역량을 대폭 확대했습니다.",
+              "meta_left": "2026. 10. 18",
+              "meta_right": "다이나텍 홍보팀"
+            },
+            {
+              "image_url": "/templates/dyna/1.0.0/corp/biz-circuit.webp",
+              "tag": "기술·전시",
+              "title": "3nm 파운드리 공정용 진공 챔버 게이트 밸브 산업통상자원부 신기술(NET) 인증 획득",
+              "description": "무마찰 자성유체 씰링 원천기술로 초고진공 상태 누설을 원천 차단하는 기술력을 국가 공인 신기술로 공식 인증받았습니다.",
+              "meta_left": "2026. 09. 25",
+              "meta_right": "전자신문"
+            },
+            {
+              "image_url": "/templates/dyna/1.0.0/corp/news-interview.webp",
+              "tag": "보도자료",
+              "title": "[CEO 인터뷰] 박진우 대표 “28년 정밀가공 집념으로 미래차·반도체 글로벌 톱5 도약할 것”",
+              "description": "기술 제일주의와 무결점 품질을 바탕으로 글로벌 시장에서 K-엔지니어링의 위상을 높이고 있는 다이나텍의 경영 비전을 밝혔습니다.",
+              "meta_left": "2026. 08. 30",
+              "meta_right": "조선비즈"
+            },
+            {
+              "image_url": "/templates/dyna/1.0.0/corp/news-office.webp",
+              "tag": "기술·전시",
+              "title": "독일 뮌헨 ‘The Smarter E Europe 2026’ 참가 성료… 유럽 40여 개 바이어 상담",
+              "description": "유럽 최대 모빌리티 에너지 전시회에서 다이나텍의 고효율 EXV 팽창밸브와 통합 모듈이 현지 Tier-1 기업들의 높은 주목을 받았습니다.",
+              "meta_left": "2026. 07. 12",
+              "meta_right": "글로벌비즈니스팀"
+            },
+            {
+              "image_url": "/templates/dyna/1.0.0/corp/network-global.webp",
+              "tag": "기업소식",
+              "title": "2026 다이나텍 ESG 지속가능경영보고서 발간 및 2040 탄소중립 로드맵 선포",
+              "description": "친환경 스마트 공장 구축, 재생에너지 전환, 공급망 상생 협력 등 ESG 경영 실천 과제를 투명하게 공개했습니다.",
+              "meta_left": "2026. 06. 20",
+              "meta_right": "ESG위원회"
+            }
+          ]
+        }
+      }
+    ],
+    "downloads": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단 비주얼",
+        "settings": {
+          "eyebrow": "Resource Center",
+          "title": "자료실",
+          "category": "홍보센터",
+          "image_url": "/templates/dyna/1.0.0/unsplash/about-hero.jpg"
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "자료실",
+        "settings": {
+          "layout": "corp-downloads",
+          "eyebrow": "RESOURCE CENTER",
+          "title": "다이나텍의 최신 카탈로그와\n기술 자료를 다운로드하세요",
+          "description": "기업 브로슈어, 사업 부문별 상세 제품 카탈로그, 공인 인증서 및 기술 백서를 자유롭게 열람하실 수 있습니다.",
+          "files": [
+            {
+              "icon_class": "ri-file-pdf-2-line",
+              "tag": "회사소개서",
+              "title": "2026 다이나텍 종합 기업 브로슈어 (국문판)",
+              "text": "기업 개요, 경영 비전, 사업 영역 및 글로벌 네트워크 종합 소개 자료 (PDF, 14.8 MB)",
+              "file_url": "#"
+            },
+            {
+              "icon_class": "ri-file-pdf-2-line",
+              "tag": "BROCHURE",
+              "title": "2026 DYNATECH Global Corporate Brochure (English)",
+              "text": "Corporate profile, business divisions, core technology and global facilities (PDF, 15.2 MB)",
+              "file_url": "#"
+            },
+            {
+              "icon_class": "ri-file-pdf-2-line",
+              "tag": "제품 카탈로그",
+              "title": "친환경 e-모빌리티 열관리 부품 종합 카탈로그",
+              "text": "배터리 냉각 4채널 밸브(ITV), 전자식 팽창밸브(EXV), 수소 고압 레귤레이터 사양서 (PDF, 28.4 MB)",
+              "file_url": "#"
+            },
+            {
+              "icon_class": "ri-file-pdf-2-line",
+              "tag": "제품 카탈로그",
+              "title": "첨단 반도체·디스플레이 정밀 장비 부품 카탈로그",
+              "text": "초진공 게이트 밸브(SGV-250), 정전척(ESC-300), 초청정 유체 블록 사양 (PDF, 22.1 MB)",
+              "file_url": "#"
+            },
+            {
+              "icon_class": "ri-shield-star-line",
+              "tag": "품질 인증서",
+              "title": "IATF 16949 / ISO 9001·14001·45001 통합 인증서 사본",
+              "text": "글로벌 공인 인증기관 인증서 원본 대조 사본 및 인증 현황 안내 (PDF, 8.6 MB)",
+              "file_url": "#"
+            }
+          ]
+        }
+      }
+    ],
+    "inquiry": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단 비주얼",
+        "settings": {
+          "eyebrow": "Customer Support",
+          "title": "문의하기",
+          "category": "고객지원",
+          "image_url": "/templates/dyna/1.0.0/corp/support-hero.webp"
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "기업 문의",
+        "settings": {
+          "layout": "corp-inquiry",
+          "eyebrow": "CONTACT & INQUIRY",
+          "title": "신속하고 전문적인\nB2B 엔지니어링 상담을 약속합니다",
+          "description": "부품 개발, 견적 문의, 기술 제휴 등 원하시는 문의 사항을 남겨주시면\n담당 기술 엔지니어가 24시간 이내에 상세히 검토 후 연락드리겠습니다.",
+          "types": [
+            "신규 부품 개발 및 견적 문의",
+            "양산 부품 공급 및 단가 협의",
+            "R&D 기술 제휴 및 공동 개발",
+            "품질·인증 자료 및 시험 성적서 요청",
+            "기타 비즈니스 협력 문의"
+          ],
+          "privacy_text": "1. 수집 항목: 회사명, 성명, 이메일, 연락처\n2. 수집 목적: 고객 문의 접수, 사실 확인 및 견적 상담 회신\n3. 보유 기간: 전자상거래법 등 관련 법령에 의거하여 3년간 보관 후 지체 없이 파기",
+          "submit_label": "문의 접수하기",
+          "contact_title": "고객 상담 전담 센터",
+          "contact_text": "긴급한 견적 문의나 기술 지원이 필요하신 경우 직통 번호로 연락 주시면 즉시 안내받으실 수 있습니다.",
+          "contact_lines": [
+            {
+              "label": "대표전화",
+              "value": "02-555-8890"
+            },
+            {
+              "label": "기술영업",
+              "value": "02-555-8895"
+            },
+            {
+              "label": "운영시간",
+              "value": "평일 09:00 ~ 18:00 (주말·공휴일 휴무)"
+            }
+          ],
+          "note_title": "도면 및 기술 보안 보장 (NDA)",
+          "note_text": "다이나텍은 고객사의 핵심 지식재산권과 도면을 완벽히 보호하기 위해 사내 망분리 및 강력한 보안 시스템을 적용하고 있으며, 필요 시 상호 비밀유지협약(NDA) 체결 후 프로젝트를 진행합니다."
+        }
+      }
+    ],
+    "faq": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단 비주얼",
+        "settings": {
+          "eyebrow": "Help & FAQ",
+          "title": "자주 묻는 질문",
+          "category": "고객지원",
+          "image_url": "/templates/dyna/1.0.0/corp/support-hero.webp"
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "자주 묻는 질문",
+        "settings": {
+          "layout": "corp-faq",
+          "open_first": "true",
+          "eyebrow": "FREQUENTLY ASKED QUESTIONS",
+          "title": "자주 묻는 질문",
+          "description": "다이나텍 제품 발주, 기술 개발 협력 및 품질 인증에 관해 고객분들이 자주 문의하시는 내용을 정리했습니다.",
+          "faqs": [
+            {
+              "question": "최소 발주 수량(MOQ)과 시제품(Prototype) 샘플 제작이 가능한가요?",
+              "answer": "네, 가능합니다. 다이나텍은 본격적인 양산에 앞서 고객사의 설계 타당성 검토와 조립성 평가를 지원하기 위해 5축 머시닝센터 기반의 신속 프로토타입 제작 서비스를 운영하고 있습니다. 정식 양산 MOQ는 부품의 형태와 소재에 따라 협의 가능하며, 유연한 소량 다품종 생산 체계를 지원합니다."
+            },
+            {
+              "question": "신규 부품 개발 및 양산까지 소요 기간(Lead-time)은 어떻게 되나요?",
+              "answer": "일반적으로 도면 및 사양 확정 후 시제품 제작 및 초도 검사까지 약 2~3주가 소요됩니다. 이후 신뢰성 내구 시험과 고객사 최종 승인(PPAP)을 거쳐 양산 금형 및 라인 셋업까지는 약 2~3개월이 소요됩니다. 긴급 개발이 필요한 프로젝트의 경우 전담 TF를 구성해 패스트트랙(Fast-Track)으로 일정을 단축해 드립니다."
+            },
+            {
+              "question": "견적 요청 시 필요한 도면 및 데이터 형식은 무엇인가요?",
+              "answer": "3D CAD 파일의 경우 중립 포맷인 STEP(.stp) 또는 Parasolid(.x_t), IGES(.igs) 형식을 권장합니다. 치수 공차, 표면 조도(Ra), 재질 및 표면처리 사양이 표기된 2D 도면(PDF 또는 DWG)을 함께 첨부해 주시면 보다 정확하고 신속한 견적 산출이 가능합니다."
+            },
+            {
+              "question": "IATF 16949 및 품질 보증 문서(PPAP, 성적서) 발급이 가능한가요?",
+              "answer": "네, 완벽히 지원합니다. 다이나텍은 자동차 산업 품질 규격 IATF 16949:2016 및 ISO 9001 인증을 보유하고 있으며, 고객사의 요구 수준에 맞춰 PPAP Level 1~5 문서 일체, 원소재 밀시트(Mill Sheet), 초정밀 3차원 측정 성적서(CMM Report), RoHS/REACH 유해물질 불검출 성적서를 제공합니다."
+            },
+            {
+              "question": "해외 현지 공장(북미, 유럽 등)으로 직납 및 통관이 가능한가요?",
+              "answer": "네, 가능합니다. 당사는 미국 디트로이트 현지 법인(DYNATECH North America)과 독일 프랑크푸르트 사무소를 직접 운영하고 있어, FOB, CIF는 물론 DDP(현지 공장 도착가) 조건의 직납과 현지 물류 창고를 활용한 VMI/JIT(적기 공급) 버퍼 재고 관리를 지원하고 있습니다."
+            },
+            {
+              "question": "공장 방문 및 생산 현장 실사(Audit)를 진행할 수 있나요?",
+              "answer": "네, 환영합니다. 고객사의 품질 감사(Audit) 및 신규 협력업체 등록을 위한 실사가 가능합니다. 사전에 방문 희망 일정과 참석 인원을 고객센터(02-555-8890)로 알려주시면 송도 스마트팩토리 현장 안내 및 엔지니어 미팅을 준비해 드립니다."
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "안내 배너",
+        "settings": {
+          "layout": "corp-cta",
+          "title": "원하시는 답변을 찾지 못하셨나요?",
+          "description": "궁금하신 사항을 1:1 온라인 문의로 남겨주시면 담당 전문가가 친절히 상담해 드립니다.",
+          "primary_label": "1:1 온라인 문의하기",
+          "primary_url": "page:inquiry"
+        }
+      }
+    ],
+    "recruit": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단 비주얼",
+        "settings": {
+          "eyebrow": "Recruitment",
+          "title": "채용정보",
+          "category": "고객지원",
+          "image_url": "/templates/dyna/1.0.0/corp/support-hero.webp"
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "채용 소개",
+        "settings": {
+          "layout": "page-intro",
+          "eyebrow": "CAREERS AT DYNATECH",
+          "title": "초격차 기술로 세계를 감동시킬\n다이나텍의 주인공을 기다립니다",
+          "description": "다이나텍은 개인의 성장이 회사의 혁신으로 이어지는 열린 기업 문화를 지향하며,\n최고의 대우와 지속적인 역량 개발 기회를 아낌없이 제공합니다."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "인재상",
+        "settings": {
+          "layout": "corp-values",
+          "head_style": "sub",
+          "eyebrow": "IDEAL TALENT",
+          "title": "다이나텍 3대 인재상",
+          "values": [
+            {
+              "icon_class": "ri-fire-line",
+              "title": "01. 열정적 도전가 (Challenger)",
+              "description": "기존 방식에 안주하지 않고 미지의 기술적 한계를 뛰어넘기 위해 과감히 실행하고 실패를 두려워하지 않는 인재"
+            },
+            {
+              "icon_class": "ri-medal-line",
+              "title": "02. 전문적 창조자 (Expert Creator)",
+              "description": "자신의 분야에서 독보적인 전문성과 집요한 디테일을 발휘하여 차별화된 엔지니어링 가치를 만들어내는 인재"
+            },
+            {
+              "icon_class": "ri-team-line",
+              "title": "03. 협력적 소통가 (Collaborator)",
+              "description": "동료의 다양성을 존중하고 배려하며, One-Team 정신으로 공동의 목표를 향해 시너지를 창출하는 신뢰의 인재"
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "복리후생",
+        "settings": {
+          "layout": "corp-values",
+          "head_style": "sub",
+          "eyebrow": "BENEFITS & WELFARE",
+          "title": "임직원을 위한 알찬 복리후생",
+          "values": [
+            {
+              "icon_class": "ri-money-dollar-circle-line",
+              "title": "성과 보상 시스템",
+              "description": "경영 성과급 지급, 직무발명 보상금, 우수 사원 포상 및 포상 휴가"
+            },
+            {
+              "icon_class": "ri-heart-pulse-line",
+              "title": "건강 & 의료 지원",
+              "description": "본인 및 배우자 종합 건강검진 지원, 단체 상해보험 가입, 피트니스 지원"
+            },
+            {
+              "icon_class": "ri-time-line",
+              "title": "스마트 워크 & 휴식",
+              "description": "시차출퇴근 자율근무제, 리프레시 안식휴가, 사내 카페테리아 무료 이용"
+            },
+            {
+              "icon_class": "ri-book-open-line",
+              "title": "자기개발 & 성장",
+              "description": "직무 교육비 100% 지원, 대학원 학위 파견 프로그램, 외국어 교육 지원"
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "채용 공고",
+        "settings": {
+          "layout": "corp-jobs",
+          "head_style": "sub",
+          "eyebrow": "CURRENT OPENINGS",
+          "title": "진행 중인 채용 공고",
+          "jobs": [
+            {
+              "tags": [
+                "R&D 연구소",
+                "경력 3년 이상",
+                "상시 채용"
+              ],
+              "title": "친환경 전기차 배터리 열관리 통합 밸브 선행설계 엔지니어",
+              "text": "근무지: 서울 강남 R&D 센터 | 담당업무: 3D 유체 유로 설계, 기구 모델링, 해석 검증",
+              "apply_label": "지원하기 →",
+              "apply_url": "page:inquiry"
+            },
+            {
+              "tags": [
+                "첨단생산본부",
+                "신입 / 경력",
+                "채용 시 마감"
+              ],
+              "title": "송도 스마트제조센터 초정밀 5축 CNC 머시닝센터 가공 및 CAM 프로그래머",
+              "text": "근무지: 인천 송도 스마트팩토리 | 담당업무: 5축 CAM 툴패스 생성, 정밀 치수 검사, 설비 셋업",
+              "apply_label": "지원하기 →",
+              "apply_url": "page:inquiry"
+            },
+            {
+              "tags": [
+                "글로벌사업본부",
+                "경력 5년 이상",
+                "채용 시 마감"
+              ],
+              "title": "북미·유럽 글로벌 완성차 부품 기술영업(FAE) 전문가 (영어 능통자)",
+              "text": "근무지: 서울 본사 (해외 출장 가능자) | 담당업무: 글로벌 OEM 기술 제안, 스펙 인(Spec-in) 영업",
+              "apply_label": "지원하기 →",
+              "apply_url": "page:inquiry"
             }
           ]
         }
@@ -1041,7 +2328,7 @@
               "answered": true,
               "created_at": "2026-10-21T14:31:00+09:00",
               "message": "안녕하세요. 다음 주에 처음으로 방문 상담을 받아 보려고 합니다.\n상담 예약을 할 때 미리 준비해 가야 하는 서류나 자료가 있을까요?\n\n그리고 가족과 함께 방문해도 되는지, 상담 시간은 보통 얼마나 걸리는지도 궁금합니다.",
-              "answer": "안녕하세요, BAZZAR입니다. 문의 주셔서 감사합니다.\n\n**첫 상담 시 준비하실 것**\n\n신분증 (본인 확인용) · 기존에 받으신 상담·이용 내역 · 궁금하신 점 메모\n\n가족분과 함께 방문하셔도 괜찮으며, 첫 상담은 보통 40분~1시간 정도 소요됩니다.\n추가로 궁금하신 점은 고객 상담(02-1234-5678)으로 편하게 문의해 주세요.",
+              "answer": "안녕하세요, DYNATECH입니다. 문의 주셔서 감사합니다.\n\n**첫 상담 시 준비하실 것**\n\n신분증 (본인 확인용) · 기존에 받으신 상담·이용 내역 · 궁금하신 점 메모\n\n가족분과 함께 방문하셔도 괜찮으며, 첫 상담은 보통 40분~1시간 정도 소요됩니다.\n추가로 궁금하신 점은 고객 상담(02-1234-5678)으로 편하게 문의해 주세요.",
               "answered_at": "2026-10-22T10:05:00+09:00"
             },
             {
@@ -1052,7 +2339,7 @@
               "answered": true,
               "created_at": "2026-10-17T09:48:00+09:00",
               "message": "안녕하세요. 상담 관련해 궁금한 점이 있어 문의드립니다.\n\n자세한 안내 부탁드립니다.",
-              "answer": "안녕하세요, BAZZAR입니다. 문의 주셔서 감사합니다.\n\n추가로 궁금하신 점은 고객 상담(02-1234-5678)으로 편하게 문의해 주세요.",
+              "answer": "안녕하세요, DYNATECH입니다. 문의 주셔서 감사합니다.\n\n추가로 궁금하신 점은 고객 상담(02-1234-5678)으로 편하게 문의해 주세요.",
               "answered_at": "2026-10-17T18:00:00+09:00"
             },
             {
@@ -1063,7 +2350,7 @@
               "answered": true,
               "created_at": "2026-10-07T20:11:00+09:00",
               "message": "안녕하세요. 상담 관련해 궁금한 점이 있어 문의드립니다.\n\n자세한 안내 부탁드립니다.",
-              "answer": "안녕하세요, BAZZAR입니다. 문의 주셔서 감사합니다.\n\n추가로 궁금하신 점은 고객 상담(02-1234-5678)으로 편하게 문의해 주세요.",
+              "answer": "안녕하세요, DYNATECH입니다. 문의 주셔서 감사합니다.\n\n추가로 궁금하신 점은 고객 상담(02-1234-5678)으로 편하게 문의해 주세요.",
               "answered_at": "2026-10-07T18:00:00+09:00"
             },
             {
@@ -1074,7 +2361,7 @@
               "answered": true,
               "created_at": "2026-10-06T15:46:00+09:00",
               "message": "안녕하세요. 상담 관련해 궁금한 점이 있어 문의드립니다.\n\n자세한 안내 부탁드립니다.",
-              "answer": "안녕하세요, BAZZAR입니다. 문의 주셔서 감사합니다.\n\n추가로 궁금하신 점은 고객 상담(02-1234-5678)으로 편하게 문의해 주세요.",
+              "answer": "안녕하세요, DYNATECH입니다. 문의 주셔서 감사합니다.\n\n추가로 궁금하신 점은 고객 상담(02-1234-5678)으로 편하게 문의해 주세요.",
               "answered_at": "2026-10-06T18:00:00+09:00"
             },
             {
@@ -1085,7 +2372,7 @@
               "answered": true,
               "created_at": "2026-09-21T11:51:00+09:00",
               "message": "안녕하세요. 상담 관련해 궁금한 점이 있어 문의드립니다.\n\n자세한 안내 부탁드립니다.",
-              "answer": "안녕하세요, BAZZAR입니다. 문의 주셔서 감사합니다.\n\n추가로 궁금하신 점은 고객 상담(02-1234-5678)으로 편하게 문의해 주세요.",
+              "answer": "안녕하세요, DYNATECH입니다. 문의 주셔서 감사합니다.\n\n추가로 궁금하신 점은 고객 상담(02-1234-5678)으로 편하게 문의해 주세요.",
               "answered_at": "2026-09-21T18:00:00+09:00"
             },
             {
@@ -1096,7 +2383,7 @@
               "answered": true,
               "created_at": "2026-09-11T16:13:00+09:00",
               "message": "안녕하세요. 상담 관련해 궁금한 점이 있어 문의드립니다.\n\n자세한 안내 부탁드립니다.",
-              "answer": "안녕하세요, BAZZAR입니다. 문의 주셔서 감사합니다.\n\n추가로 궁금하신 점은 고객 상담(02-1234-5678)으로 편하게 문의해 주세요.",
+              "answer": "안녕하세요, DYNATECH입니다. 문의 주셔서 감사합니다.\n\n추가로 궁금하신 점은 고객 상담(02-1234-5678)으로 편하게 문의해 주세요.",
               "answered_at": "2026-09-11T18:00:00+09:00"
             },
             {
@@ -1107,7 +2394,7 @@
               "answered": true,
               "created_at": "2026-09-07T21:42:00+09:00",
               "message": "안녕하세요. 상담 관련해 궁금한 점이 있어 문의드립니다.\n\n자세한 안내 부탁드립니다.",
-              "answer": "안녕하세요, BAZZAR입니다. 문의 주셔서 감사합니다.\n\n추가로 궁금하신 점은 고객 상담(02-1234-5678)으로 편하게 문의해 주세요.",
+              "answer": "안녕하세요, DYNATECH입니다. 문의 주셔서 감사합니다.\n\n추가로 궁금하신 점은 고객 상담(02-1234-5678)으로 편하게 문의해 주세요.",
               "answered_at": "2026-09-07T18:00:00+09:00"
             },
             {
@@ -1118,7 +2405,7 @@
               "answered": true,
               "created_at": "2026-09-04T12:32:00+09:00",
               "message": "안녕하세요. 상담 관련해 궁금한 점이 있어 문의드립니다.\n\n자세한 안내 부탁드립니다.",
-              "answer": "안녕하세요, BAZZAR입니다. 문의 주셔서 감사합니다.\n\n추가로 궁금하신 점은 고객 상담(02-1234-5678)으로 편하게 문의해 주세요.",
+              "answer": "안녕하세요, DYNATECH입니다. 문의 주셔서 감사합니다.\n\n추가로 궁금하신 점은 고객 상담(02-1234-5678)으로 편하게 문의해 주세요.",
               "answered_at": "2026-09-04T18:00:00+09:00"
             },
             {
@@ -1129,7 +2416,7 @@
               "answered": true,
               "created_at": "2026-09-03T08:08:00+09:00",
               "message": "안녕하세요. 상담 관련해 궁금한 점이 있어 문의드립니다.\n\n자세한 안내 부탁드립니다.",
-              "answer": "안녕하세요, BAZZAR입니다. 문의 주셔서 감사합니다.\n\n추가로 궁금하신 점은 고객 상담(02-1234-5678)으로 편하게 문의해 주세요.",
+              "answer": "안녕하세요, DYNATECH입니다. 문의 주셔서 감사합니다.\n\n추가로 궁금하신 점은 고객 상담(02-1234-5678)으로 편하게 문의해 주세요.",
               "answered_at": "2026-09-03T18:00:00+09:00"
             },
             {
@@ -1140,7 +2427,7 @@
               "answered": true,
               "created_at": "2026-08-28T13:20:00+09:00",
               "message": "안녕하세요. 상담 관련해 궁금한 점이 있어 문의드립니다.\n\n자세한 안내 부탁드립니다.",
-              "answer": "안녕하세요, BAZZAR입니다. 문의 주셔서 감사합니다.\n\n추가로 궁금하신 점은 고객 상담(02-1234-5678)으로 편하게 문의해 주세요.",
+              "answer": "안녕하세요, DYNATECH입니다. 문의 주셔서 감사합니다.\n\n추가로 궁금하신 점은 고객 상담(02-1234-5678)으로 편하게 문의해 주세요.",
               "answered_at": "2026-08-28T18:00:00+09:00"
             },
             {
@@ -1151,7 +2438,7 @@
               "answered": true,
               "created_at": "2026-08-19T17:05:00+09:00",
               "message": "안녕하세요. 상담 관련해 궁금한 점이 있어 문의드립니다.\n\n자세한 안내 부탁드립니다.",
-              "answer": "안녕하세요, BAZZAR입니다. 문의 주셔서 감사합니다.\n\n추가로 궁금하신 점은 고객 상담(02-1234-5678)으로 편하게 문의해 주세요.",
+              "answer": "안녕하세요, DYNATECH입니다. 문의 주셔서 감사합니다.\n\n추가로 궁금하신 점은 고객 상담(02-1234-5678)으로 편하게 문의해 주세요.",
               "answered_at": "2026-08-19T18:00:00+09:00"
             }
           ]

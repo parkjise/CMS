@@ -567,6 +567,9 @@ describe('디자인 편집기 ② 도우미 (T-270)', () => {
     expect(linkError('https://a.com')).toBeUndefined()
     expect(linkError('javascript:alert(1)')).toMatch(/주소만/)
     expect(linkError('/a b')).toMatch(/주소만/)
+    // 사이트 페이지 (T-314e)
+    expect(linkError('page:inquiry')).toBeUndefined()
+    expect(linkError('page:../x')).toMatch(/주소/)
   })
 
   it('트리 순서 · 계층 — 위아래, 끌어 놓기(같은 상위만), 들이기 · 내기', () => {

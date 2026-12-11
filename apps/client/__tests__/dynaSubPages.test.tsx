@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import type { PublicSite } from '@/lib/publicSite.types'
 import { dynaManifest } from '@/templates/dyna/manifest'
 import { dynaSample } from '@/templates/dyna/sample-content'
@@ -75,33 +75,41 @@ describe('dyna 서브 페이지 (T-122)', () => {
       .map((s) => s.settings.layout)
     expect(new Set(layouts)).toEqual(
       new Set([
-        'media-row', 'strength-list', 'area-rows', 'photo-gallery', 'consult-links', 'page-intro',
-        'split-story', 'split-story-reverse', 'milestone-split', 'banner-split', 'criteria-cards', 'value-circles',
+        // 기업형 회사 페이지 (T-314b · T-314c)
+        'corp-stats', 'corp-profile', 'corp-cards', 'corp-cta', 'corp-greeting', 'corp-values', 'corp-statements',
+        'corp-org', 'corp-location', 'corp-table', 'corp-badges', 'corp-mix', 'corp-partners', 'corp-downloads',
+        'corp-faq', 'corp-jobs', 'corp-inquiry', 'page-intro',
       ]),
     )
   })
 
-  it('회사소개: 상단 비주얼 + 하위 탭(현재 페이지 표시) + 본문 블록 5개', () => {
+  it('회사소개: 상단 비주얼 + 하위 탭 6개(현재 페이지 표시) + 회사 블록 4개 (T-314b)', () => {
     const { container } = renderPage('about')
-    expect(screen.getByRole('heading', { level: 2, name: '브랜드 소개' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: '회사개요' })).toBeInTheDocument()
     const tabs = screen.getByRole('navigation', { name: '하위 메뉴' })
-    expect(within(tabs).getAllByRole('link').map((a) => a.textContent)).toEqual(['브랜드 소개', '연혁', '오시는 길'])
-    expect(within(tabs).getByRole('link', { name: '브랜드 소개' })).toHaveAttribute('aria-current', 'page')
+    expect(within(tabs).getAllByRole('link').map((a) => a.textContent)).toEqual([
+      '회사개요', 'CEO 인사말', '연혁', '비전·핵심가치', '조직도', '오시는 길',
+    ])
+    expect(within(tabs).getByRole('link', { name: '회사개요' })).toHaveAttribute('aria-current', 'page')
     expect(container.querySelector('main')).toHaveClass('main--sub')
-    for (const block of ['media-row', 'strength-list', 'area-rows', 'photo-gallery', 'consult-links']) {
+    for (const block of ['corp-stats', 'corp-profile', 'corp-cards', 'corp-cta-block']) {
       expect(container.querySelector(`section.${block}`)).not.toBeNull()
     }
     // 하위 탭은 상단 비주얼 바로 다음 형제 — 목업 .sub-nav + section 규칙 유지
     expect(container.querySelector('.sub-hero + .sub-nav + section')).not.toBeNull()
   })
 
-  it('사업영역: 하위 탭 없이 본문 블록 7개, 더보기 링크는 홈 서비스 섹션으로', () => {
+  it('사업분야: 하위 탭 4개 + 사업 카드 · 단계 카드 · 배너, 제품 링크는 같은 사이트 페이지 (T-314c)', () => {
     const { container } = renderPage('business')
-    expect(screen.queryByRole('navigation', { name: '하위 메뉴' })).not.toBeInTheDocument()
-    expect(container.querySelectorAll('main > section')).toHaveLength(8)
-    expect(container.querySelector('.split-story--lined')).not.toBeNull()
-    expect(container.querySelector('.split-story--reverse')).not.toBeNull()
-    expect(screen.getByRole('link', { name: /서비스 더 알아보기/ })).toHaveAttribute('href', '/demo#services')
+    const tabs = screen.getByRole('navigation', { name: '하위 메뉴' })
+    expect(within(tabs).getAllByRole('link').map((a) => a.textContent)).toEqual([
+      '사업소개', '제품·서비스', '기술력·경쟁력', '인증 및 특허',
+    ])
+    expect(container.querySelectorAll('.corp-cards .corp-card')).toHaveLength(3)
+    expect(container.querySelectorAll('.corp-business__list li')).toHaveLength(9)
+    expect(container.querySelectorAll('.corp-business__group')).toHaveLength(4)
+    // 샘플 링크 page:business-products → 이 사이트 주소 (T-314e)
+    expect(screen.getAllByRole('link', { name: /관련 제품 보기/ })[0]).toHaveAttribute('href', '/demo/business-products')
   })
 
   it('연혁: 연도 10개와 구간 탭 4개, 첫 연도가 현재 연도', () => {
@@ -117,12 +125,24 @@ describe('dyna 서브 페이지 (T-122)', () => {
     expect(container.querySelector('.history-timeline__current-year')).toHaveTextContent('2026')
   })
 
-  it('오시는 길: 주소·전화·교통·주차 정보', () => {
+  it('오시는 길: 거점 카드 2개(주소 · 연락처 · 길찾기) + 지도 (T-314b)', () => {
     const { container } = renderPage('about-location')
-    const location = container.querySelector('section.location') as HTMLElement
-    expect(within(location).getByRole('link', { name: '02-1234-5678' })).toHaveAttribute('href', 'tel:0212345678')
-    expect(within(location).getByText('대중교통')).toBeInTheDocument()
-    expect(within(location).getByText(/서울특별시 강남구/)).toBeInTheDocument()
+    const location = container.querySelector('section.corp-location') as HTMLElement
+    expect(location.querySelectorAll('.corp-card')).toHaveLength(2)
+    expect(within(location).getAllByText(/테헤란로 425/).length).toBeGreaterThan(0)
+    expect(within(location).getAllByRole('link', { name: /카카오맵 길찾기/ })[0]).toHaveAttribute('target', '_blank')
+    expect(location.querySelector('iframe')).toHaveAttribute('title', expect.stringContaining('지도'))
+  })
+
+  it('page: 링크: 사업체 주소 · 미리보기 주소로 바꾸고, 없는 페이지는 #', () => {
+    renderPage('recruit')
+    expect(screen.getAllByRole('link', { name: /지원하기/ })[0]).toHaveAttribute('href', '/demo/inquiry')
+    cleanup()
+    renderPage('recruit', 'tpl=TPL_DYNA')
+    expect(screen.getAllByRole('link', { name: /지원하기/ })[0]).toHaveAttribute(
+      'href',
+      '/demo/preview?tpl=TPL_DYNA&page=inquiry',
+    )
   })
 
   it('미리보기에서는 메뉴·탭 링크가 미리보기 주소를 유지한다', () => {
@@ -187,13 +207,10 @@ describe('게시판을 2단계 메뉴에 (T-216)', () => {
     renderWith('about', [press])
     expect(gnb()).not.toContain('보도자료')
     // 상단 메뉴 드롭다운에는 묶음 페이지 + 게시판 (T-314a)
-    expect(dropdown('회사소개')).toEqual(['브랜드 소개', '연혁', '오시는 길', '보도자료'])
+    expect(dropdown('회사소개')).toEqual(['회사개요', 'CEO 인사말', '연혁', '비전·핵심가치', '조직도', '오시는 길', '보도자료'])
     const tabs = screen.getByRole('navigation', { name: '하위 메뉴' })
     expect(within(tabs).getAllByRole('link').map((a) => a.textContent)).toEqual([
-      '브랜드 소개',
-      '연혁',
-      '오시는 길',
-      '보도자료',
+      '회사개요', 'CEO 인사말', '연혁', '비전·핵심가치', '조직도', '오시는 길', '보도자료',
     ])
     expect(within(tabs).getByRole('link', { name: '보도자료' })).toHaveAttribute(
       'href',
@@ -208,14 +225,16 @@ describe('게시판을 2단계 메뉴에 (T-216)', () => {
       'aria-current',
       'page',
     )
-    expect(within(tabs).getByRole('link', { name: '브랜드 소개' })).toBeInTheDocument()
+    expect(within(tabs).getByRole('link', { name: '회사개요' })).toBeInTheDocument()
   })
 
-  it('하위 페이지가 없던 묶음도 게시판이 들어가면 탭이 생긴다', () => {
-    renderWith('business', [{ ...press, menu_parent: 'business' }])
+  it('홍보센터 묶음 아래 게시판도 하위 탭 끝에 (T-314d)', () => {
+    renderWith('notice', [{ ...press, menu_parent: 'notice' }])
     const tabs = screen.getByRole('navigation', { name: '하위 메뉴' })
     expect(within(tabs).getAllByRole('link').map((a) => a.textContent)).toEqual([
-      '사업영역',
+      '공지사항',
+      '회사소식·뉴스',
+      '자료실',
       '보도자료',
     ])
   })

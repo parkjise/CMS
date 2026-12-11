@@ -23,20 +23,15 @@ export const dynaManifest: TemplateManifest = {
       default_sections: ['HERO_SLIDER', 'INTRO', 'STATS', 'SERVICES', 'VIDEO_PLAYLIST', 'NOTICE_LATEST'],
     },
     // 서브 페이지 (T-122) — 상단 비주얼(SUB_HERO) + 본문 블록(CONTENT_BLOCK 의 layout 으로 구분)
+    // 회사소개 6쪽 — 기업형 목업 (T-314b)
     {
       key: 'about',
       title: '회사소개',
-      tab_title: '브랜드 소개',
+      tab_title: '회사개요',
       menu: 'gnb',
-      default_sections: [
-        'SUB_HERO',
-        'CONTENT_BLOCK',
-        'CONTENT_BLOCK',
-        'CONTENT_BLOCK',
-        'CONTENT_BLOCK',
-        'CONTENT_BLOCK',
-      ],
+      default_sections: ['SUB_HERO', 'CONTENT_BLOCK', 'CONTENT_BLOCK', 'CONTENT_BLOCK', 'CONTENT_BLOCK'],
     },
+    { key: 'about-greeting', title: 'CEO 인사말', menu: 'sub', parent: 'about', default_sections: ['SUB_HERO', 'CONTENT_BLOCK', 'CONTENT_BLOCK'] },
     {
       key: 'about-history',
       title: '연혁',
@@ -44,35 +39,56 @@ export const dynaManifest: TemplateManifest = {
       parent: 'about',
       default_sections: ['SUB_HERO', 'HISTORY_TIMELINE'],
     },
+    { key: 'about-vision', title: '비전·핵심가치', menu: 'sub', parent: 'about', default_sections: ['SUB_HERO', 'CONTENT_BLOCK', 'CONTENT_BLOCK'] },
+    { key: 'about-organization', title: '조직도', menu: 'sub', parent: 'about', default_sections: ['SUB_HERO', 'CONTENT_BLOCK', 'CONTENT_BLOCK'] },
     {
       key: 'about-location',
       title: '오시는 길',
       menu: 'sub',
       parent: 'about',
-      default_sections: ['SUB_HERO', 'MAP'],
+      default_sections: ['SUB_HERO', 'CONTENT_BLOCK'],
     },
+    // 사업분야 4쪽 — 기업형 목업 (T-314c)
     {
       key: 'business',
-      title: '사업영역',
+      title: '사업분야',
+      tab_title: '사업소개',
       menu: 'gnb',
-      default_sections: [
-        'SUB_HERO',
-        'CONTENT_BLOCK',
-        'CONTENT_BLOCK',
-        'CONTENT_BLOCK',
-        'CONTENT_BLOCK',
-        'CONTENT_BLOCK',
-        'CONTENT_BLOCK',
-        'CONTENT_BLOCK',
-      ],
+      default_sections: ['SUB_HERO', 'CONTENT_BLOCK', 'CONTENT_BLOCK', 'CONTENT_BLOCK'],
     },
-    // 게시판 (T-123) — BOARD 섹션의 board 값: notice | consult | reservation
-    { key: 'notice', title: '공지사항', menu: 'gnb', default_sections: ['SUB_HERO', 'BOARD'] },
+    { key: 'business-products', title: '제품·서비스', menu: 'sub', parent: 'business', default_sections: ['SUB_HERO', 'CONTENT_BLOCK'] },
+    { key: 'business-tech', title: '기술력·경쟁력', menu: 'sub', parent: 'business', default_sections: ['SUB_HERO', 'CONTENT_BLOCK', 'CONTENT_BLOCK'] },
+    { key: 'business-cert', title: '인증 및 특허', menu: 'sub', parent: 'business', default_sections: ['SUB_HERO', 'CONTENT_BLOCK', 'CONTENT_BLOCK'] },
+    // 포트폴리오 3쪽 — 기업형 목업 (T-314d)
+    {
+      key: 'portfolio',
+      title: '포트폴리오',
+      tab_title: '주요 실적',
+      menu: 'gnb',
+      default_sections: ['SUB_HERO', 'CONTENT_BLOCK', 'CONTENT_BLOCK'],
+    },
+    { key: 'portfolio-projects', title: '프로젝트·납품 사례', menu: 'sub', parent: 'portfolio', default_sections: ['SUB_HERO', 'CONTENT_BLOCK'] },
+    { key: 'portfolio-partners', title: '고객사·파트너', menu: 'sub', parent: 'portfolio', default_sections: ['SUB_HERO', 'CONTENT_BLOCK', 'CONTENT_BLOCK'] },
+    // 홍보센터 3쪽 (T-314d) — 공지사항은 게시판 (T-123). BOARD 섹션의 board 값: notice | consult | reservation
+    { key: 'notice', title: '홍보센터', tab_title: '공지사항', menu: 'gnb', default_sections: ['SUB_HERO', 'BOARD'] },
+    { key: 'news', title: '회사소식·뉴스', menu: 'sub', parent: 'notice', default_sections: ['SUB_HERO', 'CONTENT_BLOCK'] },
+    { key: 'downloads', title: '자료실', menu: 'sub', parent: 'notice', default_sections: ['SUB_HERO', 'CONTENT_BLOCK'] },
+    // 고객지원 3쪽 — 기업형 목업 (T-314e)
+    { key: 'inquiry', title: '고객지원', tab_title: '문의하기', menu: 'gnb', default_sections: ['SUB_HERO', 'CONTENT_BLOCK'] },
+    { key: 'faq', title: '자주 묻는 질문', menu: 'sub', parent: 'inquiry', default_sections: ['SUB_HERO', 'CONTENT_BLOCK', 'CONTENT_BLOCK'] },
+    {
+      key: 'recruit',
+      title: '채용정보',
+      menu: 'sub',
+      parent: 'inquiry',
+      default_sections: ['SUB_HERO', 'CONTENT_BLOCK', 'CONTENT_BLOCK', 'CONTENT_BLOCK', 'CONTENT_BLOCK'],
+    },
+    // 상담 · 예약 게시판 — 기업형 목업 메뉴에는 없어 메뉴 밖 페이지로 둔다 (지우지 않음, T-314e)
     {
       key: 'consult',
       title: '상담·예약',
       tab_title: '온라인 상담',
-      menu: 'gnb',
+      menu: 'none',
       default_sections: ['SUB_HERO', 'BOARD'],
     },
     {
