@@ -31,6 +31,10 @@
 @use 'sub/criteria-cards';
 @use 'sub/value-circles';
 
+// 기업형 회사 페이지 블록 (T-314b~) — 목업 sub/_corporate-sub · corp-* (CONTENT_BLOCK layout=corp-*)
+@use 'sub/corporate-sub';
+@use 'sub/corporate-components';
+
 // 게시판 · 입력 폼 (T-123)
 @use '../../shared/styles/board/board-toolbar'; // 총 건수 | 검색 (공용)
 @use '../../shared/styles/board/pagination'; // 페이지 이동 (공용)
@@ -57,3 +61,5 @@
 
 // 기업형 목업 공통 다듬기 (T-314a) — 위 규칙보다 뒤에
 @use 'corporate';
+@use 'sub/corporate-colors';
+@use 'sub/corporate-headers';

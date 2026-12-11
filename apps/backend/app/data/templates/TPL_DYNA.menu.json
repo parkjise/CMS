@@ -1,6 +1,9 @@
 [
   { "key": "about", "title": "회사소개" },
+  { "key": "about-greeting", "title": "CEO 인사말", "parent": "about" },
   { "key": "about-history", "title": "연혁", "parent": "about" },
+  { "key": "about-vision", "title": "비전·핵심가치", "parent": "about" },
+  { "key": "about-organization", "title": "조직도", "parent": "about" },
   { "key": "about-location", "title": "오시는 길", "parent": "about" },
   { "key": "business", "title": "사업영역" },
   { "key": "notice", "title": "공지사항" },

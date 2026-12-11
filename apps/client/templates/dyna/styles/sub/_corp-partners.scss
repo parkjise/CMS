@@ -1,0 +1,43 @@
+// 원본: docs/mockups/design-templates/dyna/assets/styles/sub/_corp-partners.scss (기업형 회사 페이지, T-314b)
+/* corp-partners: shared component styling, preserving the existing mobile values. */
+.corp-partners__group {
+  margin-bottom: 56px;
+}
+
+.corp-partners__title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.corp-partners__icon {
+  color: var(--color-primary);
+}
+
+.corp-partners__layout {
+  text-align: center;
+  padding: 28px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100px;
+}
+
+.corp-partners__label {
+  font-size: 18px;
+  font-weight: 800;
+  color: #1E293B;
+  letter-spacing: 0.05em;
+}
+
+.corp-partners__icon--2 {
+  color: #0284C7;
+}
+
+.corp-partners__icon--3 {
+  color: #10B981;
+}

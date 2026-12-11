@@ -1,0 +1,480 @@
+import type { ReactNode } from 'react'
+import type { CodeSectionProps } from '../../../shared/contracts'
+import { blockParts } from '../../../shared/blockParts'
+
+/**
+ * 기업형 회사 페이지 블록 — 목업 components/sub/corp-*.html (T-314b, CONTENT_BLOCK layout=corp-*)
+ *
+ * 공통 설정 키
+ * - eyebrow · title · description: 블록 머리 (.section-head)
+ * - head_style: 'sub' 면 왼쪽 정렬 작은 머리 (.section-head--sub)
+ * - tone: 'alt' 면 회색 바탕 (.corp-section--alt) — 이어지는 회색 블록은 한 영역처럼 붙는다
+ *
+ * 목업은 PC(1024px 이상)와 휴대폰 문구를 따로 두었지만 CMS 는 문구 하나(PC 문구)를 쓴다.
+ * 목업이 JS 로 바꾸던 모양(표 → 카드 등)은 마크업을 둘 다 그리고 화면 폭으로 고른다.
+ */
+
+const partsOf = (props: CodeSectionProps, block: string) => ({
+  ...blockParts(props, block),
+  editable: props.editable,
+})
+type Parts = ReturnType<typeof partsOf>
+
+/** 블록 바깥 — 섹션 · 가운데 상자 */
+function CorpSection({
+  props,
+  block,
+  parts,
+  children,
+}: {
+  props: CodeSectionProps
+  block: string
+  parts: Parts
+  children: ReactNode
+}) {
+  const alt = parts.s('tone') === 'alt'
+  return (
+    <section
+      data-section-root={props.section.id}
+      className={`corp-section ${block}${alt ? ' corp-section--alt' : ''}`}
+      aria-labelledby={parts.id}
+    >
+      <div className="page-container">{children}</div>
+    </section>
+  )
+}
+
+/** 블록 머리 — eyebrow · title · description (목업 .section-head) */
+function CorpHead({ parts, level = 'h2' }: { parts: Parts; level?: 'h2' | 'h3' }) {
+  const { s, text, id } = parts
+  if (!s('eyebrow') && !s('title') && !s('description') && !parts.editable) return null
+  const sub = s('head_style') === 'sub'
+  return (
+    <header className={`section-head${sub ? ' section-head--left section-head--sub' : ''}`}>
+      {text('eyebrow', 'p', 'section-head__eyebrow', { lang: 'en', maxLength: 60 })}
+      {text('title', sub ? 'h3' : level, 'section-head__title', { id, multiline: true, maxLength: 80 })}
+      {text('description', 'p', 'section-head__desc', { multiline: true, maxLength: 300 })}
+    </header>
+  )
+}
+
+/** 아이콘 (Remix Icon 이름, 예: ri-award-line) — 이름이 아니면 그리지 않는다 */
+const Icon = ({ name, className }: { name?: string; className: string }) =>
+  name && /^ri-[a-z0-9-]+$/.test(name) ? <i className={`${name} ${className}`} aria-hidden="true" /> : null
+
+/** 카드 수에 맞는 격자 — 2 · 3 · 4칸 */
+const gridOf = (count: number) => (count >= 4 ? 'corp-grid-4' : count === 3 ? 'corp-grid-3' : 'corp-grid-2')
+
+interface Stat {
+  icon_class?: string
+  number: string
+  unit?: string
+  label: string
+  text?: string
+}
+
+/**
+ * 핵심 수치 카드 (layout: corp-stats) — 목업 회사개요 · 조직도 인력 구성
+ * 설정 키: 공통 + stats [{ icon_class, number, unit, label, text }]
+ */
+export function CorpStats(props: CodeSectionProps) {
+  const parts = partsOf(props, 'corp-stats')
+  const { list, item } = parts
+  const stats = list<Stat>('stats')
+  return (
+    <CorpSection props={props} block="corp-stats" parts={parts}>
+      <CorpHead parts={parts} />
+      <div data-style-grid className={gridOf(stats.length)}>
+        {stats.map((stat, i) => (
+          <div data-style-card className="corp-stat-card" key={`${stat.label}-${i}`}>
+            <Icon name={stat.icon_class} className="corp-stat-card__icon" />
+            <span className="corp-stat-card__num">
+              {item('stats', i, 'number', 'span', undefined, `${i + 1}번 숫자`, { maxLength: 12 })}
+              {(stat.unit || props.editable) && (
+                <small>{item('stats', i, 'unit', 'span', undefined, `${i + 1}번 단위`, { maxLength: 6 })}</small>
+              )}
+            </span>
+            {item('stats', i, 'label', 'span', 'corp-stat-card__label', `${i + 1}번 이름`, { maxLength: 30 })}
+            {(stat.text || props.editable) &&
+              item('stats', i, 'text', 'p', 'corp-stat-card__text', `${i + 1}번 설명`, { maxLength: 60 })}
+          </div>
+        ))}
+      </div>
+    </CorpSection>
+  )
+}
+
+interface ProfileRow {
+  label: string
+  value: string
+  /** 한 줄 전체 (표에서 칸 3개를 합친다) */
+  wide?: boolean
+}
+
+/**
+ * 기업 개요 표 (layout: corp-profile) — 휴대폰은 표, 넓은 화면은 카드 (목업 desktop-corporate.js)
+ * 설정 키: 공통 + rows [{ label, value, wide }]
+ */
+export function CorpProfile(props: CodeSectionProps) {
+  const parts = partsOf(props, 'corp-profile')
+  const { list, item, s } = parts
+  const rows = list<ProfileRow>('rows')
+  // 짧은 항목은 두 개씩 한 줄, 긴 항목(wide)은 한 줄 전체
+  const lines: { row: ProfileRow; index: number }[][] = []
+  rows.forEach((row, index) => {
+    const last = lines.at(-1)
+    if (!row.wide && last && last.length === 1 && !last[0].row.wide) last.push({ row, index })
+    else lines.push([{ row, index }])
+  })
+  const label = (i: number) => item('rows', i, 'label', 'span', undefined, `${i + 1}번 항목`, { maxLength: 20 })
+  const value = (i: number) => item('rows', i, 'value', 'span', undefined, `${i + 1}번 내용`, { maxLength: 200 })
+  return (
+    <CorpSection props={props} block="corp-profile corp-overview" parts={parts}>
+      <CorpHead parts={parts} />
+      <div className="corp-table-wrap corp-table-wrap--desktop-cards">
+        <table className="corp-table">
+          <caption className="sr-only">{s('title') || '기업 정보'}</caption>
+          <tbody>
+            {lines.map((line) => (
+              <tr key={line[0].index}>
+                {line.map(({ row, index }) => (
+                  <ProfileCells key={index} wide={row.wide || line.length === 1}>
+                    {[label(index), value(index)]}
+                  </ProfileCells>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {/* 넓은 화면 — 같은 내용을 카드로 (화면 폭에 따라 표와 카드 중 하나만 보인다).
+          편집 모드는 고칠 수 있는 표만 */}
+      {!props.editable && (
+        <div className="corp-info-cards corp-info-cards--profile">
+          {rows.map((row, i) => (
+            <dl className={`corp-info-card${row.wide ? ' corp-info-card--wide' : ''}`} key={`${row.label}-${i}`}>
+              <div>
+                <dt>{row.label}</dt>
+                <dd>{row.value}</dd>
+              </div>
+            </dl>
+          ))}
+        </div>
+      )}
+    </CorpSection>
+  )
+}
+
+function ProfileCells({ wide, children }: { wide: boolean; children: [ReactNode, ReactNode] }) {
+  return (
+    <>
+      <th scope="row">{children[0]}</th>
+      <td colSpan={wide ? 3 : undefined}>{children[1]}</td>
+    </>
+  )
+}
+
+interface Card {
+  image_url?: string
+  tag?: string
+  title: string
+  description?: string
+  meta_left?: string
+  meta_right?: string
+}
+
+/**
+ * 사진 카드 (layout: corp-cards) — 목업 회사개요 '주요 거점 네트워크'
+ * 설정 키: 공통 + cards [{ image_url, tag, title, description, meta_left, meta_right }]
+ */
+export function CorpCards(props: CodeSectionProps) {
+  const parts = partsOf(props, 'corp-cards')
+  const { list, item, itemImage } = parts
+  const cards = list<Card>('cards')
+  return (
+    <CorpSection props={props} block="corp-cards" parts={parts}>
+      <CorpHead parts={parts} />
+      <div data-style-grid className={gridOf(Math.min(cards.length, 3))}>
+        {cards.map((card, i) => (
+          <div data-style-card className="corp-card" key={`${card.title}-${i}`}>
+            {(card.image_url || props.editable) && (
+              <div data-style-media className="corp-card__media">
+                {itemImage('cards', i, 'corp-card__image', '(min-width: 1024px) 33vw, 100vw', card.title, `${i + 1}번 카드 사진`)}
+              </div>
+            )}
+            <div className="corp-card__body">
+              {(card.tag || props.editable) && item('cards', i, 'tag', 'span', 'corp-card__tag', `${i + 1}번 꼬리표`, { maxLength: 20 })}
+              {item('cards', i, 'title', 'h4', 'corp-card__title', `${i + 1}번 제목`, { maxLength: 40 })}
+              {(card.description || props.editable) &&
+                item('cards', i, 'description', 'p', 'corp-card__desc', `${i + 1}번 설명`, { maxLength: 160, multiline: true })}
+              {(card.meta_left || card.meta_right || props.editable) && (
+                <div className="corp-card__footer">
+                  {item('cards', i, 'meta_left', 'span', undefined, `${i + 1}번 아래 왼쪽`, { maxLength: 30 })}
+                  {item('cards', i, 'meta_right', 'span', undefined, `${i + 1}번 아래 오른쪽`, { maxLength: 30 })}
+                </div>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+    </CorpSection>
+  )
+}
+
+/**
+ * 안내 배너 (layout: corp-cta) — 남색 배너 + 버튼 두 개
+ * 설정 키: title · description · primary_label · primary_url · secondary_label · secondary_url · tone
+ */
+export function CorpCta(props: CodeSectionProps) {
+  const parts = partsOf(props, 'corp-cta-block')
+  const { s, text, id } = parts
+  const button = (key: 'primary' | 'secondary', icon: string) =>
+    s(`${key}_label`) && s(`${key}_url`) ? (
+      <a href={s(`${key}_url`)} className={`corp-cta__btn corp-cta__btn--${key === 'primary' ? 'primary' : 'outline'}`}>
+        <i className={icon} aria-hidden="true" /> {s(`${key}_label`)}
+      </a>
+    ) : null
+  return (
+    <CorpSection props={props} block="corp-cta-block" parts={parts}>
+      <div className="corp-cta">
+        {text('title', 'h2', 'corp-cta__title', { id, maxLength: 60 })}
+        {text('description', 'p', 'corp-cta__desc', { multiline: true, maxLength: 200 })}
+        <div className="corp-cta__actions">
+          {button('primary', 'ri-mail-send-line')}
+          {button('secondary', 'ri-arrow-right-line')}
+        </div>
+      </div>
+    </CorpSection>
+  )
+}
+
+/**
+ * CEO 인사말 (layout: corp-greeting) — 사진 | 제목 · 본문 · 서명
+ * 설정 키: image_url · image_caption · image_name · kicker · title · body(빈 줄로 문단) · company · signer · signature · tone
+ */
+export function CorpGreeting(props: CodeSectionProps) {
+  const parts = partsOf(props, 'corp-greeting')
+  const { s, text, paras, image, id } = parts
+  return (
+    <CorpSection props={props} block="corp-greeting" parts={parts}>
+      <div className="corp-grid-2 corp-greeting__group">
+        <div>
+          <div data-style-media className="corp-greeting__panel">
+            {image('image_url', 'corp-greeting__image', '(min-width: 1024px) 380px, 100vw', s('image_name') || s('signer'))}
+            <div className="corp-greeting__overlay">
+              {text('image_caption', 'p', 'corp-greeting__text', { lang: 'en', maxLength: 40 })}
+              {text('image_name', 'p', 'corp-greeting__title', { maxLength: 30 })}
+            </div>
+          </div>
+        </div>
+        <div>
+          {text('kicker', 'span', 'corp-kicker corp-section__kicker', { lang: 'en', maxLength: 40 })}
+          {text('title', 'h2', 'corp-section__title corp-greeting__heading', { id, multiline: true, maxLength: 80 })}
+          <div className="corp-greeting__group--2">{paras('body', 'corp-greeting__text--2', 'blank', 2000)}</div>
+          <div className="corp-greeting__layout">
+            <div>
+              {text('company', 'p', 'corp-greeting__text--4', { maxLength: 40 })}
+              {text('signer', 'p', 'corp-greeting__text--5', { maxLength: 30 })}
+            </div>
+            {text('signature', 'span', 'corp-greeting__signature', { lang: 'en', maxLength: 30 })}
+          </div>
+        </div>
+      </div>
+    </CorpSection>
+  )
+}
+
+interface Value {
+  icon_class?: string
+  title: string
+  description?: string
+}
+
+/**
+ * 아이콘 카드 (layout: corp-values) — 목업 경영 원칙 · 핵심가치
+ * 설정 키: 공통 + values [{ icon_class, title, description }]
+ */
+export function CorpValues(props: CodeSectionProps) {
+  const parts = partsOf(props, 'corp-values')
+  const { list, item } = parts
+  const values = list<Value>('values')
+  return (
+    <CorpSection props={props} block="corp-values corp-vision" parts={parts}>
+      <CorpHead parts={parts} />
+      <div data-style-grid className={gridOf(values.length)}>
+        {values.map((value, i) => (
+          <div data-style-card className="corp-stat-card corp-vision__group--2" key={`${value.title}-${i}`}>
+            {value.icon_class && (
+              <div className="corp-vision__icon-box">
+                <Icon name={value.icon_class} className="corp-vision__value-icon corp-vision__icon" />
+              </div>
+            )}
+            {item('values', i, 'title', 'h4', 'corp-vision__title--3', `${i + 1}번 제목`, { maxLength: 40 })}
+            {(value.description || props.editable) &&
+              item('values', i, 'description', 'p', 'corp-vision__text--3', `${i + 1}번 설명`, { maxLength: 160, multiline: true })}
+          </div>
+        ))}
+      </div>
+    </CorpSection>
+  )
+}
+
+/**
+ * 미션 · 비전 (layout: corp-statements) — 남색 패널 | 테두리 패널
+ * 설정 키: 공통 + mission_label · mission_title · mission_text · vision_label · vision_title · vision_text
+ */
+export function CorpStatements(props: CodeSectionProps) {
+  const parts = partsOf(props, 'corp-statements')
+  const { text } = parts
+  return (
+    <CorpSection props={props} block="corp-statements corp-vision" parts={parts}>
+      <CorpHead parts={parts} />
+      <div className="corp-grid-2 corp-vision__statements corp-vision__group">
+        <div className="corp-vision__mission corp-vision__panel">
+          {text('mission_label', 'span', 'corp-vision__label', { lang: 'en', maxLength: 20 })}
+          {text('mission_title', 'h4', 'corp-vision__title', { maxLength: 40 })}
+          {text('mission_text', 'p', 'corp-vision__text', { multiline: true, maxLength: 200 })}
+        </div>
+        <div className="corp-vision__vision corp-vision__panel--2">
+          {text('vision_label', 'span', 'corp-vision__label--2', { lang: 'en', maxLength: 20 })}
+          {text('vision_title', 'h4', 'corp-vision__title--2', { maxLength: 40 })}
+          {text('vision_text', 'p', 'corp-vision__text--2', { multiline: true, maxLength: 200 })}
+        </div>
+      </div>
+    </CorpSection>
+  )
+}
+
+interface Branch {
+  icon_class?: string
+  title: string
+  text?: string
+  /** 강조 칸 (하늘색 윗선) */
+  highlight?: boolean
+}
+
+/**
+ * 조직도 (layout: corp-org) — 맨 위 칸 + 부서 칸들
+ * 설정 키: 공통 + root_label · root_title · root_text · branches [{ icon_class, title, text(줄바꿈), highlight }]
+ */
+export function CorpOrg(props: CodeSectionProps) {
+  const parts = partsOf(props, 'corp-org-block')
+  const { list, text, item } = parts
+  const branches = list<Branch>('branches')
+  return (
+    <CorpSection props={props} block="corp-org-block corp-organization" parts={parts}>
+      <CorpHead parts={parts} />
+      <div className="corp-org">
+        <div className="corp-org__root">
+          {text('root_label', 'span', 'corp-organization__label', { lang: 'en', maxLength: 30 })}
+          {text('root_title', 'h4', undefined, { maxLength: 30 })}
+          {text('root_text', 'p', undefined, { maxLength: 60 })}
+        </div>
+        <div className="corp-org__line" />
+        <div data-style-grid className="corp-org__branches">
+          {branches.map((branch, i) => (
+            <div data-style-card className={`corp-org__node${branch.highlight ? ' corp-organization__group' : ''}`} key={`${branch.title}-${i}`}>
+              {branch.icon_class && (
+                <div className={branch.highlight ? 'corp-organization__icon-box--2' : 'corp-organization__icon-box'}>
+                  <Icon name={branch.icon_class} className="corp-organization__icon" />
+                </div>
+              )}
+              {item('branches', i, 'title', 'h3', 'corp-org__title', `${i + 1}번 부서`, { maxLength: 30 })}
+              {(branch.text || props.editable) &&
+                item('branches', i, 'text', 'p', 'u-pre-line', `${i + 1}번 설명`, { maxLength: 160, multiline: true })}
+            </div>
+          ))}
+        </div>
+      </div>
+    </CorpSection>
+  )
+}
+
+interface SiteLine {
+  label: string
+  value: string
+}
+
+interface Site {
+  tag?: string
+  title: string
+  description?: string
+  lines?: SiteLine[]
+  kakao_url?: string
+  naver_url?: string
+}
+
+interface LocationProps extends CodeSectionProps {
+  /** 사이트 공통 정보 — 지도 주소를 숨겼으면 지도를 그리지 않는다 */
+  business?: Record<string, string>
+}
+
+const external = { target: '_blank', rel: 'noopener noreferrer' } as const
+
+/**
+ * 거점 안내 · 지도 (layout: corp-location) — 목업 오시는 길
+ * 설정 키: 공통 + sites [{ tag, title, description, lines [{ label, value }], kakao_url, naver_url }] · map_embed_url
+ */
+export function CorpLocation({ business = {}, ...props }: LocationProps) {
+  const parts = partsOf(props, 'corp-location')
+  const { list, item, s } = parts
+  const sites = list<Site>('sites')
+  const hidden = (business.hidden_fields ?? '').split(',').includes('address')
+  const mapUrl = hidden ? '' : s('map_embed_url')
+  return (
+    <CorpSection props={props} block="corp-location" parts={parts}>
+      <CorpHead parts={parts} />
+      <div data-style-grid className="corp-grid-2 corp-location__group">
+        {sites.map((site, i) => (
+          <div data-style-card className="corp-card" key={`${site.title}-${i}`}>
+            <div className="corp-card__body">
+              {(site.tag || props.editable) &&
+                item('sites', i, 'tag', 'span', `corp-card__tag${i % 2 ? ' corp-location__label' : ''}`, `${i + 1}번 꼬리표`, { lang: 'en', maxLength: 30 })}
+              {item('sites', i, 'title', 'h3', 'corp-card__title', `${i + 1}번 거점`, { maxLength: 40 })}
+              {(site.description || props.editable) &&
+                item('sites', i, 'description', 'p', 'corp-card__desc', `${i + 1}번 설명`, { maxLength: 120 })}
+              {(site.lines ?? []).length > 0 && (
+                <div className="corp-location__group--2">
+                  {(site.lines ?? []).map((line, j) => (
+                    <p className="corp-location__text" key={`${line.label}-${j}`}>
+                      <strong>{line.label}:</strong> {line.value}
+                    </p>
+                  ))}
+                </div>
+              )}
+              {(site.kakao_url || site.naver_url) && (
+                <div className="corp-location__layout">
+                  {site.kakao_url && (
+                    <a href={site.kakao_url} {...external} className="corp-cta__btn corp-cta__btn--primary corp-location__link">
+                      <i className="ri-map-pin-2-line" aria-hidden="true" /> 카카오맵 길찾기
+                      <span className="sr-only">(새 창)</span>
+                    </a>
+                  )}
+                  {site.naver_url && (
+                    <a href={site.naver_url} {...external} className="corp-cta__btn corp-cta__btn--outline corp-location__link--2">
+                      <i className="ri-navigation-line" aria-hidden="true" /> 네이버지도 길찾기
+                      <span className="sr-only">(새 창)</span>
+                    </a>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+      {mapUrl && (
+        <div className="corp-location__panel">
+          <iframe
+            className="corp-location__group--3"
+            src={mapUrl}
+            width="100%"
+            height="450"
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+            title={`${s('title') || '위치'} 지도`}
+          />
+        </div>
+      )}
+    </CorpSection>
+  )
+}

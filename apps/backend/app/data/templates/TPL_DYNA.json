@@ -244,110 +244,212 @@
         "section_type": "SUB_HERO",
         "label": "상단 비주얼",
         "settings": {
-          "eyebrow": "About",
-          "title": "브랜드 소개",
-          "category": "About",
-          "image_url": "/templates/dyna/1.0.0/unsplash/about-hero.jpg"
+          "eyebrow": "Company Overview",
+          "title": "회사개요",
+          "category": "회사소개",
+          "image_url": "/templates/dyna/1.0.0/head_slide2.jpg"
         }
       },
       {
         "section_type": "CONTENT_BLOCK",
-        "label": "브랜드 이야기",
+        "label": "핵심 수치",
         "settings": {
-          "layout": "media-row",
-          "eyebrow": "Our Story",
-          "title": "작은 온기가 모여\n오래 기억되는 브랜드가 됩니다.",
-          "description": "BAZZAR는 처음 만나는 순간부터 그 이후까지, 한결같은 마음으로 곁을 지킵니다.",
-          "image_url": "/templates/dyna/1.0.0/unsplash/about-lounge.jpg",
-          "image_alt": "원형 좌석과 따뜻한 조명이 있는 넓은 라운지",
-          "body_title": "왜 BAZZAR는 처음부터 끝까지\n한 곳에서 함께할까요?",
-          "body_text": "상담부터 관리까지, 고객에게 필요한 모든 과정을\n하나의 공간에서 끊김 없이 이어갑니다.\n준비와 실행, 회복과 관리가 자연스럽게 연결되는\n— 오래 머물고 싶은 경험을 지향합니다."
+          "layout": "corp-stats",
+          "eyebrow": "ABOUT DYNATECH",
+          "title": "초정밀 엔지니어링 기술로 글로벌\n미래 산업의 새로운 기준을 만듭니다",
+          "description": "다이나텍(DYNATECH)은 1998년 창립 이래 28년간 축적된 정밀 가공 및 스마트 제어 기술을 기반으로,\n차세대 친환경 모빌리티, 고성능 반도체 부품, 지능형 공장 자동화 솔루션을 전 세계 파트너사에 공급하고 있습니다.",
+          "stats": [
+            {
+              "icon_class": "ri-building-line",
+              "number": "1998",
+              "unit": "년",
+              "label": "설립 및 업력",
+              "text": "28년간 축적된 정밀 기술력과 신뢰"
+            },
+            {
+              "icon_class": "ri-award-line",
+              "number": "120",
+              "unit": "+",
+              "label": "글로벌 특허 및 인증",
+              "text": "국내외 등록 특허 및 품질 인증"
+            },
+            {
+              "icon_class": "ri-global-line",
+              "number": "35",
+              "unit": "개국",
+              "label": "글로벌 수출 네트워크",
+              "text": "북미·유럽·아시아 글로벌 탑티어 공급"
+            },
+            {
+              "icon_class": "ri-funds-box-line",
+              "number": "1,500",
+              "unit": "억",
+              "label": "연간 매출 규모",
+              "text": "견고한 재무구조와 지속 가능한 성장"
+            }
+          ]
         }
       },
       {
         "section_type": "CONTENT_BLOCK",
-        "label": "약속",
+        "label": "기업 개요 정보",
         "settings": {
-          "layout": "strength-list",
-          "eyebrow": "Why BAZZAR",
-          "title": "BAZZAR의 약속",
-          "items": [
-            "처음부터 끝까지 한 곳에서 이어지는 토탈 케어",
-            "분야별 전문가가 직접 상담하고 진행",
-            "검증된 프로세스로 지키는 안전과 신뢰",
-            "다양한 고난도 사례로 쌓아온 경험",
-            "이용 후에도 이어지는 전담 사후관리",
-            "1:1 맞춤 진행 · 프라이빗 공간"
-          ],
-          "image_url": "/templates/dyna/1.0.0/unsplash/about-reception.jpg",
-          "image_alt": "부드러운 채광과 조각 장식이 있는 리셉션 공간"
-        }
-      },
-      {
-        "section_type": "CONTENT_BLOCK",
-        "label": "서비스 영역",
-        "settings": {
-          "layout": "area-rows",
-          "eyebrow": "Our Services",
-          "title": "서비스 영역",
+          "layout": "corp-profile",
+          "tone": "alt",
+          "head_style": "sub",
+          "eyebrow": "CORPORATE PROFILE",
+          "title": "기업 개요 정보",
+          "description": "투명한 경영과 기술 제일주의를 원칙으로 고객사와 함께 동반 성장하고 있습니다.",
           "rows": [
             {
-              "image_url": "/templates/dyna/1.0.0/unsplash/business-meeting.jpg",
-              "title": "시그니처 프로그램",
-              "link_url": "#",
-              "description": "1:1 맞춤 상담 · 시그니처 케어 · 프리미엄 패키지 · 정기 관리 · 멤버십 전용 프로그램 · 사후관리센터"
+              "label": "회사명",
+              "value": "주식회사 다이나텍 (DYNATECH Co., Ltd.)"
             },
             {
-              "image_url": "/templates/dyna/1.0.0/unsplash/about-hallway.jpg",
-              "title": "라이프 케어",
-              "link_url": "#",
-              "description": "데일리 케어 · 시즌 스페셜 · 컨디션 관리 · 원데이 클래스 · 웰니스 프로그램"
+              "label": "대표이사",
+              "value": "박진우 (Jin-Woo Park)"
+            },
+            {
+              "label": "설립일",
+              "value": "1998년 5월 18일"
+            },
+            {
+              "label": "기업 형태",
+              "value": "코스닥 상장법인 / 기술혁신형 중소기업 (INNO-BIZ)"
+            },
+            {
+              "label": "주요 사업",
+              "value": "친환경 전기차·자율주행차 정밀 열관리 모듈 및 구동 부품 제조 / 반도체 장비 정밀 부품 가공 / 스마트팩토리 자동화 시스템 구축",
+              "wide": true
+            },
+            {
+              "label": "본사 및 연구소",
+              "value": "서울특별시 강남구 테헤란로 425 다이나텍 테크타워 11~14F (R&D 첨단기술연구소)",
+              "wide": true
+            },
+            {
+              "label": "스마트 팩토리",
+              "value": "인천광역시 연수구 송도바이오대로 234 송도 지식정보산업단지 다이나텍 스마트제조센터 (제1·제2공장)",
+              "wide": true
+            },
+            {
+              "label": "해외 법인 및 지사",
+              "value": "미국 디트로이트 법인(DYNATECH North America), 독일 프랑크푸르트 사무소, 베트남 하노이 제조법인",
+              "wide": true
+            },
+            {
+              "label": "인증 현황",
+              "value": "IATF 16949:2016, ISO 9001:2015, ISO 14001:2015, ISO 45001:2018 인증 획득",
+              "wide": true
             }
           ]
         }
       },
       {
         "section_type": "CONTENT_BLOCK",
-        "label": "공간 둘러보기",
+        "label": "주요 거점 네트워크",
         "settings": {
-          "layout": "photo-gallery",
-          "eyebrow": "Space Tour",
-          "title": "BAZZAR 둘러보기",
-          "photos": [
+          "layout": "corp-cards",
+          "tone": "alt",
+          "head_style": "sub",
+          "eyebrow": "GLOBAL NETWORK",
+          "title": "주요 거점 네트워크",
+          "cards": [
             {
-              "image_url": "/templates/dyna/1.0.0/unsplash/about-lounge.jpg",
-              "alt": "라운지"
+              "image_url": "/templates/dyna/1.0.0/corp/network-hq.webp",
+              "tag": "본사 & 중앙연구원",
+              "title": "서울 R&D 이노베이션 센터",
+              "description": "신소재 연구, 초정밀 해석 및 차세대 모빌리티 선행 R&D를 전담하는 다이나텍의 브레인 기지입니다.",
+              "meta_left": "서울 강남구 테헤란로",
+              "meta_right": "연구인력 85명"
             },
             {
-              "image_url": "/templates/dyna/1.0.0/unsplash/about-reception.jpg",
-              "alt": "안내 데스크"
+              "image_url": "/templates/dyna/1.0.0/corp/network-factory.webp",
+              "tag": "첨단 생산 기지",
+              "title": "송도 스마트 팩토리 (1·2공장)",
+              "description": "AI 비전 기반 자동화 라인과 항온·항습 클린룸을 완비한 4차 산업혁명형 스마트 제조 허브입니다.",
+              "meta_left": "인천 송도지식정보단지",
+              "meta_right": "연 1.2억 개 부품 생산"
             },
             {
-              "image_url": "/templates/dyna/1.0.0/unsplash/business-meeting.jpg",
-              "alt": "회의 공간"
-            },
-            {
-              "image_url": "/templates/dyna/1.0.0/unsplash/business-hero.jpg",
-              "alt": "건물 외관"
-            },
-            {
-              "image_url": "/templates/dyna/1.0.0/unsplash/about-hero.jpg",
-              "alt": "소파와 안락의자가 있는 밝은 휴게 공간"
-            },
-            {
-              "image_url": "/templates/dyna/1.0.0/unsplash/about-hallway.jpg",
-              "alt": "창가 의자로 이어지는 조용한 복도"
+              "image_url": "/templates/dyna/1.0.0/corp/network-global.webp",
+              "tag": "글로벌 거점",
+              "title": "글로벌 세일즈 & 공급망",
+              "description": "미국 디트로이트 및 독일 법인을 통해 글로벌 완성차 및 반도체 고객사에 24시간 실시간 밀착 대응합니다.",
+              "meta_left": "북미 / 유럽 / 동남아",
+              "meta_right": "35개국 150+ 고객사"
             }
           ]
         }
       },
       {
         "section_type": "CONTENT_BLOCK",
-        "label": "상담 · 예약 안내",
+        "label": "안내 배너",
         "settings": {
-          "layout": "consult-links",
-          "eyebrow": "Consultation & Reservation",
-          "title": "상담 · 예약 안내"
+          "layout": "corp-cta",
+          "tone": "alt",
+          "title": "DYNATECH과 함께 새로운 성공 비즈니스를 시작하세요",
+          "description": "최고의 정밀 기술력과 엄격한 품질 신뢰성을 바탕으로 고객 맞춤형 최적 엔지니어링 솔루션을 제안합니다.",
+          "primary_label": "B2B 프로젝트 문의하기",
+          "primary_url": "#contact",
+          "secondary_label": "핵심 사업분야 둘러보기",
+          "secondary_url": "#"
+        }
+      }
+    ],
+    "about-greeting": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단 비주얼",
+        "settings": {
+          "eyebrow": "CEO Message",
+          "title": "CEO 인사말",
+          "category": "회사소개",
+          "image_url": "/templates/dyna/1.0.0/head_slide2.jpg"
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "대표 인사말",
+        "settings": {
+          "layout": "corp-greeting",
+          "image_url": "/templates/dyna/1.0.0/corp/ceo-portrait.webp",
+          "image_caption": "DYNATECH CEO & FOUNDER",
+          "image_name": "대표이사 박진우",
+          "kicker": "CEO GREETING",
+          "title": "한계를 뛰어넘는 기술 혁신으로\n고객과 함께 더 넓은 미래를 열어가겠습니다.",
+          "body": "안녕하십니까, 다이나텍(DYNATECH)을 아껴주시고 격려해 주시는 고객 여러분과 주주, 협력사 가족 여러분께 진심으로 감사드립니다.\n\n1998년 작은 정밀가공 작업장에서 첫걸음을 뗀 다이나텍은 ‘기술 독립과 최고 품질’이라는 단 하나의 신념으로 지난 28년간 전력 질주해 왔습니다. 수입에만 의존하던 고정밀 제어 부품의 완전 국산화를 시작으로, 이제는 글로벌 완성차와 첨단 반도체 라인에서 성능과 품질을 인정받는 대한민국 대표 엔지니어링 기업으로 성장하였습니다.\n\n우리가 마주한 글로벌 산업 생태계는 친환경 전동화, 자율주행, AI 기반 지능형 제조로의 대전환기를 맞이하고 있습니다. 다이나텍은 미래 산업의 핵심인 전기차 열관리 모듈, 차세대 반도체 장비 부품, AI 비전 로보틱스 솔루션에 과감한 R&D 투자를 집중하여 시장의 변화를 앞서 주도하고 있습니다.\n\n‘타협 없는 품질, 고객과의 절대적 신뢰, 환경과 사회를 생각하는 ESG 지속가능 경영’을 경영의 최우선 원칙으로 삼아, 고객의 성공을 견인하는 가장 든든한 파트너가 될 것을 약속드립니다. 다이나텍이 열어갈 눈부신 미래를 따뜻한 시선으로 지켜봐 주시기 바랍니다.",
+          "company": "주식회사 다이나텍",
+          "signer": "대표이사 박 진 우",
+          "signature": "Jin-Woo Park"
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "경영 원칙",
+        "settings": {
+          "layout": "corp-values",
+          "tone": "alt",
+          "eyebrow": "MANAGEMENT PHILOSOPHY",
+          "title": "다이나텍 경영 3대 원칙",
+          "description": "정직과 기술, 사람을 귀하게 여기는 정도경영의 길을 걷습니다.",
+          "values": [
+            {
+              "icon_class": "ri-lightbulb-flash-line",
+              "title": "01. 기술 제일주의 (Technology First)",
+              "description": "매출액의 8% 이상을 R&D에 지속 재투자하여 핵심 원천 기술을 확보하고, 글로벌 경쟁사와의 초격차를 유지합니다."
+            },
+            {
+              "icon_class": "ri-shield-check-line",
+              "title": "02. 무결점 품질 신뢰 (Zero Defect)",
+              "description": "엄격한 전수 비전 검사와 국제 인증 시스템을 기반으로 불량률 0.1 PPM 이하의 완벽한 품질만을 고객에게 공급합니다."
+            },
+            {
+              "icon_class": "ri-plant-line",
+              "title": "03. 지속가능 ESG 경영 (Sustainable Future)",
+              "description": "친환경 공정 혁신, 탄소 배출 저감, 안전한 일터 구축과 투명한 지배구조로 사회와 공존하는 100년 기업의 기틀을 다집니다."
+            }
+          ]
         }
       }
     ],
@@ -356,10 +458,10 @@
         "section_type": "SUB_HERO",
         "label": "상단 비주얼",
         "settings": {
-          "eyebrow": "History",
+          "eyebrow": "Our History",
           "title": "연혁",
-          "category": "About",
-          "image_url": "/templates/dyna/1.0.0/unsplash/about-hero.jpg"
+          "category": "회사소개",
+          "image_url": "/templates/dyna/1.0.0/head_slide2.jpg"
         }
       },
       {
@@ -368,7 +470,7 @@
         "settings": {
           "eyebrow": "Our History",
           "title": "한결같은 온도로\n걸어온 시간들",
-          "description": "2012년 첫 문을 연 이후, BAZZAR는 고객과 함께 한 걸음씩 성장해 왔습니다.",
+          "description": "2012년 첫 문을 연 이후, DYNATECH는 고객과 함께 한 걸음씩 성장해 왔습니다.",
           "ranges": [
             {
               "from": 2024,
@@ -409,7 +511,7 @@
                   "month": 7,
                   "events": [
                     {
-                      "text": "BAZZAR 서울 플래그십 2호점 오픈",
+                      "text": "DYNATECH 서울 플래그십 2호점 오픈",
                       "highlight": true
                     },
                     {
@@ -446,7 +548,7 @@
                   "month": 6,
                   "events": [
                     {
-                      "text": "멤버십 프로그램 ‘BAZZAR CLUB’ 론칭",
+                      "text": "멤버십 프로그램 ‘DYNATECH CLUB’ 론칭",
                       "highlight": false
                     },
                     {
@@ -615,7 +717,7 @@
                   "month": 7,
                   "events": [
                     {
-                      "text": "BAZZAR 설립",
+                      "text": "DYNATECH 설립",
                       "highlight": true
                     },
                     {
@@ -630,29 +732,214 @@
         }
       }
     ],
+    "about-vision": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단 비주얼",
+        "settings": {
+          "eyebrow": "Vision & Values",
+          "title": "비전·핵심가치",
+          "category": "회사소개",
+          "image_url": "/templates/dyna/1.0.0/head_slide2.jpg"
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "미션 · 비전",
+        "settings": {
+          "layout": "corp-statements",
+          "eyebrow": "VISION 2030",
+          "title": "초정밀 기술로 인류의 지속 가능한 미래를 밝히는\n글로벌 탑티어 엔지니어링 솔루션 리더",
+          "description": "다이나텍은 기술적 한계를 뛰어넘어 고객에게 독보적인 가치를 제공하고,\n환경과 사람 중심의 스마트한 산업 생태계를 창조해 나갑니다.",
+          "mission_label": "MISSION",
+          "mission_title": "우리의 사명 (Mission)",
+          "mission_text": "“완벽한 정밀 기술과 스마트한 제조 혁신으로 고객의 상상을 현실로 구현하고, 보다 안전하고 풍요로운 미래 사회에 기여한다.”",
+          "vision_label": "VISION",
+          "vision_title": "우리의 비전 (Vision 2030)",
+          "vision_text": "“2030년까지 차세대 친환경 모빌리티 열관리 및 반도체 정밀 엔지니어링 분야 글로벌 Top 5 파트너로 도약한다.”"
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "핵심가치",
+        "settings": {
+          "layout": "corp-values",
+          "head_style": "sub",
+          "eyebrow": "CORE VALUES",
+          "title": "다이나텍을 움직이는 4가지 핵심가치",
+          "description": "모든 임직원의 사고와 행동 기준이 되는 기본 가치입니다.",
+          "values": [
+            {
+              "icon_class": "ri-lightbulb-line",
+              "title": "혁신 (Innovation)",
+              "description": "기존의 한계에 안주하지 않고 끊임없는 연구개발과 창의적 발상으로 새로운 기술 표준을 선도합니다."
+            },
+            {
+              "icon_class": "ri-shield-check-line",
+              "title": "신뢰 (Trust)",
+              "description": "고객과의 약속은 어떤 순간에도 반드시 지키며, 투명하고 원칙 있는 품질로 절대적 신뢰를 쌓습니다."
+            },
+            {
+              "icon_class": "ri-rocket-line",
+              "title": "도전 (Challenge)",
+              "description": "글로벌 시장의 치열한 경쟁 속에서도 두려움 없이 과감하게 부딪치며 새로운 비즈니스 영역을 개척합니다."
+            },
+            {
+              "icon_class": "ri-leaf-line",
+              "title": "지속가능성 (ESG)",
+              "description": "친환경 공정 및 에너지 절감을 실천하고, 임직원과 지역사회, 협력사가 함께 상생하는 생태계를 조성합니다."
+            }
+          ]
+        }
+      }
+    ],
+    "about-organization": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단 비주얼",
+        "settings": {
+          "eyebrow": "Organization",
+          "title": "조직도",
+          "category": "회사소개",
+          "image_url": "/templates/dyna/1.0.0/head_slide2.jpg"
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "조직도",
+        "settings": {
+          "layout": "corp-org",
+          "eyebrow": "ORGANIZATION",
+          "title": "신속한 의사결정과 전문성을 갖춘\n다이나텍의 유기적 조직 체계",
+          "description": "연구개발부터 첨단 스마트 제조, 엄격한 품질 보증, 글로벌 영업에 이르기까지\n고객 만족을 위해 전 부서가 긴밀하게 협업하는 원팀(One-Team) 체계를 운영합니다.",
+          "root_label": "BOARD & EXECUTIVE",
+          "root_title": "대표이사 / CEO",
+          "root_text": "이사회 및 지속가능경영위원회",
+          "branches": [
+            {
+              "icon_class": "ri-flask-line",
+              "title": "R&D 첨단연구원",
+              "text": "선행모빌리티개발팀\n초정밀설계해석팀\n스마트제어연구팀\n(석·박사 연구인력 85명)"
+            },
+            {
+              "icon_class": "ri-settings-4-line",
+              "title": "스마트제조본부",
+              "text": "송도 제1가공공장\n송도 제2조립공장\n생산기술팀 / 설비보전\n(클린룸 100 Class 완비)"
+            },
+            {
+              "icon_class": "ri-verified-badge-line",
+              "title": "품질혁신센터",
+              "text": "신뢰성환경시험실\n초정밀3차원측정실\n글로벌규격인증팀\n(0.1 PPM 무결점 목표)",
+              "highlight": true
+            },
+            {
+              "icon_class": "ri-earth-line",
+              "title": "글로벌사업본부",
+              "text": "국내모빌리티영업팀\n미주·유럽해외지사\n기술영업FAE팀\n(35개국 현지 밀착대응)"
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "인력 구성",
+        "settings": {
+          "layout": "corp-stats",
+          "stats": [
+            {
+              "number": "320",
+              "unit": "명",
+              "label": "총 임직원 현황",
+              "text": "전문 엔지니어 중심의 탄탄한 기술 인력 구성"
+            },
+            {
+              "number": "35",
+              "unit": "%",
+              "label": "R&D 연구 인력 비중",
+              "text": "업계 최고 수준의 연구개발 인재 풀 보유"
+            },
+            {
+              "number": "98.5",
+              "unit": "%",
+              "label": "고객 납기 준수율",
+              "text": "전 공정 MES/ERP 스마트 통합 연동 납기 보장"
+            }
+          ]
+        }
+      }
+    ],
     "about-location": [
       {
         "section_type": "SUB_HERO",
         "label": "상단 비주얼",
         "settings": {
-          "eyebrow": "Location",
+          "eyebrow": "Location & Contact",
           "title": "오시는 길",
-          "category": "About",
-          "image_url": "/templates/dyna/1.0.0/unsplash/about-hero.jpg"
+          "category": "회사소개",
+          "image_url": "/templates/dyna/1.0.0/head_slide2.jpg"
         }
       },
       {
-        "section_type": "MAP",
-        "label": "오시는 길",
+        "section_type": "CONTENT_BLOCK",
+        "label": "거점 안내",
         "settings": {
-          "eyebrow": "Location",
-          "title": "찾아오시는 길",
-          "description": "강남역 인근, 편안하게 찾아오실 수 있는 곳에서 기다리고 있습니다.",
-          "address": "서울특별시 강남구 테헤란로 123, 4층",
-          "phone": "02-1234-5678",
-          "transit": "지하철 2호선 강남역 4번 출구에서 도보 5분\n간선 140 · 402 / 지선 4412 ‘강남역’ 정류장 하차",
-          "parking": "건물 내 주차 2시간 무료 · 발렛 서비스 가능",
-          "map_embed_url": ""
+          "layout": "corp-location",
+          "eyebrow": "LOCATION & CONTACT",
+          "title": "다이나텍에 방문해 주셔서 환영합니다",
+          "description": "서울 강남 본사 R&D 센터 및 인천 송도 스마트팩토리 오시는 길과 연락처를 안내해 드립니다.",
+          "sites": [
+            {
+              "tag": "HEADQUARTERS & R&D",
+              "title": "서울 본사 및 R&D 이노베이션 센터",
+              "description": "경영기획, 글로벌 비즈니스, 선행 모빌리티 R&D 연구소",
+              "lines": [
+                {
+                  "label": "주소",
+                  "value": "서울특별시 강남구 테헤란로 425 다이나텍 테크타워 12F"
+                },
+                {
+                  "label": "대표전화",
+                  "value": "02-555-8890 | 팩스 02-555-8891"
+                },
+                {
+                  "label": "지하철",
+                  "value": "2호선·수인분당선 선릉역 1번 출구 도보 3분"
+                },
+                {
+                  "label": "주차 안내",
+                  "value": "건물 내 지하 3~5층 자주식 주차장 (방문 고객 2시간 무료)"
+                }
+              ],
+              "kakao_url": "https://map.kakao.com",
+              "naver_url": "https://map.naver.com"
+            },
+            {
+              "tag": "SMART FACTORY",
+              "title": "인천 송도 스마트 제조센터 (제1·제2공장)",
+              "description": "초정밀 CNC 가공 라인, 자동화 조립 클린룸, 신뢰성 시험소",
+              "lines": [
+                {
+                  "label": "주소",
+                  "value": "인천광역시 연수구 송도바이오대로 234 송도지식정보단지"
+                },
+                {
+                  "label": "공장직통",
+                  "value": "032-830-7700 | 품질센터 032-830-7750"
+                },
+                {
+                  "label": "대중교통",
+                  "value": "인천 1호선 테크노파크역 2번 출구 버스 10분"
+                },
+                {
+                  "label": "차량 방문",
+                  "value": "정문 안내실에서 신분증 확인 및 보안 서약 후 방문증 발급"
+                }
+              ],
+              "kakao_url": "https://map.kakao.com",
+              "naver_url": "https://map.naver.com"
+            }
+          ],
+          "map_embed_url": "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3165.3618175402633!2d127.05315187652755!3d37.50529552731802!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x357ca40a6b5a329d%3A0x6b2bdfad503923ef!2z7ISc7Jq47Yq567OE7IucIOqwleuCqOq1rCDthYztlqTrnoDroZAgNDI1!5e0!3m2!1sko!2skr!4v1700000000000!5m2!1sko!2skr"
         }
       }
     ],

@@ -1,0 +1,38 @@
+// 원본: docs/mockups/design-templates/dyna/assets/styles/sub/_corp-tech.scss (기업형 회사 페이지, T-314b)
+/* corp-tech: shared component styling, preserving the existing mobile values. */
+.corp-tech__group {
+  margin-bottom: 72px;
+}
+
+.corp-tech__layout {
+  display: flex;
+  flex-direction: column;
+}
+
+.corp-tech__group--2 {
+  aspect-ratio: 16/9;
+}
+
+.corp-tech__group--3 {
+  flex: 1;
+}
+
+.corp-tech__list {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  line-height: 1.8;
+  margin: 0;
+  padding-left: 18px;
+}
+
+.corp-tech__column {
+  width: 25%;
+}
+
+.corp-tech__column--2 {
+  width: 20%;
+}
+
+.corp-tech__column--3 {
+  width: 15%;
+}

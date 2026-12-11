@@ -42,6 +42,17 @@ import { StrengthList } from './components/sub/StrengthList'
 import { SubHero } from './components/sub/SubHero'
 import { SubNav, type SubNavTab } from './components/sub/SubNav'
 import { ValueCircles } from './components/sub/ValueCircles'
+import {
+  CorpCards,
+  CorpCta,
+  CorpGreeting,
+  CorpLocation,
+  CorpOrg,
+  CorpProfile,
+  CorpStatements,
+  CorpStats,
+  CorpValues,
+} from './components/corp/CorpBlocks'
 import { ConsultBoard } from '../shared/board/ConsultBoard'
 import { CustomBoard } from '../shared/board/CustomBoard'
 import { NoticeBoard } from '../shared/board/NoticeBoard'
@@ -219,7 +230,7 @@ export default function DynaTemplate({
   ]
   const kakaoUrl = siteInfo.kakao_url || undefined
   const quickLinks: QuickLink[] = [
-    { href: hrefFor('about'), label: '브랜드 소개', icon: 'ri-home-heart-line' },
+    { href: hrefFor('about'), label: '회사 소개', icon: 'ri-building-line' },
     { href: hrefFor('about-history'), label: '연혁', icon: 'ri-history-line' },
     { href: '#contact', label: '운영 시간', icon: 'ri-time-line' },
     { href: hrefFor('about-location'), label: '오시는 길', icon: 'ri-map-pin-line' },
@@ -284,6 +295,25 @@ export default function DynaTemplate({
         return <CriteriaCards {...props} />
       case 'value-circles':
         return <ValueCircles {...props} hrefFor={hrefFor} />
+      // 기업형 회사 페이지 블록 (T-314b)
+      case 'corp-stats':
+        return <CorpStats {...props} />
+      case 'corp-profile':
+        return <CorpProfile {...props} />
+      case 'corp-cards':
+        return <CorpCards {...props} />
+      case 'corp-cta':
+        return <CorpCta {...props} />
+      case 'corp-greeting':
+        return <CorpGreeting {...props} />
+      case 'corp-values':
+        return <CorpValues {...props} />
+      case 'corp-statements':
+        return <CorpStatements {...props} />
+      case 'corp-org':
+        return <CorpOrg {...props} />
+      case 'corp-location':
+        return <CorpLocation {...props} business={siteInfo} />
       default:
         return null
     }

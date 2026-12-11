@@ -32,3 +32,127 @@
 .history-timeline__current-year {
   color: #000;
 }
+
+// ── 회사 페이지 (T-314b) — 목업 _desktop-corporate.scss 중 문구와 상관없는 모양 ──
+// 표(기업 개요 등)는 휴대폰에서 표, 넓은 화면에서 카드 (목업은 JS 로 카드를 만들었다 — CMS 는 둘 다 그린다)
+.corp-info-cards {
+  display: none;
+}
+
+@include lg {
+  .corp-table-wrap--desktop-cards {
+    display: none;
+  }
+  .corp-info-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+  }
+  .corp-info-card {
+    margin: 0;
+    padding: 28px;
+    border: 1px solid #e5e7eb;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 6px 24px rgb(0 0 0 / 3%);
+
+    dt {
+      margin-bottom: 12px;
+      color: #64748b;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    dd {
+      margin: 0;
+      color: #111;
+      font-size: 16px;
+      line-height: 1.7;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+    }
+  }
+
+  // 긴 소개 글 · 제목 — 줄바꿈 없이 고르게
+  .corp-section__desc {
+    max-width: 1100px;
+    font-size: 18px;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    text-wrap: balance;
+  }
+  .corp-section__desc br {
+    display: none;
+  }
+  .corp-section__title {
+    max-width: 960px;
+    font-size: clamp(28px, 2.7vw, 38px);
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    text-wrap: balance;
+  }
+  .corp-section__title br {
+    display: none;
+  }
+
+  // CEO 인사말 — 넓은 화면은 사진 위 이름 띠를 빼고 본문을 크게
+  .corp-greeting__overlay {
+    display: none;
+  }
+  .corp-greeting__group--2 {
+    font-size: 18px;
+  }
+  .corp-greeting__signature {
+    color: #000;
+    font-family: 'Archivo', 'Pretendard Variable', 'Pretendard', sans-serif;
+  }
+}
+
+// 이어지는 회색 바탕 블록은 하나의 영역처럼 (목업은 한 섹션 안에 표 · 카드 · 배너)
+.corp-section--alt + .corp-section--alt {
+  padding-top: 0;
+  border-top: 0;
+}
+
+// 조직도 부서 이름 — 목업 h5 와 같은 모양 (CMS 는 제목 순서를 지켜 h3)
+.corp-org__node .corp-org__title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-text-primary);
+  margin: 0 0 8px;
+
+  @include lg {
+    font-size: 18px;
+  }
+}
+
+// 편집 모드에서는 표를 넓은 화면에서도 보여 준다 (카드는 읽기 전용)
+@include lg {
+  .corp-table-wrap--desktop-cards:not(:has(+ .corp-info-cards)) {
+    display: block;
+  }
+}
+
+// 앞 블록에 이어지는 작은 머리 · 머리 없는 블록은 한 영역처럼 (목업은 한 섹션 안 — 핵심가치 · 인력 구성)
+$corp-plain: '.corp-section:not(.corp-section--alt)';
+#{$corp-plain} + #{$corp-plain}:has(> .page-container > .section-head--sub) {
+  padding-top: 0;
+}
+#{$corp-plain} + #{$corp-plain}:not(:has(> .page-container > .section-head)) {
+  padding-top: 0;
+}
+
+// 휴대폰 — 표 칸이 좁아 글자가 세로로 쌓이므로 항목 · 내용 한 쌍씩 한 줄로
+@include down(md) {
+  .corp-table tr {
+    display: grid;
+    grid-template-columns: minmax(96px, 30%) 1fr;
+  }
+  .corp-table th {
+    width: auto;
+    min-width: 0;
+  }
+  .corp-table tr:not(:last-child) td:last-child,
+  .corp-table tr:not(:last-child) th:last-of-type {
+    border-bottom: 1px solid var(--color-border);
+  }
+}

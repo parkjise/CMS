@@ -249,6 +249,16 @@ LAYOUT_LABELS: dict[str, str] = {
     "booking-steps": "예약 과정",
     "visit-faq": "방문 문답",
     "reservation-cta": "예약 안내",
+    # dyna 회사 페이지 (기업형, T-314b)
+    "corp-stats": "숫자 카드",
+    "corp-profile": "회사 정보 표",
+    "corp-cards": "사진 카드",
+    "corp-cta": "안내 배너",
+    "corp-greeting": "대표 인사말",
+    "corp-values": "아이콘 카드",
+    "corp-statements": "미션 · 비전",
+    "corp-org": "조직도",
+    "corp-location": "거점 안내 · 지도",
 }
 
 

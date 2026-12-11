@@ -23,20 +23,15 @@ export const dynaManifest: TemplateManifest = {
       default_sections: ['HERO_SLIDER', 'INTRO', 'STATS', 'SERVICES', 'VIDEO_PLAYLIST', 'NOTICE_LATEST'],
     },
     // 서브 페이지 (T-122) — 상단 비주얼(SUB_HERO) + 본문 블록(CONTENT_BLOCK 의 layout 으로 구분)
+    // 회사소개 6쪽 — 기업형 목업 (T-314b)
     {
       key: 'about',
       title: '회사소개',
-      tab_title: '브랜드 소개',
+      tab_title: '회사개요',
       menu: 'gnb',
-      default_sections: [
-        'SUB_HERO',
-        'CONTENT_BLOCK',
-        'CONTENT_BLOCK',
-        'CONTENT_BLOCK',
-        'CONTENT_BLOCK',
-        'CONTENT_BLOCK',
-      ],
+      default_sections: ['SUB_HERO', 'CONTENT_BLOCK', 'CONTENT_BLOCK', 'CONTENT_BLOCK', 'CONTENT_BLOCK'],
     },
+    { key: 'about-greeting', title: 'CEO 인사말', menu: 'sub', parent: 'about', default_sections: ['SUB_HERO', 'CONTENT_BLOCK', 'CONTENT_BLOCK'] },
     {
       key: 'about-history',
       title: '연혁',
@@ -44,12 +39,14 @@ export const dynaManifest: TemplateManifest = {
       parent: 'about',
       default_sections: ['SUB_HERO', 'HISTORY_TIMELINE'],
     },
+    { key: 'about-vision', title: '비전·핵심가치', menu: 'sub', parent: 'about', default_sections: ['SUB_HERO', 'CONTENT_BLOCK', 'CONTENT_BLOCK'] },
+    { key: 'about-organization', title: '조직도', menu: 'sub', parent: 'about', default_sections: ['SUB_HERO', 'CONTENT_BLOCK', 'CONTENT_BLOCK'] },
     {
       key: 'about-location',
       title: '오시는 길',
       menu: 'sub',
       parent: 'about',
-      default_sections: ['SUB_HERO', 'MAP'],
+      default_sections: ['SUB_HERO', 'CONTENT_BLOCK'],
     },
     {
       key: 'business',
