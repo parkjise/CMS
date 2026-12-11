@@ -73,19 +73,19 @@
               "name": "초정밀 엔지니어링",
               "name_en": "Precision Engineering",
               "icon_url": "/templates/dyna/1.0.0/icon-01.svg",
-              "link_url": "#"
+              "link_url": "business"
             },
             {
               "name": "스마트 제조 솔루션",
               "name_en": "Smart Manufacturing",
               "icon_url": "/templates/dyna/1.0.0/icon-02.svg",
-              "link_url": "#"
+              "link_url": "business"
             },
             {
               "name": "글로벌 기술 파트너십",
               "name_en": "Global Partnership",
               "icon_url": "/templates/dyna/1.0.0/icon-03.svg",
-              "link_url": "#"
+              "link_url": "business"
             }
           ]
         }
@@ -139,35 +139,35 @@
               "eyebrow": "e-Mobility",
               "title": "친환경 모빌리티",
               "description": "전동화 시대를 위한 정밀 열관리 부품",
-              "link_url": "#"
+              "link_url": "business"
             },
             {
               "image_url": "/templates/dyna/1.0.0/card2.avif",
               "eyebrow": "Engineering",
               "title": "맞춤 엔지니어링",
               "description": "요구 사양에 맞춘 설계와 시제품 개발",
-              "link_url": "#"
+              "link_url": "business"
             },
             {
               "image_url": "/templates/dyna/1.0.0/card3.avif",
               "eyebrow": "Semiconductor",
               "title": "첨단 반도체 부품",
               "description": "극한의 정밀도를 구현하는 핵심 부품",
-              "link_url": "#"
+              "link_url": "business-products"
             },
             {
               "image_url": "/templates/dyna/1.0.0/card4.avif",
               "eyebrow": "Smart Factory",
               "title": "스마트 제조",
               "description": "데이터로 연결되는 지능형 생산 공정",
-              "link_url": "#"
+              "link_url": "business-tech"
             },
             {
               "image_url": "/templates/dyna/1.0.0/card5.avif",
               "eyebrow": "Quality",
               "title": "품질·신뢰성 검증",
               "description": "정밀 측정과 시험으로 검증하는 품질",
-              "link_url": "#"
+              "link_url": "business-cert"
             }
           ]
         }
@@ -391,9 +391,9 @@
           "title": "DYNATECH과 함께 새로운 성공 비즈니스를 시작하세요",
           "description": "최고의 정밀 기술력과 엄격한 품질 신뢰성을 바탕으로 고객 맞춤형 최적 엔지니어링 솔루션을 제안합니다.",
           "primary_label": "B2B 프로젝트 문의하기",
-          "primary_url": "#contact",
+          "primary_url": "inquiry",
           "secondary_label": "핵심 사업분야 둘러보기",
-          "secondary_url": "#"
+          "secondary_url": "business"
         }
       }
     ],
@@ -1049,9 +1049,9 @@
           "title": "엔지니어링 제안 및 부품 개발 견적이 필요하신가요?",
           "description": "고객사의 요구 사양에 맞춘 맞춤형 설계 및 견적 솔루션을 신속하게 제공해 드립니다.",
           "primary_label": "개발 문의 및 견적 요청",
-          "primary_url": "#contact",
+          "primary_url": "inquiry",
           "secondary_label": "사업 종합 카탈로그 보기",
-          "secondary_url": "business-products"
+          "secondary_url": "downloads"
         }
       }
     ],
@@ -1096,9 +1096,9 @@
                 }
               ],
               "link_label": "견적 문의",
-              "link_url": "#contact",
+              "link_url": "inquiry",
               "link2_label": "카탈로그",
-              "link2_url": "#"
+              "link2_url": "downloads"
             },
             {
               "image_url": "/templates/dyna/1.0.0/corp/biz-machining.webp",
@@ -1120,9 +1120,9 @@
                 }
               ],
               "link_label": "견적 문의",
-              "link_url": "#contact",
+              "link_url": "inquiry",
               "link2_label": "카탈로그",
-              "link2_url": "#"
+              "link2_url": "downloads"
             },
             {
               "image_url": "/templates/dyna/1.0.0/corp/biz-circuit.webp",
@@ -1144,9 +1144,9 @@
                 }
               ],
               "link_label": "견적 문의",
-              "link_url": "#contact",
+              "link_url": "inquiry",
               "link2_label": "카탈로그",
-              "link2_url": "#"
+              "link2_url": "downloads"
             },
             {
               "image_url": "/templates/dyna/1.0.0/corp/biz-lab.webp",
@@ -1168,9 +1168,9 @@
                 }
               ],
               "link_label": "견적 문의",
-              "link_url": "#contact",
+              "link_url": "inquiry",
               "link2_label": "카탈로그",
-              "link2_url": "#"
+              "link2_url": "downloads"
             },
             {
               "image_url": "/templates/dyna/1.0.0/corp/biz-robot-arm.webp",
@@ -1192,9 +1192,9 @@
                 }
               ],
               "link_label": "견적 문의",
-              "link_url": "#contact",
+              "link_url": "inquiry",
               "link2_label": "카탈로그",
-              "link2_url": "#"
+              "link2_url": "downloads"
             },
             {
               "image_url": "/templates/dyna/1.0.0/corp/biz-robot.webp",
@@ -1216,9 +1216,9 @@
                 }
               ],
               "link_label": "견적 문의",
-              "link_url": "#contact",
+              "link_url": "inquiry",
               "link2_label": "카탈로그",
-              "link2_url": "#"
+              "link2_url": "downloads"
             }
           ]
         }
@@ -1725,7 +1725,7 @@
           "title": "DYNATECH과 기술 협력 파트너가 되어보세요",
           "description": "신규 프로젝트 개발, 부품 국산화 검토, OEM/ODM 협업 등 글로벌 경쟁력을 함께 키워갈 기업을 환영합니다.",
           "primary_label": "비즈니스 협력 제안하기",
-          "primary_url": "#contact"
+          "primary_url": "inquiry"
         }
       }
     ],
@@ -2053,6 +2053,241 @@
         }
       }
     ],
+    "inquiry": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단 비주얼",
+        "settings": {
+          "eyebrow": "Customer Support",
+          "title": "문의하기",
+          "category": "고객지원",
+          "image_url": "/templates/dyna/1.0.0/corp/support-hero.webp"
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "기업 문의",
+        "settings": {
+          "layout": "corp-inquiry",
+          "eyebrow": "CONTACT & INQUIRY",
+          "title": "신속하고 전문적인\nB2B 엔지니어링 상담을 약속합니다",
+          "description": "부품 개발, 견적 문의, 기술 제휴 등 원하시는 문의 사항을 남겨주시면\n담당 기술 엔지니어가 24시간 이내에 상세히 검토 후 연락드리겠습니다.",
+          "types": [
+            "신규 부품 개발 및 견적 문의",
+            "양산 부품 공급 및 단가 협의",
+            "R&D 기술 제휴 및 공동 개발",
+            "품질·인증 자료 및 시험 성적서 요청",
+            "기타 비즈니스 협력 문의"
+          ],
+          "privacy_text": "1. 수집 항목: 회사명, 성명, 이메일, 연락처\n2. 수집 목적: 고객 문의 접수, 사실 확인 및 견적 상담 회신\n3. 보유 기간: 전자상거래법 등 관련 법령에 의거하여 3년간 보관 후 지체 없이 파기",
+          "submit_label": "문의 접수하기",
+          "contact_title": "고객 상담 전담 센터",
+          "contact_text": "긴급한 견적 문의나 기술 지원이 필요하신 경우 직통 번호로 연락 주시면 즉시 안내받으실 수 있습니다.",
+          "contact_lines": [
+            {
+              "label": "대표전화",
+              "value": "02-555-8890"
+            },
+            {
+              "label": "기술영업",
+              "value": "02-555-8895"
+            },
+            {
+              "label": "운영시간",
+              "value": "평일 09:00 ~ 18:00 (주말·공휴일 휴무)"
+            }
+          ],
+          "note_title": "도면 및 기술 보안 보장 (NDA)",
+          "note_text": "다이나텍은 고객사의 핵심 지식재산권과 도면을 완벽히 보호하기 위해 사내 망분리 및 강력한 보안 시스템을 적용하고 있으며, 필요 시 상호 비밀유지협약(NDA) 체결 후 프로젝트를 진행합니다."
+        }
+      }
+    ],
+    "faq": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단 비주얼",
+        "settings": {
+          "eyebrow": "Help & FAQ",
+          "title": "자주 묻는 질문",
+          "category": "고객지원",
+          "image_url": "/templates/dyna/1.0.0/corp/support-hero.webp"
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "자주 묻는 질문",
+        "settings": {
+          "layout": "corp-faq",
+          "open_first": "true",
+          "eyebrow": "FREQUENTLY ASKED QUESTIONS",
+          "title": "자주 묻는 질문",
+          "description": "다이나텍 제품 발주, 기술 개발 협력 및 품질 인증에 관해 고객분들이 자주 문의하시는 내용을 정리했습니다.",
+          "faqs": [
+            {
+              "question": "최소 발주 수량(MOQ)과 시제품(Prototype) 샘플 제작이 가능한가요?",
+              "answer": "네, 가능합니다. 다이나텍은 본격적인 양산에 앞서 고객사의 설계 타당성 검토와 조립성 평가를 지원하기 위해 5축 머시닝센터 기반의 신속 프로토타입 제작 서비스를 운영하고 있습니다. 정식 양산 MOQ는 부품의 형태와 소재에 따라 협의 가능하며, 유연한 소량 다품종 생산 체계를 지원합니다."
+            },
+            {
+              "question": "신규 부품 개발 및 양산까지 소요 기간(Lead-time)은 어떻게 되나요?",
+              "answer": "일반적으로 도면 및 사양 확정 후 시제품 제작 및 초도 검사까지 약 2~3주가 소요됩니다. 이후 신뢰성 내구 시험과 고객사 최종 승인(PPAP)을 거쳐 양산 금형 및 라인 셋업까지는 약 2~3개월이 소요됩니다. 긴급 개발이 필요한 프로젝트의 경우 전담 TF를 구성해 패스트트랙(Fast-Track)으로 일정을 단축해 드립니다."
+            },
+            {
+              "question": "견적 요청 시 필요한 도면 및 데이터 형식은 무엇인가요?",
+              "answer": "3D CAD 파일의 경우 중립 포맷인 STEP(.stp) 또는 Parasolid(.x_t), IGES(.igs) 형식을 권장합니다. 치수 공차, 표면 조도(Ra), 재질 및 표면처리 사양이 표기된 2D 도면(PDF 또는 DWG)을 함께 첨부해 주시면 보다 정확하고 신속한 견적 산출이 가능합니다."
+            },
+            {
+              "question": "IATF 16949 및 품질 보증 문서(PPAP, 성적서) 발급이 가능한가요?",
+              "answer": "네, 완벽히 지원합니다. 다이나텍은 자동차 산업 품질 규격 IATF 16949:2016 및 ISO 9001 인증을 보유하고 있으며, 고객사의 요구 수준에 맞춰 PPAP Level 1~5 문서 일체, 원소재 밀시트(Mill Sheet), 초정밀 3차원 측정 성적서(CMM Report), RoHS/REACH 유해물질 불검출 성적서를 제공합니다."
+            },
+            {
+              "question": "해외 현지 공장(북미, 유럽 등)으로 직납 및 통관이 가능한가요?",
+              "answer": "네, 가능합니다. 당사는 미국 디트로이트 현지 법인(DYNATECH North America)과 독일 프랑크푸르트 사무소를 직접 운영하고 있어, FOB, CIF는 물론 DDP(현지 공장 도착가) 조건의 직납과 현지 물류 창고를 활용한 VMI/JIT(적기 공급) 버퍼 재고 관리를 지원하고 있습니다."
+            },
+            {
+              "question": "공장 방문 및 생산 현장 실사(Audit)를 진행할 수 있나요?",
+              "answer": "네, 환영합니다. 고객사의 품질 감사(Audit) 및 신규 협력업체 등록을 위한 실사가 가능합니다. 사전에 방문 희망 일정과 참석 인원을 고객센터(02-555-8890)로 알려주시면 송도 스마트팩토리 현장 안내 및 엔지니어 미팅을 준비해 드립니다."
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "안내 배너",
+        "settings": {
+          "layout": "corp-cta",
+          "title": "원하시는 답변을 찾지 못하셨나요?",
+          "description": "궁금하신 사항을 1:1 온라인 문의로 남겨주시면 담당 전문가가 친절히 상담해 드립니다.",
+          "primary_label": "1:1 온라인 문의하기",
+          "primary_url": "inquiry"
+        }
+      }
+    ],
+    "recruit": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단 비주얼",
+        "settings": {
+          "eyebrow": "Recruitment",
+          "title": "채용정보",
+          "category": "고객지원",
+          "image_url": "/templates/dyna/1.0.0/corp/support-hero.webp"
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "채용 소개",
+        "settings": {
+          "layout": "page-intro",
+          "eyebrow": "CAREERS AT DYNATECH",
+          "title": "초격차 기술로 세계를 감동시킬\n다이나텍의 주인공을 기다립니다",
+          "description": "다이나텍은 개인의 성장이 회사의 혁신으로 이어지는 열린 기업 문화를 지향하며,\n최고의 대우와 지속적인 역량 개발 기회를 아낌없이 제공합니다."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "인재상",
+        "settings": {
+          "layout": "corp-values",
+          "head_style": "sub",
+          "eyebrow": "IDEAL TALENT",
+          "title": "다이나텍 3대 인재상",
+          "values": [
+            {
+              "icon_class": "ri-fire-line",
+              "title": "01. 열정적 도전가 (Challenger)",
+              "description": "기존 방식에 안주하지 않고 미지의 기술적 한계를 뛰어넘기 위해 과감히 실행하고 실패를 두려워하지 않는 인재"
+            },
+            {
+              "icon_class": "ri-medal-line",
+              "title": "02. 전문적 창조자 (Expert Creator)",
+              "description": "자신의 분야에서 독보적인 전문성과 집요한 디테일을 발휘하여 차별화된 엔지니어링 가치를 만들어내는 인재"
+            },
+            {
+              "icon_class": "ri-team-line",
+              "title": "03. 협력적 소통가 (Collaborator)",
+              "description": "동료의 다양성을 존중하고 배려하며, One-Team 정신으로 공동의 목표를 향해 시너지를 창출하는 신뢰의 인재"
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "복리후생",
+        "settings": {
+          "layout": "corp-values",
+          "head_style": "sub",
+          "eyebrow": "BENEFITS & WELFARE",
+          "title": "임직원을 위한 알찬 복리후생",
+          "values": [
+            {
+              "icon_class": "ri-money-dollar-circle-line",
+              "title": "성과 보상 시스템",
+              "description": "경영 성과급 지급, 직무발명 보상금, 우수 사원 포상 및 포상 휴가"
+            },
+            {
+              "icon_class": "ri-heart-pulse-line",
+              "title": "건강 & 의료 지원",
+              "description": "본인 및 배우자 종합 건강검진 지원, 단체 상해보험 가입, 피트니스 지원"
+            },
+            {
+              "icon_class": "ri-time-line",
+              "title": "스마트 워크 & 휴식",
+              "description": "시차출퇴근 자율근무제, 리프레시 안식휴가, 사내 카페테리아 무료 이용"
+            },
+            {
+              "icon_class": "ri-book-open-line",
+              "title": "자기개발 & 성장",
+              "description": "직무 교육비 100% 지원, 대학원 학위 파견 프로그램, 외국어 교육 지원"
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "채용 공고",
+        "settings": {
+          "layout": "corp-jobs",
+          "head_style": "sub",
+          "eyebrow": "CURRENT OPENINGS",
+          "title": "진행 중인 채용 공고",
+          "jobs": [
+            {
+              "tags": [
+                "R&D 연구소",
+                "경력 3년 이상",
+                "상시 채용"
+              ],
+              "title": "친환경 전기차 배터리 열관리 통합 밸브 선행설계 엔지니어",
+              "text": "근무지: 서울 강남 R&D 센터 | 담당업무: 3D 유체 유로 설계, 기구 모델링, 해석 검증",
+              "apply_label": "지원하기 →",
+              "apply_url": "inquiry"
+            },
+            {
+              "tags": [
+                "첨단생산본부",
+                "신입 / 경력",
+                "채용 시 마감"
+              ],
+              "title": "송도 스마트제조센터 초정밀 5축 CNC 머시닝센터 가공 및 CAM 프로그래머",
+              "text": "근무지: 인천 송도 스마트팩토리 | 담당업무: 5축 CAM 툴패스 생성, 정밀 치수 검사, 설비 셋업",
+              "apply_label": "지원하기 →",
+              "apply_url": "inquiry"
+            },
+            {
+              "tags": [
+                "글로벌사업본부",
+                "경력 5년 이상",
+                "채용 시 마감"
+              ],
+              "title": "북미·유럽 글로벌 완성차 부품 기술영업(FAE) 전문가 (영어 능통자)",
+              "text": "근무지: 서울 본사 (해외 출장 가능자) | 담당업무: 글로벌 OEM 기술 제안, 스펙 인(Spec-in) 영업",
+              "apply_label": "지원하기 →",
+              "apply_url": "inquiry"
+            }
+          ]
+        }
+      }
+    ],
     "consult": [
       {
         "section_type": "SUB_HERO",
@@ -2090,7 +2325,7 @@
               "answered": true,
               "created_at": "2026-10-21T14:31:00+09:00",
               "message": "안녕하세요. 다음 주에 처음으로 방문 상담을 받아 보려고 합니다.\n상담 예약을 할 때 미리 준비해 가야 하는 서류나 자료가 있을까요?\n\n그리고 가족과 함께 방문해도 되는지, 상담 시간은 보통 얼마나 걸리는지도 궁금합니다.",
-              "answer": "안녕하세요, BAZZAR입니다. 문의 주셔서 감사합니다.\n\n**첫 상담 시 준비하실 것**\n\n신분증 (본인 확인용) · 기존에 받으신 상담·이용 내역 · 궁금하신 점 메모\n\n가족분과 함께 방문하셔도 괜찮으며, 첫 상담은 보통 40분~1시간 정도 소요됩니다.\n추가로 궁금하신 점은 고객 상담(02-1234-5678)으로 편하게 문의해 주세요.",
+              "answer": "안녕하세요, DYNATECH입니다. 문의 주셔서 감사합니다.\n\n**첫 상담 시 준비하실 것**\n\n신분증 (본인 확인용) · 기존에 받으신 상담·이용 내역 · 궁금하신 점 메모\n\n가족분과 함께 방문하셔도 괜찮으며, 첫 상담은 보통 40분~1시간 정도 소요됩니다.\n추가로 궁금하신 점은 고객 상담(02-1234-5678)으로 편하게 문의해 주세요.",
               "answered_at": "2026-10-22T10:05:00+09:00"
             },
             {
@@ -2101,7 +2336,7 @@
               "answered": true,
               "created_at": "2026-10-17T09:48:00+09:00",
               "message": "안녕하세요. 상담 관련해 궁금한 점이 있어 문의드립니다.\n\n자세한 안내 부탁드립니다.",
-              "answer": "안녕하세요, BAZZAR입니다. 문의 주셔서 감사합니다.\n\n추가로 궁금하신 점은 고객 상담(02-1234-5678)으로 편하게 문의해 주세요.",
+              "answer": "안녕하세요, DYNATECH입니다. 문의 주셔서 감사합니다.\n\n추가로 궁금하신 점은 고객 상담(02-1234-5678)으로 편하게 문의해 주세요.",
               "answered_at": "2026-10-17T18:00:00+09:00"
             },
             {
@@ -2112,7 +2347,7 @@
               "answered": true,
               "created_at": "2026-10-07T20:11:00+09:00",
               "message": "안녕하세요. 상담 관련해 궁금한 점이 있어 문의드립니다.\n\n자세한 안내 부탁드립니다.",
-              "answer": "안녕하세요, BAZZAR입니다. 문의 주셔서 감사합니다.\n\n추가로 궁금하신 점은 고객 상담(02-1234-5678)으로 편하게 문의해 주세요.",
+              "answer": "안녕하세요, DYNATECH입니다. 문의 주셔서 감사합니다.\n\n추가로 궁금하신 점은 고객 상담(02-1234-5678)으로 편하게 문의해 주세요.",
               "answered_at": "2026-10-07T18:00:00+09:00"
             },
             {
@@ -2123,7 +2358,7 @@
               "answered": true,
               "created_at": "2026-10-06T15:46:00+09:00",
               "message": "안녕하세요. 상담 관련해 궁금한 점이 있어 문의드립니다.\n\n자세한 안내 부탁드립니다.",
-              "answer": "안녕하세요, BAZZAR입니다. 문의 주셔서 감사합니다.\n\n추가로 궁금하신 점은 고객 상담(02-1234-5678)으로 편하게 문의해 주세요.",
+              "answer": "안녕하세요, DYNATECH입니다. 문의 주셔서 감사합니다.\n\n추가로 궁금하신 점은 고객 상담(02-1234-5678)으로 편하게 문의해 주세요.",
               "answered_at": "2026-10-06T18:00:00+09:00"
             },
             {
@@ -2134,7 +2369,7 @@
               "answered": true,
               "created_at": "2026-09-21T11:51:00+09:00",
               "message": "안녕하세요. 상담 관련해 궁금한 점이 있어 문의드립니다.\n\n자세한 안내 부탁드립니다.",
-              "answer": "안녕하세요, BAZZAR입니다. 문의 주셔서 감사합니다.\n\n추가로 궁금하신 점은 고객 상담(02-1234-5678)으로 편하게 문의해 주세요.",
+              "answer": "안녕하세요, DYNATECH입니다. 문의 주셔서 감사합니다.\n\n추가로 궁금하신 점은 고객 상담(02-1234-5678)으로 편하게 문의해 주세요.",
               "answered_at": "2026-09-21T18:00:00+09:00"
             },
             {
@@ -2145,7 +2380,7 @@
               "answered": true,
               "created_at": "2026-09-11T16:13:00+09:00",
               "message": "안녕하세요. 상담 관련해 궁금한 점이 있어 문의드립니다.\n\n자세한 안내 부탁드립니다.",
-              "answer": "안녕하세요, BAZZAR입니다. 문의 주셔서 감사합니다.\n\n추가로 궁금하신 점은 고객 상담(02-1234-5678)으로 편하게 문의해 주세요.",
+              "answer": "안녕하세요, DYNATECH입니다. 문의 주셔서 감사합니다.\n\n추가로 궁금하신 점은 고객 상담(02-1234-5678)으로 편하게 문의해 주세요.",
               "answered_at": "2026-09-11T18:00:00+09:00"
             },
             {
@@ -2156,7 +2391,7 @@
               "answered": true,
               "created_at": "2026-09-07T21:42:00+09:00",
               "message": "안녕하세요. 상담 관련해 궁금한 점이 있어 문의드립니다.\n\n자세한 안내 부탁드립니다.",
-              "answer": "안녕하세요, BAZZAR입니다. 문의 주셔서 감사합니다.\n\n추가로 궁금하신 점은 고객 상담(02-1234-5678)으로 편하게 문의해 주세요.",
+              "answer": "안녕하세요, DYNATECH입니다. 문의 주셔서 감사합니다.\n\n추가로 궁금하신 점은 고객 상담(02-1234-5678)으로 편하게 문의해 주세요.",
               "answered_at": "2026-09-07T18:00:00+09:00"
             },
             {
@@ -2167,7 +2402,7 @@
               "answered": true,
               "created_at": "2026-09-04T12:32:00+09:00",
               "message": "안녕하세요. 상담 관련해 궁금한 점이 있어 문의드립니다.\n\n자세한 안내 부탁드립니다.",
-              "answer": "안녕하세요, BAZZAR입니다. 문의 주셔서 감사합니다.\n\n추가로 궁금하신 점은 고객 상담(02-1234-5678)으로 편하게 문의해 주세요.",
+              "answer": "안녕하세요, DYNATECH입니다. 문의 주셔서 감사합니다.\n\n추가로 궁금하신 점은 고객 상담(02-1234-5678)으로 편하게 문의해 주세요.",
               "answered_at": "2026-09-04T18:00:00+09:00"
             },
             {
@@ -2178,7 +2413,7 @@
               "answered": true,
               "created_at": "2026-09-03T08:08:00+09:00",
               "message": "안녕하세요. 상담 관련해 궁금한 점이 있어 문의드립니다.\n\n자세한 안내 부탁드립니다.",
-              "answer": "안녕하세요, BAZZAR입니다. 문의 주셔서 감사합니다.\n\n추가로 궁금하신 점은 고객 상담(02-1234-5678)으로 편하게 문의해 주세요.",
+              "answer": "안녕하세요, DYNATECH입니다. 문의 주셔서 감사합니다.\n\n추가로 궁금하신 점은 고객 상담(02-1234-5678)으로 편하게 문의해 주세요.",
               "answered_at": "2026-09-03T18:00:00+09:00"
             },
             {
@@ -2189,7 +2424,7 @@
               "answered": true,
               "created_at": "2026-08-28T13:20:00+09:00",
               "message": "안녕하세요. 상담 관련해 궁금한 점이 있어 문의드립니다.\n\n자세한 안내 부탁드립니다.",
-              "answer": "안녕하세요, BAZZAR입니다. 문의 주셔서 감사합니다.\n\n추가로 궁금하신 점은 고객 상담(02-1234-5678)으로 편하게 문의해 주세요.",
+              "answer": "안녕하세요, DYNATECH입니다. 문의 주셔서 감사합니다.\n\n추가로 궁금하신 점은 고객 상담(02-1234-5678)으로 편하게 문의해 주세요.",
               "answered_at": "2026-08-28T18:00:00+09:00"
             },
             {
@@ -2200,7 +2435,7 @@
               "answered": true,
               "created_at": "2026-08-19T17:05:00+09:00",
               "message": "안녕하세요. 상담 관련해 궁금한 점이 있어 문의드립니다.\n\n자세한 안내 부탁드립니다.",
-              "answer": "안녕하세요, BAZZAR입니다. 문의 주셔서 감사합니다.\n\n추가로 궁금하신 점은 고객 상담(02-1234-5678)으로 편하게 문의해 주세요.",
+              "answer": "안녕하세요, DYNATECH입니다. 문의 주셔서 감사합니다.\n\n추가로 궁금하신 점은 고객 상담(02-1234-5678)으로 편하게 문의해 주세요.",
               "answered_at": "2026-08-19T18:00:00+09:00"
             }
           ]

@@ -4,6 +4,7 @@ import { blockParts } from '../../../shared/blockParts'
 import { CommonSettingsHint } from '../../../shared/CommonSettingsHint'
 import { CorpFilter } from './CorpFilter'
 import { CorpSearch } from './CorpSearch'
+import { CorpInquiryForm } from './CorpInquiryForm'
 
 /**
  * 기업형 회사 페이지 블록 — 목업 components/sub/corp-*.html (T-314b, CONTENT_BLOCK layout=corp-*)
@@ -892,6 +893,165 @@ export function CorpDownloads(props: CodeSectionProps) {
     <CorpSection props={props} block="corp-downloads" parts={parts}>
       <CorpHead parts={parts} />
       {props.editable ? rows : <CorpSearch total={files.length}>{rows}</CorpSearch>}
+    </CorpSection>
+  )
+}
+
+interface Faq {
+  question: string
+  answer: string
+}
+
+/**
+ * 자주 묻는 질문 (layout: corp-faq) — 누르면 답이 펼쳐진다 (details · summary, 자바스크립트 없이도 동작)
+ * 설정 키: 공통 + faqs [{ question, answer }] · open_first(true = 첫 질문을 펼쳐 둠)
+ */
+export function CorpFaq(props: CodeSectionProps) {
+  const parts = partsOf(props, 'corp-faq')
+  const { list, item, s } = parts
+  const faqs = list<Faq>('faqs')
+  return (
+    <CorpSection props={props} block="corp-faq" parts={parts}>
+      <CorpHead parts={parts} />
+      <div className="corp-accordion">
+        {faqs.map((faq, i) =>
+          props.editable ? (
+            // 편집 모드 — 질문 · 답을 모두 펼쳐 고친다
+            <div className="corp-accordion__item is-open" key={`${faq.question}-${i}`}>
+              <div className="corp-accordion__header">
+                <span className="corp-accordion__question">
+                  <span className="corp-accordion__q-badge">Q.</span>
+                  {item('faqs', i, 'question', 'span', undefined, `${i + 1}번 질문`, { maxLength: 120 })}
+                </span>
+              </div>
+              {item('faqs', i, 'answer', 'p', 'corp-accordion__body', `${i + 1}번 답`, { maxLength: 800, multiline: true })}
+            </div>
+          ) : (
+            <details className="corp-accordion__item" key={`${faq.question}-${i}`} open={i === 0 && s('open_first') === 'true'}>
+              <summary className="corp-accordion__header">
+                <span className="corp-accordion__question">
+                  <span className="corp-accordion__q-badge" aria-hidden="true">
+                    Q.
+                  </span>
+                  {faq.question}
+                </span>
+                <i className="ri-arrow-down-s-line corp-accordion__icon" aria-hidden="true" />
+              </summary>
+              <p className="corp-accordion__body u-pre-line">{faq.answer}</p>
+            </details>
+          ),
+        )}
+      </div>
+    </CorpSection>
+  )
+}
+
+interface Job {
+  tags?: string[]
+  title: string
+  text?: string
+  apply_label?: string
+  apply_url?: string
+}
+
+const JOB_TAG_TONES = ['corp-recruit__label', 'corp-recruit__label--2', 'corp-recruit__label--3']
+
+/**
+ * 채용 공고 (layout: corp-jobs) — 꼬리표 · 공고 이름 · 근무지 · 지원 버튼
+ * 설정 키: 공통 + jobs [{ tags[], title, text, apply_label, apply_url }]
+ */
+export function CorpJobs(props: CodeSectionProps) {
+  const parts = partsOf(props, 'corp-jobs')
+  const { list, item } = parts
+  const jobs = list<Job>('jobs')
+  return (
+    <CorpSection props={props} block="corp-jobs corp-recruit" parts={parts}>
+      <CorpHead parts={parts} />
+      <div className="corp-recruit__layout">
+        {jobs.map((job, i) => (
+          <div data-style-card className="corp-card corp-recruit__layout--2" key={`${job.title}-${i}`}>
+            <div>
+              {(job.tags ?? []).length > 0 && (
+                <div className="corp-recruit__layout--3">
+                  {(job.tags ?? []).map((tag, j) => (
+                    <span className={`corp-card__tag ${JOB_TAG_TONES[Math.min(j, 2)]}`} key={`${tag}-${j}`}>
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              )}
+              {item('jobs', i, 'title', 'h3', 'corp-recruit__subtitle--3', `${i + 1}번 공고`, { maxLength: 80 })}
+              {(job.text || props.editable) && item('jobs', i, 'text', 'p', 'corp-recruit__text--3', `${i + 1}번 설명`, { maxLength: 200 })}
+            </div>
+            {job.apply_url && (
+              <a href={job.apply_url} className="corp-cta__btn corp-cta__btn--primary corp-recruit__link">
+                {job.apply_label || '지원하기 →'}
+              </a>
+            )}
+          </div>
+        ))}
+      </div>
+    </CorpSection>
+  )
+}
+
+interface InquiryProps extends CodeSectionProps {
+  /** 사이트 공통 정보 — 상담 카드의 대표전화는 여기서 */
+  business?: Record<string, string>
+}
+
+/**
+ * 기업 문의 (layout: corp-inquiry) — 문의 폼(방문자 문의로 접수) | 상담 안내 · 보안 안내 카드
+ * 설정 키: 공통 + types[] · privacy_text · submit_label · contact_title · contact_text · contact_lines [{ label, value }] ·
+ *          note_title · note_text
+ */
+export function CorpInquiry({ business = {}, ...props }: InquiryProps) {
+  const parts = partsOf(props, 'corp-inquiry')
+  const { list, text, s } = parts
+  const lines = withCommon(list<SiteLine>('contact_lines'), business)
+  return (
+    <CorpSection props={props} block="corp-inquiry" parts={parts}>
+      <CorpHead parts={parts} />
+      <div className="corp-inquiry-layout">
+        {props.editable ? (
+          <p className="corp-form corp-inquiry__group">문의 폼은 방문자 화면에서 보입니다 — 접수된 문의는 관리자 [문의 관리]에서 확인해요.</p>
+        ) : (
+          <CorpInquiryForm
+            tenantSlug={props.tenantSlug}
+            types={list<string>('types')}
+            privacyText={s('privacy_text')}
+            submitLabel={s('submit_label') || '문의 접수하기'}
+          />
+        )}
+        <div>
+          <div className="corp-stat-card corp-inquiry__group--2">
+            <div className="corp-inquiry__icon-box">
+              <i className="ri-customer-service-2-line" aria-hidden="true" />
+            </div>
+            {text('contact_title', 'h3', 'corp-inquiry__title', { maxLength: 40 })}
+            {text('contact_text', 'p', 'corp-inquiry__text--3', { multiline: true, maxLength: 200 })}
+            {lines.length > 0 && (
+              <div className="corp-inquiry__group--3">
+                {lines.map((line, j) => (
+                  <p className="corp-inquiry__text--4" key={`${line.label}-${j}`}>
+                    <strong>{line.label}:</strong> {line.value}
+                  </p>
+                ))}
+              </div>
+            )}
+          </div>
+          {(s('note_title') || props.editable) && (
+            <div className="corp-stat-card corp-inquiry__panel">
+              <div className="corp-inquiry__icon-box--2">
+                <i className="ri-lock-password-line" aria-hidden="true" />
+              </div>
+              {text('note_title', 'h3', 'corp-inquiry__title', { maxLength: 40 })}
+              {text('note_text', 'p', 'corp-inquiry__text--5', { multiline: true, maxLength: 300 })}
+            </div>
+          )}
+        </div>
+      </div>
+      <CommonSettingsHint what="상담 카드의 대표전화" editable={props.editable} />
     </CorpSection>
   )
 }

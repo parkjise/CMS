@@ -73,11 +73,22 @@ export const dynaManifest: TemplateManifest = {
     { key: 'notice', title: '홍보센터', tab_title: '공지사항', menu: 'gnb', default_sections: ['SUB_HERO', 'BOARD'] },
     { key: 'news', title: '회사소식·뉴스', menu: 'sub', parent: 'notice', default_sections: ['SUB_HERO', 'CONTENT_BLOCK'] },
     { key: 'downloads', title: '자료실', menu: 'sub', parent: 'notice', default_sections: ['SUB_HERO', 'CONTENT_BLOCK'] },
+    // 고객지원 3쪽 — 기업형 목업 (T-314e)
+    { key: 'inquiry', title: '고객지원', tab_title: '문의하기', menu: 'gnb', default_sections: ['SUB_HERO', 'CONTENT_BLOCK'] },
+    { key: 'faq', title: '자주 묻는 질문', menu: 'sub', parent: 'inquiry', default_sections: ['SUB_HERO', 'CONTENT_BLOCK', 'CONTENT_BLOCK'] },
+    {
+      key: 'recruit',
+      title: '채용정보',
+      menu: 'sub',
+      parent: 'inquiry',
+      default_sections: ['SUB_HERO', 'CONTENT_BLOCK', 'CONTENT_BLOCK', 'CONTENT_BLOCK', 'CONTENT_BLOCK'],
+    },
+    // 상담 · 예약 게시판 — 기업형 목업 메뉴에는 없어 메뉴 밖 페이지로 둔다 (지우지 않음, T-314e)
     {
       key: 'consult',
       title: '상담·예약',
       tab_title: '온라인 상담',
-      menu: 'gnb',
+      menu: 'none',
       default_sections: ['SUB_HERO', 'BOARD'],
     },
     {

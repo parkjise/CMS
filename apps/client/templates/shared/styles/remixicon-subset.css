@@ -1,6 +1,6 @@
 /* Remix Icon v4.9.1 축소본 — scripts/remixicon-subset.mjs 가 생성 (직접 수정 금지, T-125)
  * Released under the Remix Icon License 1.0 — https://remixicon.com
- * glyphs: ea4e,ea60,ea64,ea6c,ea6e,ea8a,eaf5,eb0f,eb39,eb51,eb7b,eb81,eb99,ebf0,ec12,ec54,ec7a,ec80,eca0,eca1,ecb5,ecb7,ecfd,ed0b,ed3c,ed3f,ed43,eda1,edcf,edf3,ee17,ee1f,ee6c,ee6d,eea3,eea8,eea9,eece,eeda,eefc,ef0a,ef14,ef28,ef3e,ef89,efd8,efec,eff6,f007,f00a,f00b,f092,f096,f0d1,f0e8,f100,f102,f10a,f20f,f264,f2d4,f2e3,f2e5,f367,f3c6,f3e8 */
+ * glyphs: ea4e,ea60,ea64,ea6c,ea6e,ea8a,eadb,eaf5,eb0f,eb39,eb51,eb7b,eb81,eb99,ebf0,ec0c,ec12,ec54,ec7a,ec80,eca0,eca1,ecb5,ecb7,ecfd,ed0b,ed33,ed3c,ed3f,ed43,eda1,edcf,edf3,ee11,ee17,ee1f,ee6c,ee6d,eea3,eea8,eea9,eece,eed0,eeda,eefc,ef0a,ef14,ef28,ef3e,ef65,ef89,efd8,efec,eff6,f007,f00a,f00b,f092,f096,f0d1,f0d9,f0e8,f100,f102,f10a,f1ee,f20f,f264,f2d4,f2e3,f2e5,f367,f3c6,f3e8 */
 @font-face {
   font-family: "remixicon";
   src: url("./remixicon-subset.woff2") format("woff2");
@@ -22,6 +22,7 @@
 .ri-arrow-right-line:before { content: "\ea6c"; }
 .ri-arrow-right-s-line:before { content: "\ea6e"; }
 .ri-award-line:before { content: "\ea8a"; }
+.ri-book-open-line:before { content: "\eadb"; }
 .ri-briefcase-line:before { content: "\eaf5"; }
 .ri-building-line:before { content: "\eb0f"; }
 .ri-car-line:before { content: "\eb39"; }
@@ -30,6 +31,7 @@
 .ri-checkbox-circle-line:before { content: "\eb81"; }
 .ri-close-line:before { content: "\eb99"; }
 .ri-cpu-line:before { content: "\ebf0"; }
+.ri-customer-service-2-line:before { content: "\ec0c"; }
 .ri-dashboard-3-line:before { content: "\ec12"; }
 .ri-download-2-line:before { content: "\ec54"; }
 .ri-earth-line:before { content: "\ec7a"; }
@@ -41,12 +43,14 @@
 .ri-file-pdf-2-line:before { content: "\f3c6"; }
 .ri-file-pdf-line:before { content: "\ecfd"; }
 .ri-file-shield-line:before { content: "\ed0b"; }
+.ri-fire-line:before { content: "\ed33"; }
 .ri-flashlight-fill:before { content: "\ed3c"; }
 .ri-flask-line:before { content: "\ed3f"; }
 .ri-flight-takeoff-line:before { content: "\ed43"; }
 .ri-funds-box-line:before { content: "\eda1"; }
 .ri-global-line:before { content: "\edcf"; }
 .ri-hand-heart-line:before { content: "\edf3"; }
+.ri-heart-pulse-line:before { content: "\ee11"; }
 .ri-history-line:before { content: "\ee17"; }
 .ri-home-5-line:before { content: "\ee1f"; }
 .ri-kakao-talk-fill:before { content: "\ee6c"; }
@@ -55,12 +59,14 @@
 .ri-lightbulb-flash-line:before { content: "\eea8"; }
 .ri-lightbulb-line:before { content: "\eea9"; }
 .ri-lock-line:before { content: "\eece"; }
+.ri-lock-password-line:before { content: "\eed0"; }
 .ri-logout-box-r-line:before { content: "\eeda"; }
 .ri-mail-send-line:before { content: "\eefc"; }
 .ri-map-pin-2-line:before { content: "\ef0a"; }
 .ri-map-pin-line:before { content: "\ef14"; }
 .ri-medal-line:before { content: "\ef28"; }
 .ri-menu-line:before { content: "\ef3e"; }
+.ri-money-dollar-circle-line:before { content: "\ef65"; }
 .ri-navigation-line:before { content: "\ef89"; }
 .ri-pause-line:before { content: "\efd8"; }
 .ri-phone-line:before { content: "\efec"; }
@@ -71,11 +77,13 @@
 .ri-robot-line:before { content: "\f092"; }
 .ri-rocket-line:before { content: "\f096"; }
 .ri-search-line:before { content: "\f0d1"; }
+.ri-send-plane-fill:before { content: "\f0d9"; }
 .ri-settings-4-line:before { content: "\f0e8"; }
 .ri-shield-check-line:before { content: "\f100"; }
 .ri-shield-cross-line:before { content: "\f102"; }
 .ri-shield-star-line:before { content: "\f10a"; }
 .ri-skip-up-line:before { content: "\f367"; }
+.ri-team-line:before { content: "\f1ee"; }
 .ri-time-line:before { content: "\f20f"; }
 .ri-user-line:before { content: "\f264"; }
 .ri-verified-badge-line:before { content: "\f3e8"; }

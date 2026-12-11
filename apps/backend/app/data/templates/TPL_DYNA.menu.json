@@ -15,6 +15,7 @@
   { "key": "notice", "title": "홍보센터" },
   { "key": "news", "title": "회사소식·뉴스", "parent": "notice" },
   { "key": "downloads", "title": "자료실", "parent": "notice" },
-  { "key": "consult", "title": "상담·예약" },
-  { "key": "reservation", "title": "온라인 예약", "parent": "consult" }
+  { "key": "inquiry", "title": "고객지원" },
+  { "key": "faq", "title": "자주 묻는 질문", "parent": "inquiry" },
+  { "key": "recruit", "title": "채용정보", "parent": "inquiry" }
 ]

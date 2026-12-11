@@ -298,3 +298,39 @@ $corp-plain: '.corp-section:not(.corp-section--alt)';
 .corp-downloads__search.corp-search {
   display: flex;
 }
+
+// ── 고객지원 (T-314e) ──
+// 자주 묻는 질문 — 목업은 is-open 클래스, CMS 는 details · summary
+.corp-accordion summary.corp-accordion__header {
+  list-style: none;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+}
+.corp-accordion details[open] > .corp-accordion__body {
+  display: block;
+}
+.corp-accordion details[open] .corp-accordion__icon {
+  transform: rotate(180deg);
+  color: var(--color-primary);
+}
+.corp-accordion__body {
+  margin: 0;
+}
+
+// 문의 폼 결과 안내
+.corp-form__status {
+  min-height: 1.6em;
+  margin: 16px 0 0;
+  font-size: 14px;
+  color: #dc2626;
+
+  &--ok {
+    color: #16a34a;
+  }
+}
+.corp-form__submit:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}

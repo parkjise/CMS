@@ -264,6 +264,9 @@ LAYOUT_LABELS: dict[str, str] = {
     "corp-mix": "사업 비중 · 레퍼런스",
     "corp-partners": "고객사 · 파트너",
     "corp-downloads": "자료실 목록",
+    "corp-faq": "자주 묻는 질문",
+    "corp-jobs": "채용 공고",
+    "corp-inquiry": "기업 문의 폼",
 }
 
 

@@ -47,7 +47,10 @@ import {
   CorpCards,
   CorpCta,
   CorpDownloads,
+  CorpFaq,
   CorpGreeting,
+  CorpInquiry,
+  CorpJobs,
   CorpLocation,
   CorpMix,
   CorpOrg,
@@ -329,6 +332,12 @@ export default function DynaTemplate({
         return <CorpPartners {...props} />
       case 'corp-downloads':
         return <CorpDownloads {...props} />
+      case 'corp-faq':
+        return <CorpFaq {...props} />
+      case 'corp-jobs':
+        return <CorpJobs {...props} />
+      case 'corp-inquiry':
+        return <CorpInquiry {...props} business={siteInfo} />
       default:
         return null
     }

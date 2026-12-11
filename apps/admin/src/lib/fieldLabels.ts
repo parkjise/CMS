@@ -219,6 +219,19 @@ const LABELS: Record<string, string> = {
   logo_url: '로고',
   files: '자료',
   file_url: '파일 주소',
+  open_first: '첫 질문 펼쳐 두기 (true)',
+  jobs: '채용 공고',
+  tags: '꼬리표',
+  apply_label: '지원 버튼 문구',
+  apply_url: '지원 버튼 주소',
+  types: '문의 유형',
+  privacy_text: '개인정보 동의 안내',
+  submit_label: '보내기 버튼 문구',
+  contact_title: '상담 카드 제목',
+  contact_text: '상담 카드 설명',
+  contact_lines: '상담 카드 안내 줄',
+  note_title: '안내 카드 제목',
+  note_text: '안내 카드 설명',
 }
 
 export const fieldLabel = (key: string): string => LABELS[key] ?? key
