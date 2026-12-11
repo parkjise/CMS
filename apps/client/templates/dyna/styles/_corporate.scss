@@ -1,0 +1,34 @@
+// ── 기업형 목업 공통 다듬기 (T-314a) ─────────────────────────────
+// 원본: docs/mockups/design-templates/dyna/assets/styles/_desktop-corporate.scss · sub/_corporate-colors.scss
+// 목업은 PC(1024px 이상)와 모바일 문구 · 모양을 따로 두었지만, CMS 는 문구 하나(PC 문구)를 쓴다.
+// 여기에는 문구와 상관없는 모양만 옮긴다 (회사 페이지 블록 규칙은 sub/_corp-*.scss)
+@use 'mixins' as *;
+
+@include lg {
+  // 서브 페이지 탭은 스크롤해도 헤더 아래에 붙어 있다
+  .sub-nav {
+    position: sticky;
+    top: 80px;
+    z-index: 30;
+    box-shadow: 0 6px 20px rgb(0 0 0 / 4%);
+  }
+
+  // 영문은 Archivo 먼저
+  [lang='en'] {
+    font-family: 'Archivo', 'Pretendard Variable', 'Pretendard', sans-serif;
+  }
+
+  // 큰 제목 · 명조 소제목 — 영문은 Archivo, 한글은 Noto Serif KR
+  .hero-slider__title,
+  .story-text__sub,
+  .criteria-cards__title,
+  .value-circles__link,
+  .mypage__hello {
+    font-family: 'Archivo', 'Noto Serif KR', serif;
+  }
+}
+
+// 연혁의 '현재' 연도 — 검정 (파랑은 강조에만)
+.history-timeline__current-year {
+  color: #000;
+}

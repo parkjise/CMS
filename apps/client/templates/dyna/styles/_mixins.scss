@@ -1,4 +1,12 @@
 // dyna 믹스인 — 공용 믹스인(브레이크포인트 포함) + 이 템플릿 토큰 (T-302)
 // 사용:  @use '../mixins' as *;   ($primary, $bp-md 등도 이 한 줄로)
-@forward '../../shared/styles/mixins';
+@forward '../../shared/styles/mixins' hide font-seasons;
 @forward 'tokens';
+
+// 영문 디스플레이 서체 — 기업형 목업(T-314a)은 Typekit 'the-seasons' 대신 Archivo
+// (공용 믹스인 이름을 그대로 써서 섹션 스타일은 고치지 않는다)
+@mixin font-seasons($weight: 400) {
+  font-family: 'Archivo', 'Pretendard Variable', 'Pretendard', sans-serif;
+  font-style: normal;
+  font-weight: $weight;
+}

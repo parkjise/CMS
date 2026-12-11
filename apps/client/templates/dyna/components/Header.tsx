@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import MemberAccountLinks from '@/components/member/MemberAccountLinks'
+import { useIsMember } from '@/lib/memberStore'
 
 export interface HeaderLink {
   /** 없으면 하위 메뉴 묶음 제목 (T-223) */
@@ -9,8 +10,21 @@ export interface HeaderLink {
   title: string
   /** 새 창 — rel="noopener noreferrer" 를 함께 붙인다 */
   newWindow?: boolean
-  /** 하위 메뉴 (T-223) — 넓은 화면은 드롭다운, 좁은 화면은 들여쓰기 */
+  /** 전체 메뉴 카드의 영문 이름 (COMPANY 등) — 없으면 안 보인다 */
+  en?: string
+  /** 하위 메뉴 (T-223) — 넓은 화면은 드롭다운, 전체 메뉴는 카드 안 목록 */
   children?: HeaderLink[]
+}
+
+/** 전체 메뉴 고객 상담 카드 · 아래 링크 (목업 all-menu) */
+export interface AllMenuInfo {
+  phone?: string
+  hours: { days: string; time: string }[]
+  hoursNote?: string
+  /** 브랜드 카드 버튼 — 문의 페이지 */
+  contact: { href: string; title: string }
+  /** 아래 줄 링크 (약관 · 방침 · 오시는 길) */
+  links: { href: string; title: string }[]
 }
 
 const newWindow = (link: HeaderLink) =>
@@ -33,13 +47,19 @@ function MenuEntry({ link, className }: { link: HeaderLink; className: string })
   )
 }
 
-function Submenu({ links }: { links: HeaderLink[] }) {
+/** 하위 메뉴를 한 줄 목록으로 — 3단계 메뉴는 들여 쓴 칸 (목업 드롭다운은 2단계) */
+const flatten = (links: HeaderLink[], depth = 0): { link: HeaderLink; depth: number }[] =>
+  links.flatMap((link) => [{ link, depth }, ...flatten(link.children ?? [], depth + 1)])
+
+function SubMenu({ links }: { links: HeaderLink[] }) {
   return (
-    <ul className="header__submenu">
-      {links.map((link, index) => (
-        <li className="header__submenu-item" key={`${link.title}-${index}`}>
-          <MenuEntry link={link} className="header__submenu-link" />
-          {link.children && link.children.length > 0 && <Submenu links={link.children} />}
+    <ul className="header__sub-menu">
+      {flatten(links).map(({ link, depth }, index) => (
+        <li key={`${link.title}-${index}`}>
+          <MenuEntry
+            link={link}
+            className={`header__sub-link${depth > 0 ? ' header__sub-link--child' : ''}`}
+          />
         </li>
       ))}
     </ul>
@@ -56,15 +76,33 @@ interface Props {
   tenantSlug: string
   /** 회원 기능(SITE_MEMBER)이 꺼져 있으면 계정 메뉴 숨김 (T-115) */
   memberEnabled?: boolean
+  allMenu: AllMenuInfo
 }
 
 const COLLAPSED = 'header--collapsed'
 
+/** 로고 — 표식 그림 + 사업체 이름 (기본 로고는 글자 없는 표식이라 이름을 함께 쓴다) */
+function Brand({ logoUrl, brandName, className }: { logoUrl: string; brandName: string; className: string }) {
+  return (
+    <>
+      {logoUrl && (
+        // eslint-disable-next-line @next/next/no-img-element -- 목업 마크업 유지 (SVG 로고)
+        <img className={`${className}-image`} src={logoUrl} alt="" width={26} height={30} />
+      )}
+      <span className={`${className}-name`} title={brandName}>
+        {brandName}
+      </span>
+    </>
+  )
+}
+
 /**
- * 헤더 — 목업 components/header.html + assets/js/header.js
+ * 헤더 — 목업 components/header.html + assets/js/header.js (기업형, T-314a)
  * - 스크롤 시 .header--scrolled
- * - 1024px 미만 메뉴 토글 (링크 클릭·Esc·넓은 화면 전환 시 닫힘)
- * - 넓은 화면에서도 메뉴가 한 줄에 안 들어가면 토글로 접는다 — 고객이 게시판을 메뉴에 더한다 (T-140-B)
+ * - 넓은 화면: 메뉴 + 마우스를 올리면 하위 메뉴. 한 줄에 안 들어가면 메뉴를 숨긴다 (고객이 메뉴를 늘린다, T-140-B)
+ * - 오른쪽 아이콘: 회원(로그인 · 마이페이지) · 전체 메뉴
+ * - 전체 메뉴: 브랜드 카드 + 상단 메뉴마다 카드 + 고객 상담 카드 (Esc · 바깥 · 링크를 누르면 닫힘)
+ * - 목업의 언어 선택(KO · EN · CH)은 다국어 기능이 없어 넣지 않는다
  */
 export function Header({
   brandName,
@@ -74,12 +112,15 @@ export function Header({
   account,
   tenantSlug,
   memberEnabled = true,
+  allMenu,
 }: Props) {
   const [scrolled, setScrolled] = useState(false)
   const [open, setOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
   const headerRef = useRef<HTMLElement>(null)
   const innerRef = useRef<HTMLDivElement>(null)
+  const toggleRef = useRef<HTMLButtonElement>(null)
+  const isMember = useIsMember(tenantSlug)
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 16)
@@ -88,20 +129,20 @@ export function Header({
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
+  // 전체 메뉴가 열리면 뒤 화면 스크롤을 막고, Esc 로 닫으면 버튼으로 포커스를 돌린다
   useEffect(() => {
     if (!open) return
+    const previous = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return
       setOpen(false)
-      document.querySelector<HTMLButtonElement>('.header__menu-toggle')?.focus()
+      toggleRef.current?.focus()
     }
-    const mq = window.matchMedia('(min-width: 1024px)')
-    const onWide = (e: MediaQueryListEvent) => e.matches && setOpen(false)
     document.addEventListener('keydown', onKey)
-    mq.addEventListener('change', onWide)
     return () => {
+      document.body.style.overflow = previous
       document.removeEventListener('keydown', onKey)
-      mq.removeEventListener('change', onWide)
     }
   }, [open])
 
@@ -125,6 +166,19 @@ export function Header({
     return () => observer.disconnect()
   }, [])
 
+  const close = () => {
+    setOpen(false)
+    toggleRef.current?.focus()
+  }
+  const closeOnLink = (e: React.MouseEvent) => {
+    if ((e.target as HTMLElement).closest('a')) setOpen(false)
+  }
+  const tel = allMenu.phone?.replace(/[^0-9]/g, '')
+  const userHref = isMember
+    ? `/${tenantSlug}/member/mypage`
+    : (account[0]?.href ?? `/${tenantSlug}/member/login`)
+  const userLabel = isMember ? '마이페이지' : '로그인'
+
   return (
     <>
       <a className="skip-link" href="#main">
@@ -138,25 +192,12 @@ export function Header({
       >
         <div className="header__inner" ref={innerRef}>
           <h1 className="header__logo">
-            <a className="header__logo-link" href={homeHref} lang="en">
-              {logoUrl && (
-                // eslint-disable-next-line @next/next/no-img-element -- 목업 마크업 유지 (SVG 로고)
-                <img className="header__logo-image" src={logoUrl} alt="" width={2496} height={1696} />
-              )}
-              <span className="header__brand" title={brandName}>
-                {brandName}
-              </span>
+            <a className="header__logo-link" href={homeHref}>
+              <Brand logoUrl={logoUrl} brandName={brandName} className="header__logo" />
             </a>
           </h1>
 
-          <nav
-            className={`header__nav${open ? ' header__nav--open' : ''}`}
-            id="header-nav"
-            aria-label="주 메뉴"
-            onClick={(e) => {
-              if ((e.target as HTMLElement).closest('a')) setOpen(false)
-            }}
-          >
+          <nav className="header__nav" id="header-nav" aria-label="주 메뉴">
             <ul className="header__menu">
               {menu.map((item, index) => (
                 <li
@@ -164,35 +205,161 @@ export function Header({
                   key={`${item.title}-${index}`}
                 >
                   <MenuEntry link={item} className="header__menu-link" />
-                  {item.children && item.children.length > 0 && <Submenu links={item.children} />}
+                  {item.children && item.children.length > 0 && <SubMenu links={item.children} />}
                 </li>
               ))}
             </ul>
           </nav>
 
-          <button
-            className="header__menu-toggle"
-            type="button"
-            aria-label={open ? '전체 메뉴 닫기' : '전체 메뉴 열기'}
-            aria-controls="header-nav"
-            aria-expanded={open}
-            onClick={() => setOpen((v) => !v)}
-          >
-            <i className={open ? 'ri-close-line' : 'ri-menu-line'} aria-hidden="true" />
-          </button>
-
-          <ul className="header__account">
+          <div className="header__actions">
             {memberEnabled && (
-            <MemberAccountLinks
-              slug={tenantSlug}
-              guestLinks={account}
-              linkClassName="header__account-link"
-              asListItems
-            />
+              <a
+                className="header__action-btn header__action-btn--user"
+                href={userHref}
+                aria-label={userLabel}
+                title={userLabel}
+              >
+                <i className="ri-user-line" aria-hidden="true" />
+              </a>
             )}
-          </ul>
+            <button
+              ref={toggleRef}
+              className="header__menu-toggle header__action-btn"
+              type="button"
+              aria-label={open ? '전체 메뉴 닫기' : '전체 메뉴 열기'}
+              aria-controls="all-menu"
+              aria-expanded={open}
+              title="전체메뉴"
+              onClick={() => setOpen((v) => !v)}
+            >
+              <i className={open ? 'ri-close-line' : 'ri-menu-line'} aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </header>
+
+      <div className={`all-menu${open ? ' all-menu--open' : ''}`} id="all-menu" aria-hidden={!open} inert={!open}>
+        <div className="all-menu__backdrop" onClick={() => setOpen(false)} />
+        <div className="all-menu__container">
+          <div className="all-menu__panel" role="dialog" aria-modal="true" aria-labelledby="all-menu-title">
+            <div className="all-menu__top">
+              <button className="all-menu__close" type="button" aria-label="전체 메뉴 닫기" onClick={close}>
+                <i className="ri-close-line" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="all-menu__scroll" onClick={closeOnLink}>
+              <h2 className="sr-only" id="all-menu-title">
+                사이트 전체메뉴
+              </h2>
+
+              <ul className="all-menu__grid">
+                <li className="all-menu__card all-menu__card--brand">
+                  <div className="all-menu__brand-inner">
+                    <a className="all-menu__brand-logo" href={homeHref}>
+                      <Brand logoUrl={logoUrl} brandName={brandName} className="all-menu__brand" />
+                    </a>
+                    <a className="all-menu__brand-cta" href={allMenu.contact.href}>
+                      <span>{allMenu.contact.title}</span>
+                      <i className="ri-arrow-right-line" aria-hidden="true" />
+                    </a>
+                  </div>
+                </li>
+
+                {menu.map((item, index) => (
+                  <li className="all-menu__card" key={`${item.title}-${index}`}>
+                    <div className="all-menu__card-head">
+                      {item.en && (
+                        <span className="all-menu__card-en" lang="en">
+                          {item.en}
+                        </span>
+                      )}
+                      <h3 className="all-menu__card-title">
+                        {item.href ? (
+                          <a href={item.href} {...newWindow(item)}>
+                            {item.title}
+                          </a>
+                        ) : (
+                          item.title
+                        )}
+                      </h3>
+                    </div>
+                    {item.children && item.children.length > 0 && (
+                      <ul className="all-menu__sub-list">
+                        {flatten(item.children).map(({ link, depth }, i) => (
+                          <li
+                            key={`${link.title}-${i}`}
+                            className={depth > 0 ? 'all-menu__sub-item--child' : undefined}
+                          >
+                            {link.href ? (
+                              <a href={link.href} {...newWindow(link)}>
+                                {link.title}
+                              </a>
+                            ) : (
+                              <span>{link.title}</span>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </li>
+                ))}
+
+                {(allMenu.phone || allMenu.hours.length > 0) && (
+                  <li className="all-menu__card all-menu__card--support">
+                    <div className="all-menu__card-head">
+                      <span className="all-menu__card-en" lang="en">
+                        Customer Support
+                      </span>
+                      <h3 className="all-menu__card-title">고객 상담</h3>
+                    </div>
+                    <div className="all-menu__support-content">
+                      {allMenu.phone && (
+                        <div className="all-menu__support-tel">
+                          <span className="all-menu__support-label">대표 전화</span>
+                          <a className="all-menu__support-phone" href={`tel:${tel}`}>
+                            {allMenu.phone}
+                          </a>
+                        </div>
+                      )}
+                      {allMenu.hours.length > 0 && (
+                        <p className="all-menu__support-hours">
+                          {allMenu.hours.map((row) => (
+                            <span className="all-menu__support-hours-row" key={row.days}>
+                              {row.days} {row.time}
+                            </span>
+                          ))}
+                          {allMenu.hoursNote && <span>({allMenu.hoursNote})</span>}
+                        </p>
+                      )}
+                    </div>
+                  </li>
+                )}
+              </ul>
+
+              <div className="all-menu__bottom">
+                <ul className="all-menu__link-box">
+                  {memberEnabled && (
+                    <MemberAccountLinks
+                      slug={tenantSlug}
+                      guestLinks={account}
+                      linkClassName="all-menu__link"
+                      asListItems
+                    />
+                  )}
+                  {allMenu.links.map((link) => (
+                    <li key={link.title}>
+                      <a className="all-menu__link" href={link.href}>
+                        {link.title}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </>
   )
 }
