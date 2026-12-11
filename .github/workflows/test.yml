@@ -246,7 +246,8 @@ jobs:
               a=$(curl -s -o /dev/null -m 20 -w '%{http_code} %{time_total}s' http://localhost:3000/robots.txt)
               b=$(curl -s -o /dev/null -m 20 -w '%{http_code} %{time_total}s' http://localhost:3000/test-tenant/login)
               echo "$t robots=$a login=$b"
-              ps -o pid=,pcpu=,rss=,args= -C node | grep -E 'next|vite' | cut -c1-120 | sed "s/^/$t   /"
+              # next start 는 프로세스 이름을 next-server 로 바꿔 -C node 로는 안 잡힌다
+              ps -eo pid=,pcpu=,rss=,args= | grep -E 'next-server|vite' | grep -v grep | cut -c1-120 | sed "s/^/$t   /"
               sleep 5
             done
           ) > "$RUNNER_TEMP/client-watch.log" 2>&1 &
