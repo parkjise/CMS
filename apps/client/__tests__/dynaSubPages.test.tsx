@@ -78,6 +78,7 @@ describe('dyna 서브 페이지 (T-122)', () => {
         // 기업형 회사 페이지 (T-314b · T-314c)
         'corp-stats', 'corp-profile', 'corp-cards', 'corp-cta', 'corp-greeting', 'corp-values', 'corp-statements',
         'corp-org', 'corp-location', 'corp-table', 'corp-badges', 'corp-mix', 'corp-partners', 'corp-downloads',
+        'corp-faq', 'corp-jobs', 'corp-inquiry', 'page-intro',
       ]),
     )
   })

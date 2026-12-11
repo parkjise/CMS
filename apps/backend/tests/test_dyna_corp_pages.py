@@ -44,6 +44,9 @@ def test_corp_blocks_are_offered_with_readable_labels():
         "corp-mix",
         "corp-partners",
         "corp-downloads",
+        "corp-faq",
+        "corp-jobs",
+        "corp-inquiry",
     }
     for variant, label in corp.items():
         assert label == LAYOUT_LABELS[variant]
@@ -85,3 +88,15 @@ def test_portfolio_and_pr_groups_in_sample_and_menu():
         assert key in pages
         assert menu[key] == parent
         assert "BAZZAR" not in str(pages[key]), key
+
+
+def test_support_group_and_consult_out_of_menu():
+    """고객지원 3쪽은 메뉴에, 상담 · 예약은 메뉴 밖 페이지로 남는다 (T-314e)."""
+    pages = load_sample(CODE)["pages"]
+    menu = {m["key"]: m.get("parent") for m in load_menu(CODE)}
+    assert menu["inquiry"] is None
+    assert menu["faq"] == menu["recruit"] == "inquiry"
+    assert "consult" not in menu and "reservation" not in menu
+    assert {"consult", "reservation"} <= set(pages)
+    text = str(pages)
+    assert "BAZZAR" not in text and "#contact" not in text
