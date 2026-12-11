@@ -29,11 +29,11 @@ describe('다이나 고객지원 블록 (T-314e)', () => {
     expect((items[1] as HTMLDetailsElement).open).toBe(false)
   })
 
-  it('채용 공고: 꼬리표 3개 · 지원 버튼은 문의 페이지', () => {
+  it('채용 공고: 꼬리표 3개 · 지원 버튼', () => {
     const { container } = render(<CorpJobs section={block('recruit', 'corp-jobs')} editable={false} tenantSlug="demo" />)
     expect(container.querySelectorAll('.corp-recruit__layout--2')).toHaveLength(3)
     expect(container.querySelectorAll('.corp-recruit__layout--3')[0].children).toHaveLength(3)
-    expect(screen.getAllByRole('link', { name: /지원하기/ })[0]).toHaveAttribute('href', 'inquiry')
+    expect(screen.getAllByRole('link', { name: /지원하기/ })[0]).toHaveAttribute('href', '#contact')
   })
 
   it('문의 폼: 빈 칸 · 동의 안내 후, 채우면 방문자 문의 API 로 보낸다 (회사명 · 유형은 본문 앞)', async () => {

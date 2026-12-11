@@ -108,7 +108,7 @@ describe('dyna 서브 페이지 (T-122)', () => {
     expect(container.querySelectorAll('.corp-cards .corp-card')).toHaveLength(3)
     expect(container.querySelectorAll('.corp-business__list li')).toHaveLength(9)
     expect(container.querySelectorAll('.corp-business__group')).toHaveLength(4)
-    expect(screen.getAllByRole('link', { name: /관련 제품 보기/ })[0]).toHaveAttribute('href', 'business-products')
+    expect(screen.getAllByRole('link', { name: /관련 제품 보기/ })).toHaveLength(3)
   })
 
   it('연혁: 연도 10개와 구간 탭 4개, 첫 연도가 현재 연도', () => {

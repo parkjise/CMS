@@ -1,6 +1,7 @@
 """T-314b 다이나 기업형 회사 페이지 — 샘플 구성 · 블록 이름표 (DB 없이)."""
 
 from app.data.template_samples import load_menu, load_sample
+from app.services.link_settings import is_url_field, validate_link_url
 from app.services.section_manage import LAYOUT_LABELS, code_page_kinds
 
 CODE = "TPL_DYNA"
@@ -98,5 +99,25 @@ def test_support_group_and_consult_out_of_menu():
     assert menu["faq"] == menu["recruit"] == "inquiry"
     assert "consult" not in menu and "reservation" not in menu
     assert {"consult", "reservation"} <= set(pages)
-    text = str(pages)
-    assert "BAZZAR" not in text and "#contact" not in text
+    assert "BAZZAR" not in str(pages)
+
+
+def test_every_sample_link_passes_link_check():
+    """샘플의 모든 *_url 값은 저장 검사(validate_link_url)를 통과해야 한다.
+
+    통과하지 못하면 고객이 그 블록을 편집 모드에서 저장할 때 실패한다 (T-314e 에서 페이지 이름 링크로 겪음).
+    """
+
+    def walk(value, where):
+        if isinstance(value, list):
+            for i, item in enumerate(value):
+                yield from walk(item, f"{where}[{i}]")
+        elif isinstance(value, dict):
+            for key, val in value.items():
+                if isinstance(val, str) and is_url_field(key):
+                    yield f"{where}.{key}", val
+                else:
+                    yield from walk(val, f"{where}.{key}")
+
+    for where, url in walk(load_sample(CODE), CODE):
+        validate_link_url(where, url)
