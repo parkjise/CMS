@@ -525,6 +525,8 @@ test.describe('T-078 전체 통합 시나리오', () => {
     page,
     request,
   }) => {
+    // 시간이 다 되면 finally 의 템플릿 되돌리기가 못 돌아 뒤 시험이 다이나 화면을 본다 (T-311)
+    test.setTimeout(120_000)
     const headers = authHeader(token)
     const list = (await (await request.get(`${BACKEND_URL}/api/v1/templates`, { headers })).json())
       .data as { templates: Array<{ id: string; locked: boolean; renderer?: string }> }
