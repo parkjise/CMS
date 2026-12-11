@@ -4,13 +4,17 @@ import { dynaManifest } from '@/templates/dyna/manifest'
 import { dynaSample } from '@/templates/dyna/sample-content'
 import { resolvePageSections } from '@/templates/shared/resolveSections'
 import type { PublicSection } from '@/lib/publicSite.types'
+import { fireEvent } from '@testing-library/react'
 import {
+  CorpBadges,
+  CorpCards,
   CorpCta,
   CorpGreeting,
   CorpLocation,
   CorpOrg,
   CorpProfile,
   CorpStats,
+  CorpTable,
   CorpValues,
 } from '@/templates/dyna/components/corp/CorpBlocks'
 
@@ -110,5 +114,51 @@ describe('다이나 회사 블록 (T-314b)', () => {
       <CorpLocation section={section} editable={false} tenantSlug="demo" business={{ hidden_fields: 'address' }} />,
     )
     expect(hidden.container.querySelector('iframe')).toBeNull()
+  })
+
+  it('제품 카드: 꼬리표 탭으로 거르고 [전체보기]로 되돌린다, 사양 상자 · 링크 두 개 (T-314c)', () => {
+    const { container } = render(<CorpCards section={block('business-products', 'corp-cards')} editable={false} tenantSlug="demo" />)
+    const visible = () => [...container.querySelectorAll<HTMLElement>('.corp-card')].filter((c) => !c.hidden).length
+    expect(visible()).toBe(6)
+    fireEvent.click(screen.getByRole('button', { name: '첨단 반도체 부품' }))
+    expect(visible()).toBe(2)
+    expect(screen.getByRole('button', { name: '첨단 반도체 부품' })).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(screen.getByRole('button', { name: '전체보기' }))
+    expect(visible()).toBe(6)
+    expect(container.querySelectorAll('.corp-products__panel')).toHaveLength(6)
+    expect(container.querySelector('.corp-products__link--2 i.ri-file-pdf-line')).not.toBeNull()
+  })
+
+  it('제품 카드: 편집 중에는 탭 없이 모든 카드', () => {
+    render(<CorpCards section={block('business-products', 'corp-cards')} editable tenantSlug="demo" />)
+    expect(screen.queryByRole('button', { name: '전체보기' })).toBeNull()
+  })
+
+  it('핵심 기술: 2칸 큰 카드 + 점 목록 (card_style=wide)', () => {
+    const { container } = render(<CorpCards section={block('business-tech', 'corp-cards')} editable={false} tenantSlug="demo" />)
+    expect(container.querySelector('.corp-grid-2.corp-tech__group')).not.toBeNull()
+    expect(container.querySelectorAll('.corp-tech__layout')).toHaveLength(4)
+    expect(container.querySelectorAll('.corp-tech__list li')).toHaveLength(8)
+  })
+
+  it('단계 카드: 작은 글(STEP) · 사업 카드 모양 (card_style=steps)', () => {
+    const { container } = render(<CorpValues section={block('business', 'corp-values')} editable={false} tenantSlug="demo" />)
+    expect(container.querySelectorAll('.corp-business__group')).toHaveLength(4)
+    expect(container.querySelector('.corp-business__label')).toHaveTextContent('STEP 01')
+  })
+
+  it('사양 표: 칸 이름 머리줄 + 넓은 화면 번호 카드', () => {
+    const { container } = render(<CorpTable section={block('business-tech', 'corp-table')} editable={false} tenantSlug="demo" />)
+    expect([...container.querySelectorAll('thead th')].map((th) => th.textContent)).toEqual([
+      '장비명', '제조사 / 모델', '주요 성능 및 정밀도', '운용 수량',
+    ])
+    expect(container.querySelectorAll('tbody tr')).toHaveLength(4)
+    expect(container.querySelector('.corp-info-card__index')).toHaveTextContent('01')
+  })
+
+  it('인증 카드: 아이콘 · 꼬리표 · 이름 · 설명 · 발급처 8장', () => {
+    const { container } = render(<CorpBadges section={block('business-cert', 'corp-badges')} editable={false} tenantSlug="demo" />)
+    expect(container.querySelectorAll('.corp-cert__group--2')).toHaveLength(8)
+    expect(screen.getByText('IATF 16949:2016')).toHaveClass('corp-cert__title')
   })
 })

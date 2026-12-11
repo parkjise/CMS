@@ -39,6 +39,8 @@ def test_corp_blocks_are_offered_with_readable_labels():
         "corp-statements",
         "corp-org",
         "corp-location",
+        "corp-table",
+        "corp-badges",
     }
     for variant, label in corp.items():
         assert label == LAYOUT_LABELS[variant]
@@ -47,4 +49,17 @@ def test_corp_blocks_are_offered_with_readable_labels():
 def test_sample_text_has_no_old_brand_in_about_pages():
     pages = load_sample(CODE)["pages"]
     for key in ABOUT:
+        assert "BAZZAR" not in str(pages[key]), key
+
+
+BUSINESS = ["business", "business-products", "business-tech", "business-cert"]
+
+
+def test_business_group_has_four_pages_in_sample_and_menu():
+    pages = load_sample(CODE)["pages"]
+    assert set(BUSINESS) <= set(pages)
+    menu = {m["key"]: m.get("parent") for m in load_menu(CODE)}
+    assert menu["business"] is None
+    assert all(menu[key] == "business" for key in BUSINESS[1:])
+    for key in BUSINESS:
         assert "BAZZAR" not in str(pages[key]), key

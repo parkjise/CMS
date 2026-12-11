@@ -1157,8 +1157,8 @@ test.describe('T-078 전체 통합 시나리오', () => {
       await editListText('상단 분류', 'E2E Cat')
       expect(await save()).toEqual(expect.objectContaining({ saved_count: 3, failed_count: 0 }))
 
-      // 본문 문단 · 사진 설명 — 여러 줄 칸은 바깥을 누르면 저장 대기, **굵게** 표기 유지 (T-125-I)
-      await enterEditMode(`${CLIENT_URL}/${slug}/business`)
+      // 본문 문단 — 여러 줄 칸은 바깥을 누르면 저장 대기 (T-125-I) · 기업형 CEO 인사말 (T-314c)
+      await enterEditMode(`${CLIENT_URL}/${slug}/about-greeting`)
       // 스크롤해야 나타나는 영역이라 역할 대신 칸 경로로 찾는다
       const editMultiline = async (dataField: string, text: string) => {
         const box = page.locator(`[data-field="${dataField}"]`).first()
@@ -1168,8 +1168,8 @@ test.describe('T-078 전체 통합 시나리오', () => {
         await page.keyboard.type(text)
         await box.blur()
       }
-      await editMultiline('paragraphs.0', 'E2E **문단**')
-      await editMultiline('caption', 'E2E **설명**')
+      await editMultiline('body', 'E2E 첫 문단\n\nE2E 둘째 문단')
+      await editMultiline('title', 'E2E 인사말 제목')
       expect(await save()).toEqual(expect.objectContaining({ saved_count: 2, failed_count: 0 }))
 
       // 연혁 타임라인 — 연도 → 월 → 사건 겹 목록 (T-125-I)
@@ -1197,9 +1197,10 @@ test.describe('T-078 전체 통합 시나리오', () => {
       expect(await srcOf(visitor.locator('.sub-hero__image'))).toContain(heroUrl)
       await expect(visitor.locator('.corp-stat-card__label').first()).toContainText('E2E 강점')
       await expect(visitor.locator('.breadcrumb__item').nth(1)).toHaveText('E2E Cat')
-      await visitor.goto(`${CLIENT_URL}/${slug}/business`)
-      await expect(visitor.locator('.story-text__desc p').first().locator('strong')).toHaveText('문단')
-      await expect(visitor.locator('.split-story__caption strong').first()).toHaveText('설명')
+      await visitor.goto(`${CLIENT_URL}/${slug}/about-greeting`)
+      // 빈 줄마다 문단
+      await expect(visitor.locator('.corp-greeting__group--2 p')).toHaveText(['E2E 첫 문단', 'E2E 둘째 문단'])
+      await expect(visitor.locator('.corp-greeting__heading')).toHaveText('E2E 인사말 제목')
       await visitor.goto(`${CLIENT_URL}/${slug}/about-history`)
       await expect(visitor.locator('.history-timeline__event').first()).toHaveText('E2E 연혁')
       await visitor.goto(`${CLIENT_URL}/${slug}`)
