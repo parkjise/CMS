@@ -28,6 +28,8 @@ LINKED_TYPES = frozenset({"BOARD_LATEST", "CONTENT_LIST"})
 UNDELETABLE_TYPES = frozenset({"SUB_HERO", "BOARD", "RESERVATION"})
 # 기본 페이지에 더할 수 없는 블록 — 위 + 게시판 샘플 글을 쓰는 최신 공지
 NOT_ADDABLE_TYPES = UNDELETABLE_TYPES | {"NOTICE_LATEST"}
+# 데이터를 연결한 블록 표시 — data_binding.MODE_CONTENT (가져오면 순환 import)
+_MODE_CONTENT = "content"
 
 
 def owner_code(template: Template | None) -> str | None:
@@ -357,15 +359,16 @@ async def fill_missing_slots(
 async def copy_pages(
     db: AsyncSession, tenant_id: UUID, template: Template, pages: list[str]
 ) -> list[UUID]:
-    """그 페이지들에 템플릿 샘플 구성을 — 연결 섹션은 그 뒤로. commit 은 부른 쪽에서"""
+    """그 페이지들에 템플릿 샘플 구성을 — 연결 섹션 · 데이터 연결 블록은 그 뒤로.
+
+    commit 은 부른 쪽에서.
+    """
     code = owner_code(template)
     samples = _sample_pages(template)
     created: list[UUID] = []
     for page_key in pages:
         linked = [
-            s
-            for s in await _live_on_page(db, tenant_id, page_key)
-            if s.section_type in LINKED_TYPES
+            s for s in await _live_on_page(db, tenant_id, page_key) if kept_on_reset(s)
         ]
         items = samples.get(page_key) or []
         for order, item in enumerate(items):
@@ -374,6 +377,16 @@ async def copy_pages(
             section.display_order = len(items) + offset
     await db.flush()
     return created
+
+
+def kept_on_reset(section: Section) -> bool:
+    """[기본 구성으로 되돌리기] 해도 남기는 섹션 (T-311).
+
+    게시판 · 콘텐츠 연결 섹션과 콘텐츠 데이터를 연결해 둔 블록 — 연결 설정을 잃지 않게.
+    """
+    if section.section_type in LINKED_TYPES:
+        return True
+    return (section.data_source or {}).get("mode") == _MODE_CONTENT
 
 
 class ResetError(ValueError):
@@ -388,7 +401,8 @@ async def reset_page(
 ) -> list[UUID]:
     """[기본 구성으로 되돌리기] — 그 페이지 템플릿 섹션은 휴지통, 샘플 구성으로.
 
-    연결 섹션은 그대로 둔다(그 뒤로). commit 은 부른 쪽에서. 만든 섹션 id 를 돌려준다.
+    연결 섹션 · 데이터를 연결한 블록은 그대로 둔다(그 뒤로, T-311).
+    commit 은 부른 쪽에서. 만든 섹션 id 를 돌려준다.
     """
     if (
         template is None
@@ -398,7 +412,7 @@ async def reset_page(
         raise ResetError(MSG_RESET_UNAVAILABLE)
     now = datetime.now(UTC)
     for section in await _live_on_page(db, tenant_id, page_key):
-        if section.section_type not in LINKED_TYPES:
+        if not kept_on_reset(section):
             section.deleted_at = now
             section.updated_at = now
     await db.flush()
