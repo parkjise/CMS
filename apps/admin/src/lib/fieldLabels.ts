@@ -196,6 +196,18 @@ const LABELS: Record<string, string> = {
   kakao_url: '카카오맵 주소',
   naver_url: '네이버지도 주소',
   map_embed_url: '지도 퍼가기 주소',
+  card_style: '카드 모양 (wide = 2칸 큰 카드, steps = 단계 카드)',
+  filter: '꼬리표 거르기 탭 (true)',
+  points: '점 목록',
+  specs: '사양',
+  link2_label: '둘째 링크 문구',
+  link2_url: '둘째 링크 주소',
+  columns: '칸 이름',
+  c1: '둘째 칸',
+  c2: '셋째 칸',
+  c3: '넷째 칸',
+  badges: '인증 · 특허',
+  issuer: '발급처',
 }
 
 export const fieldLabel = (key: string): string => LABELS[key] ?? key

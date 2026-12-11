@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import type { CodeSectionProps } from '../../../shared/contracts'
 import { blockParts } from '../../../shared/blockParts'
 import { CommonSettingsHint } from '../../../shared/CommonSettingsHint'
+import { CorpFilter } from './CorpFilter'
 
 /**
  * 기업형 회사 페이지 블록 — 목업 components/sub/corp-*.html (T-314b, CONTENT_BLOCK layout=corp-*)
@@ -175,49 +176,115 @@ function ProfileCells({ wide, children }: { wide: boolean; children: [ReactNode,
   )
 }
 
+interface Spec {
+  label: string
+  value: string
+}
+
 interface Card {
   image_url?: string
   tag?: string
   title: string
   description?: string
+  /** 점 목록 (사업 분야 · 핵심 기술) */
+  points?: string[]
+  /** 사양 상자 (제품) */
+  specs?: Spec[]
   meta_left?: string
   meta_right?: string
+  /** 아래 링크 — 있으면 아래 글(meta) 대신 */
+  link_label?: string
+  link_url?: string
+  link2_label?: string
+  link2_url?: string
 }
 
 /**
- * 사진 카드 (layout: corp-cards) — 목업 회사개요 '주요 거점 네트워크'
- * 설정 키: 공통 + cards [{ image_url, tag, title, description, meta_left, meta_right }]
+ * 사진 카드 (layout: corp-cards) — 목업 회사개요 거점 · 사업 분야 · 제품 · 핵심 기술
+ * 설정 키: 공통 + card_style('wide' = 2칸 큰 카드) · filter(true = 꼬리표로 거르는 탭) ·
+ *          cards [{ image_url, tag, title, description, points[], specs [{ label, value }],
+ *                   meta_left, meta_right, link_label, link_url, link2_label, link2_url }]
  */
 export function CorpCards(props: CodeSectionProps) {
   const parts = partsOf(props, 'corp-cards')
-  const { list, item, itemImage } = parts
+  const { list, item, itemImage, s } = parts
   const cards = list<Card>('cards')
-  return (
-    <CorpSection props={props} block="corp-cards" parts={parts}>
-      <CorpHead parts={parts} />
-      <div data-style-grid className={gridOf(Math.min(cards.length, 3))}>
-        {cards.map((card, i) => (
-          <div data-style-card className="corp-card" key={`${card.title}-${i}`}>
+  const wide = s('card_style') === 'wide'
+  // 꼬리표 탭 — 편집 중에는 모든 카드를 보여 준다
+  const categories = s('filter') === 'true' && !props.editable ? [...new Set(cards.map((c) => c.tag).filter(Boolean) as string[])] : []
+  const grid = (
+    <div
+      data-style-grid
+      className={wide ? 'corp-grid-2 corp-tech__group' : gridOf(Math.min(cards.length, 3))}
+    >
+      {cards.map((card, i) => {
+        const links = [
+          card.link_label && card.link_url ? { label: card.link_label, url: card.link_url, primary: true } : null,
+          card.link2_label && card.link2_url ? { label: card.link2_label, url: card.link2_url, primary: false } : null,
+        ].filter(Boolean) as { label: string; url: string; primary: boolean }[]
+        return (
+          <div
+            data-style-card
+            data-category={card.tag || undefined}
+            className={`corp-card${wide ? ' corp-tech__layout' : ''}`}
+            key={`${card.title}-${i}`}
+          >
             {(card.image_url || props.editable) && (
-              <div data-style-media className="corp-card__media">
-                {itemImage('cards', i, 'corp-card__image', '(min-width: 1024px) 33vw, 100vw', card.title, `${i + 1}번 카드 사진`)}
+              <div data-style-media className={`corp-card__media${wide ? ' corp-tech__group--2' : ''}`}>
+                {itemImage('cards', i, 'corp-card__image', wide ? '(min-width: 1024px) 50vw, 100vw' : '(min-width: 1024px) 33vw, 100vw', card.title, `${i + 1}번 카드 사진`)}
               </div>
             )}
-            <div className="corp-card__body">
+            <div className={`corp-card__body${wide ? ' corp-tech__group--3' : ''}`}>
               {(card.tag || props.editable) && item('cards', i, 'tag', 'span', 'corp-card__tag', `${i + 1}번 꼬리표`, { maxLength: 20 })}
-              {item('cards', i, 'title', 'h4', 'corp-card__title', `${i + 1}번 제목`, { maxLength: 40 })}
+              {item('cards', i, 'title', 'h4', 'corp-card__title', `${i + 1}번 제목`, { maxLength: 60 })}
               {(card.description || props.editable) &&
-                item('cards', i, 'description', 'p', 'corp-card__desc', `${i + 1}번 설명`, { maxLength: 160, multiline: true })}
-              {(card.meta_left || card.meta_right || props.editable) && (
-                <div className="corp-card__footer">
-                  {item('cards', i, 'meta_left', 'span', undefined, `${i + 1}번 아래 왼쪽`, { maxLength: 30 })}
-                  {item('cards', i, 'meta_right', 'span', undefined, `${i + 1}번 아래 오른쪽`, { maxLength: 30 })}
+                item('cards', i, 'description', 'p', 'corp-card__desc', `${i + 1}번 설명`, { maxLength: 240, multiline: true })}
+              {(card.specs ?? []).length > 0 && (
+                <div className="corp-products__panel">
+                  {(card.specs ?? []).map((spec, j) => (
+                    <div key={`${spec.label}-${j}`}>
+                      <strong>{spec.label}:</strong> {spec.value}
+                    </div>
+                  ))}
                 </div>
+              )}
+              {(card.points ?? []).length > 0 && (
+                <ul className={wide ? 'corp-tech__list' : 'corp-business__list'}>
+                  {(card.points ?? []).map((point, j) => (
+                    <li key={`${point}-${j}`}>{point}</li>
+                  ))}
+                </ul>
+              )}
+              {links.length > 0 ? (
+                <div className="corp-card__footer">
+                  {links.map((link) => (
+                    <a
+                      key={link.url + link.label}
+                      className={link.primary ? 'corp-products__link' : 'corp-products__link--2'}
+                      href={link.url}
+                    >
+                      {!link.primary && <i className="ri-file-pdf-line" aria-hidden="true" />} {link.label}
+                    </a>
+                  ))}
+                </div>
+              ) : (
+                (card.meta_left || card.meta_right || (props.editable && !wide)) && (
+                  <div className="corp-card__footer">
+                    {item('cards', i, 'meta_left', 'span', undefined, `${i + 1}번 아래 왼쪽`, { maxLength: 30 })}
+                    {item('cards', i, 'meta_right', 'span', undefined, `${i + 1}번 아래 오른쪽`, { maxLength: 30 })}
+                  </div>
+                )
               )}
             </div>
           </div>
-        ))}
-      </div>
+        )
+      })}
+    </div>
+  )
+  return (
+    <CorpSection props={props} block="corp-cards" parts={parts}>
+      <CorpHead parts={parts} />
+      {categories.length > 1 ? <CorpFilter categories={categories}>{grid}</CorpFilter> : grid}
     </CorpSection>
   )
 }
@@ -287,32 +354,147 @@ export function CorpGreeting(props: CodeSectionProps) {
 
 interface Value {
   icon_class?: string
+  /** 작은 글 (STEP 01 등) */
+  label?: string
   title: string
   description?: string
 }
 
 /**
- * 아이콘 카드 (layout: corp-values) — 목업 경영 원칙 · 핵심가치
- * 설정 키: 공통 + values [{ icon_class, title, description }]
+ * 아이콘 카드 (layout: corp-values) — 목업 경영 원칙 · 핵심가치 · 사업 진행 단계
+ * 설정 키: 공통 + card_style('steps' = 단계 카드) · values [{ icon_class, label, title, description }]
  */
 export function CorpValues(props: CodeSectionProps) {
   const parts = partsOf(props, 'corp-values')
-  const { list, item } = parts
+  const { list, item, s } = parts
   const values = list<Value>('values')
+  const steps = s('card_style') === 'steps'
+  const cls = steps
+    ? { card: 'corp-business__group', label: 'corp-business__label', title: 'corp-business__title', text: 'corp-business__text' }
+    : { card: 'corp-vision__group--2', label: 'corp-business__label', title: 'corp-vision__title--3', text: 'corp-vision__text--3' }
   return (
-    <CorpSection props={props} block="corp-values corp-vision" parts={parts}>
+    <CorpSection props={props} block={`corp-values ${steps ? 'corp-business' : 'corp-vision'}`} parts={parts}>
       <CorpHead parts={parts} />
-      <div data-style-grid className={gridOf(values.length)}>
+      <div data-style-grid className={`${gridOf(values.length)}${steps ? ' corp-business__layout' : ''}`}>
         {values.map((value, i) => (
-          <div data-style-card className="corp-stat-card corp-vision__group--2" key={`${value.title}-${i}`}>
+          <div data-style-card className={`corp-stat-card ${cls.card}`} key={`${value.title}-${i}`}>
             {value.icon_class && (
               <div className="corp-vision__icon-box">
                 <Icon name={value.icon_class} className="corp-vision__value-icon corp-vision__icon" />
               </div>
             )}
-            {item('values', i, 'title', 'h4', 'corp-vision__title--3', `${i + 1}번 제목`, { maxLength: 40 })}
+            {(value.label || (props.editable && steps)) &&
+              item('values', i, 'label', 'span', cls.label, `${i + 1}번 작은 글`, { lang: 'en', maxLength: 20 })}
+            {item('values', i, 'title', 'h4', cls.title, `${i + 1}번 제목`, { maxLength: 40 })}
             {(value.description || props.editable) &&
-              item('values', i, 'description', 'p', 'corp-vision__text--3', `${i + 1}번 설명`, { maxLength: 160, multiline: true })}
+              item('values', i, 'description', 'p', cls.text, `${i + 1}번 설명`, { maxLength: 160, multiline: true })}
+          </div>
+        ))}
+      </div>
+    </CorpSection>
+  )
+}
+
+interface TableRow {
+  title: string
+  c1?: string
+  c2?: string
+  c3?: string
+}
+
+/**
+ * 사양 표 (layout: corp-table) — 목업 연구 설비 표. 휴대폰은 표, 넓은 화면은 번호 카드
+ * 설정 키: 공통 + columns(칸 이름 4개: 첫 칸 · c1 · c2 · c3) · rows [{ title, c1, c2, c3 }]
+ */
+export function CorpTable(props: CodeSectionProps) {
+  const parts = partsOf(props, 'corp-table-block')
+  const { list, item, s } = parts
+  const columns = list<string>('columns')
+  const rows = list<TableRow>('rows')
+  const keys = ['c1', 'c2', 'c3'] as const
+  const used = keys.filter((_, i) => columns[i + 1])
+  return (
+    <CorpSection props={props} block="corp-table-block corp-tech" parts={parts}>
+      <CorpHead parts={parts} />
+      <div className="corp-table-wrap corp-table-wrap--desktop-cards">
+        <table className="corp-table">
+          <caption className="sr-only">{s('title') || '표'}</caption>
+          <thead>
+            <tr>
+              {columns.slice(0, used.length + 1).map((col, i) => (
+                <th scope="col" key={`${col}-${i}`}>
+                  {col}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, i) => (
+              <tr key={`${row.title}-${i}`}>
+                <th scope="row">{item('rows', i, 'title', 'span', undefined, `${i + 1}번 줄 이름`, { maxLength: 40 })}</th>
+                {used.map((key, j) => (
+                  <td key={key}>{item('rows', i, key, 'span', undefined, `${i + 1}번 줄 ${columns[j + 1]}`, { maxLength: 120 })}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {!props.editable && (
+        <div className="corp-info-cards corp-info-cards--equipment">
+          {rows.map((row, i) => (
+            <article className="corp-info-card" key={`${row.title}-${i}`}>
+              <span className="corp-info-card__index">{String(i + 1).padStart(2, '0')}</span>
+              <h4>{row.title}</h4>
+              <dl>
+                {used.map((key, j) =>
+                  row[key] ? (
+                    <div key={key}>
+                      <dt>{columns[j + 1]}</dt>
+                      <dd>{row[key]}</dd>
+                    </div>
+                  ) : null,
+                )}
+              </dl>
+            </article>
+          ))}
+        </div>
+      )}
+    </CorpSection>
+  )
+}
+
+interface Badge {
+  icon_class?: string
+  tag?: string
+  title: string
+  text?: string
+  issuer?: string
+}
+
+/**
+ * 인증 · 특허 카드 (layout: corp-badges) — 둥근 아이콘 + 꼬리표 + 이름 + 설명 + 발급처
+ * 설정 키: 공통 + badges [{ icon_class, tag, title, text, issuer }]
+ */
+export function CorpBadges(props: CodeSectionProps) {
+  const parts = partsOf(props, 'corp-badges')
+  const { list, item } = parts
+  const badges = list<Badge>('badges')
+  return (
+    <CorpSection props={props} block="corp-badges corp-cert" parts={parts}>
+      <CorpHead parts={parts} />
+      <div data-style-grid className={gridOf(badges.length)}>
+        {badges.map((badge, i) => (
+          <div data-style-card className="corp-card corp-cert__group--2" key={`${badge.title}-${i}`}>
+            {badge.icon_class && (
+              <div className="corp-cert__icon-box">
+                <Icon name={badge.icon_class} className="corp-cert__icon" />
+              </div>
+            )}
+            {(badge.tag || props.editable) && item('badges', i, 'tag', 'span', 'corp-card__tag', `${i + 1}번 꼬리표`, { maxLength: 20 })}
+            {item('badges', i, 'title', 'h4', 'corp-cert__title', `${i + 1}번 이름`, { maxLength: 40 })}
+            {(badge.text || props.editable) && item('badges', i, 'text', 'p', 'corp-cert__text', `${i + 1}번 설명`, { maxLength: 60 })}
+            {(badge.issuer || props.editable) && item('badges', i, 'issuer', 'span', 'corp-cert__label', `${i + 1}번 발급처`, { maxLength: 40 })}
           </div>
         ))}
       </div>

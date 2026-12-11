@@ -43,6 +43,7 @@ import { SubHero } from './components/sub/SubHero'
 import { SubNav, type SubNavTab } from './components/sub/SubNav'
 import { ValueCircles } from './components/sub/ValueCircles'
 import {
+  CorpBadges,
   CorpCards,
   CorpCta,
   CorpGreeting,
@@ -51,6 +52,7 @@ import {
   CorpProfile,
   CorpStatements,
   CorpStats,
+  CorpTable,
   CorpValues,
 } from './components/corp/CorpBlocks'
 import { ConsultBoard } from '../shared/board/ConsultBoard'
@@ -314,6 +316,10 @@ export default function DynaTemplate({
         return <CorpOrg {...props} />
       case 'corp-location':
         return <CorpLocation {...props} business={siteInfo} />
+      case 'corp-table':
+        return <CorpTable {...props} />
+      case 'corp-badges':
+        return <CorpBadges {...props} />
       default:
         return null
     }

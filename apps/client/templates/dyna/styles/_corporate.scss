@@ -156,3 +156,42 @@ $corp-plain: '.corp-section:not(.corp-section--alt)';
     border-bottom: 1px solid var(--color-border);
   }
 }
+
+// 거르기 탭으로 숨긴 카드 (T-314c) — 카드의 display 규칙보다 앞서게
+.corp-card[hidden] {
+  display: none !important;
+}
+
+// 사양 표 넓은 화면 카드 (목업 desktop-corporate — 연구 설비)
+@include lg {
+  .corp-info-cards--equipment {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    dl {
+      margin: 0;
+      display: grid;
+      gap: 20px;
+    }
+    dt {
+      margin-bottom: 4px;
+    }
+    dd {
+      font-size: 16px;
+    }
+  }
+  .corp-info-card__index {
+    display: inline-block;
+    margin-bottom: 24px;
+    color: #111;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+  }
+  .corp-info-card h4 {
+    margin: 0 0 28px;
+    color: #111;
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+}

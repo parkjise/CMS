@@ -48,21 +48,17 @@ export const dynaManifest: TemplateManifest = {
       parent: 'about',
       default_sections: ['SUB_HERO', 'CONTENT_BLOCK'],
     },
+    // 사업분야 4쪽 — 기업형 목업 (T-314c)
     {
       key: 'business',
-      title: '사업영역',
+      title: '사업분야',
+      tab_title: '사업소개',
       menu: 'gnb',
-      default_sections: [
-        'SUB_HERO',
-        'CONTENT_BLOCK',
-        'CONTENT_BLOCK',
-        'CONTENT_BLOCK',
-        'CONTENT_BLOCK',
-        'CONTENT_BLOCK',
-        'CONTENT_BLOCK',
-        'CONTENT_BLOCK',
-      ],
+      default_sections: ['SUB_HERO', 'CONTENT_BLOCK', 'CONTENT_BLOCK', 'CONTENT_BLOCK'],
     },
+    { key: 'business-products', title: '제품·서비스', menu: 'sub', parent: 'business', default_sections: ['SUB_HERO', 'CONTENT_BLOCK'] },
+    { key: 'business-tech', title: '기술력·경쟁력', menu: 'sub', parent: 'business', default_sections: ['SUB_HERO', 'CONTENT_BLOCK', 'CONTENT_BLOCK'] },
+    { key: 'business-cert', title: '인증 및 특허', menu: 'sub', parent: 'business', default_sections: ['SUB_HERO', 'CONTENT_BLOCK', 'CONTENT_BLOCK'] },
     // 게시판 (T-123) — BOARD 섹션의 board 값: notice | consult | reservation
     { key: 'notice', title: '공지사항', menu: 'gnb', default_sections: ['SUB_HERO', 'BOARD'] },
     {

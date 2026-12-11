@@ -948,154 +948,503 @@
         "section_type": "SUB_HERO",
         "label": "상단 비주얼",
         "settings": {
-          "eyebrow": "Business",
-          "title": "사업 소개",
-          "category": "Business",
+          "eyebrow": "Business Overview",
+          "title": "사업소개",
+          "category": "사업분야",
           "image_url": "/templates/dyna/1.0.0/unsplash/business-detail.jpg"
         }
       },
       {
         "section_type": "CONTENT_BLOCK",
-        "label": "사업 소개 문구",
+        "label": "사업 분야",
         "settings": {
-          "layout": "page-intro",
-          "eyebrow": "Our Business",
-          "title": "사람을 향한 생각으로\n더 나은 경험을 만듭니다.",
-          "description": "상담부터 실행, 사후 관리까지. BAZZAR는 모든 과정에 한결같은 기준과 진심을 담습니다."
-        }
-      },
-      {
-        "section_type": "CONTENT_BLOCK",
-        "label": "관점",
-        "settings": {
-          "layout": "split-story",
-          "lined": true,
-          "en_title": "BAZZAR PERSPECTIVE",
-          "sub_title": "좋은 서비스,\n왜 ‘온도’에서 시작할까요?",
-          "paragraphs": [
-            "만족은 결과만으로 만들어지지 않습니다.\n처음 건네는 인사, 기다리는 시간, 마지막 배웅까지\n작은 순간이 쌓여 하나의 경험이 됩니다.",
-            "신뢰도 마찬가지입니다.\n설명의 깊이, 약속을 지키는 태도, 꾸준한 관리가\n함께 맞물릴 때 비로소 단단해집니다.",
-            "화려한 기능을 더하는 것만으로는 한계가 있습니다.\n**사람과 사람 사이의 온도가 맞아야 고객이 다시 찾고, 오래 머무는 관계**가 됩니다.",
-            "BAZZAR가 서비스의 ‘온도’에 주목해 온 이유는 바로 이 지점에 있습니다."
-          ],
-          "image_url": "/templates/dyna/1.0.0/unsplash/business-office.jpg",
-          "image_alt": "목재 마감과 자연광이 어우러진 업무 공간"
-        }
-      },
-      {
-        "section_type": "CONTENT_BLOCK",
-        "label": "일하는 방식",
-        "settings": {
-          "layout": "split-story-reverse",
-          "en_title": "OUR APPROACH",
-          "sub_title": "결과 자체보다\n‘과정이 만드는 신뢰’에 주목합니다",
-          "paragraphs": [
-            "좋은 결과는 혼자 만들어지지 않습니다.\n충분한 상담과 정확한 진단, 꼼꼼한 준비가\n고객의 선택과 경험 전체에 영향을 줍니다.",
-            "한 번에 많은 것을 바꾸는 것이 아니라\n지금 필요한 것부터 차근차근 설계하고 확인하는 것.\n이것이 BAZZAR가 일하는 방식이며\n모든 서비스의 출발점입니다.",
-            "**BAZZAR는 고객이 안심하고 맡길 수 있는\n과정을 어떻게 설계할 것인가에 초점을 둡니다.**"
-          ],
-          "image_url": "/templates/dyna/1.0.0/unsplash/business-meeting.jpg",
-          "image_alt": "긴 목재 테이블과 의자가 배치된 회의실",
-          "caption": "사례와 결과는 모든 고객에게 동일하게 나타나지 않습니다.\n실제 진행은 고객의 목적, 일정, 예산, 환경을 함께 고려해 결정합니다."
-        }
-      },
-      {
-        "section_type": "CONTENT_BLOCK",
-        "label": "주요 이력",
-        "settings": {
-          "layout": "milestone-split",
-          "en_title": "TRACK RECORD",
-          "sub_title": "14년의 경험이 지금 이곳에 있습니다",
-          "paragraphs": [
-            "BAZZAR의 서비스 철학은\n오랜 현장 경험에서 출발했습니다.",
-            "BAZZAR의 노하우는 책 속의 이론이 아닙니다.\n14년 동안 쌓아 온 경험이 오늘의 서비스에 있습니다."
-          ],
-          "left_image_url": "/templates/dyna/1.0.0/unsplash/business-office.jpg",
-          "left_image_alt": "채광이 풍부한 현대적인 업무 공간",
-          "right_image_url": "/templates/dyna/1.0.0/unsplash/business-meeting.jpg",
-          "right_image_alt": "협업을 위한 회의 공간",
-          "milestones": [
-            {
-              "year": "2012",
-              "text": "BAZZAR 첫 문을 열다\n‘한결같은 온도’를 약속하며 서울 강남에서 시작"
-            },
-            {
-              "year": "2021",
-              "text": "본점 확장 이전\n프라이빗 라운지 신설로 1:1 상담 환경 완성"
-            },
-            {
-              "year": "2024",
-              "text": "시그니처 프로그램 2.0 출시\n고객 전담 매니저 제도 도입으로 사후 관리 강화"
-            }
-          ]
-        }
-      },
-      {
-        "section_type": "CONTENT_BLOCK",
-        "label": "품질 인증",
-        "settings": {
-          "layout": "banner-split",
-          "en_title": "CERTIFIED\nSERVICE\nQUALITY",
-          "sub_title": "서비스 품질 인증, BAZZAR",
-          "paragraphs": [
-            "서비스 품질 인증은 고객 응대, 운영 절차, 사후 관리 등\n서비스 전 과정을 객관적인 기준으로 평가하는 제도입니다.",
-            "전문 인증 기관이 공간, 인력, 운영 매뉴얼,\n고객 만족 관리 체계를 엄격하게 심사해\n기준을 충족한 곳에만 인증을 부여합니다.",
-            "**BAZZAR는 그 전문성과 신뢰성을 공식적으로 인정받았습니다.**"
-          ],
-          "image_url": "/templates/dyna/1.0.0/unsplash/business-entrance.jpg",
-          "image_alt": "빛이 들어오는 콘크리트 계단과 아치형 입구"
-        }
-      },
-      {
-        "section_type": "CONTENT_BLOCK",
-        "label": "맞춤 설계",
-        "settings": {
-          "layout": "criteria-cards",
-          "en_title": "PERSONALIZED PLAN",
-          "sub_title": "모든 서비스는\n개인별 상담에서 시작합니다",
-          "paragraphs": [
-            "좋은 서비스는 누구에게나 똑같이 적용되는 패키지가 아닙니다.\n같은 요청이라도 고객마다 필요한 것은 모두 다릅니다.",
-            "BAZZAR는 상품명보다 현재 상황을 먼저 살피고\n진행의 우선순위를 정하는 과정을 중요하게 생각합니다."
-          ],
+          "layout": "corp-cards",
+          "eyebrow": "BUSINESS OVERVIEW",
+          "title": "초정밀 기술력으로 완성하는\n다이나텍의 3대 핵심 미래 사업",
+          "description": "다이나텍은 친환경 e-모빌리티, 차세대 반도체 장비 부품, 지능형 스마트 팩토리 자동화의 세 축을 중심으로\n글로벌 산업 생태계의 패러다임 변화를 주도하고 있습니다.",
           "cards": [
             {
-              "image_url": "/templates/dyna/1.0.0/unsplash/business-meeting.jpg",
-              "title": "상담",
-              "text": "목적 · 일정 · 예산 · 선호"
+              "image_url": "/templates/dyna/1.0.0/corp/biz-ev-charging.webp",
+              "tag": "DIVISION 01",
+              "title": "친환경 e-모빌리티 솔루션",
+              "description": "전기차 및 수소차의 에너지 효율을 극대화하는 배터리 열관리 통합 모듈, 정밀 전동 액추에이터 및 초고압 제어 밸브를 생산합니다.",
+              "points": [
+                "배터리 팩 냉각 밸브 (Multi-way Valve)",
+                "전자식 팽창 밸브 (EXV)",
+                "수소연료전지 고압 레귤레이터"
+              ],
+              "link_label": "관련 제품 보기 →",
+              "link_url": "business-products"
             },
             {
-              "image_url": "/templates/dyna/1.0.0/unsplash/business-detail.jpg",
-              "title": "설계",
-              "text": "우선순위 · 범위 · 진행 방식"
+              "image_url": "/templates/dyna/1.0.0/corp/biz-circuit.webp",
+              "tag": "DIVISION 02",
+              "title": "첨단 반도체·디스플레이 부품",
+              "description": "나노급 공정을 지원하는 진공 챔버 핵심 부품, 초정밀 정전척(ESC), 고내식 표면처리 가스 유체 제어 블록을 공급합니다.",
+              "points": [
+                "진공 챔버 초정밀 리니어 부품",
+                "고청정 세라믹 복합 척(Chuck)",
+                "초정밀 가스 블록 & 매니폴드"
+              ],
+              "link_label": "관련 제품 보기 →",
+              "link_url": "business-products"
             },
             {
-              "image_url": "/templates/dyna/1.0.0/unsplash/business-office.jpg",
-              "title": "관리",
-              "text": "진행 점검 · 사후 관리 · 피드백"
+              "image_url": "/templates/dyna/1.0.0/corp/biz-robot-arm.webp",
+              "tag": "DIVISION 03",
+              "title": "스마트 팩토리 & 로보틱스",
+              "description": "생산성 향상과 무인화를 위한 협동로봇 전동 그리퍼, 자율이송로봇(AMR) 구동 모듈 및 AI 비전 고속 검사 솔루션을 제공합니다.",
+              "points": [
+                "지능형 정밀 전동 그리퍼 시스템",
+                "AMR/AGV 고하중 휠 드라이브",
+                "딥러닝 3D 표면 비전 검사기"
+              ],
+              "link_label": "관련 제품 보기 →",
+              "link_url": "business-products"
             }
           ]
         }
       },
       {
         "section_type": "CONTENT_BLOCK",
-        "label": "약속",
+        "label": "진행 단계",
         "settings": {
-          "layout": "value-circles",
-          "en_title": "BAZZAR PROMISE",
-          "sub_title": "화려한 약속보다 정직한 설명",
-          "paragraphs": [
-            "BAZZAR의 목표는\n고객이 오래 만족할 수 있는 조건을 이해하고\n그 조건을 고객 한 분 한 분에게 맞게 설계하는 것입니다.",
-            "시간이 만든 신뢰는\n시간과 계획을 가지고 지켜 가야 합니다."
-          ],
-          "bg_image_url": "/templates/dyna/1.0.0/unsplash/business-hero.jpg",
+          "layout": "corp-values",
+          "tone": "alt",
+          "head_style": "sub",
+          "card_style": "steps",
+          "eyebrow": "TOTAL SOLUTION WORKFLOW",
+          "title": "설계부터 양산·품질검증까지\n원스톱(One-Stop) 엔지니어링 프로세스",
+          "description": "고객의 요구 사양 접수부터 설계 해석, 시제품 제작, 대량 양산 및 전수 품질 검사까지\n자체 통합 시스템을 통해 개발 기간을 단축하고 최고의 신뢰성을 보장합니다.",
           "values": [
-            "화려한 약속보다\n정직한 설명",
-            "무리한 진행보다\n안전한 계획",
-            "일시적 만족보다\n오래 이어질\n신뢰"
+            {
+              "label": "STEP 01",
+              "title": "선행 R&D 및 CAE 해석",
+              "description": "3D 유동·구조 해석과 열해석을 통한 사전 구조 최적화 및 간섭 검증"
+            },
+            {
+              "label": "STEP 02",
+              "title": "초정밀 금형 & 프로토타입",
+              "description": "초고속 5축 머시닝센터 기반 신속한 시제품 제작 및 기능 성능 평가"
+            },
+            {
+              "label": "STEP 03",
+              "title": "스마트 양산 & 클린룸 조립",
+              "description": "Class 100 항온·항습 클린룸 및 자동화 라인에서 대량 정밀 생산"
+            },
+            {
+              "label": "STEP 04",
+              "title": "초신뢰성 시험 & 전수 검사",
+              "description": "-40℃~150℃ 가혹 내구 환경 시험 및 3D 광학 전수 불량 검사"
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "안내 배너",
+        "settings": {
+          "layout": "corp-cta",
+          "tone": "alt",
+          "title": "엔지니어링 제안 및 부품 개발 견적이 필요하신가요?",
+          "description": "고객사의 요구 사양에 맞춘 맞춤형 설계 및 견적 솔루션을 신속하게 제공해 드립니다.",
+          "primary_label": "개발 문의 및 견적 요청",
+          "primary_url": "#contact",
+          "secondary_label": "사업 종합 카탈로그 보기",
+          "secondary_url": "business-products"
+        }
+      }
+    ],
+    "business-products": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단 비주얼",
+        "settings": {
+          "eyebrow": "Products & Solutions",
+          "title": "제품·서비스",
+          "category": "사업분야",
+          "image_url": "/templates/dyna/1.0.0/unsplash/business-detail.jpg"
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "제품 목록",
+        "settings": {
+          "layout": "corp-cards",
+          "filter": "true",
+          "eyebrow": "PRODUCTS & SERVICES",
+          "title": "초정밀 기술이 집약된\n다이나텍 대표 제품 라인업",
+          "description": "글로벌 표준 규격과 엄격한 신뢰성 테스트를 통과한 고성능 정밀 부품 및 시스템을 확인하세요.",
+          "cards": [
+            {
+              "image_url": "/templates/dyna/1.0.0/corp/biz-engineer.webp",
+              "tag": "친환경 e-모빌리티",
+              "title": "차세대 EV 배터리 멀티웨이 냉각 밸브 (ITV-400)",
+              "description": "배터리 팩, 모터, 실내 공조의 냉매 및 냉각수 흐름을 4채널로 통합 제어하는 차세대 고효율 밸브 모듈입니다.",
+              "specs": [
+                {
+                  "label": "작동 전압",
+                  "value": "DC 9V ~ 16V"
+                },
+                {
+                  "label": "응답 속도",
+                  "value": "≤ 0.25 sec"
+                },
+                {
+                  "label": "사용 온도",
+                  "value": "-40℃ ~ 125℃"
+                }
+              ],
+              "link_label": "견적 문의",
+              "link_url": "#contact",
+              "link2_label": "카탈로그",
+              "link2_url": "#"
+            },
+            {
+              "image_url": "/templates/dyna/1.0.0/corp/biz-machining.webp",
+              "tag": "친환경 e-모빌리티",
+              "title": "초정밀 전자식 팽창 밸브 (EXV-80 Series)",
+              "description": "마이크로스텝 스테핑 모터와 정밀 오리피스를 탑재하여 미세 냉매 유량을 오차 없이 정밀 제어합니다.",
+              "specs": [
+                {
+                  "label": "제어 스텝",
+                  "value": "500 Pulse / Full Stroke"
+                },
+                {
+                  "label": "최대 압력",
+                  "value": "4.5 MPa"
+                },
+                {
+                  "label": "적용 유체",
+                  "value": "R134a, R1234yf, CO₂"
+                }
+              ],
+              "link_label": "견적 문의",
+              "link_url": "#contact",
+              "link2_label": "카탈로그",
+              "link2_url": "#"
+            },
+            {
+              "image_url": "/templates/dyna/1.0.0/corp/biz-circuit.webp",
+              "tag": "첨단 반도체 부품",
+              "title": "초진공 챔버 펜듈럼 게이트 밸브 (SGV-250)",
+              "description": "반도체 박막 증착(CVD) 및 식각(Etch) 공정용 초고진공 상태를 무진동, 파티클 제로로 완벽 차단합니다.",
+              "specs": [
+                {
+                  "label": "도달 진공도",
+                  "value": "1 × 10⁻⁸ Torr"
+                },
+                {
+                  "label": "내구 수명",
+                  "value": "200만 Cycle 무보수"
+                },
+                {
+                  "label": "표면 처리",
+                  "value": "특수 하드 아노다이징 코팅"
+                }
+              ],
+              "link_label": "견적 문의",
+              "link_url": "#contact",
+              "link2_label": "카탈로그",
+              "link2_url": "#"
+            },
+            {
+              "image_url": "/templates/dyna/1.0.0/corp/biz-lab.webp",
+              "tag": "첨단 반도체 부품",
+              "title": "나노급 세라믹 정전척 (ESC-300 Plus)",
+              "description": "12인치 웨이퍼를 균일한 정전 흡착력으로 고정하며 정밀한 다구역(Multi-zone) 히팅 및 냉각을 지원합니다.",
+              "specs": [
+                {
+                  "label": "적용 웨이퍼",
+                  "value": "300mm (12 Inch)"
+                },
+                {
+                  "label": "온도 제어 균일도",
+                  "value": "±0.5℃ 이내"
+                },
+                {
+                  "label": "소재",
+                  "value": "초고순도 Al₂O₃ / AlN 복합재"
+                }
+              ],
+              "link_label": "견적 문의",
+              "link_url": "#contact",
+              "link2_label": "카탈로그",
+              "link2_url": "#"
+            },
+            {
+              "image_url": "/templates/dyna/1.0.0/corp/biz-robot-arm.webp",
+              "tag": "스마트 자동화·로봇",
+              "title": "지능형 협동로봇 전동 서보 그리퍼 (EG-60 Pro)",
+              "description": "공압 배관 없이 전기 신호만으로 파지력과 스트로크를 미세 제어하여 정밀 조립 및 이송 작업을 수행합니다.",
+              "specs": [
+                {
+                  "label": "파지력 조절",
+                  "value": "10N ~ 250N 가변 제어"
+                },
+                {
+                  "label": "스트로크",
+                  "value": "60mm (0.01mm 분해능)"
+                },
+                {
+                  "label": "통신 규격",
+                  "value": "EtherCAT / Modbus RTU"
+                }
+              ],
+              "link_label": "견적 문의",
+              "link_url": "#contact",
+              "link2_label": "카탈로그",
+              "link2_url": "#"
+            },
+            {
+              "image_url": "/templates/dyna/1.0.0/corp/biz-robot.webp",
+              "tag": "스마트 자동화·로봇",
+              "title": "AMR 고하중 인휠 드라이브 모듈 (IWM-800)",
+              "description": "BLDC 모터, 고감속 유성기어, 전자기 브레이크 및 듀얼 엔코더가 일체화된 컴팩트 고출력 구동 휠입니다.",
+              "specs": [
+                {
+                  "label": "최대 적재 하중",
+                  "value": "축당 800 kg"
+                },
+                {
+                  "label": "정격 출력",
+                  "value": "750W (최대 속도 2.0 m/s)"
+                },
+                {
+                  "label": "보호 등급",
+                  "value": "IP65 방진방수"
+                }
+              ],
+              "link_label": "견적 문의",
+              "link_url": "#contact",
+              "link2_label": "카탈로그",
+              "link2_url": "#"
+            }
+          ]
+        }
+      }
+    ],
+    "business-tech": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단 비주얼",
+        "settings": {
+          "eyebrow": "R&D Core Tech",
+          "title": "기술력·경쟁력",
+          "category": "사업분야",
+          "image_url": "/templates/dyna/1.0.0/unsplash/business-detail.jpg"
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "핵심 기술",
+        "settings": {
+          "layout": "corp-cards",
+          "card_style": "wide",
+          "eyebrow": "R&D & TECHNOLOGY",
+          "title": "초격차 기술로 미래를 선도하는\n다이나텍의 4대 핵심 역량",
+          "description": "다이나텍은 매년 매출의 8% 이상을 연구개발에 투자하며, 세계 최고 수준의 정밀도와 신뢰성을 구현하는\n독자 원천 기술을 지속적으로 고도화하고 있습니다.",
+          "cards": [
+            {
+              "image_url": "/templates/dyna/1.0.0/corp/biz-machining.webp",
+              "tag": "CORE TECH 01",
+              "title": "초정밀 미세 형상 가공 기술 (Micro-Precision Machining)",
+              "description": "±1μm(1마이크론) 이하의 초정밀 치수 공차와 Ra 0.05μm 급 경면 조도를 달성하는 다이나텍만의 초고속 다축 가공 알고리즘 및 열변위 보정 기술입니다.",
+              "points": [
+                "독일/스위스산 초정밀 5축 머시닝센터 및 복합 CNC 선반 라인 운용",
+                "실시간 가공열 자동 보정(Thermal Compensation) 시스템"
+              ]
+            },
+            {
+              "image_url": "/templates/dyna/1.0.0/corp/biz-engineer.webp",
+              "tag": "CORE TECH 02",
+              "title": "고기능성 표면처리 & 박막 코팅 기술",
+              "description": "부식성 가스와 마찰열이 발생하는 가혹 공정에서도 마모율을 90% 이상 저감하는 플라즈마 전해산화(PEO) 및 다이아몬드상 카본(DLC) 복합 코팅 기술을 보유하고 있습니다.",
+              "points": [
+                "친환경 무크롬 표면처리 및 나노 세라믹 복합 피막 형성",
+                "염수분무 1,000시간 방청 및 500℃ 초고온 내열 특성 확보"
+              ]
+            },
+            {
+              "image_url": "/templates/dyna/1.0.0/corp/biz-robot-arm.webp",
+              "tag": "CORE TECH 03",
+              "title": "딥러닝 AI 기반 인라인 전수 검사 시스템",
+              "description": "자체 개발한 AI 비전 알고리즘과 초고속 3D 레이저 스캐너를 통합하여 제조 라인에서 생산되는 전 제품의 0.1μm 미세 스크래치와 조립 불량을 실시간 100% 검출합니다.",
+              "points": [
+                "제품 1개당 0.15초 이내 초고속 전방위 검사 완료",
+                "딥러닝 가성 불량률 0.01% 이하 학습 최적화"
+              ]
+            },
+            {
+              "image_url": "/templates/dyna/1.0.0/corp/biz-lab.webp",
+              "tag": "CORE TECH 04",
+              "title": "극한 환경 신뢰성 시험 인프라",
+              "description": "-40℃ 극저온부터 150℃ 초고온까지 10,000사이클 이상의 급속 열충격 및 100G 고진동 시험을 수행할 수 있는 국가공인급 첨단 신뢰성 랩을 사내 구축하여 운영합니다.",
+              "points": [
+                "국제 공인 시험 규격 ISO 17025 준수 설비",
+                "전기차 15년 30만 km 주행 보증 내구 수명 시뮬레이션"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "연구 설비",
+        "settings": {
+          "layout": "corp-table",
+          "head_style": "sub",
+          "eyebrow": "R&D FACILITIES",
+          "title": "세계적 수준의 첨단 연구·측정 장비",
+          "columns": [
+            "장비명",
+            "제조사 / 모델",
+            "주요 성능 및 정밀도",
+            "운용 수량"
           ],
-          "more_label": "BAZZAR만의 서비스 더 알아보기",
-          "more_page": "home",
-          "more_hash": "services"
+          "rows": [
+            {
+              "title": "초정밀 5축 머시닝센터",
+              "c1": "독일 DMG MORI (DMU 65)",
+              "c2": "분해능 0.0001mm, 스핀들 30,000 RPM 초정밀 미세가공",
+              "c3": "12대"
+            },
+            {
+              "title": "초고정밀 3차원 측정기 (CMM)",
+              "c1": "독일 Carl Zeiss (Prismo Ultra)",
+              "c2": "최대 허용 오차 0.5 + L/500 μm, 나노 레벨 비접촉 광학 측정",
+              "c3": "4대"
+            },
+            {
+              "title": "급속 복합 열충격 챔버",
+              "c1": "일본 ESPEC (TSA Series)",
+              "c2": "온도 범위 -70℃ ~ 200℃, 5분 내 온도 전환 가혹 신뢰성 검증",
+              "c3": "6대"
+            },
+            {
+              "title": "초청정 클래스 100 클린룸",
+              "c1": "DYNATECH 자체 엔지니어링",
+              "c2": "입자 크기 0.1μm 이하 100개 미만 제어, 반도체급 조립 청정도",
+              "c3": "3개 라인"
+            }
+          ]
+        }
+      }
+    ],
+    "business-cert": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단 비주얼",
+        "settings": {
+          "eyebrow": "Certificates & Patents",
+          "title": "인증 및 특허",
+          "category": "사업분야",
+          "image_url": "/templates/dyna/1.0.0/unsplash/business-detail.jpg"
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "인증 · 특허 현황",
+        "settings": {
+          "layout": "corp-stats",
+          "eyebrow": "CERTIFICATES & PATENTS",
+          "title": "공인된 품질과 독자 지식재산권으로\n글로벌 신뢰를 증명합니다",
+          "description": "다이나텍은 국제 자동차 품질규격(IATF 16949) 및 ISO 통합 인증과 120여 건의 국내외 특허를 통해\n철저한 품질 관리와 기술적 독창성을 공식 인정받고 있습니다.",
+          "stats": [
+            {
+              "icon_class": "ri-shield-star-line",
+              "number": "85",
+              "unit": "건",
+              "label": "국내 특허 등록",
+              "text": "정밀 제어 밸브 및 가공 기술 독점 권리"
+            },
+            {
+              "icon_class": "ri-global-line",
+              "number": "38",
+              "unit": "건",
+              "label": "해외 PCT 특허",
+              "text": "미국·유럽·중국·일본 해외 특허 출원/등록"
+            },
+            {
+              "icon_class": "ri-verified-badge-line",
+              "number": "4",
+              "unit": "대",
+              "label": "글로벌 통합 인증",
+              "text": "IATF 16949, ISO 9001/14001/45001"
+            },
+            {
+              "icon_class": "ri-medal-line",
+              "number": "1",
+              "unit": "등급",
+              "label": "기술평가 최고등급",
+              "text": "기술신용보증기금 TCB 기술평가 TI-1"
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "인증 · 특허 목록",
+        "settings": {
+          "layout": "corp-badges",
+          "badges": [
+            {
+              "icon_class": "ri-car-line",
+              "tag": "국제 표준 규격",
+              "title": "IATF 16949:2016",
+              "text": "자동차 품질경영시스템 인증",
+              "issuer": "발급기관: Lloyd's Register"
+            },
+            {
+              "icon_class": "ri-award-line",
+              "tag": "품질 경영",
+              "title": "ISO 9001:2015",
+              "text": "품질경영시스템 국제인증",
+              "issuer": "발급기관: BSI Group"
+            },
+            {
+              "icon_class": "ri-leaf-line",
+              "tag": "환경 경영",
+              "title": "ISO 14001:2015",
+              "text": "환경경영시스템 국제인증",
+              "issuer": "발급기관: BSI Group"
+            },
+            {
+              "icon_class": "ri-shield-cross-line",
+              "tag": "안전 보건",
+              "title": "ISO 45001:2018",
+              "text": "안전보건경영시스템 국제인증",
+              "issuer": "발급기관: BSI Group"
+            },
+            {
+              "icon_class": "ri-lightbulb-line",
+              "tag": "정부 공인",
+              "title": "이노비즈 (INNO-BIZ)",
+              "text": "기술혁신형 중소기업 확인",
+              "issuer": "중소벤처기업부"
+            },
+            {
+              "icon_class": "ri-briefcase-line",
+              "tag": "정부 공인",
+              "title": "메인비즈 (Main-Biz)",
+              "text": "경영혁신형 중소기업 확인",
+              "issuer": "중소벤처기업부"
+            },
+            {
+              "icon_class": "ri-file-shield-line",
+              "tag": "등록 특허",
+              "title": "전기차 열관리 통합밸브",
+              "text": "등록번호 제10-2458921호",
+              "issuer": "대한민국 특허청"
+            },
+            {
+              "icon_class": "ri-file-shield-line",
+              "tag": "등록 특허",
+              "title": "초정밀 정전척 코팅기술",
+              "text": "등록번호 제10-2391084호",
+              "issuer": "대한민국 특허청"
+            }
+          ]
         }
       }
     ],
