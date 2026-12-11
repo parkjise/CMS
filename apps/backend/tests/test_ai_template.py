@@ -48,20 +48,25 @@ async def setup_tenant(test_tenant: dict):
         ("general", "GENERAL", "다 범용", "BASIC"),
         ("pension", "PENSION", "라 펜션", "BASIC"),
         ("premium", "HOSPITAL", "마 병원 고급", "PREMIUM"),
+        ("theme", "HOSPITAL", "가가 병원 테마형", "BASIC"),
     ]:
         tid = str(uuid.uuid4())
         ids[key] = tid
+        # 판매는 코드형만 (T-312) — 'theme' 하나만 테마형
+        is_code = key != "theme"
         await _sql(
             "INSERT INTO templates (id, template_type, name, description,"
-            " css_variables, section_layouts, is_active, min_plan, created_at,"
-            " updated_at) VALUES (:id, :tt, :n, :d, '{}'::jsonb, '[]'::jsonb, true,"
-            " :mp, now(), now())",
+            " css_variables, section_layouts, is_active, min_plan, code, renderer,"
+            " created_at, updated_at) VALUES (:id, :tt, :n, :d, '{}'::jsonb,"
+            " '[]'::jsonb, true, :mp, :code, :renderer, now(), now())",
             {
                 "id": tid,
                 "tt": ttype,
                 "n": f"{name} {run}",
                 "d": f"{name} 설명",
                 "mp": min_plan,
+                "code": f"TPL_T{run}_{key}".upper() if is_code else None,
+                "renderer": "code" if is_code else "theme",
             },
         )
     yield {"tenant_id": t, "templates": ids, "run": run}
@@ -107,6 +112,7 @@ class TestRuleBased:
         assert data["source"] == "rule"
         names = _mine(data["recommendations"], setup_tenant["templates"])
         assert "premium" not in names  # 요금제로 못 쓰는 템플릿은 추천하지 않는다
+        assert "theme" not in names  # 테마형은 판매하지 않아 추천하지 않는다 (T-312)
         assert len(data["recommendations"]) == 3
         assert all(r["reason"] for r in data["recommendations"])
 

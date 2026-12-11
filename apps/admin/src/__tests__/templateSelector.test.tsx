@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { TemplateCard } from '@/components/templates/TemplateCard'
 import { IndustryFilterTabs } from '@/components/templates/IndustryFilterTabs'
 import { ApplyConfirmDialog } from '@/components/templates/ApplyConfirmDialog'
-import type { TemplateItem } from '@/hooks/useTemplates'
+import { sellableTemplates, type TemplateItem } from '@/hooks/useTemplates'
 
 const baseTemplate: TemplateItem = {
   id: 'tpl-1',
@@ -184,5 +184,22 @@ describe('적용 확인 — 템플릿별 구성 보관 안내 (T-308, 기획서 
     )
     expect(screen.getByText(/콘텐츠는 그대로 유지됩니다/)).toBeInTheDocument()
     expect(screen.queryByText(/보관돼요/)).not.toBeInTheDocument()
+  })
+})
+
+describe('sellableTemplates (T-312)', () => {
+  const theme: TemplateItem = { ...baseTemplate, id: 'theme-1', renderer: 'theme' }
+  const legacy: TemplateItem = { ...baseTemplate, id: 'theme-2' }
+  const code: TemplateItem = { ...baseTemplate, id: 'code-1', renderer: 'code', code: 'TPL_DYNA' }
+
+  it('판매 중인 코드형만 보여 준다', () => {
+    expect(sellableTemplates([theme, legacy, code], null).map((t) => t.id)).toEqual(['code-1'])
+  })
+
+  it('지금 쓰는 테마형은 남긴다', () => {
+    expect(sellableTemplates([theme, legacy, code], 'theme-2').map((t) => t.id)).toEqual([
+      'theme-2',
+      'code-1',
+    ])
   })
 })
