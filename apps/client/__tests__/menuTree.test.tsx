@@ -241,6 +241,6 @@ describe('코드형(dyna) 상단 메뉴 트리', () => {
     const parent = within(nav).getByRole('link', { name: '예전 이름' }).closest('li') as HTMLElement
     expect(
       Array.from(parent.querySelectorAll('.header__sub-link')).map((a) => a.textContent)
-    ).toEqual(['브랜드 소개', '연혁', '오시는 길'])
+    ).toEqual(['회사개요', 'CEO 인사말', '연혁', '비전·핵심가치', '조직도', '오시는 길'])
   })
 })

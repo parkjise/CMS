@@ -75,20 +75,25 @@ describe('dyna 서브 페이지 (T-122)', () => {
       .map((s) => s.settings.layout)
     expect(new Set(layouts)).toEqual(
       new Set([
-        'media-row', 'strength-list', 'area-rows', 'photo-gallery', 'consult-links', 'page-intro',
-        'split-story', 'split-story-reverse', 'milestone-split', 'banner-split', 'criteria-cards', 'value-circles',
+        'page-intro', 'split-story', 'split-story-reverse', 'milestone-split', 'banner-split', 'criteria-cards',
+        'value-circles',
+        // 기업형 회사 페이지 (T-314b)
+        'corp-stats', 'corp-profile', 'corp-cards', 'corp-cta', 'corp-greeting', 'corp-values', 'corp-statements',
+        'corp-org', 'corp-location',
       ]),
     )
   })
 
-  it('회사소개: 상단 비주얼 + 하위 탭(현재 페이지 표시) + 본문 블록 5개', () => {
+  it('회사소개: 상단 비주얼 + 하위 탭 6개(현재 페이지 표시) + 회사 블록 4개 (T-314b)', () => {
     const { container } = renderPage('about')
-    expect(screen.getByRole('heading', { level: 2, name: '브랜드 소개' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: '회사개요' })).toBeInTheDocument()
     const tabs = screen.getByRole('navigation', { name: '하위 메뉴' })
-    expect(within(tabs).getAllByRole('link').map((a) => a.textContent)).toEqual(['브랜드 소개', '연혁', '오시는 길'])
-    expect(within(tabs).getByRole('link', { name: '브랜드 소개' })).toHaveAttribute('aria-current', 'page')
+    expect(within(tabs).getAllByRole('link').map((a) => a.textContent)).toEqual([
+      '회사개요', 'CEO 인사말', '연혁', '비전·핵심가치', '조직도', '오시는 길',
+    ])
+    expect(within(tabs).getByRole('link', { name: '회사개요' })).toHaveAttribute('aria-current', 'page')
     expect(container.querySelector('main')).toHaveClass('main--sub')
-    for (const block of ['media-row', 'strength-list', 'area-rows', 'photo-gallery', 'consult-links']) {
+    for (const block of ['corp-stats', 'corp-profile', 'corp-cards', 'corp-cta-block']) {
       expect(container.querySelector(`section.${block}`)).not.toBeNull()
     }
     // 하위 탭은 상단 비주얼 바로 다음 형제 — 목업 .sub-nav + section 규칙 유지
@@ -117,12 +122,13 @@ describe('dyna 서브 페이지 (T-122)', () => {
     expect(container.querySelector('.history-timeline__current-year')).toHaveTextContent('2026')
   })
 
-  it('오시는 길: 주소·전화·교통·주차 정보', () => {
+  it('오시는 길: 거점 카드 2개(주소 · 연락처 · 길찾기) + 지도 (T-314b)', () => {
     const { container } = renderPage('about-location')
-    const location = container.querySelector('section.location') as HTMLElement
-    expect(within(location).getByRole('link', { name: '02-1234-5678' })).toHaveAttribute('href', 'tel:0212345678')
-    expect(within(location).getByText('대중교통')).toBeInTheDocument()
-    expect(within(location).getByText(/서울특별시 강남구/)).toBeInTheDocument()
+    const location = container.querySelector('section.corp-location') as HTMLElement
+    expect(location.querySelectorAll('.corp-card')).toHaveLength(2)
+    expect(within(location).getAllByText(/테헤란로 425/).length).toBeGreaterThan(0)
+    expect(within(location).getAllByRole('link', { name: /카카오맵 길찾기/ })[0]).toHaveAttribute('target', '_blank')
+    expect(location.querySelector('iframe')).toHaveAttribute('title', expect.stringContaining('지도'))
   })
 
   it('미리보기에서는 메뉴·탭 링크가 미리보기 주소를 유지한다', () => {
@@ -187,13 +193,10 @@ describe('게시판을 2단계 메뉴에 (T-216)', () => {
     renderWith('about', [press])
     expect(gnb()).not.toContain('보도자료')
     // 상단 메뉴 드롭다운에는 묶음 페이지 + 게시판 (T-314a)
-    expect(dropdown('회사소개')).toEqual(['브랜드 소개', '연혁', '오시는 길', '보도자료'])
+    expect(dropdown('회사소개')).toEqual(['회사개요', 'CEO 인사말', '연혁', '비전·핵심가치', '조직도', '오시는 길', '보도자료'])
     const tabs = screen.getByRole('navigation', { name: '하위 메뉴' })
     expect(within(tabs).getAllByRole('link').map((a) => a.textContent)).toEqual([
-      '브랜드 소개',
-      '연혁',
-      '오시는 길',
-      '보도자료',
+      '회사개요', 'CEO 인사말', '연혁', '비전·핵심가치', '조직도', '오시는 길', '보도자료',
     ])
     expect(within(tabs).getByRole('link', { name: '보도자료' })).toHaveAttribute(
       'href',
@@ -208,7 +211,7 @@ describe('게시판을 2단계 메뉴에 (T-216)', () => {
       'aria-current',
       'page',
     )
-    expect(within(tabs).getByRole('link', { name: '브랜드 소개' })).toBeInTheDocument()
+    expect(within(tabs).getByRole('link', { name: '회사개요' })).toBeInTheDocument()
   })
 
   it('하위 페이지가 없던 묶음도 게시판이 들어가면 탭이 생긴다', () => {
