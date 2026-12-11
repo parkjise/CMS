@@ -1169,7 +1169,7 @@ test.describe('T-078 전체 통합 시나리오', () => {
         await box.blur()
       }
       await editMultiline('body', 'E2E 첫 문단\n\nE2E 둘째 문단')
-      await editMultiline('title', 'E2E 인사말 제목')
+      await editMultiline('signature', 'E2E Sign')
       expect(await save()).toEqual(expect.objectContaining({ saved_count: 2, failed_count: 0 }))
 
       // 연혁 타임라인 — 연도 → 월 → 사건 겹 목록 (T-125-I)
@@ -1200,7 +1200,7 @@ test.describe('T-078 전체 통합 시나리오', () => {
       await visitor.goto(`${CLIENT_URL}/${slug}/about-greeting`)
       // 빈 줄마다 문단
       await expect(visitor.locator('.corp-greeting__group--2 p')).toHaveText(['E2E 첫 문단', 'E2E 둘째 문단'])
-      await expect(visitor.locator('.corp-greeting__heading')).toHaveText('E2E 인사말 제목')
+      await expect(visitor.locator('.corp-greeting__signature')).toHaveText('E2E Sign')
       await visitor.goto(`${CLIENT_URL}/${slug}/about-history`)
       await expect(visitor.locator('.history-timeline__event').first()).toHaveText('E2E 연혁')
       await visitor.goto(`${CLIENT_URL}/${slug}`)
