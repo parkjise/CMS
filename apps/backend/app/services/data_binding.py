@@ -177,6 +177,14 @@ _LINK = Slot("link_url", "링크", KIND_LINK)
 DYNA = "TPL_DYNA"
 OLIVA = "TPL_OLIVA"
 _DISHES = Widget("대표 메뉴", (_PHOTO, _NAME_IT, _NAME, _PRICE, _DESC), "dishes", (), 6)
+# 샘플에서 빠졌지만 이미 넣은 사업체 블록의 연결을 지키려고 남긴 배치 (T-314)
+LEGACY_CODE_LAYOUTS: frozenset[tuple[str, str, str | None]] = frozenset(
+    {
+        (DYNA, "CONTENT_BLOCK", "area-rows"),
+        (DYNA, "CONTENT_BLOCK", "photo-gallery"),
+        (DYNA, "CONTENT_BLOCK", "criteria-cards"),
+    }
+)
 CODE_WIDGETS: dict[tuple[str, str, str | None], Widget] = {
     (DYNA, "SERVICES", None): Widget(
         "서비스 카드",
@@ -200,6 +208,49 @@ CODE_WIDGETS: dict[tuple[str, str, str | None], Widget] = {
     ),
     (DYNA, "CONTENT_BLOCK", "criteria-cards"): Widget(
         "기준 카드", (_PHOTO, _TITLE, Slot("text", "글", KIND_TEXT)), "cards", (), 6
+    ),
+    # 기업형 회사 블록 (T-314e) — 목록 칸을 그대로 채운다. 위 area-rows ·
+    # photo-gallery · criteria-cards 는 샘플에서 빠졌지만 이미 넣은 사업체를 위해
+    # 남긴다 (LEGACY_CODE_LAYOUTS)
+    (DYNA, "CONTENT_BLOCK", "corp-cards"): Widget(
+        "사진 카드",
+        (_PHOTO, Slot("tag", "꼬리표", KIND_TEXT), _TITLE, _DESC, _LINK),
+        "cards",
+        (),
+        12,
+    ),
+    (DYNA, "CONTENT_BLOCK", "corp-faq"): Widget(
+        "자주 묻는 질문",
+        (
+            Slot("question", "질문", KIND_TEXT, required=True),
+            Slot("answer", "답변", KIND_TEXT, required=True),
+        ),
+        "faqs",
+        (),
+        20,
+    ),
+    (DYNA, "CONTENT_BLOCK", "corp-downloads"): Widget(
+        "자료실 목록",
+        (
+            Slot("tag", "분류", KIND_TEXT),
+            _TITLE,
+            Slot("text", "설명", KIND_TEXT),
+            Slot("file_url", "파일 주소", KIND_LINK),
+        ),
+        "files",
+        (),
+        20,
+    ),
+    (DYNA, "CONTENT_BLOCK", "corp-jobs"): Widget(
+        "채용 공고",
+        (
+            _TITLE,
+            Slot("text", "설명", KIND_TEXT),
+            Slot("apply_url", "지원 링크", KIND_LINK),
+        ),
+        "jobs",
+        (),
+        12,
     ),
     (OLIVA, "CONTENT_BLOCK", "menu-showcase"): _DISHES,
     (OLIVA, "CONTENT_BLOCK", "menu-signature"): _DISHES,

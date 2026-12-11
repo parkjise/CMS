@@ -361,7 +361,8 @@
               "title": "서울 R&D 이노베이션 센터",
               "description": "신소재 연구, 초정밀 해석 및 차세대 모빌리티 선행 R&D를 전담하는 다이나텍의 브레인 기지입니다.",
               "meta_left": "서울 강남구 테헤란로",
-              "meta_right": "연구인력 85명"
+              "meta_right": "연구인력 85명",
+              "link_url": ""
             },
             {
               "image_url": "/templates/dyna/1.0.0/corp/network-factory.webp",
@@ -369,7 +370,8 @@
               "title": "송도 스마트 팩토리 (1·2공장)",
               "description": "AI 비전 기반 자동화 라인과 항온·항습 클린룸을 완비한 4차 산업혁명형 스마트 제조 허브입니다.",
               "meta_left": "인천 송도지식정보단지",
-              "meta_right": "연 1.2억 개 부품 생산"
+              "meta_right": "연 1.2억 개 부품 생산",
+              "link_url": ""
             },
             {
               "image_url": "/templates/dyna/1.0.0/corp/network-global.webp",
@@ -377,7 +379,8 @@
               "title": "글로벌 세일즈 & 공급망",
               "description": "미국 디트로이트 및 독일 법인을 통해 글로벌 완성차 및 반도체 고객사에 24시간 실시간 밀착 대응합니다.",
               "meta_left": "북미 / 유럽 / 동남아",
-              "meta_right": "35개국 150+ 고객사"
+              "meta_right": "35개국 150+ 고객사",
+              "link_url": ""
             }
           ]
         }

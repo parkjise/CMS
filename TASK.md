@@ -5381,6 +5381,7 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
 - [x] 문의하기 · 자주 묻는 질문 · 채용정보 — 상단 메뉴 '고객지원'. 새 블록 `corp-inquiry`(문의 폼 → 방문자 문의 API, 회사명 · 유형은 본문 앞, 개인정보 동의 기록 · 상담 카드 대표전화는 공통 설정) · `corp-faq`(details 로 펼침) · `corp-jobs`(채용 공고)
 - [x] 샘플 정리: 옛 브랜드 이름 없음. 샘플 버튼 · 카드 링크는 실제 페이지로 — 새 링크 형식 **`page:{페이지 키}`**(예: `page:inquiry`, 2026-12-11 사용자 결정 "page:inquiry 형식도 허용해서 진행해줘"). 저장 검사(backend `link_settings` · 관리자 `linkError`)가 받고, 다이나 홈페이지가 사업체 주소 · 고객 도메인 · 미리보기에 맞는 주소로 바꾼다(`templates/shared/pageLinks.ts`, 없는 페이지면 `#`). 편집 모드에서는 바꾸지 않는다(목록 글자를 고치면 목록 전체를 저장하므로). 샘플의 모든 링크가 저장 검사를 통과하는지 backend 테스트가 막는다
 - [x] 상담 · 예약 게시판은 메뉴 밖 페이지로 남김(지우지 않음 — 주소로는 열림, 블록 추가로도 쓸 수 있음). 푸터 · 전체 메뉴 문의 버튼은 문의하기 페이지로
+- 데이터 연결(Phase 28): 새 블록 corp-cards · corp-faq · corp-downloads · corp-jobs 에 연결 위젯 추가, 옛 area-rows · photo-gallery · criteria-cards 연결은 이미 넣은 사업체를 위해 남김(`LEGACY_CODE_LAYOUTS`)
 - 목업의 첨부 파일 칸은 방문자 파일 올리기 기능이 없어 넣지 않음. 휴대폰 번호만 받음(문의 API 규칙)
 - **테스트:** client 고객지원 4(문의 폼 보내기 · 검사 포함), backend 고객지원 · 메뉴 1
 
