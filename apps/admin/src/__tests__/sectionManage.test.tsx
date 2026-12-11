@@ -328,7 +328,7 @@ describe('기본 구성으로 되돌리기 (T-308, 기획서 11.12)', () => {
     renderPage('about')
     await user.click(await screen.findByRole('button', { name: '기본 구성으로 되돌리기' }))
     const dialog = await screen.findByRole('dialog', { name: '기본 구성으로 되돌릴까요?' })
-    expect(within(dialog).getByText(/게시판 연결 · 콘텐츠 연결 섹션은 그대로/)).toBeInTheDocument()
+    expect(within(dialog).getByText(/데이터를 연결해 둔 블록은 그대로/)).toBeInTheDocument()
     await user.click(within(dialog).getByRole('button', { name: '기본 구성으로 되돌리기' }))
     await waitFor(() => expect(resetBody).toEqual({ page_key: 'about' }))
     expect(toastSuccess).toHaveBeenCalledWith('기본 구성으로 되돌렸어요. 발행하면 홈페이지에 보여요.')

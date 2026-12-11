@@ -32,8 +32,8 @@ export function ResetSectionsDialog({ open, pageKey, onClose }: ResetSectionsDia
       <div className="space-y-4">
         <p className="text-sm text-slate-700">
           이 페이지의 블록이 템플릿 처음 구성(샘플 문구 · 사진)으로 바뀝니다. 지금 블록은 휴지통으로
-          가고, 게시판 연결 · 콘텐츠 연결 섹션은 그대로 남아요. 페이지 버전에서 예전 구성으로 되돌릴
-          수 있어요.
+          가고, 게시판 연결 · 콘텐츠 연결 섹션과 데이터를 연결해 둔 블록은 그대로 남아요. 페이지
+          버전에서 예전 구성으로 되돌릴 수 있어요.
         </p>
         <div className="flex justify-end gap-2">
           <Button type="button" variant="secondary" onClick={onClose}>
