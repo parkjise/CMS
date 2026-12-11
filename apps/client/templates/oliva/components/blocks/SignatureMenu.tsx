@@ -106,7 +106,7 @@ export function SignatureMenu({ section, editable }: CodeSectionProps) {
                   <ul className="oliva-menu-group__list">
                     {group.items.map(({ item, index }) => (
                       <li className="oliva-menu-item" key={`${item.name}-${index}`}>
-                        <TemplateListText section={section} editable={editable} field="extras" index={index} itemKey="name" as="span" className="oliva-menu-item__name" maxLength={30} label={`${index + 1}번 메뉴 이름`} />
+                        <TemplateListText section={section} editable={editable} field="extras" index={index} itemKey="name" as="span" className="oliva-menu-item__name" markClass="oliva-mark" maxLength={30} label={`${index + 1}번 메뉴 이름`} />
                         <TemplateListText section={section} editable={editable} field="extras" index={index} itemKey="price" as="span" className="oliva-menu-item__price" maxLength={12} label={`${index + 1}번 메뉴 가격`} />
                       </li>
                     ))}

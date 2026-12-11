@@ -75,7 +75,10 @@ const menuItem = (
   <li className="oliva-menu-item" key={`${entry.name}-${index}`}>
     <div className="oliva-menu-item__top">
       {editable ? (
-        parts.item(field, index, 'name', 'span', 'oliva-menu-item__name', `${index + 1}번 메뉴 이름`, { maxLength: 40 })
+        parts.item(field, index, 'name', 'span', 'oliva-menu-item__name', `${index + 1}번 메뉴 이름`, {
+          maxLength: 40,
+          markClass: 'oliva-mark',
+        })
       ) : (
         <span className="oliva-menu-item__name">{markedName(entry.name)}</span>
       )}
@@ -125,7 +128,8 @@ export function MenuCarte(props: CodeSectionProps) {
           {text('currency', 'p', 'oliva-alacarte__currency', { maxLength: 40 })}
         </div>
         {rows.map((row, r) => (
-          <div className="oliva-alacarte__row" key={r}>
+          // 묶음이 하나뿐인 줄은 넓게 — 오른쪽이 비지 않게 메뉴를 두 칸으로 (T-311)
+          <div className={`oliva-alacarte__row${row.length === 1 ? ' oliva-alacarte__row--single' : ''}`} key={r}>
             {row.map((group) => (
               <div className="oliva-menu-group" id={anchorOf(group.it || group.kr) || undefined} key={group.key}>
                 <div className="oliva-menu-group__header">

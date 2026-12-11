@@ -70,6 +70,27 @@ describe('TemplateListText', () => {
     expect(container).toBeEmptyDOMElement()
   })
 
+  it('markClass — 끝의 † 는 방문자 화면에서 작은 글자로, 고칠 때는 원문 그대로 (T-311)', () => {
+    const marked = {
+      ...section,
+      settings: [{ field_key: 'menu', field_value: JSON.stringify([{ name: '버섯 브루스케타 †' }]), value_type: 'JSON' }],
+    } as PublicSection
+    const view = () =>
+      render(
+        <TemplateListText section={marked} editable field="menu" index={0} itemKey="name" markClass="oliva-mark" label="1번 메뉴 이름" />,
+      )
+    const { container } = view()
+    expect(container.querySelector('.oliva-mark')).toHaveTextContent('†')
+    expect(container.textContent).toBe('버섯 브루스케타 †')
+    cleanup()
+
+    useEditStore.setState({ isEditMode: true })
+    view()
+    const box = startEdit('1번 메뉴 이름')
+    expect(box.querySelector('.oliva-mark')).toBeNull()
+    expect(box.textContent).toBe('버섯 브루스케타 †')
+  })
+
   it('편집 모드 — 고치고 Enter 면 그 항목 글자만 바뀐 목록이 저장 대기에', () => {
     useEditStore.setState({ isEditMode: true })
     renderName(1)
