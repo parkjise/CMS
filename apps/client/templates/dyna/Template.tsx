@@ -80,6 +80,7 @@ import { applyMenu } from '@/lib/menuSettings'
 import { menuLinks, type MenuLink } from '@/lib/menuTree'
 import { boardPageKey } from '@/lib/publicPosts'
 import { siteHoursRows } from '../shared/siteHoursRows'
+import { withPageLinks } from '../shared/pageLinks'
 
 // 웹폰트 (목업 _base.scss 의 @import)
 // - Archivo: 영문 본문 · 제목 (기업형 목업, T-314a — Typekit 'the-seasons' 를 대신함)
@@ -246,6 +247,10 @@ export default function DynaTemplate({
       ? [{ href: kakaoUrl, label: '카카오톡 상담', icon: 'ri-kakao-talk-line', external: true }]
       : []),
   ]
+
+  // 링크 칸의 page:{키} — 있는 페이지 · 게시판만 주소로 (없으면 '#')
+  const linkFor = (key: string) =>
+    pageKeys.has(key) || (boards ?? []).some((b) => boardPageKey(b.slug) === key) ? hrefFor(key) : null
 
   // 전체 메뉴 — 문의 버튼 · 고객 상담 · 아래 링크 (목업 all-menu)
   const contactKey = ['inquiry', 'consult'].find((key) => pageKeys.has(key))
@@ -555,7 +560,9 @@ export default function DynaTemplate({
             <Fragment key={section.id}>
               {/* 휴대폰에서 숨기기 (T-037-D) — 감싸지 않고 앞에 표식만 (globals.css) */}
               {isMobileHidden(section) && <MobileHideMarker />}
-              {renderSection({ section, editable, tenantSlug })}
+              {/* page:{키} 링크 → 이 사이트 주소 (T-314e). 편집 중에는 바꾸지 않는다 — 목록 글자를 고치면
+                  목록 전체를 저장하므로 바꾼 주소가 page: 대신 저장된다 (편집 모드는 링크로 이동하지 않음) */}
+              {renderSection({ section: editable ? section : withPageLinks(section, linkFor), editable, tenantSlug })}
             </Fragment>
             ))}
           </>

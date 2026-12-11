@@ -96,9 +96,11 @@ export function linkUrlField(
 
 // 홈페이지 링크로 쓸 수 있는 주소 — 서버도 다시 검사한다
 const SAFE_LINK = /^(https?:\/\/|\/|#|tel:|mailto:)/i
+// 사이트 페이지 (T-314e) — page:{페이지 키}, 홈페이지가 사이트 주소로 바꾼다
+const PAGE_LINK = /^page:[a-z0-9][a-z0-9/-]{0,99}$/
 
 /** 링크 주소 문제 — 비었거나 괜찮으면 undefined */
 export const linkError = (url: string): string | undefined =>
-  !url || (SAFE_LINK.test(url) && !/[\s<>"'`]/.test(url))
+  !url || PAGE_LINK.test(url) || (SAFE_LINK.test(url) && !/[\s<>"'`]/.test(url))
     ? undefined
-    : 'https:// · / · # · tel: · mailto: 로 시작하는 주소만 쓸 수 있어요.'
+    : 'https:// · / · # · tel: · mailto: 로 시작하는 주소만 쓸 수 있어요. 사이트 페이지는 page:페이지키 (예: page:inquiry)'

@@ -33,7 +33,7 @@ describe('다이나 고객지원 블록 (T-314e)', () => {
     const { container } = render(<CorpJobs section={block('recruit', 'corp-jobs')} editable={false} tenantSlug="demo" />)
     expect(container.querySelectorAll('.corp-recruit__layout--2')).toHaveLength(3)
     expect(container.querySelectorAll('.corp-recruit__layout--3')[0].children).toHaveLength(3)
-    expect(screen.getAllByRole('link', { name: /지원하기/ })[0]).toHaveAttribute('href', '#contact')
+    expect(screen.getAllByRole('link', { name: /지원하기/ })[0]).toHaveAttribute('href', 'page:inquiry') // 주소로 바꾸는 일은 템플릿이 (dynaSubPages)
   })
 
   it('문의 폼: 빈 칸 · 동의 안내 후, 채우면 방문자 문의 API 로 보낸다 (회사명 · 유형은 본문 앞)', async () => {

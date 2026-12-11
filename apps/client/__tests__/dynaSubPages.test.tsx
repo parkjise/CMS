@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import type { PublicSite } from '@/lib/publicSite.types'
 import { dynaManifest } from '@/templates/dyna/manifest'
 import { dynaSample } from '@/templates/dyna/sample-content'
@@ -108,7 +108,8 @@ describe('dyna 서브 페이지 (T-122)', () => {
     expect(container.querySelectorAll('.corp-cards .corp-card')).toHaveLength(3)
     expect(container.querySelectorAll('.corp-business__list li')).toHaveLength(9)
     expect(container.querySelectorAll('.corp-business__group')).toHaveLength(4)
-    expect(screen.getAllByRole('link', { name: /관련 제품 보기/ })).toHaveLength(3)
+    // 샘플 링크 page:business-products → 이 사이트 주소 (T-314e)
+    expect(screen.getAllByRole('link', { name: /관련 제품 보기/ })[0]).toHaveAttribute('href', '/demo/business-products')
   })
 
   it('연혁: 연도 10개와 구간 탭 4개, 첫 연도가 현재 연도', () => {
@@ -131,6 +132,17 @@ describe('dyna 서브 페이지 (T-122)', () => {
     expect(within(location).getAllByText(/테헤란로 425/).length).toBeGreaterThan(0)
     expect(within(location).getAllByRole('link', { name: /카카오맵 길찾기/ })[0]).toHaveAttribute('target', '_blank')
     expect(location.querySelector('iframe')).toHaveAttribute('title', expect.stringContaining('지도'))
+  })
+
+  it('page: 링크: 사업체 주소 · 미리보기 주소로 바꾸고, 없는 페이지는 #', () => {
+    renderPage('recruit')
+    expect(screen.getAllByRole('link', { name: /지원하기/ })[0]).toHaveAttribute('href', '/demo/inquiry')
+    cleanup()
+    renderPage('recruit', 'tpl=TPL_DYNA')
+    expect(screen.getAllByRole('link', { name: /지원하기/ })[0]).toHaveAttribute(
+      'href',
+      '/demo/preview?tpl=TPL_DYNA&page=inquiry',
+    )
   })
 
   it('미리보기에서는 메뉴·탭 링크가 미리보기 주소를 유지한다', () => {

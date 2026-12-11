@@ -105,7 +105,8 @@ def test_support_group_and_consult_out_of_menu():
 def test_every_sample_link_passes_link_check():
     """샘플의 모든 *_url 값은 저장 검사(validate_link_url)를 통과해야 한다.
 
-    통과하지 못하면 고객이 그 블록을 편집 모드에서 저장할 때 실패한다 (T-314e 에서 페이지 이름 링크로 겪음).
+    통과하지 못하면 고객이 그 블록을 편집 모드에서 저장할 때 실패한다
+    (T-314e 에서 페이지 이름 링크로 겪음).
     """
 
     def walk(value, where):
@@ -121,3 +122,16 @@ def test_every_sample_link_passes_link_check():
 
     for where, url in walk(load_sample(CODE), CODE):
         validate_link_url(where, url)
+
+
+def test_page_link_format_is_allowed_but_strict():
+    """page:{페이지 키} 는 저장할 수 있고(T-314e), 이상한 값은 거절한다."""
+    import pytest
+
+    from app.services.link_settings import LinkUrlError
+
+    assert validate_link_url("link_url", "page:inquiry") == "page:inquiry"
+    assert validate_link_url("link_url", "page:b/news") == "page:b/news"
+    for bad in ("page:", "page:../x", "page:Inquiry", "page:a b", "page:javascript:x"):
+        with pytest.raises(LinkUrlError):
+            validate_link_url("link_url", bad)
