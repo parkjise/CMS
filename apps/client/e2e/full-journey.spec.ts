@@ -1147,8 +1147,9 @@ test.describe('T-078 전체 통합 시나리오', () => {
 
       // 서브 페이지: 상단 메뉴로 옮겨도 편집 모드가 이어진다 (T-125-D) → 상단 사진 (사진 하나인 칸)
       await page.locator('.header__menu-link', { hasText: '회사소개' }).first().click()
-      // 주소 뒤에 쿼리 · 해시가 붙어도 (편집 모드 이어가기)
-      await page.waitForURL(/\/about(?:[?#].*)?$/)
+      // 주소 뒤에 쿼리 · 해시가 붙어도 (편집 모드 이어가기). 주소만 확인 — 외부 글꼴 등으로 load 가
+      // CI 에서 30초 넘게 걸린 적이 있다 (T-311). 화면은 아래 편집 툴바로 기다린다
+      await page.waitForURL(/\/about(?:[?#].*)?$/, { waitUntil: 'commit' })
       await expect(page.getByRole('toolbar', { name: '편집 모드 툴바' })).toBeVisible({ timeout: 15_000 })
       const heroUrl = await replacePhoto(page.locator('.sub-hero').getByRole('button', { name: '사진 변경' }))
       // 숫자 카드 이름 (글자만 있는 목록, 기업형 회사개요 T-314b)
