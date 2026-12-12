@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { type BrowserContext, type Page, expect, test } from '@playwright/test'
 import {
   ADMIN_URL,
   BACKEND_URL,
@@ -29,10 +29,28 @@ const { email, password, slug } = TEST_TENANT_ADMIN
 
 test.describe.configure({ mode: 'serial' })
 
+// 영상 파일은 받지 않는다 (T-315) — 크롬은 영상을 일부만 받은 뒤 연결을 열어 둔 채 멈춘다.
+// 다이나 화면 탭이 몇 개 열리면 홈페이지(:3000) 연결 6개를 영상이 다 차지해 다음 문서 ·
+// 글꼴 요청이 30초 넘게 대기했다 (CI 진단 기록: 그동안 서버는 다른 요청에 바로 답함).
+// 영상 재생은 이 시험 대상이 아니다 — 목록 · 제목 글자로 확인한다
+const blockVideo = (context: BrowserContext) =>
+  context.route(/\.(mp4|webm|mov)(\?|$)/, (route) => route.abort())
+
+/** 방문자 창 — 새 컨텍스트라 영상 차단을 다시 건다 */
+async function visitorPage(page: Page): Promise<Page> {
+  const visitor = await page.context().browser()!.newPage()
+  await blockVideo(visitor.context())
+  return visitor
+}
+
 test.describe('T-078 전체 통합 시나리오', () => {
   test.skip(!FULL_STACK, '전체 스택(백엔드+시드, 3개 프론트) 기동 후 E2E_FULL_STACK=1로 활성화')
 
   let token: string
+
+  test.beforeEach(async ({ context }) => {
+    await blockVideo(context)
+  })
 
   test.beforeAll(async ({ request }) => {
     if (!FULL_STACK) return
@@ -248,7 +266,7 @@ test.describe('T-078 전체 통합 시나리오', () => {
     await expect(page.getByText('발행했습니다. 홈페이지에 반영됐어요.')).toBeVisible()
 
     // 방문자 홈페이지 — 시작 문구가 든 새 섹션
-    const visitor = await page.context().browser()!.newPage()
+    const visitor = await visitorPage(page)
     await visitor.goto(`${CLIENT_URL}/${slug}`)
     await expect(visitor.locator(`[data-section-id="${sectionId}"]`).first()).toBeVisible()
 
@@ -527,6 +545,9 @@ test.describe('T-078 전체 통합 시나리오', () => {
   }) => {
     // 시간이 다 되면 finally 의 템플릿 되돌리기가 못 돌아 뒤 시험이 다이나 화면을 본다 (T-311)
     test.setTimeout(120_000)
+    // 주소 · 화면만 기다린다 — CI 에서 서버는 바로 답하는데 사진 · 글꼴 · 영상이 끝나지 않아
+    // load 가 30초를 넘긴 적이 있다 (T-315 진단 로그, 2026-12-12 PR #286)
+    const DOM_READY = { waitUntil: 'domcontentloaded' } as const
     const headers = authHeader(token)
     const list = (await (await request.get(`${BACKEND_URL}/api/v1/templates`, { headers })).json())
       .data as { templates: Array<{ id: string; locked: boolean; renderer?: string }> }
@@ -543,12 +564,12 @@ test.describe('T-078 전체 통합 시나리오', () => {
       await visitWhileSwitching(page, `${CLIENT_URL}/${slug}`, page.locator('aside.quick-menu'))
 
       // 홈페이지 로그인 → 왼쪽 아래 '편집 모드' → 글 고치기 → 저장
-      await page.goto(`${CLIENT_URL}/${slug}/login`)
+      await page.goto(`${CLIENT_URL}/${slug}/login`, DOM_READY)
       await page.locator('#login-email').fill(email)
       await page.locator('#login-password').fill(password)
       await page.locator('form button[type="submit"]').click()
       await page.waitForURL((url) => !url.pathname.endsWith('/login'))
-      await page.goto(`${CLIENT_URL}/${slug}`)
+      await page.goto(`${CLIENT_URL}/${slug}`, DOM_READY)
       await page.getByRole('button', { name: '편집 모드' }).click()
       await expect(page.getByRole('toolbar', { name: '편집 모드 툴바' })).toBeVisible()
 
@@ -567,8 +588,8 @@ test.describe('T-078 전체 통합 시나리오', () => {
       // [저장 후 발행] — 발행까지 끝난 뒤 방문자 화면 (T-275)
       await expect(page.getByText(/변경사항을 저장하고 발행했습니다/)).toBeVisible()
 
-      const visitor = await page.context().browser()!.newPage()
-      await visitor.goto(`${CLIENT_URL}/${slug}`)
+      const visitor = await visitorPage(page)
+      await visitor.goto(`${CLIENT_URL}/${slug}`, DOM_READY)
       await expect(
         visitor.locator(`[data-section-id="${sectionId}"][data-field="${field}"]`),
       ).toHaveText(text)
@@ -1187,7 +1208,7 @@ test.describe('T-078 전체 통합 시나리오', () => {
       expect(await save()).toEqual(expect.objectContaining({ saved_count: 1, failed_count: 0 }))
 
       // 방문자 화면
-      const visitor = await page.context().browser()!.newPage()
+      const visitor = await visitorPage(page)
       await visitor.goto(`${CLIENT_URL}/${slug}`, DOM_READY)
       // 슬라이드는 반복 재생(loop)이라 DOM 순서가 바뀔 수 있다 — 어느 슬라이드든 그 사진이 있으면
       const slideSrcs = await visitor
@@ -1242,7 +1263,7 @@ test.describe('T-078 전체 통합 시나리오', () => {
     }
     // 되돌린 화면은 새 방문자 창에서 — 이 탭은 적용 · 되돌리기를 30초 안에 겪어
     // 전환 안내의 자동 새로고침 횟수(5번)를 이미 썼을 수 있다
-    const after = await page.context().browser()!.newPage()
+    const after = await visitorPage(page)
     await visitWhileSwitching(
       after,
       `${CLIENT_URL}/${slug}`,

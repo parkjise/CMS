@@ -95,9 +95,23 @@ async function previewContent(tenant_slug: string, query: PreviewQuery) {
       notFound()
     }
     const previewQuery = `tpl=${encodeURIComponent(tpl)}${content === 'mine' ? '&content=mine' : ''}`
+    // 예시 내용 / 내 내용 전환 — 같은 페이지에서 내용만 바꾼다 (T-317)
+    const home = `/${encodeURIComponent(tenant_slug)}/preview?tpl=${encodeURIComponent(tpl)}`
+    const base = pageKey !== 'home' ? `${home}&page=${encodeURIComponent(pageKey)}` : home
+    const applied =
+      tenantSite.template?.code?.toLowerCase() === codeTemplate.manifest.id.toLowerCase()
     return (
       <>
-        <PreviewBanner templateName={codeTemplate.manifest.name} />
+        <PreviewBanner
+          templateName={codeTemplate.manifest.name}
+          applied={applied}
+          contentLinks={{
+            current: content === 'mine' ? 'mine' : 'sample',
+            // 새 게시판은 예시에 없다 — 예시 홈으로
+            sampleHref: board ? home : base,
+            mineHref: `${base}&content=mine`,
+          }}
+        />
         <CodeTemplateRenderer
           entry={codeTemplate}
           site={tenantSite}

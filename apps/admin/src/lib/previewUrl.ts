@@ -8,11 +8,13 @@ const CLIENT_BASE_URL =
 export function buildTemplatePreviewUrl(
   tenantSlug: string,
   templateId: string,
+  mine = false,
 ): string {
   const base = CLIENT_BASE_URL.replace(/\/$/, '')
   const slug = encodeURIComponent(tenantSlug)
   const tpl = encodeURIComponent(templateId)
-  return `${base}/${slug}/preview?tpl=${tpl}`
+  // 지금 쓰는 템플릿은 내 내용으로 — 실제 홈페이지와 같은 모습 (T-317)
+  return `${base}/${slug}/preview?tpl=${tpl}${mine ? '&content=mine' : ''}`
 }
 
 /**
@@ -59,8 +61,9 @@ export function buildSitePageUrl(tenantSlug: string, pageKey: string): string {
 export function openTemplatePreview(
   tenantSlug: string,
   templateId: string,
+  mine = false,
 ): void {
-  const url = buildTemplatePreviewUrl(tenantSlug, templateId)
+  const url = buildTemplatePreviewUrl(tenantSlug, templateId, mine)
   window.open(url, '_blank', 'noopener,noreferrer')
 }
 

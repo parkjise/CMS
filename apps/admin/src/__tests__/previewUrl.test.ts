@@ -19,4 +19,9 @@ describe('buildTemplatePreviewUrl (T-057)', () => {
     const url = buildTemplatePreviewUrl('shop', 't1')
     expect(url).not.toContain('//shop')
   })
+
+  it('지금 쓰는 템플릿은 내 내용으로 (content=mine, T-317)', () => {
+    expect(buildTemplatePreviewUrl('shop', 'TPL_DYNA', true)).toMatch(/preview\?tpl=TPL_DYNA&content=mine$/)
+    expect(buildTemplatePreviewUrl('shop', 'TPL_DYNA')).not.toContain('content=')
+  })
 })
