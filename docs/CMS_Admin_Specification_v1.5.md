@@ -2433,6 +2433,7 @@ CREATE INDEX idx_sections_tenant_page ON sections(tenant_id, page_key, display_o
 - **구현 (T-307):** `sections.template_code` · `archived`(0084) — 보관 = `archived` + `deleted_at` 이라 공개 · 관리자 · 초안 · 발행본 조회에서 그대로 빠진다. 전환 = 다른 템플릿 섹션 보관 → 그 템플릿 보관본 되살림 → 그 템플릿 섹션이 없는 샘플 페이지만 샘플 구성(샘플로 교체는 되살리지 않음). 확인 창 숫자 `GET /api/v1/templates/{id}/switch-impact` `{archived_count, restored_count, fresh_page_count}`. 되돌리기(롤백)는 보관 · 되살림도 반대로. 페이지 버전 되돌리기는 다른 템플릿을 쓰던 때 버전이면 409. 블록: `GET /sections/limits` 의 `addable_types`(홈은 템플릿 모든 블록, 서브 페이지는 직접 페이지와 같게) · `deletable_types` · `can_reset`, [기본 구성으로 되돌리기] `POST /api/v1/sections/reset {page_key}`. 기존 사업체는 배포 때 `scripts/fill_code_sections.py` 한 번
 
 - **구현 (T-308):** 홈페이지 `resolveSections` — 기본 페이지도 사업체 섹션을 관리자 순서대로, 템플릿 섹션이 없는 페이지만 샘플. 관리자 섹션 목록 [기본 구성으로 되돌리기], 템플릿 적용 확인 창에 보관 · 되살림 · 처음 구성 페이지 수. 홈페이지 편집 모드 코드형 섹션 위/아래 · 숨기기(`CodeSectionControls`). 코드형 템플릿 미리보기는 그 템플릿 섹션 + 보관본(없으면 샘플)
+- **구현 (T-317, 2026-12-12):** 관리자 템플릿 화면 [미리보기] — **지금 적용 중인 템플릿은 내 내용**(`&content=mine`, 실제 홈페이지와 같은 모습), 다른 템플릿은 템플릿 예시 내용(디자인 원본)으로 연다. 코드형 미리보기 상단 배너에 **[예시 내용 | 내 내용]** 전환(같은 페이지 유지, 새 게시판 페이지에서 예시로 바꾸면 예시 홈), 적용 중인 템플릿이면 '지금 홈페이지에 적용 중인 템플릿' 문구. 배너는 템플릿 헤더보다 위에 있고 높이를 `--preview-bar-h` 로 알려, 맨 위에 고정되는 헤더(oliva)는 그 아래에서 시작한다
 
 **템플릿 블록 데이터 연결 (T-309 · T-310)** — 페이지 · 콘텐츠 기획서 PM-05 '코드형 템플릿 블록'
 
