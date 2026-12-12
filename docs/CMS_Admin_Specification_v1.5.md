@@ -616,6 +616,18 @@ async def get_db_with_rls(
 └────────────────────────────────────────────────────────────────────┘
 ```
 
+**구현 메모 — 구글 서치 콘솔 연결 (T-316, 2026-12-12 사용자 결정: 고객별 구글 계정 연결):**
+
+- 고객(관리자)이 자기 구글 계정으로 서치 콘솔 읽기 권한(`webmasters.readonly`)을 준다 — OAuth. 운영사는 Google Cloud OAuth 클라이언트 하나(`GOOGLE_SC_CLIENT_ID` · `SECRET` · `REDIRECT_URI`), 운영 전 구글 앱 심사 필요. 키가 없거나 `SEARCH_CONSOLE_MODE=test` 면 구글 호출 없이 가짜 계정 · 데이터
+- 흐름: [구글로 연결] → 구글 동의 → 백엔드 콜백(`/api/v1/search-console/callback`, state 10분 · 1회용) → 관리자 SEO 화면(`?search_console=connected|error&reason=state|denied|google`). 홈페이지 주소를 포함하는 서치 콘솔 사이트가 하나면 바로 고르고, 아니면 고객이 고른다
+- 공용 주소(`{홈페이지}/{slug}/`) 사업체는 `{slug}/` 주소 접두어 사이트(소유 확인 태그는 T-077) 또는 공용 주소 사이트 — 공용 주소 · 도메인 사이트면 그 사업체 페이지만 거른다. 자기 도메인은 그 도메인 사이트
+- 매일 05:20 지난 데이터를 받는다(처음 90일, 그 뒤 마지막 날 앞 4일부터 덮어쓰기 · 16개월 지난 숫자는 지움). 관리자는 [지금 받기](분당 3회)
+- refresh token 은 암호화 저장, 응답에 내보내지 않음. [연결 끊기] 는 구글에 토큰 반납 → 토큰 지우고 deleted_at · 받은 숫자도 지움. 구글에서 권한을 거두면 '다시 연결 필요'
+- 콘텐츠 성과(`/admin/contents/performance`) 검색 노출 · CTR · 평균 순위 · 검색어 TOP 5 는 받은 데이터가 있으면 실제 숫자, 없으면 예시(연결 뒤 첫 데이터 전에는 '하루 안에 들어와요')
+- 관리자만 보고 바꾼다(콘텐츠 역할 · 보기 전용 불가). 연결 · 사이트 선택 · 끊기는 변경 기록(`audit_logs`)
+- API: `GET /search-console` 상태 · `POST /connect` 동의 화면 주소 · `GET /sites` · `PUT /site` · `POST /sync` · `DELETE /search-console`
+- DB: `search_console_connections`(사업체마다 하나) · `search_console_daily`(날짜 · total/query/page · 노출 · 클릭 · 순위), 마이그레이션 0086, 사업체 파기 대상
+
 ---
 
 ## 5. API 기술 스펙
