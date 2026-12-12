@@ -79,11 +79,15 @@ from app.api.v1.endpoints.auth import limiter as _auth_limiter  # noqa: E402
 from app.api.v1.endpoints.billing import _limiter as _billing_limiter  # noqa: E402
 from app.api.v1.endpoints.inquiries import _limiter as _inquiry_limiter  # noqa: E402
 from app.api.v1.endpoints.public import limiter as _page_limiter  # noqa: E402
+from app.api.v1.endpoints.search_console import (  # noqa: E402
+    _limiter as _search_console_limiter,
+)
 
 _inquiry_limiter.enabled = False
 _auth_limiter.enabled = False
 _super_limiter.enabled = False
 _billing_limiter.enabled = False
+_search_console_limiter.enabled = False
 _member_limiter.enabled = False
 _page_limiter.enabled = False
 

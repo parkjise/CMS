@@ -146,8 +146,10 @@ _CONTENT_WRITE = re.compile(
     r"^/api/v1/(contents|pages|sections|edit|upload|gallery|boards|posts|ai|inquiries|reviews|schedules)"
     r"(/|$)|/announcements/[^/]+/read$|/me/preferences/"
 )
-# 관리자만 보는 곳 — 결제 · 도메인 · 팀원 · 감사 기록
-_ADMIN_READ = re.compile(r"^/api/v1/(billing|domain|domains|team|audit-logs)(/|$)")
+# 관리자만 보는 곳 — 결제 · 도메인 · 팀원 · 감사 기록 · 구글 서치 콘솔 연결(T-316)
+_ADMIN_READ = re.compile(
+    r"^/api/v1/(billing|domain|domains|team|audit-logs|search-console)(/|$)"
+)
 _TEAM_PUBLIC_READ = re.compile(r"^/api/v1/team/approval$")
 
 

@@ -68,6 +68,9 @@ ADMIN_GET_PATHS = sorted(
         and (r.path.startswith("/api/v1/") or r.path.startswith("/api/super/v1/"))
         and "{" not in r.path
         and not r.path.endswith(("/health", "/stream"))
+        # 구글이 브라우저를 돌려보내는 곳 — 로그인 토큰을 보지 않고 1회용 state 로
+        # 사업체를 확인한다 (T-316, test_search_console 에서 state 검증)
+        and r.path != "/api/v1/search-console/callback"
     }
 )
 
