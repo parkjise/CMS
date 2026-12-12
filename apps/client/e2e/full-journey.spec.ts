@@ -527,6 +527,9 @@ test.describe('T-078 전체 통합 시나리오', () => {
   }) => {
     // 시간이 다 되면 finally 의 템플릿 되돌리기가 못 돌아 뒤 시험이 다이나 화면을 본다 (T-311)
     test.setTimeout(120_000)
+    // 주소 · 화면만 기다린다 — CI 에서 서버는 바로 답하는데 사진 · 글꼴 · 영상이 끝나지 않아
+    // load 가 30초를 넘긴 적이 있다 (T-315 진단 로그, 2026-12-12 PR #286)
+    const DOM_READY = { waitUntil: 'domcontentloaded' } as const
     const headers = authHeader(token)
     const list = (await (await request.get(`${BACKEND_URL}/api/v1/templates`, { headers })).json())
       .data as { templates: Array<{ id: string; locked: boolean; renderer?: string }> }
@@ -543,12 +546,12 @@ test.describe('T-078 전체 통합 시나리오', () => {
       await visitWhileSwitching(page, `${CLIENT_URL}/${slug}`, page.locator('aside.quick-menu'))
 
       // 홈페이지 로그인 → 왼쪽 아래 '편집 모드' → 글 고치기 → 저장
-      await page.goto(`${CLIENT_URL}/${slug}/login`)
+      await page.goto(`${CLIENT_URL}/${slug}/login`, DOM_READY)
       await page.locator('#login-email').fill(email)
       await page.locator('#login-password').fill(password)
       await page.locator('form button[type="submit"]').click()
       await page.waitForURL((url) => !url.pathname.endsWith('/login'))
-      await page.goto(`${CLIENT_URL}/${slug}`)
+      await page.goto(`${CLIENT_URL}/${slug}`, DOM_READY)
       await page.getByRole('button', { name: '편집 모드' }).click()
       await expect(page.getByRole('toolbar', { name: '편집 모드 툴바' })).toBeVisible()
 
@@ -568,7 +571,7 @@ test.describe('T-078 전체 통합 시나리오', () => {
       await expect(page.getByText(/변경사항을 저장하고 발행했습니다/)).toBeVisible()
 
       const visitor = await page.context().browser()!.newPage()
-      await visitor.goto(`${CLIENT_URL}/${slug}`)
+      await visitor.goto(`${CLIENT_URL}/${slug}`, DOM_READY)
       await expect(
         visitor.locator(`[data-section-id="${sectionId}"][data-field="${field}"]`),
       ).toHaveText(text)
