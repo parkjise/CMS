@@ -1,7 +1,8 @@
 
 .oliva-header {
   position: fixed;
-  top: 0;
+  // 미리보기 배너 아래에서 시작 (T-317) — 실제 홈페이지는 0
+  top: var(--preview-bar-h, 0px);
   left: 0;
   right: 0;
   width: 100%;
