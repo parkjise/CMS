@@ -25,14 +25,18 @@ export interface PerfTarget {
   ctr: number | null
 }
 
+/** 검색 노출 — 서치 콘솔 실제 숫자(sample false) 또는 예시 (T-291 · T-316) */
 export interface SearchSample {
   sample: boolean
-  note: string
+  note: string | null
   impressions: number
   clicks: number
   ctr: number
   position: number
   queries: { query: string; impressions: number; clicks: number; ctr: number }[]
+  /** 실제 숫자일 때 — 받은 서치 콘솔 사이트 · 마지막으로 받은 때 */
+  site_url?: string | null
+  last_synced_at?: string | null
 }
 
 export interface PerfOverview {

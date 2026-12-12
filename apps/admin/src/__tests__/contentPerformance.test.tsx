@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
 import { renderWithQuery } from './renderWithQuery'
 import type { PerfOverview } from '@/hooks/useContentPerformance'
 import { ContentPerformancePage } from '@/pages/ContentPerformancePage'
@@ -84,6 +85,14 @@ const overview = (over: Partial<PerfOverview> = {}): PerfOverview => ({
   ...over,
 })
 
+// 검색 노출 안내의 '서치 콘솔 연결하기' 링크 때문에 라우터 안에서 (T-316)
+const renderPage = () =>
+  renderWithQuery(
+    <MemoryRouter>
+      <ContentPerformancePage />
+    </MemoryRouter>,
+  )
+
 beforeEach(() => {
   get.mockReset().mockResolvedValue({ data: { data: overview() } })
   post.mockReset()
@@ -92,7 +101,7 @@ beforeEach(() => {
 
 describe('콘텐츠 성과 분석', () => {
   it('요약 · 앞 기간 비교 · 차트 · TOP · 유입 · 검색 노출 예시', async () => {
-    renderWithQuery(<ContentPerformancePage />)
+    renderPage()
     const kpis = await screen.findByRole('region', { name: '요약' })
     expect(kpis).toHaveTextContent('1,500')
     expect(kpis).toHaveTextContent('앞 기간보다 +50%')
@@ -115,7 +124,7 @@ describe('콘텐츠 성과 분석', () => {
       },
     })
     const user = userEvent.setup()
-    renderWithQuery(<ContentPerformancePage />)
+    renderPage()
     expect(await screen.findByText(/아직 모인 성과가 없어요/)).toBeInTheDocument()
     expect(screen.getByText('지금 요금제는 최근 7일까지 볼 수 있어요.')).toBeInTheDocument()
     expect(screen.getByRole('option', { name: '최근 90일 (상위 요금제)' })).toBeDisabled()
@@ -135,7 +144,7 @@ describe('콘텐츠 성과 분석', () => {
       },
     })
     const user = userEvent.setup()
-    renderWithQuery(<ContentPerformancePage />)
+    renderPage()
     await user.click(await screen.findByRole('button', { name: 'AI 개선 제안' }))
     const list = await screen.findByRole('list', { name: '제안 목록' })
     expect(list).toHaveTextContent('[홈]CTA 를 위로')
@@ -147,5 +156,44 @@ describe('콘텐츠 성과 분석', () => {
     post.mockRejectedValueOnce(new Error('down'))
     await user.click(screen.getByRole('button', { name: 'AI 개선 제안' }))
     await waitFor(() => expect(toastError).toHaveBeenCalled())
+  })
+
+  it('검색 노출 — 연결 전 예시면 서치 콘솔 연결 바로가기 (T-316)', async () => {
+    renderPage()
+    const section = await screen.findByRole('region', { name: '검색 노출' })
+    expect(within(section).getByText('예시 데이터')).toBeInTheDocument()
+    expect(within(section).getByRole('link', { name: '구글 서치 콘솔 연결하기' })).toHaveAttribute(
+      'href',
+      '/admin/site/seo?tab=analytics',
+    )
+    expect(within(section).queryByText('많이 나온 검색어')).not.toBeInTheDocument()
+  })
+
+  it('검색 노출 — 서치 콘솔 실제 숫자면 예시 표시 없이 검색어 TOP (T-316)', async () => {
+    get.mockResolvedValue({
+      data: {
+        data: overview({
+          search: {
+            sample: false,
+            note: null,
+            impressions: 280,
+            clicks: 14,
+            ctr: 5,
+            position: 8.5,
+            queries: [{ query: '동네 카페', impressions: 175, clicks: 7, ctr: 4 }],
+            site_url: 'https://site.test/cafe/',
+            last_synced_at: '2026-12-12T05:20:00Z',
+          },
+        }),
+      },
+    })
+    renderPage()
+    const section = await screen.findByRole('region', { name: '검색 노출' })
+    await within(section).findByText('동네 카페')
+    expect(within(section).queryByText('예시 데이터')).not.toBeInTheDocument()
+    expect(within(section).queryByRole('link', { name: '구글 서치 콘솔 연결하기' })).not.toBeInTheDocument()
+    expect(within(section).getByText('280')).toBeInTheDocument()
+    expect(within(section).getByText(/노출 175 · 클릭 7 · CTR 4%/)).toBeInTheDocument()
+    expect(within(section).getByText(/구글 서치 콘솔 · .* 받음/)).toBeInTheDocument()
   })
 })
