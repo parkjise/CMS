@@ -62,7 +62,8 @@ export function TemplatesPage() {
       toast.error('미리보기를 위한 사이트 정보를 찾을 수 없습니다.')
       return
     }
-    openTemplatePreview(tenantSlug, previewTemplateRef(template))
+    // 지금 쓰는 템플릿은 내 내용으로, 다른 템플릿은 예시 내용으로 (T-317)
+    openTemplatePreview(tenantSlug, previewTemplateRef(template), template.id === currentId)
   }
 
   const handleConfirmApply = (contentMode: ContentMode) => {
