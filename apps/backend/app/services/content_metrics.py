@@ -492,10 +492,32 @@ SEARCH_SAMPLE = {
 }
 
 
+SEARCH_WAITING_NOTE = (
+    "구글 서치 콘솔을 연결했어요. 첫 데이터는 하루 안에 들어와요"
+    " — 그때까지는 예시 데이터예요."
+)
+
+
+async def _search(db: AsyncSession, tenant_id: UUID, start: date, end: date) -> dict:
+    """검색 노출 — 서치 콘솔 데이터가 있으면 실제 숫자, 없으면 예시 (T-316)."""
+    from app.services import search_console
+
+    real = await search_console.summary(db, tenant_id, start, end)
+    if real is not None:
+        return real
+    conn = await search_console.get_connection(db, tenant_id)
+    if conn is not None and conn.status == search_console.STATUS_CONNECTED:
+        return {**SEARCH_SAMPLE, "note": SEARCH_WAITING_NOTE}
+    return SEARCH_SAMPLE
+
+
 async def overview(
     db: AsyncSession, tenant_id: UUID, days: int, *, today: date | None = None
 ) -> dict:
-    """기간 성과 · 앞 기간 비교 · 일별 · 인기 TOP · 유입 · 검색 노출(예시)."""
+    """기간 성과 · 앞 기간 비교 · 일별 · 인기 TOP · 유입 · 검색 노출.
+
+    검색 노출은 서치 콘솔 데이터, 없으면 예시.
+    """
     end = today or _today()
     start = end - timedelta(days=days - 1)
     prev_end = start - timedelta(days=1)
@@ -544,7 +566,7 @@ async def overview(
         "top_contents": await _top(db, tenant_id, KIND_CONTENT, start, end),
         "top_pages": await _top(db, tenant_id, KIND_PAGE, start, end),
         "referrers": await _referrers(db, tenant_id, start, end),
-        "search": SEARCH_SAMPLE,
+        "search": await _search(db, tenant_id, start, end),
         "has_data": now["views"] > 0 or before["views"] > 0,
     }
 

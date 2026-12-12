@@ -18,6 +18,7 @@ celery_app = Celery(
         "app.workers.notification",
         "app.workers.publishing",
         "app.workers.scheduled",
+        "app.workers.search_console",
     ],
 )
 
@@ -71,6 +72,12 @@ celery_app.conf.update(
         "publish-scheduled-announcements-every-5min": {
             "task": "app.workers.announcement.publish_scheduled_announcements",
             "schedule": crontab(minute="*/5"),  # 5분마다 예약 공지 발행
+        },
+        # 구글 서치 콘솔 검색 데이터 (T-316)
+        # 구글은 2~3일 늦게 확정 — 하루 한 번이면 충분
+        "sync-search-console-daily-0520": {
+            "task": "app.workers.search_console.sync_search_console",
+            "schedule": crontab(hour=5, minute=20),
         },
         "purge-page-trash-daily-0440": {
             "task": "app.workers.scheduled.purge_page_trash",

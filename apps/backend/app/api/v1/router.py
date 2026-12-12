@@ -21,6 +21,7 @@ from app.api.v1.endpoints import (
     preferences,
     reviews,
     schedules,
+    search_console,
     sections,
     seo,
     site_settings,
@@ -60,6 +61,10 @@ api_router.include_router(contents.router, dependencies=_tenant_only)
 api_router.include_router(inquiries.router, dependencies=_tenant_only)
 api_router.include_router(sns.router, dependencies=_tenant_only)
 api_router.include_router(seo.router, dependencies=_tenant_only)
+# 구글 서치 콘솔 (T-316) — 콜백은 구글이 돌려보내는 곳이라
+# 로그인 토큰 없음 (state 로 확인)
+api_router.include_router(search_console.router, dependencies=_tenant_only)
+api_router.include_router(search_console.callback_router)
 api_router.include_router(site_settings.router, dependencies=_tenant_only)
 api_router.include_router(dashboard.router, dependencies=_tenant_only)
 api_router.include_router(notification_settings.router, dependencies=_tenant_only)

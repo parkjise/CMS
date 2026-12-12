@@ -69,6 +69,13 @@ class Settings(BaseSettings):
     naver_client_secret: str = ""
     # 공용 콜백 페이지 (메인 도메인) — 카카오 · 네이버 개발자 콘솔에 등록하는 주소
     social_redirect_uri: str = "http://localhost:3000/member/social/callback"
+    # 구글 서치 콘솔 연결 (T-316) — 고객이 자기 구글 계정으로 권한을 준다 (OAuth)
+    # "test" | "live" — test 모드는 구글 호출 없이 가짜 계정 · 가짜 검색 데이터
+    search_console_mode: str = "test"
+    google_sc_client_id: str = ""
+    google_sc_client_secret: str = ""
+    # 구글이 돌려보내는 백엔드 주소 — Google Cloud 콘솔 OAuth 클라이언트에 등록
+    google_sc_redirect_uri: str = "http://localhost:8000/api/v1/search-console/callback"
     kakao_sender_key: str = ""
 
     # 네이버 클라우드 SENS (알림톡/SMS 발송)
