@@ -92,6 +92,9 @@ PURGE_TABLES = (
     "site_analytics",
     # 콘텐츠 성과 일별 집계 (T-290)
     "content_metrics_daily",
+    # 구글 서치 콘솔 연결 · 일별 검색 데이터 (T-316)
+    "search_console_daily",
+    "search_console_connections",
     "ai_usage_log",
     # AI 콘텐츠 센터 이력 (T-289) — 사용자를 가리키므로 users 앞
     "ai_generations",
