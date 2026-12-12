@@ -231,17 +231,37 @@ jobs:
       - name: Playwright E2E
         working-directory: apps/client
         env:
-          E2E_WEB_COMMAND: pnpm start
+          # 홈페이지 서버 출력은 파일로 — 가끔 30초 넘게 응답이 멈추는 원인 조사용 (T-315)
+          E2E_WEB_COMMAND: pnpm start > "$RUNNER_TEMP/client.log" 2>&1
           E2E_ADMIN_COMMAND: pnpm --filter @cms/admin preview
           E2E_SYSTEM_COMMAND: pnpm --filter @cms/superadmin preview
-        run: pnpm exec playwright test
+        # 5초마다 홈페이지 응답 시간 · node 프로세스 CPU · 메모리 기록 (T-315)
+        # robots.txt(고정 파일)와 로그인 화면(그리기)을 나눠 재서, 서버 전체가 멈췄는지 화면 그리기만 느린지 가른다
+        run: |
+          # Actions 는 bash -e 로 돌린다 — 서버가 뜨기 전 curl 실패로 기록이 멈추지 않게 이 안에서는 끈다
+          (
+            set +e
+            while true; do
+              t=$(date -u +%T)
+              a=$(curl -s -o /dev/null -m 20 -w '%{http_code} %{time_total}s' http://localhost:3000/robots.txt)
+              b=$(curl -s -o /dev/null -m 20 -w '%{http_code} %{time_total}s' http://localhost:3000/test-tenant/login)
+              echo "$t robots=$a login=$b"
+              # next start 는 프로세스 이름을 next-server 로 바꿔 -C node 로는 안 잡힌다
+              ps -eo pid=,pcpu=,rss=,args= | grep -E 'next-server|vite' | grep -v grep | cut -c1-120 | sed "s/^/$t   /"
+              sleep 5
+            done
+          ) > "$RUNNER_TEMP/client-watch.log" 2>&1 &
+          pnpm exec playwright test
 
+      # 재시도로 통과한 흔들림도 보도록 성공해도 올린다 (T-315)
       - name: Upload E2E report
-        if: failure()
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: e2e-report
           path: |
             apps/client/test-results/
             ${{ runner.temp }}/backend.log
+            ${{ runner.temp }}/client.log
+            ${{ runner.temp }}/client-watch.log
           retention-days: 7
