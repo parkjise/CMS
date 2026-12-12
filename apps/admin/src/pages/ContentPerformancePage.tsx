@@ -1,4 +1,5 @@
 import { Suspense, useState } from 'react'
+import { Link } from 'react-router'
 import dayjs from 'dayjs'
 import { Sparkles } from 'lucide-react'
 import { Button, toast } from '@cms/ui'
@@ -179,7 +180,15 @@ export const ContentPerformancePage = () => {
                 )}
               </div>
               {data.search.sample && (
-                <p className="mb-2 text-xs text-amber-700">{data.search.note}</p>
+                <p className="mb-2 text-xs text-amber-700">
+                  {data.search.note}{' '}
+                  <Link
+                    to="/admin/site/seo?tab=analytics"
+                    className="font-medium text-blue-600 hover:underline"
+                  >
+                    구글 서치 콘솔 연결하기
+                  </Link>
+                </p>
               )}
               <dl
                 className={`grid grid-cols-4 gap-2 text-sm ${data.search.sample ? 'opacity-60' : ''}`}
@@ -189,6 +198,28 @@ export const ContentPerformancePage = () => {
                 <Stat label="CTR" value={`${data.search.ctr}%`} />
                 <Stat label="평균 순위" value={String(data.search.position)} />
               </dl>
+              {/* 실제 숫자일 때만 — 예시 검색어는 위 안내로 충분 (T-316) */}
+              {!data.search.sample && data.search.queries.length > 0 && (
+                <div className="mt-3">
+                  <h3 className="mb-1 text-xs font-medium text-slate-500">많이 나온 검색어</h3>
+                  <ul className="space-y-1 text-sm">
+                    {data.search.queries.map((q) => (
+                      <li key={q.query} className="flex justify-between gap-2">
+                        <span className="truncate text-slate-800">{q.query}</span>
+                        <span className="shrink-0 text-xs text-slate-500">
+                          노출 {q.impressions.toLocaleString()} · 클릭 {q.clicks} · CTR {q.ctr}%
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {!data.search.sample && data.search.last_synced_at && (
+                <p className="mt-2 text-xs text-slate-400">
+                  구글 서치 콘솔 · {dayjs(data.search.last_synced_at).format('M월 D일 HH:mm')} 받음
+                  (구글 숫자는 2~3일 늦게 확정돼요)
+                </p>
+              )}
             </section>
           </div>
 

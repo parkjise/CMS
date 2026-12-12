@@ -1272,6 +1272,56 @@ test.describe('T-078 전체 통합 시나리오', () => {
     await after.close()
   })
 
+  test('시나리오 23: SEO 화면에서 구글 서치 콘솔을 연결하면 사이트가 골라지고, 받은 숫자가 콘텐츠 성과의 검색 노출이 된다 (T-316, test 모드)', async ({
+    page,
+    request,
+  }) => {
+    const headers = authHeader(token)
+    const scUrl = `${BACKEND_URL}/api/v1/search-console`
+    // 앞 실행이 남긴 연결이 있으면 끊고 시작
+    await request.delete(scUrl, { headers })
+    try {
+      await page.goto(`${ADMIN_URL}/login`)
+      await page.getByLabel('이메일').fill(email)
+      await page.getByLabel('비밀번호').fill(password)
+      await page.getByLabel('사이트 슬러그').fill(slug)
+      await page.getByRole('button', { name: '로그인' }).click()
+      await expect(page).toHaveURL(/\/admin\/dashboard/)
+
+      await page.goto(`${ADMIN_URL}/admin/site/seo?tab=analytics`)
+      const card = page.getByRole('region', { name: '구글 서치 콘솔 연결' })
+      // test 모드: 구글 대신 백엔드 콜백으로 바로 돌아온다
+      await card.getByRole('button', { name: '구글로 연결' }).click()
+      await expect(page).toHaveURL(/\/admin\/site\/seo$/)
+      await expect(page.getByText('구글 서치 콘솔을 연결했어요.')).toBeVisible()
+      // 홈페이지를 포함하는 사이트가 하나라 자동으로 골라진다
+      await expect(card.getByText('연결됨')).toBeVisible()
+      await expect(card.getByText('search-console-test@example.com')).toBeVisible()
+
+      const synced = page.waitForResponse(
+        (r) => r.url().endsWith('/v1/search-console/sync') && r.request().method() === 'POST',
+      )
+      await card.getByRole('button', { name: '지금 받기' }).click()
+      expect((await synced).ok()).toBeTruthy()
+      await expect(card.getByText('아직 받지 않음', { exact: false })).toHaveCount(0)
+
+      const overview = await request.get(
+        `${BACKEND_URL}/api/v1/analytics/content-metrics/overview?days=30`,
+        { headers },
+      )
+      const search = (await overview.json()).data.search
+      expect(search.sample).toBe(false)
+      expect(search.impressions).toBeGreaterThan(0)
+
+      // 끊기는 확인 창을 거친다 → 다시 연결 전 화면
+      await card.getByRole('button', { name: '연결 끊기' }).click()
+      await page.getByRole('dialog').getByRole('button', { name: '연결 끊기' }).click()
+      await expect(card.getByRole('button', { name: '구글로 연결' })).toBeVisible()
+    } finally {
+      await request.delete(scUrl, { headers })
+    }
+  })
+
   test('슈퍼 어드민 앱 로그인 화면이 열린다', async ({ page }) => {
     await page.goto(`${SYSTEM_URL}/login`)
     await expect(page.getByRole('button', { name: /로그인/ })).toBeVisible()

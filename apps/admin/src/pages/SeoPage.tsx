@@ -1,6 +1,6 @@
 import { ReadOnlyFieldset } from '@/components/layout/ReadOnlyFieldset'
-import { useLayoutEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
 import {
   BarChart3,
   Globe,
@@ -15,6 +15,7 @@ import { FormField } from '@/components/content/forms/FormField'
 import { ImageUploadField } from '@/components/content/forms/ImageUploadField'
 import { GoogleSnippetPreview } from '@/components/seo/GoogleSnippetPreview'
 import { KeywordTagInput } from '@/components/seo/KeywordTagInput'
+import { SearchConsoleCard } from '@/components/seo/SearchConsoleCard'
 import { SearchConsoleGuideModal } from '@/components/seo/SearchConsoleGuideModal'
 import { SitemapCheck } from '@/components/seo/SitemapCheck'
 import { SocialPreview } from '@/components/seo/SocialPreview'
@@ -24,6 +25,8 @@ import { AiFillAssist } from '@/components/ai/AiFillAssist'
 import { SITE_HINTS } from '@/components/layout/navigation'
 import { SitePage } from '@/components/site/SitePage'
 import { useDomainStatus } from '@/hooks/useDomain'
+import { usePermissions } from '@/hooks/usePermissions'
+import { callbackMessage } from '@/hooks/useSearchConsole'
 import { useGeo } from '@/hooks/useSearchSettings'
 import {
   type SeoSettings,
@@ -38,6 +41,7 @@ import { pickErrorMessage } from '@/lib/errorMessages'
 import { composeRobotsTxt } from '@/lib/robotsPreview'
 
 type Tab = 'basic' | 'social' | 'sitemap' | 'analytics'
+const TAB_KEYS: Tab[] = ['basic', 'social', 'sitemap', 'analytics']
 
 const TITLE_MAX = 60
 const DESC_MAX = 160
@@ -88,7 +92,34 @@ export function SeoPage() {
   const domain = useDomainStatus().data
   const geo = useGeo().data
 
-  const [activeTab, setActiveTab] = useState<Tab>('basic')
+  const [params, setParams] = useSearchParams()
+  // ?tab=analytics — 다른 화면(콘텐츠 성과)에서 바로 이 탭으로 (T-316)
+  const [activeTab, setActiveTab] = useState<Tab>(() => {
+    const tab = params.get('tab') as Tab | null
+    if (params.get('search_console')) return 'analytics'
+    return tab && TAB_KEYS.includes(tab) ? tab : 'basic'
+  })
+  // 구글 서치 콘솔 연결은 관리자 · 보기 전용만 (작성자 · 검토자 · 발행자는 서버가 막는다)
+  const { role } = usePermissions()
+  const showSearchConsole = role === 'TENANT_ADMIN' || role === 'TENANT_VIEWER'
+
+  // 구글 동의 화면에서 돌아옴 — 결과 안내 뒤 주소에서 지운다 (새로고침 때 다시 안 뜨게).
+  // 개발 모드는 effect 를 두 번 돌리므로 같은 결과는 한 번만 알린다
+  const announced = useRef<string | null>(null)
+  useEffect(() => {
+    const result = callbackMessage(params.get('search_console'), params.get('reason'))
+    if (!result) return
+    const key = params.toString()
+    if (announced.current !== key) {
+      announced.current = key
+      if (result.ok) toast.success(result.message)
+      else toast.error(result.message)
+    }
+    const next = new URLSearchParams(params)
+    next.delete('search_console')
+    next.delete('reason')
+    setParams(next, { replace: true })
+  }, [params, setParams])
   const [draft, setDraft] = useState<Draft>(() => toDraft(null))
   const [guideOpen, setGuideOpen] = useState(false)
   const saved = useMemo(() => toDraft(seoQuery.data), [seoQuery.data])
@@ -486,6 +517,12 @@ export function SeoPage() {
                     />
                   </FormField>
                 </div>
+              </div>
+            )}
+
+            {activeTab === 'analytics' && showSearchConsole && (
+              <div className="mt-4">
+                <SearchConsoleCard />
               </div>
             )}
           </ReadOnlyFieldset>
