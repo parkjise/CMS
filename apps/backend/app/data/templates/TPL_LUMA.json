@@ -1,0 +1,410 @@
+{
+  "version": "1.0.0",
+  "site": {
+    "brand_name": "ALBA DENTAL",
+    "brand_sub": "DENTAL CLINIC",
+    "logo_url": "",
+    "phone": "02-1234-5678",
+    "kakao_url": "#",
+    "hours_weekday": "09:30 – 18:30 (월·목 ~20:30)",
+    "hours_saturday": "09:30 – 14:00",
+    "hours_note": "점심 13:00 – 14:00 · 일요일·공휴일 휴진",
+    "address": "서울특별시 강남구 테헤란로 123, 5층",
+    "naver_map_url": "#",
+    "kakao_map_url": "#",
+    "tmap_url": "#",
+    "parking": "건물 지하 주차장 이용 · 진료 시 2시간 무료 지원",
+    "ceo": "홍길동",
+    "business_number": "000-00-00000",
+    "terms_url": "#",
+    "privacy_url": "#",
+    "tagline": "건강한 미소를 위한\n세심한 진료를 약속합니다"
+  },
+  "pages": {
+    "home": [
+      {
+        "section_type": "HERO_SLIDER",
+        "label": "메인 비주얼",
+        "settings": {
+          "eyebrow": "YOUR DENTAL PARTNER",
+          "title": "건강한 치아를 위한\n세심한 진료",
+          "description": "환자의 상태를 충분히 설명하고,\n함께 진료 과정을 안내합니다.",
+          "button_label": "진료 안내",
+          "button_url": "#treatments",
+          "link_label": "온라인 예약",
+          "link_url": "#reservation",
+          "image_url": "/templates/luma/1.0.0/hero.webp",
+          "image_alt": "밝고 세련된 병원 로비 공간",
+          "scroll_label": "SCROLL"
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "진료 정보 띠",
+        "settings": {
+          "layout": "quick-info",
+          "infos": [
+            {
+              "icon": "clock",
+              "title": "진료시간",
+              "status": "오늘 진료 확인 중",
+              "sub": "월·목 ~20:30 · 화·수·금 ~18:30 · 토 ~14:00",
+              "url": "#location"
+            },
+            {
+              "icon": "calendar",
+              "title": "휴진 안내",
+              "status": "일요일·공휴일 휴진",
+              "sub": "변경 일정은 공지에서 확인하세요",
+              "url": "#location"
+            },
+            {
+              "icon": "pin",
+              "title": "오시는 길",
+              "status": "강남역 3번 출구 도보 3분",
+              "sub": "지도 · 주소 · 길찾기",
+              "url": "#location"
+            },
+            {
+              "icon": "parking",
+              "title": "주차 안내",
+              "status": "건물 지하 주차장 이용",
+              "sub": "진료 시 2시간 무료 지원",
+              "url": "#location"
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "INTRO",
+        "label": "병원 소개",
+        "settings": {
+          "eyebrow": "ABOUT US · 병원 소개",
+          "title": "충분히 설명하고,\n함께 결정합니다",
+          "description": "진료 전 상태를 꼼꼼히 확인하고, 가능한 치료 방법과 예상 과정, 주의사항을 균형 있게 안내합니다. 환자분이 이해하고 선택하실 수 있도록 시간을 아끼지 않겠습니다.",
+          "image_url": "/templates/luma/1.0.0/about-room.webp",
+          "sub_image_url": "/templates/luma/1.0.0/digital-scan.webp",
+          "points": [
+            {
+              "text": "진료 전 충분한 상담과 설명"
+            },
+            {
+              "text": "진료 과정과 주의사항의 투명한 안내"
+            },
+            {
+              "text": "정기 점검과 사후 관리 지원"
+            }
+          ],
+          "figures": [
+            {
+              "label": "진료 경력(대표원장)",
+              "value": "15",
+              "unit": "년+"
+            },
+            {
+              "label": "전문 진료 의료진",
+              "value": "4",
+              "unit": "명"
+            },
+            {
+              "label": "진료 체어",
+              "value": "12",
+              "unit": "석"
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "주요 진료과목",
+        "settings": {
+          "layout": "treatments",
+          "eyebrow": "TREATMENTS · 주요 진료과목",
+          "title": "치과별 맞춤 진료 정보를\n확인하세요",
+          "description": "치료 방법과 기간은 개인의 구강 상태에 따라 달라질 수 있으며, 정확한 진단 후 안내드립니다.",
+          "treatments": [
+            {
+              "name": "임플란트",
+              "en": "IMPLANT CENTER",
+              "desc": "3D 디지털 네비게이션 가이드 맞춤 식립",
+              "image_url": "/templates/luma/1.0.0/treat-implant.webp",
+              "url": "#"
+            },
+            {
+              "name": "치아교정",
+              "en": "ORTHODONTICS",
+              "desc": "3D 구강 스캐너 기반 안모 비율 맞춤 교정",
+              "image_url": "/templates/luma/1.0.0/digital-scan.webp",
+              "url": "#"
+            },
+            {
+              "name": "일반진료",
+              "en": "GENERAL CARE",
+              "desc": "미세현미경 신경치료 · 무통마취 충치치료",
+              "image_url": "/templates/luma/1.0.0/treat-general.webp",
+              "url": "#"
+            },
+            {
+              "name": "심미·미백",
+              "en": "AESTHETIC VENEER",
+              "desc": "무삭제 라미네이트 · 원데이 맞춤 세라믹",
+              "image_url": "/templates/luma/1.0.0/treat-aesthetic.webp",
+              "url": "#"
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "의료진",
+        "settings": {
+          "layout": "doctors",
+          "eyebrow": "TEAM OF ALBA",
+          "title": "소중한 건강을 최우선으로 생각하는\n의료진",
+          "title_strong": "Team ALBA",
+          "button_label": "진료 예약하기",
+          "note": "※ 의료진 정보와 사진은 예시이며, 실제 확인된 자격·경력으로 교체합니다.",
+          "doctors": [
+            {
+              "name": "김서윤",
+              "role": "대표원장",
+              "field": "임플란트·보철 전문의",
+              "image_url": "/templates/luma/1.0.0/doctor-1.webp",
+              "career": "○○대학교 치의학전문대학원 석사 수료\n보건복지부 인증 치과보철과 전문의\n○○대학교치과병원 보철과 수련의·전임의\n대한치과보철학회 정회원\n임플란트 임상 연구 과정 수료",
+              "days": "진료일정 · 월 · 화 · 목 · 금 (야간진료)"
+            },
+            {
+              "name": "김예진",
+              "role": "원장",
+              "field": "치아교정·심미보철 전문의",
+              "image_url": "/templates/luma/1.0.0/doctor-2.webp",
+              "career": "○○대학교 치의학대학원 졸업\n보건복지부 인증 치과교정과 전문의\n○○대학교치과병원 치과교정과 외래교수\n대한치과교정학회 정회원\n투명교정 임상 연수 과정 수료",
+              "days": "진료일정 · 월 · 수 · 금 · 토"
+            },
+            {
+              "name": "박하윤",
+              "role": "원장",
+              "field": "통합치의학과 전문의",
+              "image_url": "/templates/luma/1.0.0/doctor-3.webp",
+              "career": "○○대학교 치의학전문대학원 졸업\n보건복지부 인증 통합치의학과 전문의\n대한구강악안면임플란트학회 정회원\n미세현미경 근관치료(신경치료) 전문과정 수료\n자연치아 보존 임상 연구회 회원",
+              "days": "진료일정 · 화 · 수 · 목 · 토"
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "공간 둘러보기",
+        "settings": {
+          "layout": "clinic-tour",
+          "eyebrow": "ALBA CLINIC SPACE",
+          "title": "머무는 모든 순간이 편안하도록",
+          "title_strong": "ALBA치과 공간 둘러보기",
+          "description": "차분하게 기다리는 시간부터 진료를 마치는 순간까지.\nALBA는 공간의 작은 부분까지 살피며 편안한 내원을 준비합니다.",
+          "spaces": [
+            {
+              "tag": "SPACE 01",
+              "name": "방문을 맞이하는 리셉션",
+              "text": "내원 후 접수와 안내를 받는 공간입니다. 진료 전 궁금한 점이나 도움이 필요한 부분을 편하게 말씀해 주세요.",
+              "image_url": "/templates/luma/1.0.0/reception.webp"
+            },
+            {
+              "tag": "SPACE 02",
+              "name": "1인 1실 독립형 프라이빗 집중 진료실",
+              "text": "진료 내용에 집중하고 충분히 대화할 수 있도록 준비한 공간입니다. 작은 불편함도 의료진에게 알려주세요.",
+              "image_url": "/templates/luma/1.0.0/private-room.webp"
+            },
+            {
+              "tag": "SPACE 03",
+              "name": "3D 입체 CT & 디지털 정밀 진단센터",
+              "text": "필요한 검사를 통해 치아와 주변 조직을 살피고, 확인한 자료를 바탕으로 진료 방향을 설명합니다.",
+              "image_url": "/templates/luma/1.0.0/digital-scan.webp"
+            },
+            {
+              "tag": "SPACE 04",
+              "name": "1:1 프라이빗 맞춤 진단 & 상담실",
+              "text": "불편한 곳과 기대하는 변화를 함께 이야기합니다. 가능한 진료 방법과 일정을 차근차근 알아보는 공간입니다.",
+              "image_url": "/templates/luma/1.0.0/reception.webp"
+            },
+            {
+              "tag": "SPACE 05",
+              "name": "릴렉스 리커버리 & 프리미엄 파우더룸",
+              "text": "진료를 마친 뒤 잠시 쉬어가는 시간을 생각합니다. 귀가 전 주의사항을 다시 확인해 주세요.",
+              "image_url": "/templates/luma/1.0.0/recovery.webp"
+            },
+            {
+              "tag": "SPACE 06",
+              "name": "프라이빗 갤러리 복도 & 안심 단독 동선",
+              "text": "처음 방문하는 날에도 이동이 낯설지 않도록, 접수부터 진료실까지 필요한 안내를 도와드립니다.",
+              "image_url": "/templates/luma/1.0.0/recovery.webp"
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "미디어룸",
+        "settings": {
+          "layout": "media",
+          "eyebrow": "ALBA MEDIA",
+          "title": "ALBA DENTAL 미디어룸",
+          "description": "건강한 치아 관리의 중요성과 올바른 치료 방법을 가장 빠르게 SNS로 만나보세요.",
+          "youtube": [
+            {
+              "title": "지금의 알바는, 어떤 마음에서 시작됐을까요?",
+              "date": "2026.11.02",
+              "url": "https://www.youtube.com",
+              "image_url": "/templates/luma/1.0.0/about-room.webp"
+            },
+            {
+              "title": "알바치과 대표원장 진료루틴 #자연치아보존 #정밀진료",
+              "date": "2026.10.28",
+              "url": "https://www.youtube.com",
+              "image_url": "/templates/luma/1.0.0/media-routine.webp"
+            },
+            {
+              "title": "알바치과 진료노트 - 마모된 아래 치아, 치료 시기는?",
+              "date": "2026.10.15",
+              "url": "https://www.youtube.com",
+              "image_url": "/templates/luma/1.0.0/treat-implant.webp"
+            },
+            {
+              "title": "임플란트 식립 전 환자가 꼭 체크해야 할 3가지 핵심",
+              "date": "2026.09.29",
+              "url": "https://www.youtube.com",
+              "image_url": "/templates/luma/1.0.0/digital-scan.webp"
+            }
+          ],
+          "instagram": [
+            {
+              "title": "오늘도 환자분의 환한 미소를 위해 정성을 다하는 하루✨",
+              "date": "@albadental_official",
+              "url": "https://www.instagram.com",
+              "image_url": "/templates/luma/1.0.0/media-smile.webp"
+            },
+            {
+              "title": "치과의사가 알려주는 양치 후 올바른 치실 1분 루틴",
+              "date": "@albadental_official",
+              "url": "https://www.instagram.com",
+              "image_url": "/templates/luma/1.0.0/media-floss.webp"
+            },
+            {
+              "title": "1인 1기구 원칙! ALBA 안심 멸균 프로세스 현장",
+              "date": "@albadental_official",
+              "url": "https://www.instagram.com",
+              "image_url": "/templates/luma/1.0.0/treat-general.webp"
+            },
+            {
+              "title": "편안하게 대기하실 수 있는 ALBA 라운지 공간 소개",
+              "date": "@albadental_official",
+              "url": "https://www.instagram.com",
+              "image_url": "/templates/luma/1.0.0/private-room.webp"
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "MAP",
+        "label": "오시는 길",
+        "settings": {
+          "eyebrow": "VISIT · 오시는 길 · 주차 안내",
+          "title": "Contact Us",
+          "description": "건강한 미소를 위한 가장 빠른 길. ALBA DENTAL로 오시는 방법을 안내해 드립니다.",
+          "address": "서울특별시 강남구 테헤란로 123, 5층",
+          "directions": "강남역 3번 출구 도보 3분",
+          "phone": "02-1234-5678",
+          "parking": "건물 지하 주차장 이용 · 진료 시 2시간 무료 지원 (접수 시 주차 확인)",
+          "map_embed_url": "https://maps.google.com/maps?q=%EA%B0%95%EB%82%A8%EC%97%AD&z=16&output=embed",
+          "hours_table": [
+            {
+              "label": "월·목요일",
+              "time": "09:30 ~ 20:30",
+              "days": "1,4",
+              "badges": "야간진료,연장진료"
+            },
+            {
+              "label": "화·수·금요일",
+              "time": "09:30 ~ 18:30",
+              "days": "2,3,5",
+              "badges": ""
+            },
+            {
+              "label": "토요일",
+              "time": "09:30 ~ 14:00",
+              "days": "6",
+              "badges": ""
+            },
+            {
+              "label": "점심",
+              "time": "13:00 ~ 14:00",
+              "days": "",
+              "badges": ""
+            }
+          ],
+          "notes": "일요일·공휴일은 휴진입니다.\n월·목요일에는 17:30부터 18:00까지 휴게시간이 있습니다.\n점심시간 및 운영 종료 30분 전에는 접수가 마감됩니다."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "자주 묻는 질문",
+        "settings": {
+          "layout": "faq",
+          "eyebrow": "FAQ",
+          "title": "자주 묻는 질문",
+          "description": "환자분들께서 가장 자주 문의하시는 질문들을 정리했습니다.\n더 자세한 상담은 온라인 예약 또는 카카오톡 상담을 이용해 주세요.",
+          "all_label": "전체",
+          "category_order": "임플란트,치아교정,심미/라미네이트,일반/예약",
+          "faqs": [
+            {
+              "category": "일반/예약",
+              "question": "예약 없이 당일 방문해도 진료가 가능한가요?",
+              "answer": "ALBA DENTAL은 환자 한 분 한 분께 충분한 진료시간을 드리기 위해 **사전 예약 우선제**를 운영하고 있습니다. 당일 접수 시에도 응급 진료는 가능하나 대기 시간이 발생할 수 있으므로, 방문 전 네이버 예약 또는 전화(02-1234-5678)로 문의해 주시면 가장 편안한 시간으로 안내해 드립니다."
+            },
+            {
+              "category": "임플란트",
+              "question": "임플란트 수술 당일 바로 일상생활이나 식사가 가능한가요?",
+              "answer": "3D 디지털 가이드 네비게이션 임플란트는 최소 절개로 진행되어 출혈과 붓기가 적어 수술 당일에도 가벼운 일상생활과 부드러운 유동식 섭취가 가능합니다. 단, 마취가 풀리기 전 뜨겁거나 단단한 음식은 피하셔야 하며, 수술 부위의 빠른 회복을 위해 일주일간 금연·금주를 권장합니다."
+            },
+            {
+              "category": "치아교정",
+              "question": "치아교정 정밀 상담(3D 구강스캔)은 어떻게 진행되나요?",
+              "answer": "초진 시 본을 뜨는 불편함 없이 3D 구강스캐너로 1~2분 만에 디지털 치아 모형을 완성합니다. 보건복지부 인증 교정과 전문의가 직접 안모 비율과 치열, 턱관절을 종합 분석하여 교정 전후 치아 이동 과정을 3D 시뮬레이션 영상으로 미리 확인하실 수 있습니다."
+            },
+            {
+              "category": "심미/라미네이트",
+              "question": "라미네이트 시술 시 치아 삭제량이 얼마나 되나요?",
+              "answer": "ALBA DENTAL은 자연치아 보존을 최우선으로 합니다. 치아 삭제가 거의 없는 **0.1~0.2mm 무삭제 또는 초미세 삭제 테크닉**을 적용하여 이시림이나 치아 손상을 원천 예방하고, 환자 고유의 잇몸선과 피부 톤에 맞춘 자연스러운 세라믹 블록을 정밀 제작합니다."
+            },
+            {
+              "category": "일반/예약",
+              "question": "치과 치료 시 통증이 너무 두려운데 통증 완화 시스템이 있나요?",
+              "answer": "치과 공포증이 있으신 분들을 위해 **3단계 안심 무통 마취 시스템**을 운영합니다. 잇몸 표면 도포 마취(가글/연고) 후 디지털 컴퓨터 제어 자동 무통 마취기를 사용하여 마취액 주입 속도와 압력을 일정하게 조절하므로 통증을 거의 느끼지 않고 편안하게 치료받으실 수 있습니다."
+            },
+            {
+              "category": "일반/예약",
+              "question": "주차 지원과 위치(대중교통)는 어떻게 되나요?",
+              "answer": "지하철 강남역 3번 출구에서 도보 3분 거리에 위치하고 있습니다. 건물 지하 주차장을 이용하실 수 있으며, 진료 시 **최대 2시간 무료 주차권**을 데스크에서 등록해 드립니다."
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "RESERVATION",
+        "label": "예약 안내",
+        "settings": {
+          "eyebrow": "RESERVATION",
+          "title": "편하신 방법으로\n문의해 주세요",
+          "online_label": "ONLINE",
+          "online_title": "온라인 예약",
+          "online_desc": "희망 진료 항목과 일정을 남겨주세요",
+          "call_label": "CALL",
+          "call_title": "전화 문의",
+          "chat_label": "CHAT",
+          "chat_title": "채팅 상담",
+          "chat_desc": "카카오톡 채널로 간편하게",
+          "note": "※ 희망 시간 신청은 병원 확인 후 예약이 확정됩니다."
+        }
+      }
+    ]
+  }
+}

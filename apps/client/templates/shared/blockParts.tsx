@@ -8,7 +8,7 @@ import { titleId } from './ids'
 
 type Tag = 'h1' | 'h2' | 'h3' | 'h4' | 'p' | 'span' | 'div'
 /** 목록 글자에 쓸 수 있는 태그 (TemplateListText) */
-type ItemTag = 'span' | 'p' | 'h2' | 'h3' | 'h4'
+type ItemTag = 'span' | 'p' | 'h2' | 'h3' | 'h4' | 'strong'
 
 interface TextOptions {
   multiline?: boolean

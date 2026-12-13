@@ -10,7 +10,8 @@ import { type ListItem as Item, isImageKey, parseList } from './listValue'
 
 type Scalar = string | number | boolean | null
 
-const LONG_TEXT = new Set(['description', 'text', 'body', 'message', 'answer'])
+// career — 의료진 약력은 줄마다 한 항목 (luma, T-318a)
+const LONG_TEXT = new Set(['description', 'text', 'body', 'message', 'answer', 'career'])
 
 const emptyLike = (v: unknown): unknown =>
   typeof v === 'boolean' ? false : Array.isArray(v) ? [] : v !== null && typeof v === 'object' ? {} : ''

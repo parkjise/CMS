@@ -4,8 +4,9 @@
 import type { PublicSite } from '@/lib/publicSite.types'
 import { dynaManifest } from './dyna/manifest'
 import { olivaManifest } from './oliva/manifest'
+import { lumaManifest } from './luma/manifest'
 
-export const CODE_TEMPLATE_MANIFESTS = [dynaManifest, olivaManifest]
+export const CODE_TEMPLATE_MANIFESTS = [dynaManifest, olivaManifest, lumaManifest]
 
 /** 템플릿 전용 내부 라우트 접두어 — app/(code)/tpl-{key} (미들웨어 rewrite 대상, 직접 접근은 404) */
 export const CODE_ROUTE_PREFIX = 'tpl-'
