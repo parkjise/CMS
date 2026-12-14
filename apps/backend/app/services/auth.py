@@ -169,6 +169,14 @@ async def get_user_by_id(db: AsyncSession, user_id: UUID) -> User | None:
     return result.scalar_one_or_none()
 
 
+async def tenant_slug_of(db: AsyncSession, user: User) -> str | None:
+    """사용자의 사업체 주소 (T-319a) — 호출 전에 RLS 우회 컨텍스트가 있어야 한다"""
+    if user.tenant_id is None:
+        return None
+    result = await db.execute(select(Tenant.slug).where(Tenant.id == user.tenant_id))
+    return result.scalar_one_or_none()
+
+
 async def update_last_login(db: AsyncSession, user_id: UUID) -> None:
     from datetime import UTC, datetime
 

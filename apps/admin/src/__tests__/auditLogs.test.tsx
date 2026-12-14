@@ -116,3 +116,11 @@ describe('변경 기록 (T-186)', () => {
     expect(breadcrumbsFor('/admin/boards/history').at(-1)).toEqual({ label: '변경 기록' })
   })
 })
+
+describe('변경 기록 이름 (T-319a)', () => {
+  it('콘텐츠 유형 기록도 한국어 이름', async () => {
+    const { actionLabel } = await import('@/lib/auditLabels')
+    expect(actionLabel('CONTENT_TYPE_CREATED')).toBe('콘텐츠 유형 추가')
+    expect(actionLabel('CONTENT_TYPE_RESTORED')).toBe('콘텐츠 유형 복원')
+  })
+})

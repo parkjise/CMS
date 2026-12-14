@@ -2,6 +2,7 @@ import { useState } from 'react'
 import dayjs from 'dayjs'
 import { ChevronLeft, ChevronRight, ExternalLink, Paperclip, Pin, Plus } from 'lucide-react'
 import { Link, useLocation, useParams } from 'react-router'
+import { useBackState } from '@/hooks/useBackState'
 import type { PostListItem } from '@cms/types'
 import { Button, toast } from '@cms/ui'
 import { statusBadge } from '@/lib/postStatus'
@@ -45,7 +46,8 @@ const PAGE_SIZE = 20
 export function BoardPostsPage() {
   const { boardId = '' } = useParams()
   const canEdit = useCanEdit()
-  const [filters, setFilters] = useState<PostFilters>({ page: 1, size: PAGE_SIZE })
+  // 글을 열었다 뒤로 오면 같은 검색 조건 · 쪽으로 (T-319a)
+  const [filters, setFilters] = useBackState<PostFilters>(`board-posts:${boardId}`, { page: 1, size: PAGE_SIZE })
   const [tableBoards, setTableBoards] = useState<Record<string, boolean>>({})
 
   const boardsQuery = useBoards()
@@ -384,6 +386,7 @@ export function BoardPostsPage() {
           onChange={setFilters}
           categories={categories}
           pageSize={PAGE_SIZE}
+          stateKey={`board-posts:${boardId}:search`}
         />
         {postsQuery.isLoading && (
           <p className="p-8 text-center text-sm text-slate-400">불러오는 중…</p>

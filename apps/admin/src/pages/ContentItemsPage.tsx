@@ -16,9 +16,10 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import dayjs from 'dayjs'
 import { Link, useNavigate, useSearchParams } from 'react-router'
+import { useBackState } from '@/hooks/useBackState'
 import {
   Copy,
   GripVertical,
@@ -95,12 +96,13 @@ export function ContentItemsPage() {
   const canEdit = useCanEdit()
   const [params, setParams] = useSearchParams()
   const typeId = params.get('type') ?? ''
-  const [view, setView] = useState<View>('all')
-  const [query, setQuery] = useState('')
-  const [search, setSearch] = useState('')
-  const [categoryId, setCategoryId] = useState('')
-  const [tagId, setTagId] = useState('')
-  const [page, setPage] = useState(1)
+  // 글을 열었다 뒤로 오면 같은 조건으로 (T-319a) — 유형(type)은 주소에 있다
+  const [view, setView] = useBackState<View>('contents:view', 'all')
+  const [query, setQuery] = useBackState('contents:query', '')
+  const [search, setSearch] = useBackState('contents:search', '')
+  const [categoryId, setCategoryId] = useBackState('contents:category', '')
+  const [tagId, setTagId] = useBackState('contents:tag', '')
+  const [page, setPage] = useBackState('contents:page', 1)
   const [selected, setSelected] = useState<string[]>([])
   const [classifying, setClassifying] = useState(false)
   const [aiClassifying, setAiClassifying] = useState(false)
@@ -125,18 +127,27 @@ export function ContentItemsPage() {
   const { data, isLoading, isError } = useContentItems(filters)
   const bulk = useBulkContentItems()
 
-  // 조건이 바뀌면 첫 쪽 · 고른 것 비우기
+  // 조건이 바뀌면 첫 쪽 · 고른 것 비우기 — 처음 그릴 때(뒤로 와서 이어 보는 조건)는 그대로
+  const conditionKey = JSON.stringify([typeId, view, search, categoryId, tagId])
+  const lastCondition = useRef(conditionKey)
   useEffect(() => {
+    if (lastCondition.current === conditionKey) return
+    lastCondition.current = conditionKey
     setPage(1)
     setSelected([])
-  }, [typeId, view, search, categoryId, tagId])
-  useEffect(() => setCategoryId(''), [typeId])
+  }, [conditionKey, setPage])
+  const lastType = useRef(typeId)
+  useEffect(() => {
+    if (lastType.current === typeId) return
+    lastType.current = typeId
+    setCategoryId('')
+  }, [typeId, setCategoryId])
 
   // 입력을 멈추면 검색
   useEffect(() => {
     const timer = setTimeout(() => setSearch(query.trim()), 300)
     return () => clearTimeout(timer)
-  }, [query])
+  }, [query, setSearch])
 
   const items = useMemo(() => data?.items ?? [], [data])
   const enabled = types?.enabled ?? false

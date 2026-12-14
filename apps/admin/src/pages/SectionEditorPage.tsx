@@ -14,6 +14,7 @@ import { pickErrorMessage } from '@/lib/errorMessages'
 import { SAVED_DRAFT } from '@/lib/publishStatus'
 import { useAuthStore } from '@/stores/authStore'
 import { sampleKeys } from '@/lib/sampleContent'
+import { fieldLabel } from '@/lib/fieldLabels'
 import { SectionBlockBar } from '@/components/contents/SectionBlockBar'
 import { useSharedBlockConfirm } from '@/components/contents/SharedBlockConfirm'
 import { adminPagePath } from '@/lib/pageKey'
@@ -170,7 +171,7 @@ export function SectionEditorPage() {
             샘플 문구예요 — 내 내용으로 바꿔주세요 ({samples.length}개 남음)
           </p>
           <p className="mt-1 text-amber-700">
-            템플릿 샘플이 그대로 남아 있는 항목: {samples.join(', ')}. 저장하면 샘플 표시가
+            템플릿 샘플이 그대로 남아 있는 항목: {samples.map(fieldLabel).join(', ')}. 저장하면 샘플 표시가
             사라집니다.
           </p>
         </div>
