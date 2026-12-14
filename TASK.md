@@ -48,8 +48,8 @@
 | **Phase 27: 페이지 접근 권한** | **2** | **2** | **100%** |
 | **Phase 28: 코드형 템플릿 자유 구성 · 데이터 연결** | **4** | **4** | **100%** |
 | **Phase 29: 범용 템플릿 정리 · 판매 목록** | **9** | **8** | **89%** |
-| **Phase 31: 병원형 코드 템플릿 (luma)** | **4** | **1** | **25%** |
-| **합계** | **367** | **356** | **97%** |
+| **Phase 31: 병원형 코드 템플릿 (luma)** | **4** | **2** | **50%** |
+| **합계** | **367** | **357** | **97%** |
 
 ---
 
@@ -5455,9 +5455,14 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
 - [x] 편집 모드에서만 FAQ 모두 펼침 · 약력은 줄 목록 편집, 관리자 칸 이름 · 배치 이름(`LAYOUT_LABELS`)
 - **테스트:** 홈페이지 `lumaTemplate.test.tsx` 18, 백엔드 `test_luma_template.py` 5 · `test_seed_templates.py` 코드 목록
 
-### T-318b: 병원 소개 6쪽
+### T-318b: 병원 소개 6쪽 ✅ (Claude, 2026-12-14)
 
-- [ ] 병원 소개 · 의료진 · 둘러보기 · 장비 · 진료시간 · 오시는 길
+- [x] 페이지: 병원 소개(about, 상단 메뉴 · 탭 이름 '병원 소개 · 진료철학') 아래 의료진(doctors) · 디지털 장비(equipment) · 진료시간·오시는 길(visit) · 치과 둘러보기(tour) · 언론 보도(press)
+- [x] 위치 메뉴(목업 sub-top-menu): 홈 · 상위 메뉴 · 하위 페이지를 눌러 펼침(하나만, 바깥 누르면 · Esc 닫힘, 위아래 키), 메뉴 트리에서 지금 묶음을 찾는다. 미리보기 띠 아래로 붙음
+- [x] SUB_HERO(머리 글) + 블록 10종: sub-story · sub-values · sub-process(link_page) · sub-cta(화면에 들어오면 사진 · 글 움직임, 편집 · 움직임 줄이기는 그대로) · doctor-profiles(의료진마다, 약력 · 진료 분야는 편집 모드에서 글 한 칸) · equipment(group 으로 탭, 좌우 · Home · End 키) · visit-info(사업체 운영 시간 · 주소 · 주차 먼저) · visit-map · tour-gallery(복사본으로 끝없이, 편집 중엔 원본만) · detail-list
+- [x] 서브 페이지 감싸개 `.luma-sub-page`(display: contents) — 목업 sub.scss 전체 이식(진료 · 게시판 쪽 스타일은 T-318c · d 에서 사용), 서브 페이지 오시는 길 바로가기는 visit 페이지로
+- [x] 관리자 칸 이름 · 목록 칸, 배치 이름 10개, 사진 lounge · consult · 장비 그림 6개(SOURCES.md)
+- **테스트:** 홈페이지 `lumaSubPages.test.tsx` 13, 백엔드 `test_luma_template.py` 3 추가
 
 ### T-318c: 진료 19쪽 (틀 공유)
 

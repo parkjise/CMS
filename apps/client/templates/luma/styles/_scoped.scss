@@ -15,6 +15,7 @@
 @use 'main/location'; // sections/Location.tsx (MAP)
 @use 'main/faq'; // blocks/Faq.tsx (faq)
 @use 'main/reservation-cta'; // sections/ReservationCta.tsx (RESERVATION)
+@use 'sub/sub'; // 서브 페이지 (T-318b~) — components/sub
 @use '../../shared/styles/popup/popup'; // 관리자 팝업 (공용)
 
 // 공용 게시판 · 회원 · 약관 · 연결 섹션 — 색 · 글꼴은 이 템플릿 토큰

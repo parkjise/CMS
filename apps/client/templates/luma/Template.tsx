@@ -41,6 +41,14 @@ import { Doctors } from './components/blocks/Doctors'
 import { ClinicTour } from './components/blocks/ClinicTour'
 import { Media } from './components/blocks/Media'
 import { Faq } from './components/blocks/Faq'
+import { SubLocation, type LocationLink } from './components/sub/SubLocation'
+import { SubIntro } from './components/sub/SubIntro'
+import { SubCta } from './components/sub/SubCta'
+import { DetailList, SubProcess, SubStory, SubValues } from './components/sub/AboutBlocks'
+import { DoctorProfiles } from './components/sub/DoctorProfiles'
+import { Equipment } from './components/sub/Equipment'
+import { VisitInfo, VisitMap } from './components/sub/Visit'
+import { TourGallery } from './components/sub/TourGallery'
 
 // 웹폰트 (목업 index.html — Pretendard Variable) — 첫 화면을 막지 않게 늦게 적용 (T-125 와 같은 방식)
 const FONT_URLS = [
@@ -152,9 +160,9 @@ export default function LumaTemplate({
       })
   const home = hrefFor('home')
   const onHome = pageKey === 'home'
-  // 예약 · 오시는 길 — 메인의 섹션으로 (서브 페이지는 T-318b~d)
+  // 예약 — 메인의 섹션으로 (예약 페이지는 T-318d). 오시는 길 — 서브 페이지에서는 진료시간 · 오시는 길 페이지 (T-318b)
   const reservationHref = onHome ? '#reservation' : `${home}#reservation`
-  const locationHref = onHome ? '#location' : `${home}#location`
+  const locationHref = onHome ? '#location' : pageKeys.has('visit') ? hrefFor('visit') : `${home}#location`
   const privacyHref = previewQuery ? undefined : `${siteBase}/privacy`
   const kakaoUrl = siteInfo.kakao_url && siteInfo.kakao_url !== '#' ? siteInfo.kakao_url : undefined
   const sns = site.sns_settings
@@ -184,6 +192,29 @@ export default function LumaTemplate({
         return <Media {...props} />
       case 'faq':
         return <Faq {...props} />
+      // 병원 소개 묶음 (T-318b)
+      case 'sub-story':
+        return <SubStory {...props} />
+      case 'sub-values':
+        return <SubValues {...props} />
+      case 'sub-process': {
+        const linkPage = getString(props.section.settings, 'link_page')
+        return <SubProcess {...props} linkHref={linkPage && pageKeys.has(linkPage) ? hrefFor(linkPage) : undefined} />
+      }
+      case 'sub-cta':
+        return <SubCta {...props} reservationHref={reservationHref} />
+      case 'doctor-profiles':
+        return <DoctorProfiles {...props} reservationHref={reservationHref} />
+      case 'equipment':
+        return <Equipment {...props} />
+      case 'visit-info':
+        return <VisitInfo {...props} business={siteInfo} />
+      case 'visit-map':
+        return <VisitMap {...props} business={siteInfo} />
+      case 'tour-gallery':
+        return <TourGallery {...props} />
+      case 'detail-list':
+        return <DetailList {...props} />
       default:
         return null
     }
@@ -197,6 +228,8 @@ export default function LumaTemplate({
         return <About {...props} />
       case 'CONTENT_BLOCK':
         return renderBlock(props)
+      case 'SUB_HERO':
+        return <SubIntro {...props} />
       case 'MAP':
         return <Location {...props} business={siteInfo} />
       case 'RESERVATION':
@@ -235,8 +268,22 @@ export default function LumaTemplate({
     }
   }
 
+  // 서브 페이지 위치 메뉴 (목업 .dental-sub-top-menu) — 지금 페이지가 든 상단 메뉴 묶음을 찾는다
+  const currentHref = hrefFor(pageKey)
+  const topLinks = menu.filter((l): l is LumaNavLink & { href: string } => Boolean(l.href))
+  const group = topLinks.find((l) => l.href === currentHref || l.children?.some((c) => c.href === currentHref))
+  const location =
+    !onHome && !member && !policy && group
+      ? {
+          primary: topLinks.map((l): LocationLink => ({ href: l.href, title: l.title, current: l === group })),
+          secondary: (group.children ?? [])
+            .filter((c): c is LumaNavLink & { href: string } => Boolean(c.href))
+            .map((c): LocationLink => ({ href: c.href, title: c.title, current: c.href === currentHref })),
+        }
+      : null
+
   return (
-    <>
+    <div className={onHome ? undefined : 'luma-sub-page'}>
       <DeferredStylesheets hrefs={FONT_URLS} />
 
       <a className="skip-link" href="#main">
@@ -251,11 +298,12 @@ export default function LumaTemplate({
         reservationHref={reservationHref}
         loginHref={memberEnabled(site) ? `${siteBase}/member/login` : undefined}
         phone={siteInfo.phone}
-        currentHref={hrefFor(pageKey)}
+        currentHref={currentHref}
         overlay={onHome && !member && !policy && !board && !locked}
       />
 
       <main className={`luma-main${onHome ? '' : ' luma-main--sub'}`} id="main" tabIndex={-1}>
+        {location && <SubLocation homeHref={home} primary={location.primary} secondary={location.secondary} />}
         {/* 디자인 탭 값 (T-274) — 섹션을 감싸지 않는 템플릿이라 본문 맨 앞에 모아 둔다 */}
         {sections.map(({ section }) => {
           const css = sectionStyleCss(section.id, section.style, 'code')
@@ -329,6 +377,6 @@ export default function LumaTemplate({
       <MobileBar phone={siteInfo.phone} reservationHref={reservationHref} locationHref={locationHref} />
       {/* 관리자 팝업 (T-299) — 메인 화면에서만 */}
       {onHome && !member && !policy && !board && <MainPopup popups={site.popups ?? []} tenantSlug={tenantSlug} />}
-    </>
+    </div>
   )
 }

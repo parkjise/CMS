@@ -56,6 +56,12 @@ const EXTRA_ITEM_KEYS: Record<string, string[]> = {
   youtube: ['image_url', 'title', 'date', 'url'],
   instagram: ['image_url', 'title', 'date', 'url'],
   hours_table: ['label', 'time', 'days', 'badges'],
+  // 병원형 서브 페이지 (luma, T-318b) — spaces 는 위와 같음, 진료시간 페이지 시간표는 tag 를 쓴다
+  values: ['label', 'title', 'text'],
+  process_steps: ['title', 'text'],
+  details: ['title', 'text'],
+  profiles: ['image_url', 'caption', 'role', 'name', 'suffix', 'quote', 'description', 'career_title', 'career', 'fields'],
+  machines: ['group', 'image_url', 'category', 'name', 'description', 'purpose'],
 }
 
 // 여러 줄로 고치는 글 칸

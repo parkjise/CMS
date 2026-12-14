@@ -249,6 +249,6 @@
 
 // 공용 화면(게시판 · 회원 · 약관) 아래 여백
 .luma-main--sub > .page-container:last-child,
-.luma-main--sub > :last-child {
+.luma-main--sub > :last-child:not(.luma-sub-bottom-cta) {
   margin-bottom: 96px;
 }

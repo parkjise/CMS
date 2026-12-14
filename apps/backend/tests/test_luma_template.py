@@ -1,4 +1,4 @@
-"""T-318a 병원형 코드 템플릿(luma) — 시드 · 샘플 · 배치 이름.
+"""T-318a · b 병원형 코드 템플릿(luma) — 시드 · 샘플 · 배치 이름 · 병원 소개 6쪽.
 
 DB 없이 seed.py 상수와 샘플(app/data/templates/TPL_LUMA.json)만 검증한다.
 """
@@ -8,7 +8,11 @@ import json
 from pathlib import Path
 
 from app.data.template_samples import load_sample
-from app.services.section_manage import LAYOUT_LABELS
+from app.services.section_manage import (
+    CODE_PAGE_EXCLUDED,
+    LAYOUT_LABELS,
+    code_page_kinds,
+)
 
 CODE = "TPL_LUMA"
 _ROOT = Path(__file__).resolve().parents[3]
@@ -68,3 +72,46 @@ def test_sample_images_exist_in_client_public():
     assert urls
     for url in urls:
         assert (public / url.lstrip("/")).is_file(), url
+
+
+# ── 병원 소개 묶음 6쪽 (T-318b) ─────────────────────────────────
+
+
+def test_sample_has_about_group_pages():
+    pages = load_sample(CODE)["pages"]
+    assert {"about", "doctors", "equipment", "visit", "tour", "press"} <= set(pages)
+    # 쪽마다 끝은 예약 안내 띠
+    for key in ("about", "doctors", "equipment", "visit", "tour", "press"):
+        assert pages[key][-1]["settings"]["layout"] == "sub-cta"
+
+
+def test_sub_page_kinds_have_readable_labels():
+    """직접 페이지 '섹션 추가'에 배치 이름이 보이고, 메인 전용 섹션은 빠진다."""
+    kinds = code_page_kinds(CODE)
+    layouts = {k["variant"] for k in kinds if k["section_type"] == "CONTENT_BLOCK"}
+    assert {
+        "sub-story",
+        "sub-values",
+        "sub-process",
+        "sub-cta",
+        "doctor-profiles",
+        "equipment",
+        "visit-info",
+        "visit-map",
+        "tour-gallery",
+        "detail-list",
+    } <= layouts
+    for kind in kinds:
+        if kind["variant"]:
+            assert kind["label"] == LAYOUT_LABELS[kind["variant"]]
+    types = {k["section_type"] for k in kinds}
+    assert "SUB_HERO" in types
+    assert not types & CODE_PAGE_EXCLUDED
+
+
+def test_about_link_points_to_existing_page():
+    pages = load_sample(CODE)["pages"]
+    process = next(
+        s for s in pages["about"] if s["settings"].get("layout") == "sub-process"
+    )
+    assert process["settings"]["link_page"] in pages
