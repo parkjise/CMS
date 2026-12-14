@@ -37,16 +37,21 @@ export function usePostTableLayoutSync(boardId: string, scope: string | null, en
     retry: false,
   })
 
+  // 마지막으로 보낸 저장만 반영 — 늦게 온 예전 응답이 그 뒤에 바꾼 설정(초기화 등)을 되돌리지 않게
+  const lastPush = useRef(0)
   const push = useCallback(
     async (layout: PostTableLayout | null) => {
       if (!scope) return
       const url = `/v1/me/preferences/post-table/${boardId}`
+      const seq = ++lastPush.current
       try {
         if (layout) await api.put(url, layout)
         else await api.delete(url)
+        if (seq !== lastPush.current) return
         queryClient.setQueryData(layoutKey(boardId), layout)
         setServerFailed(scope, false)
       } catch {
+        if (seq !== lastPush.current) return
         setServerFailed(scope, true)
       }
     },
@@ -84,6 +89,7 @@ export function usePostTableLayoutSync(boardId: string, scope: string | null, en
     (layout: PostTableLayout | null) => {
       if (!scope) return
       save(scope, layout)
+      lastPush.current += 1 // 아직 보내기 전이어도, 이미 가 있는 예전 저장 응답은 무시
       if (timer.current) clearTimeout(timer.current)
       timer.current = setTimeout(() => void push(layout), SERVER_SAVE_DELAY_MS)
     },
