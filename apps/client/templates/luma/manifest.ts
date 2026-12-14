@@ -255,10 +255,8 @@ export const lumaManifest: TemplateManifest = {
     text_primary: '#1c1c1c',
     text_secondary: '#71717a',
     border: '#e5e7eb',
-    font_heading:
-      "'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif",
-    font_body:
-      "'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif",
+    font_heading: "'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif",
+    font_body: "'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif",
     border_radius_base: '999px',
     border_radius_card: '20px',
   },
