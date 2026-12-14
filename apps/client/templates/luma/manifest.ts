@@ -232,6 +232,69 @@ export const lumaManifest: TemplateManifest = {
       parent: 'general',
       default_sections: ['SUB_HERO', 'CONTENT_BLOCK', 'CONTENT_BLOCK', 'CONTENT_BLOCK'],
     },
+    // 치료사례 · 커뮤니티 (T-318d) — 카드 게시판은 상세 주소(/{페이지}/{id})를 받는다. 공지사항은 공지 게시판
+    {
+      key: 'cases',
+      title: '치료사례',
+      menu: 'gnb',
+      detail: true,
+      default_sections: ['SUB_HERO', 'CONTENT_BLOCK', 'CONTENT_BLOCK'],
+    },
+    {
+      key: 'notice',
+      title: '커뮤니티',
+      tab_title: '공지사항',
+      menu: 'gnb',
+      default_sections: ['SUB_HERO', 'BOARD', 'CONTENT_BLOCK'],
+    },
+    {
+      key: 'faq',
+      title: 'FAQ',
+      menu: 'sub',
+      parent: 'notice',
+      default_sections: ['SUB_HERO', 'CONTENT_BLOCK', 'CONTENT_BLOCK'],
+    },
+    {
+      key: 'media',
+      title: '미디어룸',
+      menu: 'sub',
+      parent: 'notice',
+      detail: true,
+      default_sections: ['SUB_HERO', 'CONTENT_BLOCK', 'CONTENT_BLOCK'],
+    },
+    {
+      key: 'reservation',
+      title: '온라인 예약·상담',
+      menu: 'sub',
+      parent: 'notice',
+      default_sections: ['SUB_HERO', 'CONTENT_BLOCK'],
+    },
+    // 메뉴 밖 페이지 (목업도 메뉴에 없음) — 주소로만 연결
+    {
+      key: 'review',
+      title: '치료 후기',
+      menu: 'none',
+      detail: true,
+      default_sections: ['SUB_HERO', 'CONTENT_BLOCK', 'CONTENT_BLOCK'],
+    },
+    {
+      key: 'interview',
+      title: '의료진 인터뷰',
+      menu: 'none',
+      default_sections: ['SUB_HERO', 'CONTENT_BLOCK', 'CONTENT_BLOCK'],
+    },
+    {
+      key: 'articles',
+      title: '건강정보·치과 칼럼',
+      menu: 'none',
+      default_sections: ['SUB_HERO', 'CONTENT_BLOCK', 'CONTENT_BLOCK'],
+    },
+    {
+      key: 'fees',
+      title: '비급여 진료비·제증명',
+      menu: 'none',
+      default_sections: ['SUB_HERO', 'CONTENT_BLOCK', 'CONTENT_BLOCK'],
+    },
   ],
   sections: [
     'HERO_SLIDER',
@@ -240,6 +303,8 @@ export const lumaManifest: TemplateManifest = {
     'MAP',
     'RESERVATION',
     'SUB_HERO',
+    // 공지 게시판 (T-318d)
+    'BOARD',
     // 연결 섹션 — 어느 페이지에나 (T-262 ~). 화면은 공용(templates/shared/connect)
     'CONTENT_LIST',
     'BOARD_LATEST',

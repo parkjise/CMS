@@ -298,6 +298,23 @@ const LABELS: Record<string, string> = {
   treatment_steps: '진료 단계',
   care_title: '주의 사항 제목',
   care_items: '주의 사항 (줄마다 한 항목)',
+  // 병원형 치료사례 · 커뮤니티 (luma, T-318d)
+  posts: '글 목록',
+  id: '글 번호 (상세 주소 끝)',
+  list_label: '목록 이름 (화면 읽기용)',
+  filter_label: '분류 버튼 묶음 이름 (화면 읽기용)',
+  search_label: '검색 칸 이름',
+  search_placeholder: '검색 칸 안내 글',
+  meta_label: '카드 아래 작은 글 (날짜 앞)',
+  card_label: '카드 위 작은 글',
+  sample_badge: '사진 위 표시 (예: 시안 예시)',
+  page_size: '한 쪽에 보일 카드 수',
+  post_eyebrow: '글 화면 작은 제목',
+  post_note: '글 화면 아래 안내',
+  back_label: '목록으로 가기 버튼 글',
+  empty: '검색 결과가 없을 때 글',
+  topics: '진료 항목 (줄마다 한 항목)',
+  consent_label: '개인정보 동의 글',
 }
 
 export const fieldLabel = (key: string): string => LABELS[key] ?? key

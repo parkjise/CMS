@@ -177,3 +177,51 @@ def test_home_treatment_cards_link_to_pages():
 def test_treatment_layouts_have_labels():
     for layout in ("treatment-guide", "treatment-options", "treatment-process"):
         assert LAYOUT_LABELS[layout]
+
+
+# ── 치료사례 · 커뮤니티 (T-318d) ─────────────────────────────────
+
+COMMUNITY_PAGES = {
+    "cases": ["SUB_HERO", "story-board", "sub-cta"],
+    "notice": ["SUB_HERO", "BOARD", "sub-cta"],
+    "faq": ["SUB_HERO", "faq-search", "sub-cta"],
+    "media": ["SUB_HERO", "story-board", "sub-cta"],
+    "reservation": ["SUB_HERO", "reservation-form"],
+    "review": ["SUB_HERO", "story-board", "sub-cta"],
+    "interview": ["SUB_HERO", "detail-list", "sub-cta"],
+    "articles": ["SUB_HERO", "detail-list", "sub-cta"],
+    "fees": ["SUB_HERO", "detail-list", "sub-cta"],
+}
+
+
+def test_community_pages_layouts():
+    pages = load_sample(CODE)["pages"]
+    for key, layouts in COMMUNITY_PAGES.items():
+        assert _layouts(pages[key]) == layouts, key
+
+
+def test_story_posts_have_unique_ids_and_existing_images():
+    pages = load_sample(CODE)["pages"]
+    public = Path(__file__).resolve().parents[2] / "client" / "public"
+    for key in ("cases", "media", "review"):
+        board = next(
+            s for s in pages[key] if s["settings"].get("layout") == "story-board"
+        )
+        posts = board["settings"]["posts"]
+        assert len({p["id"] for p in posts}) == len(posts)
+        for post in posts:
+            assert post["title"] and post["date"] and post["body"]
+            assert (public / post["image_url"].lstrip("/")).is_file()
+
+
+def test_notice_board_sample_items():
+    board = next(
+        s for s in load_sample(CODE)["pages"]["notice"] if s["section_type"] == "BOARD"
+    )
+    assert board["settings"]["board"] == "notice"
+    assert len(board["settings"]["items"]) == 12
+
+
+def test_community_layouts_have_labels():
+    for layout in ("story-board", "faq-search", "reservation-form"):
+        assert LAYOUT_LABELS[layout]

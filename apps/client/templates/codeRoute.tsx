@@ -122,7 +122,8 @@ async function resolve(entry: CodeTemplateEntry, params: CodeRouteParams): Promi
   // 여러 단계 직접 페이지 (T-267) — /about/team 처럼 전체 경로가 직접 만든 페이지 주소면 그 페이지.
   // 게시판 페이지의 글 상세(/{page}/{글})는 아래 기존 규칙으로
   const path = params.path ?? []
-  if (path.length > 1 && !(page && path.length === 2 && page.default_sections.includes('BOARD'))) {
+  const hasDetail = Boolean(page && (page.detail || page.default_sections.includes('BOARD')))
+  if (path.length > 1 && !(page && path.length === 2 && hasDetail)) {
     const site = await fetchPublicSite(params.tenant_slug)
     if (!site) return null
     const fullKey = path.map((s) => decodeURIComponent(s)).join('/')
@@ -132,7 +133,7 @@ async function resolve(entry: CodeTemplateEntry, params: CodeRouteParams): Promi
     return { site, pageKey: nested.page_key, pageTitle: nested.title }
   }
   if (extra.length > 0 || pageKey === 'home' && params.path?.length) return null
-  if (page && detailId && !page.default_sections.includes('BOARD')) return null
+  if (page && detailId && !hasDetail) return null
   // 매니페스트에 없는 주소는 직접 만든 페이지만 (T-239) — 상세 주소는 없다
   if (!page && detailId) return null
 

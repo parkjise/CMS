@@ -91,6 +91,11 @@ export interface TemplatePage {
   menu: 'gnb' | 'sub' | 'account' | 'none'
   /** 하위 탭 묶음 (예: about-history → about) */
   parent?: string
+  /**
+   * 상세 주소 /{key}/{id} 를 받는 페이지 (T-318d) — 게시판(BOARD)이 아닌데 목록 블록이
+   * 항목 하나를 따로 보여 줄 때 (예: 치료사례 카드 → 사례 글). 없으면 BOARD 페이지만 상세 주소
+   */
+  detail?: boolean
   default_sections: SectionType[]
 }
 

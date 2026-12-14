@@ -115,3 +115,25 @@ describe('새 게시판 주소 (T-140-B)', () => {
     expect(dynaManifest.pages.map((p) => p.key)).not.toContain('b')
   })
 })
+
+describe('카드 게시판 상세 주소 — 페이지 detail (T-318d)', () => {
+  const lumaPage = async (...path: string[]) => {
+    const { lumaEntry } = await import('@/templates/luma/entry')
+    return CodeRoutePage({ entry: lumaEntry, params: params(...path), searchParams: {} })
+  }
+  beforeEach(() => {
+    fetchPublicSite.mockResolvedValue(site({ renderer: 'code', code: 'TPL_LUMA' }))
+  })
+
+  it('detail 페이지는 /{페이지}/{id} 를 받아 detailId 로 넘긴다', async () => {
+    const tree = await lumaPage('cases', '3')
+    expect(JSON.stringify(tree)).toContain('"detailId":"3"')
+  })
+
+  it.each([
+    ['detail 아닌 페이지', ['faq', '3']],
+    ['더 깊은 주소', ['cases', '3', 'x']],
+  ])('%s → 404', async (_name, path) => {
+    await expect(lumaPage(...path)).rejects.toThrow('NEXT_NOT_FOUND')
+  })
+})

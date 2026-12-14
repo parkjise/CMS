@@ -9,6 +9,7 @@
 | equipment/*.svg (장비 그림 6개, T-318b) | 목업 자체 제작 일러스트 (`assets/images/equipment`) — 확인 필요 | 확인 필요 |
 | care-general · care-smile · care-tools.webp (진료 페이지, T-318c) | 목업 로컬 사진 (`care-cosmetic.jpg` · `care-smile.jpg` · `care-tools.jpg`) — **확인 필요**, 목업에 출처 기록 없음 | 확인 전 운영 배포 금지 |
 | treatment/*.svg (진료 개념도 4개, T-318c) | 목업 자체 제작 일러스트 (`treatment-*.svg`) — 확인 필요 | 확인 필요 |
+| reviews/*.svg (치료사례 · 후기 그림 4개, T-318d) | 목업 자체 제작 일러스트 (`assets/images/reviews`) — 확인 필요 | 확인 필요 |
 | about-room.webp | Unsplash `photo-1629909613654-28e377c37b09` | Unsplash License (확인 필요) |
 | digital-scan.webp | Unsplash `photo-1606811841689-23dfddce3e95` | Unsplash License (확인 필요) |
 | treat-implant.webp | Unsplash `photo-1588776814546-1ffcf47267a5` | Unsplash License (확인 필요) |
