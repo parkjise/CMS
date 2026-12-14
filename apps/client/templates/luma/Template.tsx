@@ -50,6 +50,9 @@ import { Equipment } from './components/sub/Equipment'
 import { VisitInfo, VisitMap } from './components/sub/Visit'
 import { TourGallery } from './components/sub/TourGallery'
 import { TreatmentGuide, TreatmentOptions, TreatmentProcess } from './components/sub/Treatment'
+import { StoryBoard } from './components/sub/StoryBoard'
+import { FaqSearch } from './components/sub/FaqSearch'
+import { Reservation } from './components/sub/Reservation'
 
 // 웹폰트 (목업 index.html — Pretendard Variable) — 첫 화면을 막지 않게 늦게 적용 (T-125 와 같은 방식)
 const FONT_URLS = [
@@ -161,8 +164,12 @@ export default function LumaTemplate({
       })
   const home = hrefFor('home')
   const onHome = pageKey === 'home'
-  // 예약 — 메인의 섹션으로 (예약 페이지는 T-318d). 오시는 길 — 서브 페이지에서는 진료시간 · 오시는 길 페이지 (T-318b)
+  // 예약 — 메인의 섹션으로. 오시는 길 — 서브 페이지에서는 진료시간 · 오시는 길 페이지 (T-318b)
   const reservationHref = onHome ? '#reservation' : `${home}#reservation`
+  // 서브 페이지 · 상단 메뉴의 [예약] — 온라인 예약 페이지가 있으면 그 페이지 (목업 reservation.html, T-318d)
+  const bookingHref = pageKeys.has('reservation') ? hrefFor('reservation') : reservationHref
+  // 카드 게시판 상세 주소로 들어왔는지 (/{페이지}/{id}, T-318d)
+  const onDetail = detailId !== undefined && Boolean(lumaManifest.pages.find((p) => p.key === pageKey)?.detail)
   const locationHref = onHome ? '#location' : pageKeys.has('visit') ? hrefFor('visit') : `${home}#location`
   const privacyHref = previewQuery ? undefined : `${siteBase}/privacy`
   const kakaoUrl = siteInfo.kakao_url && siteInfo.kakao_url !== '#' ? siteInfo.kakao_url : undefined
@@ -205,9 +212,9 @@ export default function LumaTemplate({
         return <SubProcess {...props} linkHref={linkPage ? hrefOfPage(linkPage) : undefined} />
       }
       case 'sub-cta':
-        return <SubCta {...props} reservationHref={reservationHref} />
+        return <SubCta {...props} reservationHref={bookingHref} />
       case 'doctor-profiles':
-        return <DoctorProfiles {...props} reservationHref={reservationHref} />
+        return <DoctorProfiles {...props} reservationHref={bookingHref} />
       case 'equipment':
         return <Equipment {...props} />
       case 'visit-info':
@@ -220,11 +227,26 @@ export default function LumaTemplate({
         return <DetailList {...props} />
       // 진료 묶음 (T-318c)
       case 'treatment-guide':
-        return <TreatmentGuide {...props} reservationHref={reservationHref} />
+        return <TreatmentGuide {...props} reservationHref={bookingHref} />
       case 'treatment-options':
         return <TreatmentOptions {...props} pageHref={hrefOfPage} />
       case 'treatment-process':
         return <TreatmentProcess {...props} />
+      // 치료사례 · 커뮤니티 (T-318d)
+      case 'story-board':
+        return (
+          <StoryBoard
+            {...props}
+            variant={getString(props.section.settings, 'variant') === 'media' ? 'media' : 'reviews'}
+            detailHref={(id) => boardHref({ id })}
+            listHref={hrefFor(pageKey)}
+            detailId={onDetail ? detailId : undefined}
+          />
+        )
+      case 'faq-search':
+        return <FaqSearch {...props} />
+      case 'reservation-form':
+        return <Reservation {...props} phone={siteInfo.phone} privacyHref={privacyHref} />
       default:
         return null
     }
@@ -239,7 +261,8 @@ export default function LumaTemplate({
       case 'CONTENT_BLOCK':
         return renderBlock(props)
       case 'SUB_HERO':
-        return <SubIntro {...props} />
+        // 카드 게시판의 글 화면은 상단 소개 없이 글부터 (목업 cases-view.html)
+        return onDetail ? null : <SubIntro {...props} />
       case 'MAP':
         return <Location {...props} business={siteInfo} />
       case 'RESERVATION':
@@ -305,7 +328,7 @@ export default function LumaTemplate({
         logoUrl={siteInfo.logo_url || undefined}
         homeHref={home}
         menu={menu}
-        reservationHref={reservationHref}
+        reservationHref={bookingHref}
         loginHref={memberEnabled(site) ? `${siteBase}/member/login` : undefined}
         phone={siteInfo.phone}
         currentHref={currentHref}

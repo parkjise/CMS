@@ -117,8 +117,8 @@ describe('luma 서브 페이지 화면 (T-318b)', () => {
     expect(screen.getByText('충분히 설명하겠습니다')).toBeInTheDocument()
     expect(screen.getAllByRole('listitem').filter((li) => li.closest('.luma-sub-process'))).toHaveLength(4)
     expect(container.querySelector('#journey .luma-sub-text-link')).toHaveAttribute('href', '/demo/visit')
-    // 예약 안내 띠 → 예약 (메인 예약 섹션)
-    expect(screen.getByRole('link', { name: /진료 예약·상담/ })).toHaveAttribute('href', '/demo#reservation')
+    // 예약 안내 띠 → 온라인 예약 페이지 (T-318d)
+    expect(screen.getByRole('link', { name: /진료 예약·상담/ })).toHaveAttribute('href', '/demo/reservation')
   })
 
   it('의료진 — 프로필마다 약력 목록 · 진료 분야 꼬리표', () => {

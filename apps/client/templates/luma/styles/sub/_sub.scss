@@ -2917,3 +2917,17 @@
 .luma-doctor-profile__name {
   font-weight: inherit;
 }
+
+// FAQ 편집 모드 — 접지 않고 질문 · 답을 펼쳐 고친다 (T-318d)
+.luma-sub-faq-results__edit {
+  border-top: 1px solid var(--sub-line);
+  padding: 22px 0;
+  > p:first-child {
+    font-size: 16px;
+    font-weight: 550;
+    > span:first-child {
+      color: var(--sub-accent);
+      padding-right: 22px;
+    }
+  }
+}

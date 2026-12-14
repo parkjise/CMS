@@ -271,6 +271,10 @@ LAYOUT_LABELS: dict[str, str] = {
     "treatment-guide": "진료 안내 (사진 · 개념도)",
     "treatment-options": "하위 진료 바로가기",
     "treatment-process": "진료 과정 · 주의 사항",
+    # luma 치료사례 · 커뮤니티 (T-318d)
+    "story-board": "카드 게시판 (분류 · 검색 · 글 화면)",
+    "faq-search": "자주 묻는 질문 (검색 · 분류)",
+    "reservation-form": "온라인 예약 신청",
     # dyna 회사 페이지 (기업형, T-314b)
     "corp-stats": "숫자 카드",
     "corp-profile": "회사 정보 표",

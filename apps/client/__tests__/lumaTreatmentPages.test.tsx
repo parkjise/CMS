@@ -51,7 +51,7 @@ const renderPage = (pageKey: string, over: Partial<PublicSite> = {}, editable = 
 describe('luma 진료 19쪽 — 페이지 정의 (T-318c)', () => {
   it('진료 묶음 4개는 상단 메뉴, 하위 진료는 그 아래 — 상단 메뉴 순서는 목업과 같다', () => {
     const gnb = lumaManifest.pages.filter((p) => p.menu === 'gnb').map((p) => p.key)
-    expect(gnb).toEqual(['about', 'cosmetic', 'implant', 'ortho', 'general'])
+    expect(gnb).toEqual(['about', 'cosmetic', 'implant', 'ortho', 'general', 'cases', 'notice'])
     for (const [hub, subs] of Object.entries(GROUPS)) {
       expect(lumaManifest.pages.filter((p) => p.parent === hub).map((p) => p.key)).toEqual(subs)
     }
@@ -60,12 +60,12 @@ describe('luma 진료 19쪽 — 페이지 정의 (T-318c)', () => {
 })
 
 describe('luma 진료 페이지 화면 (T-318c)', () => {
-  it('안내 — 사진 · 개념도 · 확인할 점, 상담 링크는 예약으로', () => {
+  it('안내 — 사진 · 개념도 · 확인할 점, 상담 링크는 온라인 예약 페이지로', () => {
     const { container } = renderPage('implant')
     expect(screen.getByRole('heading', { level: 2, name: /다시 씹는 일상까지/ })).toHaveTextContent('함께 생각하는 임플란트.')
     expect(container.querySelector('.luma-treatment__diagram img')?.getAttribute('src')).toContain('/templates/luma/1.0.0/treatment/implant.svg')
     expect([...container.querySelectorAll('.luma-treatment__explain article > span')].map((s) => s.textContent)).toEqual(['01', '02', '03', '04'])
-    expect(within(container.querySelector('.luma-treatment__feature') as HTMLElement).getByRole('link')).toHaveAttribute('href', '/demo#reservation')
+    expect(within(container.querySelector('.luma-treatment__feature') as HTMLElement).getByRole('link')).toHaveAttribute('href', '/demo/reservation')
   })
 
   it('하위 진료 바로가기 — 페이지 키를 주소로, 숨긴 페이지 카드는 빠진다', () => {
