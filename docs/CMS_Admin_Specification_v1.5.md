@@ -3476,7 +3476,7 @@ CREATE INDEX idx_audit_logs_target ON audit_logs(target_type, target_id);
 | 인증 | 별도 슈퍼 어드민 계정 (테넌트 어드민 계정과 완전 분리) |
 | 2FA | TOTP(Google Authenticator) 2단계 인증 필수 |
 | 대리 접속 | 모든 Impersonate 행위 audit_logs 필수 기록 |
-| 세션 | Access Token 5분 (테넌트보다 짧게) |
+| 세션 | Access Token 5분 (테넌트보다 짧게) — refresh 없음. 토큰은 그 탭의 sessionStorage 에만 두어 새로고침(F5)에는 유지, 탭을 닫거나 5분이 지나면 다시 로그인 (T-319b) |
 | 로그 | 모든 쓰기 작업(PATCH·DELETE·POST) audit_logs 자동 기록 |
 
 **구현 메모 — 2FA · 접속 제한 (T-136):**
@@ -3617,7 +3617,7 @@ CREATE INDEX idx_payment_history_tenant ON payment_history(tenant_id, created_at
 ```
 # 결제 관련 (테넌트용)
 POST /api/v1/billing/register-card      빌링키 발급 (토스페이먼츠 위젯)
-GET  /api/v1/billing/subscription       현재 구독 정보 조회
+GET  /api/v1/billing/subscription       현재 구독 정보 조회 (구독 없음 → 200 + data null, T-319b. trial-status 도 같음)
 GET  /api/v1/billing/history            결제 이력 조회
 POST /api/v1/billing/cancel             구독 해지 신청
 POST /api/v1/billing/change-plan        플랜 변경 신청
@@ -3818,7 +3818,7 @@ CREATE TABLE tenant_domains (
 
 ```
 POST /api/v1/domain/register         커스텀 도메인 등록 신청
-GET  /api/v1/domain/status           도메인 연결 상태 확인
+GET  /api/v1/domain/status           도메인 연결 상태 확인 (연결한 도메인 없음 → 200 + data null, T-319b)
 POST /api/v1/domain/verify           DNS 전파 수동 확인 요청
 DELETE /api/v1/domain                도메인 연결 해제
 

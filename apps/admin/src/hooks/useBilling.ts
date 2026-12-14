@@ -47,7 +47,7 @@ export function useSubscription() {
     queryFn: async () => {
       try {
         const { data } = await api.get('/v1/billing/subscription')
-        return data.data as Subscription
+        return (data.data as Subscription | null) ?? null // 구독이 없으면 null (T-319b)
       } catch {
         return null
       }

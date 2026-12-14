@@ -34,7 +34,7 @@ export function useDomainStatus() {
     queryFn: async () => {
       try {
         const { data } = await api.get('/v1/domain/status')
-        return data.data as DomainInfo
+        return (data.data as DomainInfo | null) ?? null // 연결한 도메인이 없으면 null (T-319b)
       } catch {
         return null
       }

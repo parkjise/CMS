@@ -62,13 +62,16 @@ async def delete_card(
     return ApiResponse.ok(SubscriptionResponse.model_validate(sub))
 
 
-@router.get("/subscription", response_model=ApiResponse[SubscriptionResponse])
+@router.get("/subscription", response_model=ApiResponse[SubscriptionResponse | None])
 async def get_subscription(
     db: AsyncSession = Depends(get_db_with_rls),
     current_user: User = Depends(get_current_user),
     tenant_id: UUID = Depends(get_tenant_id),
 ):
-    sub = await svc.get_subscription(db, tenant_id)
+    # 구독이 없으면 오류(404)가 아니라 빈 값 — 화면마다 콘솔 오류가 쌓이던 것 (T-319b)
+    sub = await svc.find_subscription(db, tenant_id)
+    if sub is None:
+        return ApiResponse.ok(None)
     return ApiResponse.ok(SubscriptionResponse.model_validate(sub))
 
 
@@ -83,7 +86,7 @@ async def get_storage_usage(
     return ApiResponse.ok(StorageUsageResponse(**usage))
 
 
-@router.get("/trial-status", response_model=ApiResponse[TrialStatusResponse])
+@router.get("/trial-status", response_model=ApiResponse[TrialStatusResponse | None])
 async def get_trial_status(
     db: AsyncSession = Depends(get_db_with_rls),
     current_user: User = Depends(get_current_user),
@@ -91,7 +94,9 @@ async def get_trial_status(
 ):
     from datetime import UTC, datetime
 
-    sub = await svc.get_subscription(db, tenant_id)
+    sub = await svc.find_subscription(db, tenant_id)
+    if sub is None:
+        return ApiResponse.ok(None)
     is_trial = sub.status == "TRIAL"
     days_left = 0
     if is_trial and sub.trial_ends_at:

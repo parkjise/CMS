@@ -14,9 +14,9 @@ export function useTrialStatus() {
     queryFn: async () => {
       try {
         const { data } = await api.get('/v1/billing/trial-status')
-        return data.data as TrialStatus
+        // 구독이 없으면 data 가 null — 체험 아님 (T-319b)
+        return (data.data as TrialStatus | null) ?? null
       } catch {
-        // 구독 정보가 없으면(404 등) 체험 아님으로 처리
         return null
       }
     },

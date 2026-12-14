@@ -62,11 +62,13 @@ class TestBillingApi:
         finally:
             await _cleanup(test_tenant["id"])
 
-    async def test_subscription_404_before_register(
+    async def test_subscription_empty_before_register(
         self, client, auth_headers, test_tenant, test_user
     ):
+        """구독이 없으면 404 가 아니라 200 + 빈 값 (T-319b)"""
         resp = await client.get("/api/v1/billing/subscription", headers=auth_headers)
-        assert resp.status_code == 404
+        assert resp.status_code == 200
+        assert resp.json()["data"] is None
 
     async def test_change_plan_records_history_and_syncs_tenant(
         self, client, auth_headers, test_tenant, test_user
