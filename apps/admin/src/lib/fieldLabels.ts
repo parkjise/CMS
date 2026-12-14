@@ -264,6 +264,28 @@ const LABELS: Record<string, string> = {
   chat_label: '채팅 작은 글',
   chat_title: '채팅 제목',
   chat_desc: '채팅 설명',
+  // 병원형 서브 페이지 (luma, T-318b)
+  title_em: '제목 강조 줄',
+  lead: '이끄는 글',
+  editorial_eyebrow: '글 묶음 작은 제목',
+  editorial_title: '글 묶음 제목',
+  signature_strong: '서명 강조 글',
+  process_steps: '방문 단계',
+  details: '안내 항목',
+  profiles: '의료진 프로필',
+  suffix: '이름 뒤 호칭',
+  career_title: '약력 제목',
+  fields: '진료 분야 (쉼표로)',
+  machines: '장비 (group 이 같으면 한 탭)',
+  purpose: '활용 목적',
+  purpose_label: '활용 목적 이름',
+  banner_label: '큰 사진 작은 글',
+  banner_text: '큰 사진 글',
+  hours_title: '진료시간 제목',
+  card_eyebrow: '카드 작은 제목',
+  card_title: '카드 제목',
+  card_note: '카드 아래 안내',
+  parking_title: '주차 제목',
 }
 
 export const fieldLabel = (key: string): string => LABELS[key] ?? key

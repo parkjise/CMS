@@ -5,6 +5,8 @@
 | 파일 | 출처 | 상업 이용 |
 |---|---|---|
 | hero · doctor-1 · reception · recovery.webp | 목업 로컬 사진 (`assets/images/hero-01.webp` · `doctor.webp` · `sub-clinic.jpg` · `sub-treatment.jpg`) — **확인 필요**, 목업에 출처 기록 없음 | 확인 전 운영 배포 금지 |
+| lounge · consult.webp (서브 페이지, T-318b) | 목업 로컬 사진 (`sub-cta.jpg` · `care-consult.jpg`) — **확인 필요**, 목업에 출처 기록 없음 | 확인 전 운영 배포 금지 |
+| equipment/*.svg (장비 그림 6개, T-318b) | 목업 자체 제작 일러스트 (`assets/images/equipment`) — 확인 필요 | 확인 필요 |
 | about-room.webp | Unsplash `photo-1629909613654-28e377c37b09` | Unsplash License (확인 필요) |
 | digital-scan.webp | Unsplash `photo-1606811841689-23dfddce3e95` | Unsplash License (확인 필요) |
 | treat-implant.webp | Unsplash `photo-1588776814546-1ffcf47267a5` | Unsplash License (확인 필요) |

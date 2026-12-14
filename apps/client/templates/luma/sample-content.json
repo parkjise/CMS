@@ -405,6 +405,419 @@
           "note": "※ 희망 시간 신청은 병원 확인 후 예약이 확정됩니다."
         }
       }
+    ],
+    "about": [
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "진료철학",
+        "settings": {
+          "layout": "sub-story",
+          "eyebrow": "OUR PHILOSOPHY",
+          "title": "치아를 넘어,\n당신의",
+          "title_em": "일상을 생각합니다.",
+          "lead": "환자의 이야기를 듣는 것에서 진료를 시작합니다.\n충분한 설명과 세심한 배려로, 건강한 미소의 여정을 함께합니다.",
+          "image_url": "/templates/luma/1.0.0/reception.webp",
+          "image_alt": "밝은 채광이 들어오는 치과 진료 공간",
+          "editorial_eyebrow": "THE WAY WE CARE",
+          "editorial_title": "충분히 듣고,\n차근차근 설명하는 진료.",
+          "paragraphs": "치과를 찾는 마음에는 저마다 다른 걱정과 기대가 있습니다. ALBA DENTAL은 증상뿐 아니라 생활 습관과 일상 속 불편함까지 함께 살펴봅니다.\n\n현재의 구강 상태와 가능한 치료 방법을 이해하기 쉬운 말로 설명하고, 환자와 함께 진료의 방향을 정합니다. 치료를 결정하는 순간부터 이후의 관리까지, 곁에서 안내하겠습니다.",
+          "signature": "당신의 평생 구강 건강 파트너",
+          "signature_strong": "ALBA DENTAL"
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "진료 기준",
+        "settings": {
+          "layout": "sub-values",
+          "eyebrow": "OUR PROMISE",
+          "title": "우리가 지켜가는 진료의 기준",
+          "values": [
+            {
+              "label": "01 / LISTEN",
+              "title": "먼저 듣겠습니다",
+              "text": "증상과 생활 습관, 작은 걱정까지.\n환자의 이야기에 귀를 기울입니다."
+            },
+            {
+              "label": "02 / EXPLAIN",
+              "title": "충분히 설명하겠습니다",
+              "text": "현재 상태와 치료 선택지를 안내하고,\n이해할 수 있는 진료를 이어갑니다."
+            },
+            {
+              "label": "03 / TOGETHER",
+              "title": "꾸준히 함께하겠습니다",
+              "text": "치료 후 관리와 정기적인 검진으로\n건강한 일상을 함께 생각합니다."
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "첫 방문 안내",
+        "settings": {
+          "layout": "sub-process",
+          "eyebrow": "YOUR FIRST VISIT",
+          "title": "처음 오시는 날에도,\n편안할 수 있도록.",
+          "link_label": "진료시간·오시는 길",
+          "link_page": "visit",
+          "process_steps": [
+            {
+              "title": "접수와 문진",
+              "text": "현재의 불편함과 건강 상태, 복용 중인 약을 확인합니다."
+            },
+            {
+              "title": "검진과 진단 설명",
+              "text": "구강 상태를 살펴보고 필요한 검사와 결과를 안내합니다."
+            },
+            {
+              "title": "함께 정하는 치료 계획",
+              "text": "가능한 방법과 진료 일정, 예상 비용을 함께 살펴봅니다."
+            },
+            {
+              "title": "진료 후 관리",
+              "text": "주의사항과 일상 속 관리 방법, 다음 내원 일정을 안내합니다."
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "예약 안내",
+        "settings": {
+          "layout": "sub-cta",
+          "title": "치아를 위한 오늘의 선택,\n일상의 미소로 이어지도록.",
+          "text": "작은 궁금함부터 진료 계획까지, ALBA와 편하게 이야기해 보세요.",
+          "button_label": "진료 예약·상담",
+          "image_url": "/templates/luma/1.0.0/lounge.webp"
+        }
+      }
+    ],
+    "doctors": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단",
+        "settings": {
+          "eyebrow": "TEAM ALBA",
+          "title": "진료의 시작은,",
+          "title_em": "당신을 이해하는 시간.",
+          "description": "불편함을 듣고, 상태를 살피고, 충분히 설명합니다.\n치료를 결정하는 순간에도 함께 생각하는 의료진을 만나보세요."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "의료진 프로필",
+        "settings": {
+          "layout": "doctor-profiles",
+          "link_label": "의료진 진료 일정 문의",
+          "profiles": [
+            {
+              "image_url": "/templates/luma/1.0.0/doctor-1.webp",
+              "caption": "TEAM ALBA · YOUR DENTAL PARTNER",
+              "role": "대표원장",
+              "name": "김서윤",
+              "suffix": "원장",
+              "quote": "“치료에 대한 이해가\n편안한 진료의 첫걸음입니다.”",
+              "description": "치아의 현재 상태와 일상에서 느끼는 불편함을 함께 살핍니다. 필요한 진료의 이유와 선택지를 차근차근 설명하며, 치료 이후의 관리까지 생각하겠습니다.",
+              "career_title": "학력 및 주요 약력",
+              "career": "○○대학교 치의학전문대학원 석사 수료\n보건복지부 인증 치과보철과 전문의\n○○대학교치과병원 보철과 수련의·전임의\n대한치과보철학회 정회원",
+              "fields": "임플란트 상담, 보철치료, 구강 검진"
+            },
+            {
+              "image_url": "/templates/luma/1.0.0/doctor-2.webp",
+              "caption": "TEAM ALBA · ORTHODONTICS",
+              "role": "원장",
+              "name": "김예진",
+              "suffix": "원장",
+              "quote": "“가지런한 치아보다 먼저,\n편안한 일상을 생각합니다.”",
+              "description": "교정 치료는 긴 시간을 함께하는 진료입니다. 치료 기간 동안 생길 수 있는 불편함과 관리 방법을 미리 안내하고, 단계마다 변화를 함께 확인하겠습니다.",
+              "career_title": "학력 및 주요 약력",
+              "career": "○○대학교 치의학대학원 졸업\n보건복지부 인증 치과교정과 전문의\n○○대학교치과병원 치과교정과 외래교수\n대한치과교정학회 정회원",
+              "fields": "치아교정, 투명교정, 심미보철"
+            },
+            {
+              "image_url": "/templates/luma/1.0.0/doctor-3.webp",
+              "caption": "TEAM ALBA · GENERAL CARE",
+              "role": "원장",
+              "name": "박하윤",
+              "suffix": "원장",
+              "quote": "“지킬 수 있는 치아는\n끝까지 지키겠습니다.”",
+              "description": "자연치아를 오래 쓰는 것을 먼저 생각합니다. 충치와 신경치료, 잇몸 관리까지 필요한 진료를 이해하기 쉽게 설명하고 꾸준한 관리로 이어가겠습니다.",
+              "career_title": "학력 및 주요 약력",
+              "career": "○○대학교 치의학전문대학원 졸업\n보건복지부 인증 통합치의학과 전문의\n대한구강악안면임플란트학회 정회원\n근관치료(신경치료) 전문과정 수료",
+              "fields": "충치·신경치료, 잇몸 관리, 정기 검진"
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "예약 안내",
+        "settings": {
+          "layout": "sub-cta",
+          "title": "치아를 위한 오늘의 선택,\n일상의 미소로 이어지도록.",
+          "text": "작은 궁금함부터 진료 계획까지, ALBA와 편하게 이야기해 보세요.",
+          "button_label": "진료 예약·상담",
+          "image_url": "/templates/luma/1.0.0/lounge.webp"
+        }
+      }
+    ],
+    "equipment": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단",
+        "settings": {
+          "eyebrow": "ALBA DIGITAL DENTISTRY",
+          "title": "작은 부분을 살피는 기술,",
+          "title_em": "당신을 이해하는 진료.",
+          "description": "구강 상태를 함께 확인하고 진료의 방향을 설명하기 위해,\n장비의 쓰임과 검사 과정을 알기 쉽게 안내합니다."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "장비 안내",
+        "settings": {
+          "layout": "equipment",
+          "image_url": "/templates/luma/1.0.0/recovery.webp",
+          "image_alt": "밝고 차분한 분위기의 치과 진료 공간",
+          "banner_label": "TECHNOLOGY WITH CARE",
+          "banner_text": "검사부터 설명까지,\n진료의 모든 과정을 세심하게.",
+          "purpose_label": "활용 목적",
+          "machines": [
+            {
+              "group": "진단·검사 장비",
+              "image_url": "/templates/luma/1.0.0/equipment/ct.svg",
+              "category": "DIGITAL IMAGING",
+              "name": "3D 영상 장비",
+              "description": "치아와 주변 조직을 입체 영상으로 살펴보며, 검사 자료를 진료 계획에 활용합니다.",
+              "purpose": "치아·주변 조직 확인"
+            },
+            {
+              "group": "진단·검사 장비",
+              "image_url": "/templates/luma/1.0.0/equipment/scanner.svg",
+              "category": "INTRAORAL SCAN",
+              "name": "디지털 구강 스캐너",
+              "description": "구강의 형태를 디지털 데이터로 기록하고 치아의 모양과 맞물림을 확인하는 데 활용합니다.",
+              "purpose": "구강 형태의 디지털 기록"
+            },
+            {
+              "group": "진단·검사 장비",
+              "image_url": "/templates/luma/1.0.0/equipment/camera.svg",
+              "category": "INTRAORAL CAMERA",
+              "name": "구강 카메라",
+              "description": "육안으로 보기 어려운 구강 안쪽을 화면으로 확인하고, 현재 상태를 함께 살펴봅니다.",
+              "purpose": "구강 상태 확인·설명"
+            },
+            {
+              "group": "진료·관리 장비",
+              "image_url": "/templates/luma/1.0.0/equipment/microscope.svg",
+              "category": "MAGNIFICATION",
+              "name": "진료용 확대 장비",
+              "description": "작은 부위를 확대해 관찰할 때 활용하며, 필요한 진료에 따라 적용 여부를 결정합니다.",
+              "purpose": "세부 부위 확대 관찰"
+            },
+            {
+              "group": "진료·관리 장비",
+              "image_url": "/templates/luma/1.0.0/equipment/scaler.svg",
+              "category": "ULTRASONIC CARE",
+              "name": "초음파 스케일러",
+              "description": "구강 상태를 확인한 뒤 치아 표면의 치석을 제거하는 스케일링 과정에 활용합니다.",
+              "purpose": "치석 제거·위생 관리"
+            },
+            {
+              "group": "진료·관리 장비",
+              "image_url": "/templates/luma/1.0.0/equipment/sterilizer.svg",
+              "category": "STERILIZATION",
+              "name": "고압증기 멸균기",
+              "description": "사용한 진료 기구를 세척한 후, 기구의 특성에 맞는 멸균 과정으로 관리합니다.",
+              "purpose": "진료 기구 멸균 관리"
+            }
+          ],
+          "notes": "장비 그림은 유형별 이해를 돕기 위한 일러스트입니다. 실제 보유 모델과 검사 적용 여부는 내원 시 안내받으실 수 있습니다.\n임신 가능성이나 이전 검사 이력이 있다면 검사 전 의료진에게 알려주세요."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "예약 안내",
+        "settings": {
+          "layout": "sub-cta",
+          "title": "치아를 위한 오늘의 선택,\n일상의 미소로 이어지도록.",
+          "text": "작은 궁금함부터 진료 계획까지, ALBA와 편하게 이야기해 보세요.",
+          "button_label": "진료 예약·상담",
+          "image_url": "/templates/luma/1.0.0/lounge.webp"
+        }
+      }
+    ],
+    "visit": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단",
+        "settings": {
+          "eyebrow": "ABOUT ALBA",
+          "title": "방문 전에 필요한 정보를 한곳에서 확인하세요",
+          "description": "요일별 진료시간, 접수 마감, 변경 일정, 교통편과 주차 안내를 한곳에 모았습니다."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "진료시간 · 오시는 길",
+        "settings": {
+          "layout": "visit-info",
+          "hours_eyebrow": "OPENING HOURS",
+          "hours_title": "진료시간 안내",
+          "hours_table": [
+            {
+              "label": "월·목요일",
+              "tag": "야간진료",
+              "time": "09:30 – 20:30"
+            },
+            {
+              "label": "화·수·금요일",
+              "time": "09:30 – 18:30"
+            },
+            {
+              "label": "토요일",
+              "time": "09:30 – 14:00"
+            },
+            {
+              "label": "점심시간",
+              "time": "13:00 – 14:00"
+            }
+          ],
+          "notes": "일요일·공휴일 휴진\n월·목 휴게시간 17:30 – 18:00\n점심시간 및 운영 종료 30분 전 접수 마감",
+          "card_eyebrow": "VISIT ALBA",
+          "card_title": "오시는 길",
+          "address": "서울특별시 강남구 테헤란로 123, 5층",
+          "directions": "강남역 3번 출구 도보 3분",
+          "parking_title": "주차 안내",
+          "parking": "건물 지하 주차장 이용\n진료 시 2시간 무료 지원 · 접수 시 주차 확인",
+          "card_note": ""
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "지도",
+        "settings": {
+          "layout": "visit-map",
+          "eyebrow": "FIND YOUR WAY",
+          "title": "지도로 확인하는 오시는 길",
+          "description": "강남역 3번 출구에서 도보 3분 거리입니다.",
+          "map_embed_url": "https://maps.google.com/maps?q=%EA%B0%95%EB%82%A8%EC%97%AD&z=16&output=embed",
+          "note": "지도에서 확대·축소와 이동이 가능합니다. 실제 내원 주소는 예약 시 확인해 주세요."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "예약 안내",
+        "settings": {
+          "layout": "sub-cta",
+          "title": "치아를 위한 오늘의 선택,\n일상의 미소로 이어지도록.",
+          "text": "작은 궁금함부터 진료 계획까지, ALBA와 편하게 이야기해 보세요.",
+          "button_label": "진료 예약·상담",
+          "image_url": "/templates/luma/1.0.0/lounge.webp"
+        }
+      }
+    ],
+    "tour": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단",
+        "settings": {
+          "eyebrow": "ALBA SPACE",
+          "title": "낯선 진료의 순간에도,",
+          "title_em": "편안함이 머무는 공간.",
+          "description": "방문부터 상담, 진료를 마치는 시간까지.\nALBA가 생각하는 진료 공간을 천천히 둘러보세요."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "공간 사진",
+        "settings": {
+          "layout": "tour-gallery",
+          "eyebrow": "LOOK AROUND",
+          "title": "ALBA의 공간을 만나보세요",
+          "spaces": [
+            {
+              "image_url": "/templates/luma/1.0.0/lounge.webp",
+              "tag": "LOUNGE",
+              "name": "차분하게 기다리는 시간",
+              "text": "내원 후 잠시 머물며 진료를 준비하는 공간입니다."
+            },
+            {
+              "image_url": "/templates/luma/1.0.0/reception.webp",
+              "tag": "TREATMENT ROOM",
+              "name": "진료에 집중하는 공간",
+              "text": "진료 기구와 동선이 정돈된 치료 공간을 살펴보세요."
+            },
+            {
+              "image_url": "/templates/luma/1.0.0/recovery.webp",
+              "tag": "DENTAL CARE",
+              "name": "일상의 건강을 살피는 곳",
+              "text": "구강 상태를 확인하고 필요한 진료를 진행하는 공간입니다."
+            },
+            {
+              "image_url": "/templates/luma/1.0.0/consult.webp",
+              "tag": "CONSULTATION",
+              "name": "충분히 설명을 나누는 시간",
+              "text": "검사 자료를 함께 보며 현재 상태와 진료 계획을 이야기합니다."
+            }
+          ],
+          "note": ""
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "예약 안내",
+        "settings": {
+          "layout": "sub-cta",
+          "title": "치아를 위한 오늘의 선택,\n일상의 미소로 이어지도록.",
+          "text": "작은 궁금함부터 진료 계획까지, ALBA와 편하게 이야기해 보세요.",
+          "button_label": "진료 예약·상담",
+          "image_url": "/templates/luma/1.0.0/lounge.webp"
+        }
+      }
+    ],
+    "press": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단",
+        "settings": {
+          "eyebrow": "ABOUT ALBA",
+          "title": "병원과 관련된 소식을 확인하세요",
+          "description": "ALBA DENTAL의 소식과 보도자료를 전합니다."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "소식 안내",
+        "settings": {
+          "layout": "detail-list",
+          "details": [
+            {
+              "title": "ALBA 소식",
+              "text": "병원과 의료진에 관한 확인된 소식을 전해드립니다."
+            },
+            {
+              "title": "보도자료 안내",
+              "text": "게시된 보도자료가 없습니다. 새 소식이 등록되면 이곳에서 확인하실 수 있습니다."
+            },
+            {
+              "title": "문의 안내",
+              "text": "병원 관련 문의는 대표전화로 연락해 주세요."
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "예약 안내",
+        "settings": {
+          "layout": "sub-cta",
+          "title": "치아를 위한 오늘의 선택,\n일상의 미소로 이어지도록.",
+          "text": "작은 궁금함부터 진료 계획까지, ALBA와 편하게 이야기해 보세요.",
+          "button_label": "진료 예약·상담",
+          "image_url": "/templates/luma/1.0.0/lounge.webp"
+        }
+      }
     ]
   }
 }

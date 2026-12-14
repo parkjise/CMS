@@ -256,6 +256,17 @@ LAYOUT_LABELS: dict[str, str] = {
     "clinic-tour": "공간 둘러보기",
     "media": "미디어 카드",
     "faq": "자주 묻는 질문",
+    # luma 병원 소개 묶음 (T-318b)
+    "sub-story": "진료철학 (사진 · 글)",
+    "sub-values": "진료 기준 카드",
+    "sub-process": "첫 방문 단계",
+    "sub-cta": "예약 안내 띠",
+    "doctor-profiles": "의료진 프로필",
+    "equipment": "장비 소개 (분류 탭)",
+    "visit-info": "진료시간 · 오시는 길",
+    "visit-map": "지도",
+    "tour-gallery": "공간 사진 넘기기",
+    "detail-list": "번호 붙은 안내",
     # dyna 회사 페이지 (기업형, T-314b)
     "corp-stats": "숫자 카드",
     "corp-profile": "회사 정보 표",
