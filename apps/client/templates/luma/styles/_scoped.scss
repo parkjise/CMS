@@ -1,0 +1,40 @@
+// 템플릿 루트 아래로 중첩될 규칙 모음 (index.scss 의 meta.load-css 대상)
+// 목업 assets/styles/template.scss 순서 — 파일명 = 컴포넌트 BEM 블록
+@use 'reset';
+@use 'base'; // .luma-container · .luma-eyebrow · .luma-title · .luma-btn · 공용 화면 클래스
+
+@use 'header/header'; // Header.tsx · MobileBar.tsx
+
+@use 'main/hero'; // sections/Hero.tsx (HERO_SLIDER)
+@use 'main/quick-info'; // blocks/QuickInfo.tsx (CONTENT_BLOCK quick-info)
+@use 'main/about'; // sections/About.tsx (INTRO)
+@use 'main/treatments'; // blocks/Treatments.tsx (treatments)
+@use 'main/doctors'; // blocks/Doctors.tsx (doctors)
+@use 'main/clinic-tour'; // blocks/ClinicTour.tsx (clinic-tour)
+@use 'main/media'; // blocks/Media.tsx (media)
+@use 'main/location'; // sections/Location.tsx (MAP)
+@use 'main/faq'; // blocks/Faq.tsx (faq)
+@use 'main/reservation-cta'; // sections/ReservationCta.tsx (RESERVATION)
+@use '../../shared/styles/popup/popup'; // 관리자 팝업 (공용)
+
+// 공용 게시판 · 회원 · 약관 · 연결 섹션 — 색 · 글꼴은 이 템플릿 토큰
+@use '../../shared/styles/board/board-toolbar';
+@use '../../shared/styles/board/pagination';
+@use '../../shared/styles/board/board-list';
+@use '../../shared/styles/board/board-view';
+@use '../../shared/styles/policy/policy-view';
+@use '../../shared/styles/board/board-gallery';
+@use '../../shared/styles/board/board-faq';
+@use '../../shared/styles/board/board-card';
+@use '../../shared/styles/board/board-webzine';
+@use '../../shared/styles/connect/content-list'; // 게시판 스타일 뒤에
+@use '../../shared/styles/board/board-review';
+@use '../../shared/styles/board/board-tabs';
+@use '../../shared/styles/board/board-gate';
+@use '../../shared/styles/board/consult-board';
+@use '../../shared/styles/board/board-form';
+@use '../../shared/styles/member/member-form';
+@use '../../shared/styles/member/mypage';
+
+@use 'footer/footer'; // Footer.tsx
+@use 'quick-menu/quick-menu'; // QuickMenu.tsx (퀵메뉴 · 간편예약)

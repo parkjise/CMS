@@ -47,6 +47,15 @@ const EXTRA_ITEM_KEYS: Record<string, string[]> = {
   checks: ['title', 'description'],
   steps: ['name_it', 'title', 'description'],
   faqs: ['question', 'answer'],
+  // 병원형 템플릿 (luma, T-318a) — faqs 는 위 칸에 분류(category)가 더해진다
+  infos: ['icon', 'title', 'status', 'sub', 'url'],
+  figures: ['label', 'value', 'unit'],
+  treatments: ['image_url', 'name', 'en', 'desc', 'url'],
+  doctors: ['image_url', 'name', 'role', 'field', 'career', 'days'],
+  spaces: ['image_url', 'tag', 'name', 'text'],
+  youtube: ['image_url', 'title', 'date', 'url'],
+  instagram: ['image_url', 'title', 'date', 'url'],
+  hours_table: ['label', 'time', 'days', 'badges'],
 }
 
 // 여러 줄로 고치는 글 칸

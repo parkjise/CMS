@@ -2273,6 +2273,7 @@ apps/client/templates/
 │   ├── components/              ← Header · HeroSlider · BrandIntro … (목업 partial 1:1)
 │   └── styles/                  ← 목업 SCSS (BEM 클래스 유지)
 ├── oliva/            ← 코드형 · SCSS · 음식점 업종 (T-303 메인 · T-304 서브, 목업 oliva)
+├── luma/             ← 코드형 · SCSS · 병원 업종 (T-318a 메인, 목업 luma)
 └── {다른 키}/                   ← 코드형 · Tailwind 도 같은 구조 (styles/ 대신 클래스 직접 사용)
 ```
 
@@ -2309,6 +2310,7 @@ export interface TemplateManifest {
    - 각 페이지 = SUB_HERO(`variant`: 없음 · menu(카테고리 바로가기) · panorama · reservation · plain) + CONTENT_BLOCK `layout` + 끝에 예약 안내(`reservation-cta`) · 오시는 길(MAP). 배치: 이야기 story-intro · kitchen-story · season-story · story-moments / 메뉴 menu-signature · menu-carte(이어진 같은 묶음끼리 모아 두 개씩 한 줄, 묶음 원어 이름이 바로가기 id, 이름 끝 '†' 는 제안 메뉴 표시) · drink-list · course-feature · dining-guide / 공간 space-materials · seat-cards · light-time · photo-collection / 오시는 길 map-detail(사업체 주소 · 전화 · 운영 시간이 먼저, 주소로 네이버 · 카카오 지도) · transit-guide · visit-checklist / 예약 booking-steps · visit-faq. 관리자 '섹션 추가'에는 배치 이름(`section_manage.LAYOUT_LABELS`)으로 보인다.
    - **예약 · 문의 폼 (BOARD `board=reservation`):** [예약 신청] = `inquiry_type=RESERVATION` + 날짜 · 시간(섹션 `times`) · `detail.guests`(섹션 `min_guests`~`max_guests`) · `detail.occasion`(음식점 문의 칸, T-301) — 로그인한 방문자는 회원 예약(식사)으로 연결. 요청사항이 비면 예약 내용을 접수 내용으로 적는다. [일반 문의] = `GENERAL` + 제목 · 내용(10자 이상). 메인 예약 띠의 `?date=&time=&guests=` 를 미리 채운다. 오른쪽 안내의 전화 · 영업시간은 사업체 정보가 먼저, 인스타그램 카드는 SNS 주소가 있을 때만.
    - 소식(BOARD `notice`) · 새 게시판 · 회원 · 약관 · 연결 섹션은 공용 화면(위 6번)을 이 템플릿 색 · 글꼴로, 위에는 사진 없는 상단(plain). `.page-container` 는 서브 상단과 같은 여백(88 · 40 · 20px).
+8. **luma (T-318a):** 템플릿 코드 `TPL_LUMA` '루마', 업종 HOSPITAL, 전용 라우트 `app/(code)/tpl-luma`, 목업 클래스 `dental-` 는 `luma-` 로. 메인 10개 섹션 = HERO_SLIDER · CONTENT_BLOCK `layout`(quick-info · treatments · doctors · clinic-tour · media · faq) · INTRO · MAP · RESERVATION. 진료 정보 띠의 오늘 상태는 사이트 설정 요일별 운영시간(`weekly_hours`)으로 계산, 오시는 길은 사업체 주소 · 전화 · 운영 시간이 먼저, 예약 안내의 전화 · 카카오톡 칸과 퀵메뉴 SNS 는 값이 있을 때만. 온라인 예약은 퀵메뉴 간편예약 창(문의 접수, 다이나와 같은 흐름)을 연다. FAQ 분류 탭 순서는 `category_order`(쉼표). 편집 모드에서만 FAQ 를 모두 펼친다. 서브 페이지는 T-318b~d.
 
 #### 스타일링 규칙
 

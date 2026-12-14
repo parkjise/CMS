@@ -1,0 +1,61 @@
+// ════════════════════════════════════════════════════════════════
+// luma 토큰 (목업 luma/assets/styles/_tokens.scss)
+// ────────────────────────────────────────────────────────────────
+// 목업 변수 이름(--color-navy · --color-indigo …)은 그대로 쓰되, 값은 CMS 공통 토큰
+// (theme.ts KEY_MAP — --color-primary · --color-text-primary …)에서 받는다.
+// → 관리자 색상 · 글꼴 설정이 이 템플릿에도 적용된다. 기본값은 manifest.css_variables.
+// ════════════════════════════════════════════════════════════════
+
+@mixin root-tokens {
+  // CMS 공통 토큰 기본값 (manifest.css_variables 와 같게) — 사업체 설정이 있으면 렌더러가 덮어쓴다
+  --color-primary: #493c75;
+  --color-primary-hover: #1f1a33;
+  --color-on-primary: #ffffff;
+  --color-secondary: #f4f2f8;
+  --color-accent: #493c75;
+  --color-background: #ffffff;
+  --color-surface: #f8f9fa;
+  --color-text-primary: #1c1c1c;
+  --color-text-secondary: #71717a;
+  --color-border: #e5e7eb;
+  --font-heading: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', 'Noto Sans KR', sans-serif;
+  --font-body: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', 'Noto Sans KR', sans-serif;
+  --border-radius-base: 999px;
+  --border-radius-card: 20px;
+
+  // 목업 변수 — 공통 토큰에서
+  --color-navy: var(--color-text-primary); // 메인 잉크(텍스트·버튼)
+  --color-navy-deep: #111111;
+  --color-navy-soft: #2d2d2d;
+  --color-indigo: var(--color-primary); // 시그니처 딥 인디고
+  --color-indigo-deep: var(--color-primary-hover);
+  --color-indigo-soft: var(--color-secondary);
+  --color-sand: var(--color-surface);
+  --color-sand-deep: #eef0f3;
+  --color-bg-soft: var(--color-surface);
+  --color-white: #ffffff;
+  --color-text: var(--color-text-primary);
+  --color-text-muted: var(--color-text-secondary);
+  --color-border-dark: rgba(255, 255, 255, 0.16);
+
+  --font-sans: var(--font-body);
+  --font-serif: var(--font-heading);
+
+  --container-max-width: 1600px;
+  --gutter: 48px;
+  --header-h: 84px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  @media (max-width: 1024px) {
+    & {
+      --gutter: 32px;
+      --header-h: 72px;
+    }
+  }
+  @media (max-width: 640px) {
+    & {
+      --gutter: 20px;
+      --header-h: 64px;
+    }
+  }
+}

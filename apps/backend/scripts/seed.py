@@ -251,6 +251,48 @@ CODE_TEMPLATES = [
         "min_plan": "BASIC",
         "sample_content": load_sample("TPL_OLIVA"),
     },
+    # 병원 (Phase 31, T-318a) — 병원 업종, 목업 luma (가상 브랜드 ALBA DENTAL)
+    {
+        "code": "TPL_LUMA",
+        "renderer": "code",
+        "styling": "scss",
+        "version": "1.0.0",
+        "template_type": "HOSPITAL",
+        "name": "루마",
+        "description": (
+            "큰 인물 사진과 인디고 색, 의료진 · 공간 소개가 있는 병원 템플릿"
+        ),
+        "thumbnail_url": "/templates/luma/1.0.0/hero.webp",
+        "css_variables": {
+            "primary": "#493c75",
+            "primary_hover": "#1f1a33",
+            "on_primary": "#ffffff",
+            "secondary": "#f4f2f8",
+            "accent": "#493c75",
+            "background": "#ffffff",
+            "surface": "#f8f9fa",
+            "text_primary": "#1c1c1c",
+            "text_secondary": "#71717a",
+            "border": "#e5e7eb",
+            "font_heading": (
+                "'Pretendard Variable', Pretendard, -apple-system,"
+                " BlinkMacSystemFont, system-ui, sans-serif"
+            ),
+            "font_body": (
+                "'Pretendard Variable', Pretendard, -apple-system,"
+                " BlinkMacSystemFont, system-ui, sans-serif"
+            ),
+            "border_radius_base": "999px",
+            "border_radius_card": "20px",
+        },
+        "section_layouts": [
+            "HERO_SLIDER", "CONTENT_BLOCK", "INTRO", "CONTENT_BLOCK",
+            "CONTENT_BLOCK", "CONTENT_BLOCK", "CONTENT_BLOCK", "MAP",
+            "CONTENT_BLOCK", "RESERVATION",
+        ],
+        "min_plan": "BASIC",
+        "sample_content": load_sample("TPL_LUMA"),
+    },
 ]
 # fmt: on
 

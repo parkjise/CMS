@@ -1,0 +1,70 @@
+"""T-318a 병원형 코드 템플릿(luma) — 시드 · 샘플 · 배치 이름.
+
+DB 없이 seed.py 상수와 샘플(app/data/templates/TPL_LUMA.json)만 검증한다.
+"""
+
+import importlib.util
+import json
+from pathlib import Path
+
+from app.data.template_samples import load_sample
+from app.services.section_manage import LAYOUT_LABELS
+
+CODE = "TPL_LUMA"
+_ROOT = Path(__file__).resolve().parents[3]
+_SEED_PATH = Path(__file__).resolve().parent.parent / "scripts" / "seed.py"
+_spec = importlib.util.spec_from_file_location("_seed_luma", _SEED_PATH)
+assert _spec and _spec.loader
+_seed = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_seed)
+
+
+def _seed_entry() -> dict:
+    return next(t for t in _seed.CODE_TEMPLATES if t["code"] == CODE)
+
+
+def test_seed_registers_luma_as_hospital_code_template():
+    entry = _seed_entry()
+    assert entry["template_type"] == "HOSPITAL"
+    assert entry["renderer"] == "code"
+    assert entry["name"] == "루마"
+    assert entry["thumbnail_url"].startswith("/templates/luma/1.0.0/")
+    assert entry["sample_content"] == load_sample(CODE)
+
+
+def test_sample_matches_client_copy():
+    client = _ROOT / "apps" / "client" / "templates" / "luma" / "sample-content.json"
+    assert json.loads(client.read_text(encoding="utf-8")) == load_sample(CODE)
+
+
+def test_home_order_matches_section_layouts():
+    home = load_sample(CODE)["pages"]["home"]
+    assert [s["section_type"] for s in home] == _seed_entry()["section_layouts"]
+
+
+def test_every_home_layout_has_readable_label():
+    """관리자 섹션 목록 · 섹션 추가에 영문 값 대신 배치 이름이 보인다."""
+    layouts = [
+        s["settings"]["layout"]
+        for s in load_sample(CODE)["pages"]["home"]
+        if s["section_type"] == "CONTENT_BLOCK"
+    ]
+    assert layouts == [
+        "quick-info",
+        "treatments",
+        "doctors",
+        "clinic-tour",
+        "media",
+        "faq",
+    ]
+    for layout in layouts:
+        assert LAYOUT_LABELS[layout]
+
+
+def test_sample_images_exist_in_client_public():
+    public = _ROOT / "apps" / "client" / "public"
+    text = json.dumps(load_sample(CODE), ensure_ascii=False)
+    urls = {u for u in text.split('"') if u.startswith("/templates/luma/")}
+    assert urls
+    for url in urls:
+        assert (public / url.lstrip("/")).is_file(), url

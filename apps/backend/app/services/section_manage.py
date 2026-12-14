@@ -249,6 +249,13 @@ LAYOUT_LABELS: dict[str, str] = {
     "booking-steps": "예약 과정",
     "visit-faq": "방문 문답",
     "reservation-cta": "예약 안내",
+    # luma 메인 (병원형, T-318a)
+    "quick-info": "진료 정보 띠",
+    "treatments": "진료과목 카드",
+    "doctors": "의료진 소개",
+    "clinic-tour": "공간 둘러보기",
+    "media": "미디어 카드",
+    "faq": "자주 묻는 질문",
     # dyna 회사 페이지 (기업형, T-314b)
     "corp-stats": "숫자 카드",
     "corp-profile": "회사 정보 표",

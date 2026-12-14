@@ -6,11 +6,14 @@ import { dynaManifest } from './dyna/manifest'
 import { dynaSample } from './dyna/sample-content'
 import { olivaManifest } from './oliva/manifest'
 import { olivaSample } from './oliva/sample-content'
+import { lumaManifest } from './luma/manifest'
+import { lumaSample } from './luma/sample-content'
 import type { CodeTemplateMeta } from './shared/contracts'
 
 export const CODE_TEMPLATE_META: CodeTemplateMeta[] = [
   { manifest: dynaManifest, sample: dynaSample },
   { manifest: olivaManifest, sample: olivaSample },
+  { manifest: lumaManifest, sample: lumaSample },
 ]
 
 /** 템플릿 ID('TPL_DYNA') 또는 폴더 키('dyna')로 찾는다 */
