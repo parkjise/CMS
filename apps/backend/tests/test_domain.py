@@ -255,8 +255,10 @@ class TestDomainApi:
             )
             resp = await client.delete("/api/v1/domain", headers=auth_headers)
             assert resp.status_code == 200
+            # 도메인이 없으면 404 가 아니라 200 + 빈 값 (T-319b)
             st = await client.get("/api/v1/domain/status", headers=auth_headers)
-            assert st.status_code == 404
+            assert st.status_code == 200
+            assert st.json()["data"] is None
         finally:
             await _cleanup(test_tenant["id"])
 

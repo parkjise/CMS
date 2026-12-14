@@ -57,14 +57,15 @@ async def register_domain(
     return ApiResponse.ok(_with_guide(row))
 
 
-@router.get("/status", response_model=ApiResponse[DomainStatusResponse])
+@router.get("/status", response_model=ApiResponse[DomainStatusResponse | None])
 async def get_domain_status(
     db: AsyncSession = Depends(get_db_with_rls),
     current_user: User = Depends(get_current_user),
     tenant_id: UUID = Depends(get_tenant_id),
 ):
-    row = await svc.get_status(db, tenant_id)
-    return ApiResponse.ok(_with_guide(row))
+    # 연결한 도메인이 없으면 오류(404)가 아니라 빈 값 (T-319b)
+    row = await svc.find_domain(db, tenant_id)
+    return ApiResponse.ok(_with_guide(row) if row else None)
 
 
 @router.post("/verify", response_model=ApiResponse[DomainStatusResponse])

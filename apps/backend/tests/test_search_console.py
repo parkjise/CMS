@@ -8,7 +8,7 @@
 
 import json
 import uuid
-from datetime import date, timedelta
+from datetime import timedelta
 from urllib.parse import parse_qs, urlparse
 
 import httpx
@@ -216,7 +216,8 @@ class TestSync:
         assert data["last_error"] is None
 
         tid = uuid.UUID(test_tenant["id"])
-        end = content_metrics._today() - timedelta(days=1)
+        # 동기화와 같은 '오늘'(UTC) — 한국 0~9시엔 하루 달라 7일 중 하루가 빠졌다
+        end = svc._today() - timedelta(days=1)
         start = end - timedelta(days=6)
         from tests.conftest import _TestSession  # type: ignore
 
@@ -447,7 +448,8 @@ class TestLive:
         # 공용 주소 사이트 — 이 사업체 페이지만
         expr = body["dimensionFilterGroups"][0]["filters"][0]["expression"]
         assert expr == f"^https?://[^/]+/{test_tenant['slug']}(/|\\?|#|$)"
-        assert body["endDate"] == (date.today() - timedelta(days=1)).isoformat()
+        # 컴퓨터 시간대가 아니라 동기화와 같은 UTC 날짜로
+        assert body["endDate"] == (svc._today() - timedelta(days=1)).isoformat()
 
         await client.delete(BASE, headers=auth_headers)
         assert any(str(c.url).startswith(svc.REVOKE_URL) for c in google["calls"])

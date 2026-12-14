@@ -221,6 +221,11 @@ async def register_domain(
     return row
 
 
+async def find_domain(db: AsyncSession, tenant_id: uuid.UUID) -> TenantDomain | None:
+    """연결한 도메인 — 없으면 None (화면 조회용, T-319b)"""
+    return await _get_domain(db, tenant_id)
+
+
 async def get_status(db: AsyncSession, tenant_id: uuid.UUID) -> TenantDomain:
     row = await _get_domain(db, tenant_id)
     if not row:

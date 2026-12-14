@@ -256,6 +256,13 @@ async def start_trial(
     return sub
 
 
+async def find_subscription(
+    db: AsyncSession, tenant_id: uuid.UUID
+) -> Subscription | None:
+    """구독 — 없으면 None (화면 조회용, T-319b). 있어야 하는 흐름은 get_subscription"""
+    return await _get_subscription(db, tenant_id)
+
+
 async def get_subscription(db: AsyncSession, tenant_id: uuid.UUID) -> Subscription:
     sub = await _get_subscription(db, tenant_id)
     if not sub:
