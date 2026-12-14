@@ -407,6 +407,18 @@ describe('페이지 목록 (PM-01)', () => {
     expect(requests).toHaveLength(3)
   })
 
+  it('주소 검색은 목록에 보이는 주소 그대로 — 앞의 / 가 있어도 찾는다 (T-319a)', async () => {
+    const user = userEvent.setup()
+    renderAt('/admin/pages')
+    await screen.findByRole('table', { name: '페이지 목록' })
+    const search = screen.getByRole('searchbox', { name: '페이지 검색' })
+    await user.type(search, '/event')
+    expect(await pageRows()).toHaveLength(1)
+    await user.clear(search)
+    await user.type(search, 'event')
+    expect(await pageRows()).toHaveLength(1)
+  })
+
   it('검색 · 필터 중에는 끌어서 순서를 바꿀 수 없다', async () => {
     const user = userEvent.setup()
     renderAt('/admin/pages')

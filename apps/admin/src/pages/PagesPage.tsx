@@ -96,7 +96,7 @@ export function PagesPage() {
     return pages.filter(
       (p) =>
         (localeTabs.length === 0 || localeOf(p) === locale) &&
-        (!q || p.title.toLowerCase().includes(q) || p.page_key.includes(q)) &&
+        (!q || p.title.toLowerCase().includes(q) || pagePath(p.page_key).includes(q)) &&
         (origin === 'all' || p.origin === origin) &&
         (status === 'all' ||
           (status === 'changed'

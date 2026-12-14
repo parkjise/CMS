@@ -2,6 +2,7 @@ import { type FormEvent, useEffect, useState } from 'react'
 import dayjs from 'dayjs'
 import { ChevronLeft, ChevronRight, Paperclip } from 'lucide-react'
 import { Link } from 'react-router'
+import { useBackState } from '@/hooks/useBackState'
 import type { PostBulkAction, PostStatus } from '@cms/types'
 import { Button, Input, toast } from '@cms/ui'
 import { PostListFields } from '@/components/boards/PostListFields'
@@ -34,13 +35,14 @@ const BULK_DONE: Record<PostBulkAction, string> = {
 /** 전체 글 (BM-05) — 여러 게시판의 글을 찾아 한 번에 처리한다. 선택은 지금 페이지 안에서만 */
 export function PostsOverviewPage() {
   const canEdit = useCanEdit()
-  const [filters, setFilters] = useState<PostOverviewFilters>({ page: 1, size: PAGE_SIZE })
-  const [keyword, setKeyword] = useState('')
-  const [author, setAuthor] = useState('')
-  const [bodyKeyword, setBodyKeyword] = useState('')
-  const [startDate, setStartDate] = useState('')
-  const [endDate, setEndDate] = useState('')
-  const [dateField, setDateField] = useState<'created' | 'updated' | 'published'>('created')
+  // 글을 열었다 뒤로 오면 같은 검색 조건 · 쪽으로 (T-319a)
+  const [filters, setFilters] = useBackState<PostOverviewFilters>('posts:filters', { page: 1, size: PAGE_SIZE })
+  const [keyword, setKeyword] = useBackState('posts:keyword', '')
+  const [author, setAuthor] = useBackState('posts:author', '')
+  const [bodyKeyword, setBodyKeyword] = useBackState('posts:body', '')
+  const [startDate, setStartDate] = useBackState('posts:start', '')
+  const [endDate, setEndDate] = useBackState('posts:end', '')
+  const [dateField, setDateField] = useBackState<'created' | 'updated' | 'published'>('posts:date-field', 'created')
   const dateLabel = { created: '작성일', updated: '수정일', published: '공개일' }[dateField]
   const [dateError, setDateError] = useState('')
   const [selected, setSelected] = useState<string[]>([])
@@ -72,7 +74,7 @@ export function PostsOverviewPage() {
       setSelected([])
       setFilters((current) => ({ ...current, category_id: undefined, page: 1 }))
     }
-  }, [filters.category_id, canFilterCategory, categoriesQuery.isSuccess, categoriesQuery.data])
+  }, [filters.category_id, canFilterCategory, categoriesQuery.isSuccess, categoriesQuery.data, setFilters])
 
   const postsQuery = usePostOverview(filters)
   const bulk = useBulkPosts()

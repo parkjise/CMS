@@ -121,6 +121,28 @@ class TestRefresh:
         assert body["data"]["user"]["email"] == test_user["email"]
         assert "hashed_password" not in body["data"]["user"]
 
+    async def test_user_info_has_tenant_slug(
+        self, client: AsyncClient, test_user: dict
+    ):
+        """로그인 · refresh · /me 모두 사업체 주소를 준다 — 미리보기 주소용 (T-319a)"""
+        login = await client.post(
+            "/api/v1/auth/login",
+            json={
+                "email": test_user["email"],
+                "password": test_user["password"],
+                "tenant_slug": test_user["tenant_slug"],
+            },
+        )
+        slug = test_user["tenant_slug"]
+        assert login.json()["data"]["user"]["tenant_slug"] == slug
+        refreshed = await client.post("/api/v1/auth/refresh")
+        assert refreshed.json()["data"]["user"]["tenant_slug"] == slug
+        token = refreshed.json()["data"]["access_token"]
+        me = await client.get(
+            "/api/v1/auth/me", headers={"Authorization": f"Bearer {token}"}
+        )
+        assert me.json()["data"]["tenant_slug"] == slug
+
     async def test_refresh_without_cookie(self, client: AsyncClient):
         resp = await client.post("/api/v1/auth/refresh")
         assert resp.status_code == 401

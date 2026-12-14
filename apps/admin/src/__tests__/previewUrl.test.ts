@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildTemplatePreviewUrl } from '@/lib/previewUrl'
+import { buildSectionDraftUrl, buildTemplatePreviewUrl, MISSING_SLUG_MESSAGE } from '@/lib/previewUrl'
 
 describe('buildTemplatePreviewUrl (T-057)', () => {
   it('slug/preview?tpl= 형태의 URL을 만든다', () => {
@@ -23,5 +23,16 @@ describe('buildTemplatePreviewUrl (T-057)', () => {
   it('지금 쓰는 템플릿은 내 내용으로 (content=mine, T-317)', () => {
     expect(buildTemplatePreviewUrl('shop', 'TPL_DYNA', true)).toMatch(/preview\?tpl=TPL_DYNA&content=mine$/)
     expect(buildTemplatePreviewUrl('shop', 'TPL_DYNA')).not.toContain('content=')
+  })
+})
+
+describe('사업체 주소가 없을 때 (T-319a)', () => {
+  it('주소 없는 미리보기(홈페이지 404)를 만들지 않고 안내 문구를 던진다', () => {
+    expect(() => buildSectionDraftUrl('', 'tok', 'home')).toThrow()
+    try {
+      buildSectionDraftUrl('', 'tok', 'home')
+    } catch (e) {
+      expect(e).toBe(MISSING_SLUG_MESSAGE)
+    }
   })
 })

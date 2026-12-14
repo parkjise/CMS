@@ -16,6 +16,8 @@ export interface User {
   is_active: boolean
   created_at: string
   updated_at: string
+  /** 사업체 주소 (T-319a) — 슈퍼 어드민 · 예전 서버 응답에는 없다 */
+  tenant_slug?: string | null
 }
 
 export interface AuthTokenPayload {

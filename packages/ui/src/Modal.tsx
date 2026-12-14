@@ -43,8 +43,14 @@ export function Modal({
     }
   }, [open, onClose])
 
+  // 열면 창으로 초점, 닫으면 연 버튼으로 되돌린다 (T-319a — Esc 로 닫으면 초점이 문서 처음으로 가던 문제)
   useEffect(() => {
-    if (open) panelRef.current?.focus()
+    if (!open) return
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    panelRef.current?.focus()
+    return () => {
+      if (opener?.isConnected) opener.focus()
+    }
   }, [open])
 
   if (!open) return null
