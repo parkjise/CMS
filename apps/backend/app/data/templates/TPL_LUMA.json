@@ -128,28 +128,28 @@
               "en": "IMPLANT CENTER",
               "desc": "3D 디지털 네비게이션 가이드 맞춤 식립",
               "image_url": "/templates/luma/1.0.0/treat-implant.webp",
-              "url": "#"
+              "page": "implant"
             },
             {
               "name": "치아교정",
               "en": "ORTHODONTICS",
               "desc": "3D 구강 스캐너 기반 안모 비율 맞춤 교정",
               "image_url": "/templates/luma/1.0.0/digital-scan.webp",
-              "url": "#"
+              "page": "ortho"
             },
             {
               "name": "일반진료",
               "en": "GENERAL CARE",
               "desc": "미세현미경 신경치료 · 무통마취 충치치료",
               "image_url": "/templates/luma/1.0.0/treat-general.webp",
-              "url": "#"
+              "page": "general"
             },
             {
               "name": "심미·미백",
               "en": "AESTHETIC VENEER",
               "desc": "무삭제 라미네이트 · 원데이 맞춤 세라믹",
               "image_url": "/templates/luma/1.0.0/treat-aesthetic.webp",
-              "url": "#"
+              "page": "cosmetic"
             }
           ]
         }
@@ -805,6 +805,1820 @@
               "text": "병원 관련 문의는 대표전화로 연락해 주세요."
             }
           ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "예약 안내",
+        "settings": {
+          "layout": "sub-cta",
+          "title": "치아를 위한 오늘의 선택,\n일상의 미소로 이어지도록.",
+          "text": "작은 궁금함부터 진료 계획까지, ALBA와 편하게 이야기해 보세요.",
+          "button_label": "진료 예약·상담",
+          "image_url": "/templates/luma/1.0.0/lounge.webp"
+        }
+      }
+    ],
+    "cosmetic": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단",
+        "settings": {
+          "eyebrow": "AESTHETIC DENTISTRY · 심미치료 안내",
+          "title": "기능과 아름다움 사이,",
+          "title_em": "나에게 맞는 균형.",
+          "description": "심미적 고민을 상담하고 현재 치아 상태에 따라 고려할 수 있는 치료 방향을 안내합니다."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "진료 안내",
+        "settings": {
+          "layout": "treatment-guide",
+          "image_url": "/templates/luma/1.0.0/consult.webp",
+          "image_alt": "검사 결과를 함께 확인하며 상담하는 모습",
+          "caption": "진료 이해를 돕는 참고 이미지",
+          "eyebrow": "THE ALBA APPROACH",
+          "title": "나의 치아와 어울리는,",
+          "title_em": "자연스러운 균형을 찾습니다.",
+          "text": "색상이나 모양 한 가지만 바꾸기보다 치아와 잇몸, 맞물림을 함께 살펴봅니다. 기대하는 변화와 치아 건강 사이의 균형을 상담합니다.",
+          "link_label": "나에게 맞는 진료 상담",
+          "diagram_url": "/templates/luma/1.0.0/treatment/cosmetic.svg",
+          "diagram_alt": "심미치료를 설명하는 개념 일러스트",
+          "diagram_caption": "진료 이해를 위한 개념도",
+          "explain_eyebrow": "UNDERSTANDING YOUR CARE",
+          "explain_title": "진료 전 함께 확인합니다",
+          "points": [
+            {
+              "title": "상담에서 확인하는 것",
+              "text": "치아 색상과 형태, 잇몸 상태, 맞물림, 기존 수복물 등을 함께 확인합니다."
+            },
+            {
+              "title": "진료 선택지",
+              "text": "라미네이트, 미백, 잇몸 관련 시술 등 적용 가능 여부를 상태에 따라 판단합니다."
+            },
+            {
+              "title": "상담 전 알아둘 점",
+              "text": "심미적 결과는 개인별 조건에 따라 다르고 치아 삭제, 시림, 보철물 관리 등 고려사항이 있을 수 있습니다."
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "하위 진료 바로가기",
+        "settings": {
+          "layout": "treatment-options",
+          "eyebrow": "EXPLORE YOUR OPTIONS",
+          "title": "나에게 필요한 심미치료 알아보기",
+          "options": [
+            {
+              "label": "AESTHETIC DENTISTRY",
+              "title": "라미네이트",
+              "page": "veneer"
+            },
+            {
+              "label": "AESTHETIC DENTISTRY",
+              "title": "당일 심미 수복 상담",
+              "page": "same-day-veneer"
+            },
+            {
+              "label": "AESTHETIC DENTISTRY",
+              "title": "잇몸성형",
+              "page": "gum-contouring"
+            },
+            {
+              "label": "AESTHETIC DENTISTRY",
+              "title": "치아미백",
+              "page": "whitening"
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "진료 과정",
+        "settings": {
+          "layout": "treatment-process",
+          "eyebrow": "STEP BY STEP",
+          "title": "이해하면서 함께하는 진료 과정",
+          "description": "구체적인 방법과 방문 횟수는 검사 결과에 따라 달라집니다.",
+          "step_prefix": "STEP",
+          "treatment_steps": [
+            {
+              "title": "고민 나누기",
+              "text": "원하는 변화와 현재의 불편함을 이야기합니다."
+            },
+            {
+              "title": "구강 상태 확인",
+              "text": "치아와 잇몸, 맞물림을 살펴봅니다."
+            },
+            {
+              "title": "방법 선택·진료",
+              "text": "적용 가능한 선택지를 설명하고 진행합니다."
+            },
+            {
+              "title": "점검·관리",
+              "text": "진료 후 상태를 확인하고 관리 방법을 안내합니다."
+            }
+          ],
+          "care_title": "진료 전후, 이것만은 확인해 주세요",
+          "care_items": "시림이나 잇몸 질환이 있다면 치료 전에 함께 상담해 주세요.\n기존 보철물은 자연치아와 반응이나 색상 변화가 다를 수 있습니다.\n치아 손상 여부와 수복물 관리 방법을 충분히 확인해 주세요.",
+          "notice": "치료 방법과 기간, 회복 과정은 개인마다 다릅니다. 예상되는 불편함과 발생 가능한 문제를 의료진에게 충분히 설명받은 뒤 진료를 결정해 주세요."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "예약 안내",
+        "settings": {
+          "layout": "sub-cta",
+          "title": "치아를 위한 오늘의 선택,\n일상의 미소로 이어지도록.",
+          "text": "작은 궁금함부터 진료 계획까지, ALBA와 편하게 이야기해 보세요.",
+          "button_label": "진료 예약·상담",
+          "image_url": "/templates/luma/1.0.0/lounge.webp"
+        }
+      }
+    ],
+    "veneer": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단",
+        "settings": {
+          "eyebrow": "AESTHETIC DENTISTRY · 라미네이트",
+          "title": "작은 형태의 차이도,",
+          "title_em": "치아의 건강부터 살핍니다.",
+          "description": "치아의 상태를 평가한 뒤 필요한 경우 얇은 수복물을 이용하는 방법에 대해 안내합니다."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "진료 안내",
+        "settings": {
+          "layout": "treatment-guide",
+          "image_url": "/templates/luma/1.0.0/consult.webp",
+          "image_alt": "검사 결과를 함께 확인하며 상담하는 모습",
+          "caption": "진료 이해를 돕는 참고 이미지",
+          "eyebrow": "THE ALBA APPROACH",
+          "title": "라미네이트",
+          "title_em": "먼저 알아둘 이야기.",
+          "text": "치아의 상태를 평가한 뒤 필요한 경우 얇은 수복물을 이용하는 방법에 대해 안내합니다.",
+          "link_label": "나에게 맞는 진료 상담",
+          "diagram_url": "/templates/luma/1.0.0/treatment/cosmetic.svg",
+          "diagram_alt": "심미치료를 설명하는 개념 일러스트",
+          "diagram_caption": "진료 이해를 위한 개념도",
+          "explain_eyebrow": "UNDERSTANDING YOUR CARE",
+          "explain_title": "라미네이트의 이해",
+          "points": [
+            {
+              "title": "어떤 치료인가요?",
+              "text": "치아 전면에 수복물을 부착해 형태나 색을 조정하는 치료 방법 중 하나입니다."
+            },
+            {
+              "title": "진료 과정",
+              "text": "구강 상태 평가, 치료 계획 설명, 필요 시 치아 표면 준비, 제작·부착, 교합 점검 순서로 진행될 수 있습니다."
+            },
+            {
+              "title": "고려해야 할 점",
+              "text": "치아 삭제 여부, 수복물 파절·탈락, 잇몸 상태, 유지 관리 등의 요소를 충분히 상담해야 합니다."
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "진료 과정",
+        "settings": {
+          "layout": "treatment-process",
+          "eyebrow": "STEP BY STEP",
+          "title": "이해하면서 함께하는 진료 과정",
+          "description": "구체적인 방법과 방문 횟수는 검사 결과에 따라 달라집니다.",
+          "step_prefix": "STEP",
+          "treatment_steps": [
+            {
+              "title": "고민 나누기",
+              "text": "원하는 변화와 현재의 불편함을 이야기합니다."
+            },
+            {
+              "title": "구강 상태 확인",
+              "text": "치아와 잇몸, 맞물림을 살펴봅니다."
+            },
+            {
+              "title": "방법 선택·진료",
+              "text": "적용 가능한 선택지를 설명하고 진행합니다."
+            },
+            {
+              "title": "점검·관리",
+              "text": "진료 후 상태를 확인하고 관리 방법을 안내합니다."
+            }
+          ],
+          "care_title": "진료 전후, 이것만은 확인해 주세요",
+          "care_items": "시림이나 잇몸 질환이 있다면 치료 전에 함께 상담해 주세요.\n기존 보철물은 자연치아와 반응이나 색상 변화가 다를 수 있습니다.\n치아 손상 여부와 수복물 관리 방법을 충분히 확인해 주세요.",
+          "notice": "치료 방법과 기간, 회복 과정은 개인마다 다릅니다. 예상되는 불편함과 발생 가능한 문제를 의료진에게 충분히 설명받은 뒤 진료를 결정해 주세요."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "예약 안내",
+        "settings": {
+          "layout": "sub-cta",
+          "title": "치아를 위한 오늘의 선택,\n일상의 미소로 이어지도록.",
+          "text": "작은 궁금함부터 진료 계획까지, ALBA와 편하게 이야기해 보세요.",
+          "button_label": "진료 예약·상담",
+          "image_url": "/templates/luma/1.0.0/lounge.webp"
+        }
+      }
+    ],
+    "same-day-veneer": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단",
+        "settings": {
+          "eyebrow": "AESTHETIC DENTISTRY · 당일 심미 수복 상담",
+          "title": "서두르기보다 꼼꼼하게,",
+          "title_em": "가능한 진료 일정을 확인합니다.",
+          "description": "당일 제작·부착 가능 여부는 치아 상태, 필요한 진료 범위와 제작 환경에 따라 달라집니다."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "진료 안내",
+        "settings": {
+          "layout": "treatment-guide",
+          "image_url": "/templates/luma/1.0.0/consult.webp",
+          "image_alt": "검사 결과를 함께 확인하며 상담하는 모습",
+          "caption": "진료 이해를 돕는 참고 이미지",
+          "eyebrow": "THE ALBA APPROACH",
+          "title": "당일 심미 수복 상담",
+          "title_em": "먼저 알아둘 이야기.",
+          "text": "당일 제작·부착 가능 여부는 치아 상태, 필요한 진료 범위와 제작 환경에 따라 달라집니다.",
+          "link_label": "나에게 맞는 진료 상담",
+          "diagram_url": "/templates/luma/1.0.0/treatment/cosmetic.svg",
+          "diagram_alt": "심미치료를 설명하는 개념 일러스트",
+          "diagram_caption": "진료 이해를 위한 개념도",
+          "explain_eyebrow": "UNDERSTANDING YOUR CARE",
+          "explain_title": "당일 심미 수복 상담의 이해",
+          "points": [
+            {
+              "title": "사전 확인",
+              "text": "구강검사 후 제작 방식과 소요 일정을 안내합니다."
+            },
+            {
+              "title": "당일 진료의 조건",
+              "text": "검사 결과와 진료 상황에 따라 추가 방문이나 다른 치료가 필요할 수 있습니다."
+            },
+            {
+              "title": "주의사항",
+              "text": "시술 이후 통증이나 시림, 수복물 손상 등의 가능성을 확인하고 유지 관리 방법을 안내합니다."
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "진료 과정",
+        "settings": {
+          "layout": "treatment-process",
+          "eyebrow": "STEP BY STEP",
+          "title": "이해하면서 함께하는 진료 과정",
+          "description": "구체적인 방법과 방문 횟수는 검사 결과에 따라 달라집니다.",
+          "step_prefix": "STEP",
+          "treatment_steps": [
+            {
+              "title": "고민 나누기",
+              "text": "원하는 변화와 현재의 불편함을 이야기합니다."
+            },
+            {
+              "title": "구강 상태 확인",
+              "text": "치아와 잇몸, 맞물림을 살펴봅니다."
+            },
+            {
+              "title": "방법 선택·진료",
+              "text": "적용 가능한 선택지를 설명하고 진행합니다."
+            },
+            {
+              "title": "점검·관리",
+              "text": "진료 후 상태를 확인하고 관리 방법을 안내합니다."
+            }
+          ],
+          "care_title": "진료 전후, 이것만은 확인해 주세요",
+          "care_items": "시림이나 잇몸 질환이 있다면 치료 전에 함께 상담해 주세요.\n기존 보철물은 자연치아와 반응이나 색상 변화가 다를 수 있습니다.\n치아 손상 여부와 수복물 관리 방법을 충분히 확인해 주세요.",
+          "notice": "치료 방법과 기간, 회복 과정은 개인마다 다릅니다. 예상되는 불편함과 발생 가능한 문제를 의료진에게 충분히 설명받은 뒤 진료를 결정해 주세요."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "예약 안내",
+        "settings": {
+          "layout": "sub-cta",
+          "title": "치아를 위한 오늘의 선택,\n일상의 미소로 이어지도록.",
+          "text": "작은 궁금함부터 진료 계획까지, ALBA와 편하게 이야기해 보세요.",
+          "button_label": "진료 예약·상담",
+          "image_url": "/templates/luma/1.0.0/lounge.webp"
+        }
+      }
+    ],
+    "gum-contouring": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단",
+        "settings": {
+          "eyebrow": "AESTHETIC DENTISTRY · 잇몸성형",
+          "title": "치아와 잇몸의 조화,",
+          "title_em": "건강한 바탕에서 시작합니다.",
+          "description": "잇몸의 형태뿐 아니라 염증 상태, 치아·치주 조직을 함께 평가한 후 치료 여부를 결정합니다."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "진료 안내",
+        "settings": {
+          "layout": "treatment-guide",
+          "image_url": "/templates/luma/1.0.0/consult.webp",
+          "image_alt": "검사 결과를 함께 확인하며 상담하는 모습",
+          "caption": "진료 이해를 돕는 참고 이미지",
+          "eyebrow": "THE ALBA APPROACH",
+          "title": "잇몸성형",
+          "title_em": "먼저 알아둘 이야기.",
+          "text": "잇몸의 형태뿐 아니라 염증 상태, 치아·치주 조직을 함께 평가한 후 치료 여부를 결정합니다.",
+          "link_label": "나에게 맞는 진료 상담",
+          "diagram_url": "/templates/luma/1.0.0/treatment/cosmetic.svg",
+          "diagram_alt": "심미치료를 설명하는 개념 일러스트",
+          "diagram_caption": "진료 이해를 위한 개념도",
+          "explain_eyebrow": "UNDERSTANDING YOUR CARE",
+          "explain_title": "잇몸성형의 이해",
+          "points": [
+            {
+              "title": "검진이 필요한 이유",
+              "text": "잇몸 라인은 치아와 잇몸의 위치, 치주 건강 상태에 영향을 받습니다."
+            },
+            {
+              "title": "치료 진행",
+              "text": "검사 및 계획 설명 후 적합한 방법을 선택하며, 필요 시 회복 기간을 안내합니다."
+            },
+            {
+              "title": "주의사항",
+              "text": "출혈, 붓기, 통증, 회복 지연 등 발생 가능한 문제와 관리 방법을 설명합니다."
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "진료 과정",
+        "settings": {
+          "layout": "treatment-process",
+          "eyebrow": "STEP BY STEP",
+          "title": "이해하면서 함께하는 진료 과정",
+          "description": "구체적인 방법과 방문 횟수는 검사 결과에 따라 달라집니다.",
+          "step_prefix": "STEP",
+          "treatment_steps": [
+            {
+              "title": "고민 나누기",
+              "text": "원하는 변화와 현재의 불편함을 이야기합니다."
+            },
+            {
+              "title": "구강 상태 확인",
+              "text": "치아와 잇몸, 맞물림을 살펴봅니다."
+            },
+            {
+              "title": "방법 선택·진료",
+              "text": "적용 가능한 선택지를 설명하고 진행합니다."
+            },
+            {
+              "title": "점검·관리",
+              "text": "진료 후 상태를 확인하고 관리 방법을 안내합니다."
+            }
+          ],
+          "care_title": "진료 전후, 이것만은 확인해 주세요",
+          "care_items": "시림이나 잇몸 질환이 있다면 치료 전에 함께 상담해 주세요.\n기존 보철물은 자연치아와 반응이나 색상 변화가 다를 수 있습니다.\n치아 손상 여부와 수복물 관리 방법을 충분히 확인해 주세요.",
+          "notice": "치료 방법과 기간, 회복 과정은 개인마다 다릅니다. 예상되는 불편함과 발생 가능한 문제를 의료진에게 충분히 설명받은 뒤 진료를 결정해 주세요."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "예약 안내",
+        "settings": {
+          "layout": "sub-cta",
+          "title": "치아를 위한 오늘의 선택,\n일상의 미소로 이어지도록.",
+          "text": "작은 궁금함부터 진료 계획까지, ALBA와 편하게 이야기해 보세요.",
+          "button_label": "진료 예약·상담",
+          "image_url": "/templates/luma/1.0.0/lounge.webp"
+        }
+      }
+    ],
+    "whitening": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단",
+        "settings": {
+          "eyebrow": "AESTHETIC DENTISTRY · 치아미백",
+          "title": "치아 색의 고민,",
+          "title_em": "원인부터 차근차근.",
+          "description": "치아 착색 원인과 구강 상태를 확인하고 가능한 미백 방법과 관리사항을 안내합니다."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "진료 안내",
+        "settings": {
+          "layout": "treatment-guide",
+          "image_url": "/templates/luma/1.0.0/consult.webp",
+          "image_alt": "검사 결과를 함께 확인하며 상담하는 모습",
+          "caption": "진료 이해를 돕는 참고 이미지",
+          "eyebrow": "THE ALBA APPROACH",
+          "title": "치아미백",
+          "title_em": "먼저 알아둘 이야기.",
+          "text": "치아 착색 원인과 구강 상태를 확인하고 가능한 미백 방법과 관리사항을 안내합니다.",
+          "link_label": "나에게 맞는 진료 상담",
+          "diagram_url": "/templates/luma/1.0.0/treatment/cosmetic.svg",
+          "diagram_alt": "심미치료를 설명하는 개념 일러스트",
+          "diagram_caption": "진료 이해를 위한 개념도",
+          "explain_eyebrow": "UNDERSTANDING YOUR CARE",
+          "explain_title": "치아미백의 이해",
+          "points": [
+            {
+              "title": "치아 색을 바꾸는 방법",
+              "text": "착색 원인에 따라 미백만으로 해결되지 않을 수 있으며 다른 진료가 필요할 수 있습니다."
+            },
+            {
+              "title": "미백 과정",
+              "text": "검진 후 적합한 방식과 진행 횟수, 주의사항을 설명합니다."
+            },
+            {
+              "title": "치료 후 관리",
+              "text": "일시적인 시림이나 잇몸 자극 등이 발생할 수 있고 결과와 유지 기간에는 개인차가 있습니다."
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "진료 과정",
+        "settings": {
+          "layout": "treatment-process",
+          "eyebrow": "STEP BY STEP",
+          "title": "이해하면서 함께하는 진료 과정",
+          "description": "구체적인 방법과 방문 횟수는 검사 결과에 따라 달라집니다.",
+          "step_prefix": "STEP",
+          "treatment_steps": [
+            {
+              "title": "고민 나누기",
+              "text": "원하는 변화와 현재의 불편함을 이야기합니다."
+            },
+            {
+              "title": "구강 상태 확인",
+              "text": "치아와 잇몸, 맞물림을 살펴봅니다."
+            },
+            {
+              "title": "방법 선택·진료",
+              "text": "적용 가능한 선택지를 설명하고 진행합니다."
+            },
+            {
+              "title": "점검·관리",
+              "text": "진료 후 상태를 확인하고 관리 방법을 안내합니다."
+            }
+          ],
+          "care_title": "진료 전후, 이것만은 확인해 주세요",
+          "care_items": "시림이나 잇몸 질환이 있다면 치료 전에 함께 상담해 주세요.\n기존 보철물은 자연치아와 반응이나 색상 변화가 다를 수 있습니다.\n치아 손상 여부와 수복물 관리 방법을 충분히 확인해 주세요.",
+          "notice": "치료 방법과 기간, 회복 과정은 개인마다 다릅니다. 예상되는 불편함과 발생 가능한 문제를 의료진에게 충분히 설명받은 뒤 진료를 결정해 주세요."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "예약 안내",
+        "settings": {
+          "layout": "sub-cta",
+          "title": "치아를 위한 오늘의 선택,\n일상의 미소로 이어지도록.",
+          "text": "작은 궁금함부터 진료 계획까지, ALBA와 편하게 이야기해 보세요.",
+          "button_label": "진료 예약·상담",
+          "image_url": "/templates/luma/1.0.0/lounge.webp"
+        }
+      }
+    ],
+    "implant": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단",
+        "settings": {
+          "eyebrow": "IMPLANT CENTER · 임플란트 안내",
+          "title": "상실한 치아의 자리를,",
+          "title_em": "일상의 기능으로 이어갑니다.",
+          "description": "임플란트의 기본 구조, 검사 과정, 치료 단계와 관리 요소를 설명합니다."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "진료 안내",
+        "settings": {
+          "layout": "treatment-guide",
+          "image_url": "/templates/luma/1.0.0/care-tools.webp",
+          "image_alt": "영상 자료를 살피며 진료 방향을 확인하는 모습",
+          "caption": "진료 이해를 돕는 참고 이미지",
+          "eyebrow": "THE ALBA APPROACH",
+          "title": "다시 씹는 일상까지,",
+          "title_em": "함께 생각하는 임플란트.",
+          "text": "치아가 없는 부위만 따로 보지 않습니다. 잇몸과 뼈, 주변 치아와의 맞물림을 살핀 뒤 일상에서 필요한 기능을 함께 생각합니다.",
+          "link_label": "나에게 맞는 진료 상담",
+          "diagram_url": "/templates/luma/1.0.0/treatment/implant.svg",
+          "diagram_alt": "임플란트를 설명하는 개념 일러스트",
+          "diagram_caption": "진료 이해를 위한 개념도",
+          "explain_eyebrow": "UNDERSTANDING YOUR CARE",
+          "explain_title": "진료 전 함께 확인합니다",
+          "points": [
+            {
+              "title": "임플란트란?",
+              "text": "치아가 없는 부위에서 인공치근과 보철물을 활용하는 치료 방법 중 하나입니다."
+            },
+            {
+              "title": "진단에서 확인하는 사항",
+              "text": "잇몸과 뼈 상태, 전신질환, 복용 약물, 인접 치아와 교합 등을 평가합니다."
+            },
+            {
+              "title": "일반적인 치료 단계",
+              "text": "검사 및 계획, 필요 시 선행 치료, 식립, 회복·보철, 정기 관리 등의 단계가 포함될 수 있습니다."
+            },
+            {
+              "title": "위험과 관리",
+              "text": "감염, 신경 손상, 염증, 보철물 문제, 실패 가능성 등을 충분히 안내합니다."
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "하위 진료 바로가기",
+        "settings": {
+          "layout": "treatment-options",
+          "eyebrow": "EXPLORE YOUR OPTIONS",
+          "title": "나에게 필요한 임플란트 알아보기",
+          "options": [
+            {
+              "label": "IMPLANT CENTER",
+              "title": "발치 후 즉시 식립 상담",
+              "page": "immediate-implant"
+            },
+            {
+              "label": "IMPLANT CENTER",
+              "title": "특수 표면·보조 기술 안내",
+              "page": "implant-tech"
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "진료 과정",
+        "settings": {
+          "layout": "treatment-process",
+          "eyebrow": "STEP BY STEP",
+          "title": "이해하면서 함께하는 진료 과정",
+          "description": "구체적인 방법과 방문 횟수는 검사 결과에 따라 달라집니다.",
+          "step_prefix": "STEP",
+          "treatment_steps": [
+            {
+              "title": "검사·문진",
+              "text": "구강 상태와 건강 정보를 확인합니다."
+            },
+            {
+              "title": "계획 설명",
+              "text": "방법과 일정, 예상 비용을 함께 살펴봅니다."
+            },
+            {
+              "title": "식립·보철",
+              "text": "계획에 따라 진료하고 회복 상태를 확인합니다."
+            },
+            {
+              "title": "유지 관리",
+              "text": "위생 관리 방법과 점검 일정을 안내합니다."
+            }
+          ],
+          "care_title": "진료 전후, 이것만은 확인해 주세요",
+          "care_items": "치료 전 복용 중인 약과 건강 상태를 알려주세요.\n치료 부위에 무리가 가지 않도록 안내받은 관리 방법을 지켜주세요.\n통증이나 불편함이 이어지면 병원에 문의해 주세요.",
+          "notice": "치료 방법과 기간, 회복 과정은 개인마다 다릅니다. 예상되는 불편함과 발생 가능한 문제를 의료진에게 충분히 설명받은 뒤 진료를 결정해 주세요."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "예약 안내",
+        "settings": {
+          "layout": "sub-cta",
+          "title": "치아를 위한 오늘의 선택,\n일상의 미소로 이어지도록.",
+          "text": "작은 궁금함부터 진료 계획까지, ALBA와 편하게 이야기해 보세요.",
+          "button_label": "진료 예약·상담",
+          "image_url": "/templates/luma/1.0.0/lounge.webp"
+        }
+      }
+    ],
+    "immediate-implant": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단",
+        "settings": {
+          "eyebrow": "IMPLANT CENTER · 발치 후 즉시 식립 상담",
+          "title": "발치 후의 다음 단계,",
+          "title_em": "상태를 먼저 확인합니다.",
+          "description": "치아 발치 후 즉시 식립이 가능한지 여부는 감염·뼈 상태와 치료 계획을 바탕으로 판단합니다."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "진료 안내",
+        "settings": {
+          "layout": "treatment-guide",
+          "image_url": "/templates/luma/1.0.0/care-tools.webp",
+          "image_alt": "영상 자료를 살피며 진료 방향을 확인하는 모습",
+          "caption": "진료 이해를 돕는 참고 이미지",
+          "eyebrow": "THE ALBA APPROACH",
+          "title": "발치 후 즉시 식립 상담",
+          "title_em": "먼저 알아둘 이야기.",
+          "text": "치아 발치 후 즉시 식립이 가능한지 여부는 감염·뼈 상태와 치료 계획을 바탕으로 판단합니다.",
+          "link_label": "나에게 맞는 진료 상담",
+          "diagram_url": "/templates/luma/1.0.0/treatment/implant.svg",
+          "diagram_alt": "임플란트를 설명하는 개념 일러스트",
+          "diagram_caption": "진료 이해를 위한 개념도",
+          "explain_eyebrow": "UNDERSTANDING YOUR CARE",
+          "explain_title": "발치 후 즉시 식립 상담의 이해",
+          "points": [
+            {
+              "title": "적합성 평가",
+              "text": "발치 부위의 염증, 뼈 상태 및 초기 고정 가능성 등을 검토합니다."
+            },
+            {
+              "title": "선택 가능한 계획",
+              "text": "즉시 식립 외에 치유 후 식립 등 다른 접근도 고려할 수 있습니다."
+            },
+            {
+              "title": "주의사항",
+              "text": "치유 과정과 임시 보철물 사용 여부는 개인별로 다르고 추가 수술이 필요할 수 있습니다."
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "진료 과정",
+        "settings": {
+          "layout": "treatment-process",
+          "eyebrow": "STEP BY STEP",
+          "title": "이해하면서 함께하는 진료 과정",
+          "description": "구체적인 방법과 방문 횟수는 검사 결과에 따라 달라집니다.",
+          "step_prefix": "STEP",
+          "treatment_steps": [
+            {
+              "title": "검사·문진",
+              "text": "구강 상태와 건강 정보를 확인합니다."
+            },
+            {
+              "title": "계획 설명",
+              "text": "방법과 일정, 예상 비용을 함께 살펴봅니다."
+            },
+            {
+              "title": "식립·보철",
+              "text": "계획에 따라 진료하고 회복 상태를 확인합니다."
+            },
+            {
+              "title": "유지 관리",
+              "text": "위생 관리 방법과 점검 일정을 안내합니다."
+            }
+          ],
+          "care_title": "진료 전후, 이것만은 확인해 주세요",
+          "care_items": "치료 전 복용 중인 약과 건강 상태를 알려주세요.\n치료 부위에 무리가 가지 않도록 안내받은 관리 방법을 지켜주세요.\n통증이나 불편함이 이어지면 병원에 문의해 주세요.",
+          "notice": "치료 방법과 기간, 회복 과정은 개인마다 다릅니다. 예상되는 불편함과 발생 가능한 문제를 의료진에게 충분히 설명받은 뒤 진료를 결정해 주세요."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "예약 안내",
+        "settings": {
+          "layout": "sub-cta",
+          "title": "치아를 위한 오늘의 선택,\n일상의 미소로 이어지도록.",
+          "text": "작은 궁금함부터 진료 계획까지, ALBA와 편하게 이야기해 보세요.",
+          "button_label": "진료 예약·상담",
+          "image_url": "/templates/luma/1.0.0/lounge.webp"
+        }
+      }
+    ],
+    "implant-tech": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단",
+        "settings": {
+          "eyebrow": "IMPLANT CENTER · 특수 표면·보조 기술 안내",
+          "title": "기술의 이름보다,",
+          "title_em": "내게 필요한 역할을 봅니다.",
+          "description": "의료기관에서 실제 사용하는 재료와 장비의 목적, 적용 범위를 객관적 사실 중심으로 설명합니다."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "진료 안내",
+        "settings": {
+          "layout": "treatment-guide",
+          "image_url": "/templates/luma/1.0.0/care-tools.webp",
+          "image_alt": "영상 자료를 살피며 진료 방향을 확인하는 모습",
+          "caption": "진료 이해를 돕는 참고 이미지",
+          "eyebrow": "THE ALBA APPROACH",
+          "title": "특수 표면·보조 기술 안내",
+          "title_em": "먼저 알아둘 이야기.",
+          "text": "의료기관에서 실제 사용하는 재료와 장비의 목적, 적용 범위를 객관적 사실 중심으로 설명합니다.",
+          "link_label": "나에게 맞는 진료 상담",
+          "diagram_url": "/templates/luma/1.0.0/treatment/implant.svg",
+          "diagram_alt": "임플란트를 설명하는 개념 일러스트",
+          "diagram_caption": "진료 이해를 위한 개념도",
+          "explain_eyebrow": "UNDERSTANDING YOUR CARE",
+          "explain_title": "특수 표면·보조 기술 안내의 이해",
+          "points": [
+            {
+              "title": "기술의 역할",
+              "text": "임플란트 구성품 또는 보조 기술이 어떤 단계에서 사용되는지 소개합니다."
+            },
+            {
+              "title": "사용 여부 결정",
+              "text": "모든 환자에게 동일한 재료나 방법이 적용되는 것은 아닙니다."
+            },
+            {
+              "title": "안전성과 주의사항",
+              "text": "허가·신고 범위, 의료진 판단, 개별 상태에 따라 사용 여부를 결정합니다."
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "진료 과정",
+        "settings": {
+          "layout": "treatment-process",
+          "eyebrow": "STEP BY STEP",
+          "title": "이해하면서 함께하는 진료 과정",
+          "description": "구체적인 방법과 방문 횟수는 검사 결과에 따라 달라집니다.",
+          "step_prefix": "STEP",
+          "treatment_steps": [
+            {
+              "title": "검사·문진",
+              "text": "구강 상태와 건강 정보를 확인합니다."
+            },
+            {
+              "title": "계획 설명",
+              "text": "방법과 일정, 예상 비용을 함께 살펴봅니다."
+            },
+            {
+              "title": "식립·보철",
+              "text": "계획에 따라 진료하고 회복 상태를 확인합니다."
+            },
+            {
+              "title": "유지 관리",
+              "text": "위생 관리 방법과 점검 일정을 안내합니다."
+            }
+          ],
+          "care_title": "진료 전후, 이것만은 확인해 주세요",
+          "care_items": "치료 전 복용 중인 약과 건강 상태를 알려주세요.\n치료 부위에 무리가 가지 않도록 안내받은 관리 방법을 지켜주세요.\n통증이나 불편함이 이어지면 병원에 문의해 주세요.",
+          "notice": "치료 방법과 기간, 회복 과정은 개인마다 다릅니다. 예상되는 불편함과 발생 가능한 문제를 의료진에게 충분히 설명받은 뒤 진료를 결정해 주세요."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "예약 안내",
+        "settings": {
+          "layout": "sub-cta",
+          "title": "치아를 위한 오늘의 선택,\n일상의 미소로 이어지도록.",
+          "text": "작은 궁금함부터 진료 계획까지, ALBA와 편하게 이야기해 보세요.",
+          "button_label": "진료 예약·상담",
+          "image_url": "/templates/luma/1.0.0/lounge.webp"
+        }
+      }
+    ],
+    "ortho": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단",
+        "settings": {
+          "eyebrow": "ORTHODONTICS · 교정치료 안내",
+          "title": "치아의 배열과 교합,",
+          "title_em": "함께 생각하는 교정.",
+          "description": "치아의 배열, 교합과 잇몸 상태를 평가하고 교정이 필요한지 상담합니다."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "진료 안내",
+        "settings": {
+          "layout": "treatment-guide",
+          "image_url": "/templates/luma/1.0.0/care-smile.webp",
+          "image_alt": "투명 교정 장치를 착용하는 모습",
+          "caption": "진료 이해를 돕는 참고 이미지",
+          "eyebrow": "THE ALBA APPROACH",
+          "title": "가지런한 치열 너머,",
+          "title_em": "편안한 맞물림을 생각합니다.",
+          "text": "치아의 배열만큼 중요한 것은 서로 맞물리는 관계입니다. 치열과 교합, 잇몸 상태를 살펴 개인에게 맞는 교정 계획을 세웁니다.",
+          "link_label": "나에게 맞는 진료 상담",
+          "diagram_url": "/templates/luma/1.0.0/treatment/ortho.svg",
+          "diagram_alt": "교정치료를 설명하는 개념 일러스트",
+          "diagram_caption": "진료 이해를 위한 개념도",
+          "explain_eyebrow": "UNDERSTANDING YOUR CARE",
+          "explain_title": "진료 전 함께 확인합니다",
+          "points": [
+            {
+              "title": "교정 검사의 목적",
+              "text": "치아 배열뿐 아니라 턱 관계, 잇몸, 치아 뿌리 등 다양한 요소를 확인합니다."
+            },
+            {
+              "title": "교정 방법 선택",
+              "text": "일반 교정, 부분 교정, 투명 장치 등 적용 가능성을 비교하여 설명합니다."
+            },
+            {
+              "title": "치료 중 관리",
+              "text": "위생관리, 장치 관리, 정기 방문과 치료 후 유지장치의 중요성을 안내합니다."
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "하위 진료 바로가기",
+        "settings": {
+          "layout": "treatment-options",
+          "eyebrow": "EXPLORE YOUR OPTIONS",
+          "title": "나에게 필요한 교정치료 알아보기",
+          "options": [
+            {
+              "label": "ORTHODONTICS",
+              "title": "일반교정",
+              "page": "braces"
+            },
+            {
+              "label": "ORTHODONTICS",
+              "title": "부분교정",
+              "page": "partial-ortho"
+            },
+            {
+              "label": "ORTHODONTICS",
+              "title": "투명교정",
+              "page": "aligners"
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "진료 과정",
+        "settings": {
+          "layout": "treatment-process",
+          "eyebrow": "STEP BY STEP",
+          "title": "이해하면서 함께하는 진료 과정",
+          "description": "구체적인 방법과 방문 횟수는 검사 결과에 따라 달라집니다.",
+          "step_prefix": "STEP",
+          "treatment_steps": [
+            {
+              "title": "검사·자료 수집",
+              "text": "사진과 구강 검사 등 필요한 자료를 확인합니다."
+            },
+            {
+              "title": "교정 계획",
+              "text": "범위와 장치, 방문 일정을 상담합니다."
+            },
+            {
+              "title": "장치·정기 점검",
+              "text": "치아 이동과 위생 상태를 주기적으로 살핍니다."
+            },
+            {
+              "title": "유지·관리",
+              "text": "치료 후 유지장치 사용과 점검을 이어갑니다."
+            }
+          ],
+          "care_title": "진료 전후, 이것만은 확인해 주세요",
+          "care_items": "장치 착용과 관리 방법은 담당 의료진의 안내를 따라주세요.\n정기 방문을 통해 치아 이동과 잇몸 상태를 확인해 주세요.\n장치가 불편하거나 떨어졌다면 병원에 문의해 주세요.",
+          "notice": "치료 방법과 기간, 회복 과정은 개인마다 다릅니다. 예상되는 불편함과 발생 가능한 문제를 의료진에게 충분히 설명받은 뒤 진료를 결정해 주세요."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "예약 안내",
+        "settings": {
+          "layout": "sub-cta",
+          "title": "치아를 위한 오늘의 선택,\n일상의 미소로 이어지도록.",
+          "text": "작은 궁금함부터 진료 계획까지, ALBA와 편하게 이야기해 보세요.",
+          "button_label": "진료 예약·상담",
+          "image_url": "/templates/luma/1.0.0/lounge.webp"
+        }
+      }
+    ],
+    "braces": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단",
+        "settings": {
+          "eyebrow": "ORTHODONTICS · 일반교정",
+          "title": "조금씩 이어지는 변화,",
+          "title_em": "정기 점검과 함께합니다.",
+          "description": "고정식 교정 장치의 특징, 내원 과정과 생활 속 관리사항을 안내합니다."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "진료 안내",
+        "settings": {
+          "layout": "treatment-guide",
+          "image_url": "/templates/luma/1.0.0/care-smile.webp",
+          "image_alt": "투명 교정 장치를 착용하는 모습",
+          "caption": "진료 이해를 돕는 참고 이미지",
+          "eyebrow": "THE ALBA APPROACH",
+          "title": "일반교정",
+          "title_em": "먼저 알아둘 이야기.",
+          "text": "고정식 교정 장치의 특징, 내원 과정과 생활 속 관리사항을 안내합니다.",
+          "link_label": "나에게 맞는 진료 상담",
+          "diagram_url": "/templates/luma/1.0.0/treatment/ortho.svg",
+          "diagram_alt": "교정치료를 설명하는 개념 일러스트",
+          "diagram_caption": "진료 이해를 위한 개념도",
+          "explain_eyebrow": "UNDERSTANDING YOUR CARE",
+          "explain_title": "일반교정의 이해",
+          "points": [
+            {
+              "title": "치료 개요",
+              "text": "장치를 이용해 치아를 단계적으로 이동시키는 방식입니다."
+            },
+            {
+              "title": "진료 흐름",
+              "text": "진단 자료 분석, 장치 부착, 정기 조정, 장치 제거, 유지 관리로 이어질 수 있습니다."
+            },
+            {
+              "title": "주의할 점",
+              "text": "통증, 구강 위생 문제, 치근 흡수, 잇몸 변화 등 발생 가능한 사항을 상담합니다."
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "진료 과정",
+        "settings": {
+          "layout": "treatment-process",
+          "eyebrow": "STEP BY STEP",
+          "title": "이해하면서 함께하는 진료 과정",
+          "description": "구체적인 방법과 방문 횟수는 검사 결과에 따라 달라집니다.",
+          "step_prefix": "STEP",
+          "treatment_steps": [
+            {
+              "title": "검사·자료 수집",
+              "text": "사진과 구강 검사 등 필요한 자료를 확인합니다."
+            },
+            {
+              "title": "교정 계획",
+              "text": "범위와 장치, 방문 일정을 상담합니다."
+            },
+            {
+              "title": "장치·정기 점검",
+              "text": "치아 이동과 위생 상태를 주기적으로 살핍니다."
+            },
+            {
+              "title": "유지·관리",
+              "text": "치료 후 유지장치 사용과 점검을 이어갑니다."
+            }
+          ],
+          "care_title": "진료 전후, 이것만은 확인해 주세요",
+          "care_items": "장치 착용과 관리 방법은 담당 의료진의 안내를 따라주세요.\n정기 방문을 통해 치아 이동과 잇몸 상태를 확인해 주세요.\n장치가 불편하거나 떨어졌다면 병원에 문의해 주세요.",
+          "notice": "치료 방법과 기간, 회복 과정은 개인마다 다릅니다. 예상되는 불편함과 발생 가능한 문제를 의료진에게 충분히 설명받은 뒤 진료를 결정해 주세요."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "예약 안내",
+        "settings": {
+          "layout": "sub-cta",
+          "title": "치아를 위한 오늘의 선택,\n일상의 미소로 이어지도록.",
+          "text": "작은 궁금함부터 진료 계획까지, ALBA와 편하게 이야기해 보세요.",
+          "button_label": "진료 예약·상담",
+          "image_url": "/templates/luma/1.0.0/lounge.webp"
+        }
+      }
+    ],
+    "partial-ortho": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단",
+        "settings": {
+          "eyebrow": "ORTHODONTICS · 부분교정",
+          "title": "필요한 범위를 찾되,",
+          "title_em": "전체 맞물림을 함께 살핍니다.",
+          "description": "일부 치아의 배열을 조정하는 방법으로, 전체 교합 평가 후 적용 가능 여부를 판단합니다."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "진료 안내",
+        "settings": {
+          "layout": "treatment-guide",
+          "image_url": "/templates/luma/1.0.0/care-smile.webp",
+          "image_alt": "투명 교정 장치를 착용하는 모습",
+          "caption": "진료 이해를 돕는 참고 이미지",
+          "eyebrow": "THE ALBA APPROACH",
+          "title": "부분교정",
+          "title_em": "먼저 알아둘 이야기.",
+          "text": "일부 치아의 배열을 조정하는 방법으로, 전체 교합 평가 후 적용 가능 여부를 판단합니다.",
+          "link_label": "나에게 맞는 진료 상담",
+          "diagram_url": "/templates/luma/1.0.0/treatment/ortho.svg",
+          "diagram_alt": "교정치료를 설명하는 개념 일러스트",
+          "diagram_caption": "진료 이해를 위한 개념도",
+          "explain_eyebrow": "UNDERSTANDING YOUR CARE",
+          "explain_title": "부분교정의 이해",
+          "points": [
+            {
+              "title": "부분교정의 범위",
+              "text": "일부 앞니 등의 배열 개선을 고려할 수 있지만 모든 교합 문제에 적합한 것은 아닙니다."
+            },
+            {
+              "title": "필수 검사",
+              "text": "전체 치아의 교합과 잇몸 상태를 살펴 치료 범위를 정합니다."
+            },
+            {
+              "title": "주의할 점",
+              "text": "심미적인 변화 외에 맞물림 변화, 재발 가능성 등을 설명합니다."
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "진료 과정",
+        "settings": {
+          "layout": "treatment-process",
+          "eyebrow": "STEP BY STEP",
+          "title": "이해하면서 함께하는 진료 과정",
+          "description": "구체적인 방법과 방문 횟수는 검사 결과에 따라 달라집니다.",
+          "step_prefix": "STEP",
+          "treatment_steps": [
+            {
+              "title": "검사·자료 수집",
+              "text": "사진과 구강 검사 등 필요한 자료를 확인합니다."
+            },
+            {
+              "title": "교정 계획",
+              "text": "범위와 장치, 방문 일정을 상담합니다."
+            },
+            {
+              "title": "장치·정기 점검",
+              "text": "치아 이동과 위생 상태를 주기적으로 살핍니다."
+            },
+            {
+              "title": "유지·관리",
+              "text": "치료 후 유지장치 사용과 점검을 이어갑니다."
+            }
+          ],
+          "care_title": "진료 전후, 이것만은 확인해 주세요",
+          "care_items": "장치 착용과 관리 방법은 담당 의료진의 안내를 따라주세요.\n정기 방문을 통해 치아 이동과 잇몸 상태를 확인해 주세요.\n장치가 불편하거나 떨어졌다면 병원에 문의해 주세요.",
+          "notice": "치료 방법과 기간, 회복 과정은 개인마다 다릅니다. 예상되는 불편함과 발생 가능한 문제를 의료진에게 충분히 설명받은 뒤 진료를 결정해 주세요."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "예약 안내",
+        "settings": {
+          "layout": "sub-cta",
+          "title": "치아를 위한 오늘의 선택,\n일상의 미소로 이어지도록.",
+          "text": "작은 궁금함부터 진료 계획까지, ALBA와 편하게 이야기해 보세요.",
+          "button_label": "진료 예약·상담",
+          "image_url": "/templates/luma/1.0.0/lounge.webp"
+        }
+      }
+    ],
+    "aligners": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단",
+        "settings": {
+          "eyebrow": "ORTHODONTICS · 투명교정",
+          "title": "일상 속 장치 관리까지,",
+          "title_em": "함께 계획하는 투명교정.",
+          "description": "탈착식 투명 장치의 적용 대상과 사용·관리 방법을 설명합니다."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "진료 안내",
+        "settings": {
+          "layout": "treatment-guide",
+          "image_url": "/templates/luma/1.0.0/care-smile.webp",
+          "image_alt": "투명 교정 장치를 착용하는 모습",
+          "caption": "진료 이해를 돕는 참고 이미지",
+          "eyebrow": "THE ALBA APPROACH",
+          "title": "투명교정",
+          "title_em": "먼저 알아둘 이야기.",
+          "text": "탈착식 투명 장치의 적용 대상과 사용·관리 방법을 설명합니다.",
+          "link_label": "나에게 맞는 진료 상담",
+          "diagram_url": "/templates/luma/1.0.0/treatment/ortho.svg",
+          "diagram_alt": "교정치료를 설명하는 개념 일러스트",
+          "diagram_caption": "진료 이해를 위한 개념도",
+          "explain_eyebrow": "UNDERSTANDING YOUR CARE",
+          "explain_title": "투명교정의 이해",
+          "points": [
+            {
+              "title": "장치 방식",
+              "text": "계획에 따라 제작된 투명 장치를 일정에 맞춰 교체하는 방식입니다."
+            },
+            {
+              "title": "사용자 협조",
+              "text": "착용 시간과 위생 관리가 중요하며 사용 방법은 의료진의 안내를 따릅니다."
+            },
+            {
+              "title": "적용상의 한계",
+              "text": "치아 이동의 복잡도에 따라 적합하지 않거나 추가 장치가 필요할 수 있습니다."
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "진료 과정",
+        "settings": {
+          "layout": "treatment-process",
+          "eyebrow": "STEP BY STEP",
+          "title": "이해하면서 함께하는 진료 과정",
+          "description": "구체적인 방법과 방문 횟수는 검사 결과에 따라 달라집니다.",
+          "step_prefix": "STEP",
+          "treatment_steps": [
+            {
+              "title": "검사·자료 수집",
+              "text": "사진과 구강 검사 등 필요한 자료를 확인합니다."
+            },
+            {
+              "title": "교정 계획",
+              "text": "범위와 장치, 방문 일정을 상담합니다."
+            },
+            {
+              "title": "장치·정기 점검",
+              "text": "치아 이동과 위생 상태를 주기적으로 살핍니다."
+            },
+            {
+              "title": "유지·관리",
+              "text": "치료 후 유지장치 사용과 점검을 이어갑니다."
+            }
+          ],
+          "care_title": "진료 전후, 이것만은 확인해 주세요",
+          "care_items": "장치 착용과 관리 방법은 담당 의료진의 안내를 따라주세요.\n정기 방문을 통해 치아 이동과 잇몸 상태를 확인해 주세요.\n장치가 불편하거나 떨어졌다면 병원에 문의해 주세요.",
+          "notice": "치료 방법과 기간, 회복 과정은 개인마다 다릅니다. 예상되는 불편함과 발생 가능한 문제를 의료진에게 충분히 설명받은 뒤 진료를 결정해 주세요."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "예약 안내",
+        "settings": {
+          "layout": "sub-cta",
+          "title": "치아를 위한 오늘의 선택,\n일상의 미소로 이어지도록.",
+          "text": "작은 궁금함부터 진료 계획까지, ALBA와 편하게 이야기해 보세요.",
+          "button_label": "진료 예약·상담",
+          "image_url": "/templates/luma/1.0.0/lounge.webp"
+        }
+      }
+    ],
+    "general": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단",
+        "settings": {
+          "eyebrow": "GENERAL DENTISTRY · 일반진료 안내",
+          "title": "불편함의 원인을 찾고,",
+          "title_em": "필요한 진료를 안내합니다.",
+          "description": "정기 검진부터 충치·잇몸·보철·신경치료까지 환자가 필요한 정보를 찾을 수 있습니다."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "진료 안내",
+        "settings": {
+          "layout": "treatment-guide",
+          "image_url": "/templates/luma/1.0.0/care-general.webp",
+          "image_alt": "치과 기구로 치아 상태를 검진하는 모습",
+          "caption": "진료 이해를 돕는 참고 이미지",
+          "eyebrow": "THE ALBA APPROACH",
+          "title": "작은 불편함부터,",
+          "title_em": "내 치아를 오래 지키는 진료.",
+          "text": "통증이 생긴 이유를 살피고, 치아와 잇몸의 상태에 맞는 진료를 안내합니다. 필요한 치료와 일상 속 관리를 함께 이야기합니다.",
+          "link_label": "나에게 맞는 진료 상담",
+          "diagram_url": "/templates/luma/1.0.0/treatment/general.svg",
+          "diagram_alt": "일반진료를 설명하는 개념 일러스트",
+          "diagram_caption": "진료 이해를 위한 개념도",
+          "explain_eyebrow": "UNDERSTANDING YOUR CARE",
+          "explain_title": "진료 전 함께 확인합니다",
+          "points": [
+            {
+              "title": "정기 검진",
+              "text": "구강 상태를 확인하고 필요한 검사와 관리 방법을 안내합니다."
+            },
+            {
+              "title": "진료 항목 선택",
+              "text": "작은 불편함부터 정기 관리까지, 현재 증상과 구강 상태에 맞는 진료를 함께 살펴봅니다."
+            },
+            {
+              "title": "방문 준비",
+              "text": "통증이 발생한 시점, 복용 약, 기존 치료 이력을 알면 상담에 도움이 됩니다."
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "하위 진료 바로가기",
+        "settings": {
+          "layout": "treatment-options",
+          "eyebrow": "EXPLORE YOUR OPTIONS",
+          "title": "나에게 필요한 일반진료 알아보기",
+          "options": [
+            {
+              "label": "GENERAL DENTISTRY",
+              "title": "스케일링·잇몸관리",
+              "page": "scaling"
+            },
+            {
+              "label": "GENERAL DENTISTRY",
+              "title": "보철치료",
+              "page": "prosthetic"
+            },
+            {
+              "label": "GENERAL DENTISTRY",
+              "title": "충치치료",
+              "page": "caries"
+            },
+            {
+              "label": "GENERAL DENTISTRY",
+              "title": "신경치료",
+              "page": "root-canal"
+            },
+            {
+              "label": "GENERAL DENTISTRY",
+              "title": "진정요법 진료 안내",
+              "page": "sedation"
+            },
+            {
+              "label": "GENERAL DENTISTRY",
+              "title": "사랑니 발치",
+              "page": "wisdom-tooth"
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "진료 과정",
+        "settings": {
+          "layout": "treatment-process",
+          "eyebrow": "STEP BY STEP",
+          "title": "이해하면서 함께하는 진료 과정",
+          "description": "구체적인 방법과 방문 횟수는 검사 결과에 따라 달라집니다.",
+          "step_prefix": "STEP",
+          "treatment_steps": [
+            {
+              "title": "증상 확인",
+              "text": "불편한 부위와 생활 습관, 치료 이력을 확인합니다."
+            },
+            {
+              "title": "검사·설명",
+              "text": "필요한 검사를 진행하고 결과를 안내합니다."
+            },
+            {
+              "title": "진료 진행",
+              "text": "현재 상태에 맞는 방법으로 진료합니다."
+            },
+            {
+              "title": "다음 관리",
+              "text": "주의사항과 재내원 일정을 확인합니다."
+            }
+          ],
+          "care_title": "진료 전후, 이것만은 확인해 주세요",
+          "care_items": "현재 복용 중인 약과 알레르기 정보를 알려주세요.\n불편함의 변화와 지속 기간을 진료 시 이야기해 주세요.\n치료 후 안내받은 주의사항을 확인하고 정기 점검을 이어가세요.",
+          "notice": "치료 방법과 기간, 회복 과정은 개인마다 다릅니다. 예상되는 불편함과 발생 가능한 문제를 의료진에게 충분히 설명받은 뒤 진료를 결정해 주세요."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "예약 안내",
+        "settings": {
+          "layout": "sub-cta",
+          "title": "치아를 위한 오늘의 선택,\n일상의 미소로 이어지도록.",
+          "text": "작은 궁금함부터 진료 계획까지, ALBA와 편하게 이야기해 보세요.",
+          "button_label": "진료 예약·상담",
+          "image_url": "/templates/luma/1.0.0/lounge.webp"
+        }
+      }
+    ],
+    "scaling": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단",
+        "settings": {
+          "eyebrow": "GENERAL DENTISTRY · 스케일링·잇몸관리",
+          "title": "치아와 잇몸 사이,",
+          "title_em": "꾸준한 관리가 시작됩니다.",
+          "description": "치석과 잇몸 상태를 살펴 관리 방법 및 필요한 진료를 안내합니다."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "진료 안내",
+        "settings": {
+          "layout": "treatment-guide",
+          "image_url": "/templates/luma/1.0.0/care-general.webp",
+          "image_alt": "치과 기구로 치아 상태를 검진하는 모습",
+          "caption": "진료 이해를 돕는 참고 이미지",
+          "eyebrow": "THE ALBA APPROACH",
+          "title": "스케일링·잇몸관리",
+          "title_em": "먼저 알아둘 이야기.",
+          "text": "치석과 잇몸 상태를 살펴 관리 방법 및 필요한 진료를 안내합니다.",
+          "link_label": "나에게 맞는 진료 상담",
+          "diagram_url": "/templates/luma/1.0.0/treatment/general.svg",
+          "diagram_alt": "일반진료를 설명하는 개념 일러스트",
+          "diagram_caption": "진료 이해를 위한 개념도",
+          "explain_eyebrow": "UNDERSTANDING YOUR CARE",
+          "explain_title": "스케일링·잇몸관리의 이해",
+          "points": [
+            {
+              "title": "스케일링 안내",
+              "text": "치아 표면의 치석 등을 제거하는 진료로 구강 상태에 따라 진행 방법이 달라질 수 있습니다."
+            },
+            {
+              "title": "잇몸 상태 평가",
+              "text": "잇몸 출혈, 치주낭 등 필요 항목을 확인하고 추가 치료 여부를 판단합니다."
+            },
+            {
+              "title": "치료 후 주의",
+              "text": "일시적인 시림, 출혈, 불편감 등이 있을 수 있으며 관리 방법을 안내합니다."
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "진료 과정",
+        "settings": {
+          "layout": "treatment-process",
+          "eyebrow": "STEP BY STEP",
+          "title": "이해하면서 함께하는 진료 과정",
+          "description": "구체적인 방법과 방문 횟수는 검사 결과에 따라 달라집니다.",
+          "step_prefix": "STEP",
+          "treatment_steps": [
+            {
+              "title": "증상 확인",
+              "text": "불편한 부위와 생활 습관, 치료 이력을 확인합니다."
+            },
+            {
+              "title": "검사·설명",
+              "text": "필요한 검사를 진행하고 결과를 안내합니다."
+            },
+            {
+              "title": "진료 진행",
+              "text": "현재 상태에 맞는 방법으로 진료합니다."
+            },
+            {
+              "title": "다음 관리",
+              "text": "주의사항과 재내원 일정을 확인합니다."
+            }
+          ],
+          "care_title": "진료 전후, 이것만은 확인해 주세요",
+          "care_items": "현재 복용 중인 약과 알레르기 정보를 알려주세요.\n불편함의 변화와 지속 기간을 진료 시 이야기해 주세요.\n치료 후 안내받은 주의사항을 확인하고 정기 점검을 이어가세요.",
+          "notice": "치료 방법과 기간, 회복 과정은 개인마다 다릅니다. 예상되는 불편함과 발생 가능한 문제를 의료진에게 충분히 설명받은 뒤 진료를 결정해 주세요."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "예약 안내",
+        "settings": {
+          "layout": "sub-cta",
+          "title": "치아를 위한 오늘의 선택,\n일상의 미소로 이어지도록.",
+          "text": "작은 궁금함부터 진료 계획까지, ALBA와 편하게 이야기해 보세요.",
+          "button_label": "진료 예약·상담",
+          "image_url": "/templates/luma/1.0.0/lounge.webp"
+        }
+      }
+    ],
+    "prosthetic": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단",
+        "settings": {
+          "eyebrow": "GENERAL DENTISTRY · 보철치료",
+          "title": "치아의 형태와 기능,",
+          "title_em": "함께 회복을 생각합니다.",
+          "description": "치아 상태에 따라 크라운, 브릿지 등 보철 치료 방법을 검토합니다."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "진료 안내",
+        "settings": {
+          "layout": "treatment-guide",
+          "image_url": "/templates/luma/1.0.0/care-general.webp",
+          "image_alt": "치과 기구로 치아 상태를 검진하는 모습",
+          "caption": "진료 이해를 돕는 참고 이미지",
+          "eyebrow": "THE ALBA APPROACH",
+          "title": "보철치료",
+          "title_em": "먼저 알아둘 이야기.",
+          "text": "치아 상태에 따라 크라운, 브릿지 등 보철 치료 방법을 검토합니다.",
+          "link_label": "나에게 맞는 진료 상담",
+          "diagram_url": "/templates/luma/1.0.0/treatment/general.svg",
+          "diagram_alt": "일반진료를 설명하는 개념 일러스트",
+          "diagram_caption": "진료 이해를 위한 개념도",
+          "explain_eyebrow": "UNDERSTANDING YOUR CARE",
+          "explain_title": "보철치료의 이해",
+          "points": [
+            {
+              "title": "보철치료란?",
+              "text": "손상되거나 상실된 치아의 형태와 기능을 보완하는 치료 방법입니다."
+            },
+            {
+              "title": "재료와 방법",
+              "text": "치아 상태와 치료 목적에 맞춰 재료 및 방식의 차이를 설명합니다."
+            },
+            {
+              "title": "관리사항",
+              "text": "보철물 주변 위생과 정기 점검의 중요성을 안내합니다."
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "진료 과정",
+        "settings": {
+          "layout": "treatment-process",
+          "eyebrow": "STEP BY STEP",
+          "title": "이해하면서 함께하는 진료 과정",
+          "description": "구체적인 방법과 방문 횟수는 검사 결과에 따라 달라집니다.",
+          "step_prefix": "STEP",
+          "treatment_steps": [
+            {
+              "title": "증상 확인",
+              "text": "불편한 부위와 생활 습관, 치료 이력을 확인합니다."
+            },
+            {
+              "title": "검사·설명",
+              "text": "필요한 검사를 진행하고 결과를 안내합니다."
+            },
+            {
+              "title": "진료 진행",
+              "text": "현재 상태에 맞는 방법으로 진료합니다."
+            },
+            {
+              "title": "다음 관리",
+              "text": "주의사항과 재내원 일정을 확인합니다."
+            }
+          ],
+          "care_title": "진료 전후, 이것만은 확인해 주세요",
+          "care_items": "현재 복용 중인 약과 알레르기 정보를 알려주세요.\n불편함의 변화와 지속 기간을 진료 시 이야기해 주세요.\n치료 후 안내받은 주의사항을 확인하고 정기 점검을 이어가세요.",
+          "notice": "치료 방법과 기간, 회복 과정은 개인마다 다릅니다. 예상되는 불편함과 발생 가능한 문제를 의료진에게 충분히 설명받은 뒤 진료를 결정해 주세요."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "예약 안내",
+        "settings": {
+          "layout": "sub-cta",
+          "title": "치아를 위한 오늘의 선택,\n일상의 미소로 이어지도록.",
+          "text": "작은 궁금함부터 진료 계획까지, ALBA와 편하게 이야기해 보세요.",
+          "button_label": "진료 예약·상담",
+          "image_url": "/templates/luma/1.0.0/lounge.webp"
+        }
+      }
+    ],
+    "caries": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단",
+        "settings": {
+          "eyebrow": "GENERAL DENTISTRY · 충치치료",
+          "title": "충치의 진행을 살피고,",
+          "title_em": "치료의 범위를 정합니다.",
+          "description": "치아 손상 범위에 따라 가능한 보존적 치료 방법과 이후 관리사항을 설명합니다."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "진료 안내",
+        "settings": {
+          "layout": "treatment-guide",
+          "image_url": "/templates/luma/1.0.0/care-general.webp",
+          "image_alt": "치과 기구로 치아 상태를 검진하는 모습",
+          "caption": "진료 이해를 돕는 참고 이미지",
+          "eyebrow": "THE ALBA APPROACH",
+          "title": "충치치료",
+          "title_em": "먼저 알아둘 이야기.",
+          "text": "치아 손상 범위에 따라 가능한 보존적 치료 방법과 이후 관리사항을 설명합니다.",
+          "link_label": "나에게 맞는 진료 상담",
+          "diagram_url": "/templates/luma/1.0.0/treatment/general.svg",
+          "diagram_alt": "일반진료를 설명하는 개념 일러스트",
+          "diagram_caption": "진료 이해를 위한 개념도",
+          "explain_eyebrow": "UNDERSTANDING YOUR CARE",
+          "explain_title": "충치치료의 이해",
+          "points": [
+            {
+              "title": "진단 과정",
+              "text": "증상과 구강 검사, 필요 시 영상 검사를 통해 치아 상태를 평가합니다."
+            },
+            {
+              "title": "치료 선택",
+              "text": "손상 범위에 따라 수복치료 또는 다른 치료가 필요할 수 있습니다."
+            },
+            {
+              "title": "치료 후 관리",
+              "text": "일시적인 불편감이 발생할 수 있으며 재발 예방을 위한 위생 관리가 중요합니다."
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "진료 과정",
+        "settings": {
+          "layout": "treatment-process",
+          "eyebrow": "STEP BY STEP",
+          "title": "이해하면서 함께하는 진료 과정",
+          "description": "구체적인 방법과 방문 횟수는 검사 결과에 따라 달라집니다.",
+          "step_prefix": "STEP",
+          "treatment_steps": [
+            {
+              "title": "증상 확인",
+              "text": "불편한 부위와 생활 습관, 치료 이력을 확인합니다."
+            },
+            {
+              "title": "검사·설명",
+              "text": "필요한 검사를 진행하고 결과를 안내합니다."
+            },
+            {
+              "title": "진료 진행",
+              "text": "현재 상태에 맞는 방법으로 진료합니다."
+            },
+            {
+              "title": "다음 관리",
+              "text": "주의사항과 재내원 일정을 확인합니다."
+            }
+          ],
+          "care_title": "진료 전후, 이것만은 확인해 주세요",
+          "care_items": "현재 복용 중인 약과 알레르기 정보를 알려주세요.\n불편함의 변화와 지속 기간을 진료 시 이야기해 주세요.\n치료 후 안내받은 주의사항을 확인하고 정기 점검을 이어가세요.",
+          "notice": "치료 방법과 기간, 회복 과정은 개인마다 다릅니다. 예상되는 불편함과 발생 가능한 문제를 의료진에게 충분히 설명받은 뒤 진료를 결정해 주세요."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "예약 안내",
+        "settings": {
+          "layout": "sub-cta",
+          "title": "치아를 위한 오늘의 선택,\n일상의 미소로 이어지도록.",
+          "text": "작은 궁금함부터 진료 계획까지, ALBA와 편하게 이야기해 보세요.",
+          "button_label": "진료 예약·상담",
+          "image_url": "/templates/luma/1.0.0/lounge.webp"
+        }
+      }
+    ],
+    "root-canal": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단",
+        "settings": {
+          "eyebrow": "GENERAL DENTISTRY · 신경치료",
+          "title": "치아 안쪽의 문제까지,",
+          "title_em": "차근차근 살펴봅니다.",
+          "description": "치아 내부 조직에 문제가 발생한 경우 진단과 치료 과정을 안내합니다."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "진료 안내",
+        "settings": {
+          "layout": "treatment-guide",
+          "image_url": "/templates/luma/1.0.0/care-general.webp",
+          "image_alt": "치과 기구로 치아 상태를 검진하는 모습",
+          "caption": "진료 이해를 돕는 참고 이미지",
+          "eyebrow": "THE ALBA APPROACH",
+          "title": "신경치료",
+          "title_em": "먼저 알아둘 이야기.",
+          "text": "치아 내부 조직에 문제가 발생한 경우 진단과 치료 과정을 안내합니다.",
+          "link_label": "나에게 맞는 진료 상담",
+          "diagram_url": "/templates/luma/1.0.0/treatment/general.svg",
+          "diagram_alt": "일반진료를 설명하는 개념 일러스트",
+          "diagram_caption": "진료 이해를 위한 개념도",
+          "explain_eyebrow": "UNDERSTANDING YOUR CARE",
+          "explain_title": "신경치료의 이해",
+          "points": [
+            {
+              "title": "치료가 고려되는 경우",
+              "text": "깊은 충치나 외상 등으로 치아 내부 조직에 염증·손상이 있을 때 검토합니다."
+            },
+            {
+              "title": "일반적 진료 단계",
+              "text": "검사, 내부 조직의 치료, 밀봉, 필요 시 최종 수복 등으로 이어집니다."
+            },
+            {
+              "title": "주의사항",
+              "text": "치료 중·후 불편감, 재치료 또는 발치 가능성 등 한계를 설명합니다."
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "진료 과정",
+        "settings": {
+          "layout": "treatment-process",
+          "eyebrow": "STEP BY STEP",
+          "title": "이해하면서 함께하는 진료 과정",
+          "description": "구체적인 방법과 방문 횟수는 검사 결과에 따라 달라집니다.",
+          "step_prefix": "STEP",
+          "treatment_steps": [
+            {
+              "title": "증상 확인",
+              "text": "불편한 부위와 생활 습관, 치료 이력을 확인합니다."
+            },
+            {
+              "title": "검사·설명",
+              "text": "필요한 검사를 진행하고 결과를 안내합니다."
+            },
+            {
+              "title": "진료 진행",
+              "text": "현재 상태에 맞는 방법으로 진료합니다."
+            },
+            {
+              "title": "다음 관리",
+              "text": "주의사항과 재내원 일정을 확인합니다."
+            }
+          ],
+          "care_title": "진료 전후, 이것만은 확인해 주세요",
+          "care_items": "현재 복용 중인 약과 알레르기 정보를 알려주세요.\n불편함의 변화와 지속 기간을 진료 시 이야기해 주세요.\n치료 후 안내받은 주의사항을 확인하고 정기 점검을 이어가세요.",
+          "notice": "치료 방법과 기간, 회복 과정은 개인마다 다릅니다. 예상되는 불편함과 발생 가능한 문제를 의료진에게 충분히 설명받은 뒤 진료를 결정해 주세요."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "예약 안내",
+        "settings": {
+          "layout": "sub-cta",
+          "title": "치아를 위한 오늘의 선택,\n일상의 미소로 이어지도록.",
+          "text": "작은 궁금함부터 진료 계획까지, ALBA와 편하게 이야기해 보세요.",
+          "button_label": "진료 예약·상담",
+          "image_url": "/templates/luma/1.0.0/lounge.webp"
+        }
+      }
+    ],
+    "sedation": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단",
+        "settings": {
+          "eyebrow": "GENERAL DENTISTRY · 진정요법 진료 안내",
+          "title": "진료에 대한 불안,",
+          "title_em": "먼저 이야기해 주세요.",
+          "description": "진정요법의 목적, 적용 가능 여부, 사전 확인사항과 시술 후 주의사항을 안내합니다."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "진료 안내",
+        "settings": {
+          "layout": "treatment-guide",
+          "image_url": "/templates/luma/1.0.0/care-general.webp",
+          "image_alt": "치과 기구로 치아 상태를 검진하는 모습",
+          "caption": "진료 이해를 돕는 참고 이미지",
+          "eyebrow": "THE ALBA APPROACH",
+          "title": "진정요법 진료 안내",
+          "title_em": "먼저 알아둘 이야기.",
+          "text": "진정요법의 목적, 적용 가능 여부, 사전 확인사항과 시술 후 주의사항을 안내합니다.",
+          "link_label": "나에게 맞는 진료 상담",
+          "diagram_url": "/templates/luma/1.0.0/treatment/general.svg",
+          "diagram_alt": "일반진료를 설명하는 개념 일러스트",
+          "diagram_caption": "진료 이해를 위한 개념도",
+          "explain_eyebrow": "UNDERSTANDING YOUR CARE",
+          "explain_title": "진정요법 진료 안내의 이해",
+          "points": [
+            {
+              "title": "진정요법의 이해",
+              "text": "불안을 줄이기 위해 고려할 수 있는 진료 보조 방법으로, 적합성은 의료진이 판단합니다."
+            },
+            {
+              "title": "사전 평가",
+              "text": "기저질환, 복용 약, 과거 마취·진정 경험, 보호자 동행 가능 여부를 확인합니다."
+            },
+            {
+              "title": "안전 안내",
+              "text": "진정 깊이, 감시 체계, 회복 확인, 귀가 및 운전 제한 등의 사항을 안내합니다."
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "진료 과정",
+        "settings": {
+          "layout": "treatment-process",
+          "eyebrow": "STEP BY STEP",
+          "title": "이해하면서 함께하는 진료 과정",
+          "description": "구체적인 방법과 방문 횟수는 검사 결과에 따라 달라집니다.",
+          "step_prefix": "STEP",
+          "treatment_steps": [
+            {
+              "title": "증상 확인",
+              "text": "불편한 부위와 생활 습관, 치료 이력을 확인합니다."
+            },
+            {
+              "title": "검사·설명",
+              "text": "필요한 검사를 진행하고 결과를 안내합니다."
+            },
+            {
+              "title": "진료 진행",
+              "text": "현재 상태에 맞는 방법으로 진료합니다."
+            },
+            {
+              "title": "다음 관리",
+              "text": "주의사항과 재내원 일정을 확인합니다."
+            }
+          ],
+          "care_title": "진료 전후, 이것만은 확인해 주세요",
+          "care_items": "현재 복용 중인 약과 알레르기 정보를 알려주세요.\n불편함의 변화와 지속 기간을 진료 시 이야기해 주세요.\n치료 후 안내받은 주의사항을 확인하고 정기 점검을 이어가세요.",
+          "notice": "치료 방법과 기간, 회복 과정은 개인마다 다릅니다. 예상되는 불편함과 발생 가능한 문제를 의료진에게 충분히 설명받은 뒤 진료를 결정해 주세요."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "예약 안내",
+        "settings": {
+          "layout": "sub-cta",
+          "title": "치아를 위한 오늘의 선택,\n일상의 미소로 이어지도록.",
+          "text": "작은 궁금함부터 진료 계획까지, ALBA와 편하게 이야기해 보세요.",
+          "button_label": "진료 예약·상담",
+          "image_url": "/templates/luma/1.0.0/lounge.webp"
+        }
+      }
+    ],
+    "wisdom-tooth": [
+      {
+        "section_type": "SUB_HERO",
+        "label": "상단",
+        "settings": {
+          "eyebrow": "GENERAL DENTISTRY · 사랑니 발치",
+          "title": "사랑니의 위치와 상태,",
+          "title_em": "발치 전 충분히 확인합니다.",
+          "description": "사랑니의 위치, 염증, 인접 치아와의 관계를 평가하고 관리 방향을 안내합니다."
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "진료 안내",
+        "settings": {
+          "layout": "treatment-guide",
+          "image_url": "/templates/luma/1.0.0/care-general.webp",
+          "image_alt": "치과 기구로 치아 상태를 검진하는 모습",
+          "caption": "진료 이해를 돕는 참고 이미지",
+          "eyebrow": "THE ALBA APPROACH",
+          "title": "사랑니 발치",
+          "title_em": "먼저 알아둘 이야기.",
+          "text": "사랑니의 위치, 염증, 인접 치아와의 관계를 평가하고 관리 방향을 안내합니다.",
+          "link_label": "나에게 맞는 진료 상담",
+          "diagram_url": "/templates/luma/1.0.0/treatment/general.svg",
+          "diagram_alt": "일반진료를 설명하는 개념 일러스트",
+          "diagram_caption": "진료 이해를 위한 개념도",
+          "explain_eyebrow": "UNDERSTANDING YOUR CARE",
+          "explain_title": "사랑니 발치의 이해",
+          "points": [
+            {
+              "title": "검진이 필요한 이유",
+              "text": "사랑니가 있다고 반드시 발치해야 하는 것은 아니며 상태에 따라 판단합니다."
+            },
+            {
+              "title": "검사와 발치 과정",
+              "text": "필요 시 영상 검사와 위험 설명 후 치료 계획을 세웁니다."
+            },
+            {
+              "title": "발치 후 주의",
+              "text": "출혈, 부종, 통증, 감염, 신경 손상 등의 가능성과 응급 연락 기준을 안내합니다."
+            }
+          ]
+        }
+      },
+      {
+        "section_type": "CONTENT_BLOCK",
+        "label": "진료 과정",
+        "settings": {
+          "layout": "treatment-process",
+          "eyebrow": "STEP BY STEP",
+          "title": "이해하면서 함께하는 진료 과정",
+          "description": "구체적인 방법과 방문 횟수는 검사 결과에 따라 달라집니다.",
+          "step_prefix": "STEP",
+          "treatment_steps": [
+            {
+              "title": "증상 확인",
+              "text": "불편한 부위와 생활 습관, 치료 이력을 확인합니다."
+            },
+            {
+              "title": "검사·설명",
+              "text": "필요한 검사를 진행하고 결과를 안내합니다."
+            },
+            {
+              "title": "진료 진행",
+              "text": "현재 상태에 맞는 방법으로 진료합니다."
+            },
+            {
+              "title": "다음 관리",
+              "text": "주의사항과 재내원 일정을 확인합니다."
+            }
+          ],
+          "care_title": "진료 전후, 이것만은 확인해 주세요",
+          "care_items": "현재 복용 중인 약과 알레르기 정보를 알려주세요.\n불편함의 변화와 지속 기간을 진료 시 이야기해 주세요.\n치료 후 안내받은 주의사항을 확인하고 정기 점검을 이어가세요.",
+          "notice": "치료 방법과 기간, 회복 과정은 개인마다 다릅니다. 예상되는 불편함과 발생 가능한 문제를 의료진에게 충분히 설명받은 뒤 진료를 결정해 주세요."
         }
       },
       {

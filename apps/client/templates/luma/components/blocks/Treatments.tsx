@@ -7,13 +7,20 @@ interface Card {
   desc?: string
   image_url?: string
   url?: string
+  /** 페이지 키 (T-318c) — 있으면 url 보다 먼저 */
+  page?: string
+}
+
+interface Props extends CodeSectionProps {
+  /** 페이지 키 → 주소. 숨긴 페이지면 undefined */
+  pageHref?: (key: string) => string | undefined
 }
 
 /**
  * 주요 진료과목 — 목업 sections/treatments.html (T-318a, CONTENT_BLOCK treatments)
- * 설정 키: eyebrow · title · description · treatments [{ name, en, desc, image_url, url }]
+ * 설정 키: eyebrow · title · description · treatments [{ name, en, desc, image_url, page(페이지 키) · url }]
  */
-export function Treatments(props: CodeSectionProps) {
+export function Treatments({ pageHref, ...props }: Props) {
   const { section } = props
   const { list, text, item, itemImage, id } = blockParts(props, 'luma-treat')
   const cards = list<Card>('treatments')
@@ -31,7 +38,7 @@ export function Treatments(props: CodeSectionProps) {
         <ul className="luma-treat__grid">
           {cards.map((card, i) => (
             <li className="luma-treat__item" key={i}>
-              <a href={card.url || '#'} className="luma-treat__card">
+              <a href={(card.page && pageHref?.(card.page)) || card.url || '#'} className="luma-treat__card">
                 {itemImage('treatments', i, 'luma-treat__img', '(min-width: 1025px) 25vw, 50vw', card.name ?? '', `${i + 1}번 진료과목 사진`)}
                 <span className="luma-treat__no">{String(i + 1).padStart(2, '0')}</span>
                 <div className="luma-treat__info">

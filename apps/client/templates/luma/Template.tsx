@@ -49,6 +49,7 @@ import { DoctorProfiles } from './components/sub/DoctorProfiles'
 import { Equipment } from './components/sub/Equipment'
 import { VisitInfo, VisitMap } from './components/sub/Visit'
 import { TourGallery } from './components/sub/TourGallery'
+import { TreatmentGuide, TreatmentOptions, TreatmentProcess } from './components/sub/Treatment'
 
 // 웹폰트 (목업 index.html — Pretendard Variable) — 첫 화면을 막지 않게 늦게 적용 (T-125 와 같은 방식)
 const FONT_URLS = [
@@ -178,12 +179,14 @@ export default function LumaTemplate({
   const weeklyFor = (editable: boolean): WeeklyHours | null =>
     hasWeeklyHours(settingsWeekly) ? settingsWeekly : editable ? null : SAMPLE_WEEKLY
 
+  const hrefOfPage = (key: string): string | undefined => (pageKeys.has(key) ? hrefFor(key) : undefined)
+
   const renderBlock = (props: CodeSectionProps): ReactNode => {
     switch (getString(props.section.settings, 'layout')) {
       case 'quick-info':
         return <QuickInfo {...props} weekly={weeklyFor(props.editable)} />
       case 'treatments':
-        return <Treatments {...props} />
+        return <Treatments {...props} pageHref={hrefOfPage} />
       case 'doctors':
         return <Doctors {...props} reservationHref={reservationHref} />
       case 'clinic-tour':
@@ -199,7 +202,7 @@ export default function LumaTemplate({
         return <SubValues {...props} />
       case 'sub-process': {
         const linkPage = getString(props.section.settings, 'link_page')
-        return <SubProcess {...props} linkHref={linkPage && pageKeys.has(linkPage) ? hrefFor(linkPage) : undefined} />
+        return <SubProcess {...props} linkHref={linkPage ? hrefOfPage(linkPage) : undefined} />
       }
       case 'sub-cta':
         return <SubCta {...props} reservationHref={reservationHref} />
@@ -215,6 +218,13 @@ export default function LumaTemplate({
         return <TourGallery {...props} />
       case 'detail-list':
         return <DetailList {...props} />
+      // 진료 묶음 (T-318c)
+      case 'treatment-guide':
+        return <TreatmentGuide {...props} reservationHref={reservationHref} />
+      case 'treatment-options':
+        return <TreatmentOptions {...props} pageHref={hrefOfPage} />
+      case 'treatment-process':
+        return <TreatmentProcess {...props} />
       default:
         return null
     }
