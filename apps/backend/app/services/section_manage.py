@@ -267,6 +267,10 @@ LAYOUT_LABELS: dict[str, str] = {
     "visit-map": "지도",
     "tour-gallery": "공간 사진 넘기기",
     "detail-list": "번호 붙은 안내",
+    # luma 진료 페이지 (T-318c)
+    "treatment-guide": "진료 안내 (사진 · 개념도)",
+    "treatment-options": "하위 진료 바로가기",
+    "treatment-process": "진료 과정 · 주의 사항",
     # dyna 회사 페이지 (기업형, T-314b)
     "corp-stats": "숫자 카드",
     "corp-profile": "회사 정보 표",

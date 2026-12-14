@@ -115,3 +115,65 @@ def test_about_link_points_to_existing_page():
         s for s in pages["about"] if s["settings"].get("layout") == "sub-process"
     )
     assert process["settings"]["link_page"] in pages
+
+
+# ── 진료 19쪽 (T-318c) ───────────────────────────────────────────
+
+TREATMENT_GROUPS = {
+    "cosmetic": ["veneer", "same-day-veneer", "gum-contouring", "whitening"],
+    "implant": ["immediate-implant", "implant-tech"],
+    "ortho": ["braces", "partial-ortho", "aligners"],
+    "general": [
+        "scaling",
+        "prosthetic",
+        "caries",
+        "root-canal",
+        "sedation",
+        "wisdom-tooth",
+    ],
+}
+
+
+def _layouts(sections: list[dict]) -> list[str]:
+    return [s["settings"].get("layout") or s["section_type"] for s in sections]
+
+
+def test_treatment_pages_share_one_frame():
+    pages = load_sample(CODE)["pages"]
+    for hub, subs in TREATMENT_GROUPS.items():
+        assert _layouts(pages[hub]) == [
+            "SUB_HERO",
+            "treatment-guide",
+            "treatment-options",
+            "treatment-process",
+            "sub-cta",
+        ]
+        for sub in subs:
+            assert _layouts(pages[sub]) == [
+                "SUB_HERO",
+                "treatment-guide",
+                "treatment-process",
+                "sub-cta",
+            ]
+
+
+def test_treatment_options_point_to_their_sub_pages():
+    pages = load_sample(CODE)["pages"]
+    for hub, subs in TREATMENT_GROUPS.items():
+        options = next(
+            s for s in pages[hub] if s["settings"].get("layout") == "treatment-options"
+        )["settings"]["options"]
+        assert [o["page"] for o in options] == subs
+
+
+def test_home_treatment_cards_link_to_pages():
+    home = load_sample(CODE)["pages"]["home"]
+    cards = next(s for s in home if s["settings"].get("layout") == "treatments")
+    pages = load_sample(CODE)["pages"]
+    for card in cards["settings"]["treatments"]:
+        assert card["page"] in pages
+
+
+def test_treatment_layouts_have_labels():
+    for layout in ("treatment-guide", "treatment-options", "treatment-process"):
+        assert LAYOUT_LABELS[layout]

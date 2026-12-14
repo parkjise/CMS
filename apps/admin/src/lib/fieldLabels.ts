@@ -286,6 +286,18 @@ const LABELS: Record<string, string> = {
   card_title: '카드 제목',
   card_note: '카드 아래 안내',
   parking_title: '주차 제목',
+  // 병원형 진료 페이지 (luma, T-318c)
+  diagram_url: '개념도 그림',
+  diagram_alt: '개념도 설명 (대체 글)',
+  diagram_caption: '개념도 아래 글',
+  explain_eyebrow: '확인할 점 작은 제목',
+  explain_title: '확인할 점 제목',
+  options: '하위 진료 바로가기',
+  page: '이동할 페이지 (페이지 키)',
+  step_prefix: '단계 앞 글 (예: STEP)',
+  treatment_steps: '진료 단계',
+  care_title: '주의 사항 제목',
+  care_items: '주의 사항 (줄마다 한 항목)',
 }
 
 export const fieldLabel = (key: string): string => LABELS[key] ?? key

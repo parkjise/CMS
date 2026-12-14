@@ -62,10 +62,15 @@ const EXTRA_ITEM_KEYS: Record<string, string[]> = {
   details: ['title', 'text'],
   profiles: ['image_url', 'caption', 'role', 'name', 'suffix', 'quote', 'description', 'career_title', 'career', 'fields'],
   machines: ['group', 'image_url', 'category', 'name', 'description', 'purpose'],
+  // 병원형 진료 페이지 (luma, T-318c)
+  points: ['title', 'text'],
+  options: ['label', 'title', 'page'],
+  treatment_steps: ['title', 'text'],
 }
 
 // 여러 줄로 고치는 글 칸
-const MULTILINE_KEYS = new Set(['body', 'description', 'text', 'paragraphs', 'note', 'notes'])
+// care_items — 진료 주의 사항은 줄마다 한 항목 (luma, T-318c)
+const MULTILINE_KEYS = new Set(['body', 'description', 'text', 'paragraphs', 'note', 'notes', 'care_items'])
 
 /**
  * 매핑되지 않은 섹션 타입을 위한 fallback. 기존 settings를 그대로 편집.
