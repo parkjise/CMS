@@ -36,6 +36,12 @@ const ACTION_LABELS: Record<string, string> = {
   POST_REPORTS_PUBLISH: '신고 닫고 다시 공개',
   POST_REPORTS_HIDE: '신고 닫고 비공개로',
   POST_REPORTS_DELETE: '신고 닫고 휴지통으로',
+  // 콘텐츠 유형 — 변경 기록에 함께 보인다 (T-319a, 코드 그대로 보이던 것)
+  CONTENT_TYPE_CREATED: '콘텐츠 유형 추가',
+  CONTENT_TYPE_UPDATED: '콘텐츠 유형 변경',
+  CONTENT_TYPE_DUPLICATED: '콘텐츠 유형 복제',
+  CONTENT_TYPE_DELETED: '콘텐츠 유형 휴지통으로',
+  CONTENT_TYPE_RESTORED: '콘텐츠 유형 복원',
 }
 
 /** 모르는 기록도 빈칸 대신 원래 이름으로 보여 준다 — 새 기록이 늘어도 화면이 깨지지 않게 */

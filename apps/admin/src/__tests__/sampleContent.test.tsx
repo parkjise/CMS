@@ -139,6 +139,12 @@ describe('섹션 목록 샘플 배지 (T-120)', () => {
     expect(screen.getByText('📱 휴대폰 숨김')).toBeInTheDocument()
   })
 
+  it('섹션 종류는 한국어 이름 — 코드형 섹션도 내부 코드(HERO_SLIDER)가 보이지 않는다 (T-319a)', () => {
+    renderItem({ ...makeSection('a', [false]), section_type: 'HERO_SLIDER' })
+    expect(screen.getByText('메인 비주얼')).toBeInTheDocument()
+    expect(screen.queryByText('HERO_SLIDER')).not.toBeInTheDocument()
+  })
+
   it('샘플이 없으면 배지를 표시하지 않는다', () => {
     renderItem(makeSection('a', [false]))
     expect(screen.queryByText(/샘플 \d/)).not.toBeInTheDocument()

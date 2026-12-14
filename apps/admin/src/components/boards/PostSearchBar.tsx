@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useBackState } from '@/hooks/useBackState'
 import { ChevronDown, ChevronUp, RotateCcw, Search, Trash2 } from 'lucide-react'
 import type { BoardCategory, PostStatus } from '@cms/types'
 import { Button, Input, toast } from '@cms/ui'
@@ -14,18 +15,21 @@ interface PostSearchBarProps {
   onChange: (filters: PostFilters) => void
   categories: BoardCategory[]
   pageSize: number
+  /** 뒤로 가기 때 작성일 칸을 이어 쓸 저장 이름 (T-319a) */
+  stateKey?: string
 }
 
 /**
  * 게시판별 글 관리 검색 (T-214, 1113 #14) — 처음엔 한 줄, [상세보기] 로 둘째 줄
  * (작성자 · 본문 · 작성일). 오른쪽 끝에 [상세보기] [초기화] [휴지통] [검색].
  */
-export function PostSearchBar({ filters, onChange, categories, pageSize }: PostSearchBarProps) {
+export function PostSearchBar({ filters, onChange, categories, pageSize, stateKey = 'post-search' }: PostSearchBarProps) {
   const [keyword, setKeyword] = useState(filters.q ?? '')
   const [author, setAuthor] = useState(filters.author ?? '')
   const [bodyQ, setBodyQ] = useState(filters.body_q ?? '')
-  const [start, setStart] = useState('')
-  const [end, setEnd] = useState('')
+  // 작성일 칸도 글을 열었다 뒤로 오면 그대로 (T-319a)
+  const [start, setStart] = useBackState(`${stateKey}:start`, '')
+  const [end, setEnd] = useBackState(`${stateKey}:end`, '')
   const [open, setOpen] = useState(false)
   // 둘째 줄에 넣은 조건 수 — 접어 두어도 버튼에 보인다
   const detailCount = [author.trim(), bodyQ.trim(), start || end].filter(Boolean).length

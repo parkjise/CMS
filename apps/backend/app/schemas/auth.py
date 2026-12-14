@@ -28,6 +28,9 @@ class UserResponse(BaseModel):
     last_login_at: datetime | None
     is_active: bool
     created_at: datetime
+    # 사업체 주소 (T-319a) — 홈페이지에서 로그인하고 들어온 관리자도 미리보기 주소를
+    # 만들 수 있게. 슈퍼 어드민은 None
+    tenant_slug: str | None = None
 
     model_config = {"from_attributes": True}
 

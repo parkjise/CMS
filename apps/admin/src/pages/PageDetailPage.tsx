@@ -56,7 +56,8 @@ export function PageDetailPage() {
             </span>
           )}
           {page && (
-            <div className="ml-auto flex gap-2">
+            // 좁은 화면이면 버튼이 줄을 바꾼다 — 글자가 세로로 쪼개지거나 화면 밖으로 밀리지 않게 (T-319a)
+            <div className="flex w-full flex-wrap gap-2 sm:ml-auto sm:w-auto [&>*]:shrink-0 [&>*]:whitespace-nowrap">
               <Link
                 to={designPagePath(page.page_key)}
                 className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-blue-600 px-3 text-sm font-medium text-white hover:bg-blue-700"

@@ -25,12 +25,17 @@ export function previewTemplateRef(template: { id: string; code?: string | null 
   return template.code ?? template.id
 }
 
-/** 저장 전 미리보기 주소 (T-206) — 섹션이 있는 페이지를 연다 */
+/** 사업체 주소를 모를 때 — 주소 없이 열면 홈페이지 404 가 뜬다 (T-319a) */
+export const MISSING_SLUG_MESSAGE = '홈페이지 주소를 확인하지 못했습니다. 새로고침하거나 다시 로그인해 주세요.'
+
+/** 저장 전 미리보기 주소 (T-206) — 섹션이 있는 페이지를 연다. 사업체 주소가 없으면 안내 문구를 던진다 */
 export function buildSectionDraftUrl(
   tenantSlug: string,
   token: string,
   pageKey: string,
 ): string {
+  // 문자열로 던져 호출하는 곳의 pickErrorMessage 가 그대로 보여 준다
+  if (!tenantSlug) throw MISSING_SLUG_MESSAGE
   const base = CLIENT_BASE_URL.replace(/\/$/, '')
   const page = pageKey && pageKey !== 'home' ? `&page=${encodeURIComponent(pageKey)}` : ''
   return `${base}/${encodeURIComponent(tenantSlug)}/preview?draft=${encodeURIComponent(token)}${page}`

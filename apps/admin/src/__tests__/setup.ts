@@ -7,7 +7,11 @@ import { server } from './server'
 configure({ asyncUtilTimeout: 5000 })
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'warn' }))
-afterEach(() => server.resetHandlers())
+afterEach(() => {
+  server.resetHandlers()
+  // 목록 이어 보기(useBackState, T-319a)가 다음 테스트로 새지 않게
+  window.sessionStorage.clear()
+})
 afterAll(() => server.close())
 
 // jsdom 환경에서 빠진/불완전한 API stub

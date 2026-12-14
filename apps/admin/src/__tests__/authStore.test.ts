@@ -166,6 +166,30 @@ describe('authStore', () => {
       expect(meCalls).toBe(0)
     })
 
+    it('홈페이지에서 로그인하고 들어와 저장된 사업체 주소가 없으면 서버가 준 주소로 (T-319a)', async () => {
+      server.use(
+        http.post(`${BASE}/v1/auth/refresh`, () =>
+          HttpResponse.json({
+            success: true,
+            data: { access_token: 'tok-slug', user: { id: 'u-1', email: 'a@example.com', tenant_slug: 'demo-clinic' } },
+          }),
+        ),
+      )
+      await useAuthStore.getState().initialize()
+      expect(useAuthStore.getState().tenantSlug).toBe('demo-clinic')
+    })
+
+    it('서버가 주소를 안 주면(예전 서버) 저장된 주소를 지우지 않는다', async () => {
+      server.use(
+        http.post(`${BASE}/v1/auth/refresh`, () =>
+          HttpResponse.json({ success: true, data: { access_token: 'tok', user: { id: 'u-1', email: 'a@example.com' } } }),
+        ),
+      )
+      useAuthStore.setState({ tenantSlug: 'saved-slug' })
+      await useAuthStore.getState().initialize()
+      expect(useAuthStore.getState().tenantSlug).toBe('saved-slug')
+    })
+
     it('user 가 없는 응답(예전 서버)이면 /me 로 채운다', async () => {
       server.use(
         http.post(`${BASE}/v1/auth/refresh`, () =>

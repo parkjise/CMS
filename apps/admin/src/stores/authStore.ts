@@ -61,6 +61,12 @@ interface AuthState {
   clearAuth: () => void
 }
 
+/**
+ * 서버가 알려 준 사업체 주소 (T-319a) — 홈페이지에서 로그인하고 공유 쿠키로 들어오면
+ * 관리자 로그인 화면을 거치지 않아 저장된 주소가 없다. 미리보기 주소가 비지 않게 채운다
+ */
+const slugOf = (user: User): { tenantSlug?: string } => (user.tenant_slug ? { tenantSlug: user.tenant_slug } : {})
+
 export const useAuthStore = create<AuthState>()(
   persist(
     (set, get) => ({
@@ -123,7 +129,7 @@ export const useAuthStore = create<AuthState>()(
             // refresh 가 내 정보를 함께 주면 그대로 — /me 왕복이 없어 첫 화면이 한 단계 빨라진다 (T-043-B)
             const refreshedUser = refreshRes.data.data.user
             if (refreshedUser) {
-              set({ accessToken: newToken, user: refreshedUser, isAuthenticated: true })
+              set({ accessToken: newToken, user: refreshedUser, isAuthenticated: true, ...slugOf(refreshedUser) })
               return
             }
 
@@ -140,7 +146,7 @@ export const useAuthStore = create<AuthState>()(
             if (cached && cached.id === tokenSubject(newToken)) {
               set({ accessToken: newToken, isAuthenticated: true })
               void fetchMe()
-                .then((res) => set({ user: res.data.data as User }))
+                .then((res) => set({ user: res.data.data as User, ...slugOf(res.data.data as User) }))
                 .catch(() => undefined) // 실패해도 저장된 정보로 계속 (권한은 서버가 매 요청 확인)
               return
             }
@@ -148,7 +154,7 @@ export const useAuthStore = create<AuthState>()(
             const meRes = await fetchMe()
             const user: User = meRes.data.data
 
-            set({ accessToken: newToken, user, isAuthenticated: true })
+            set({ accessToken: newToken, user, isAuthenticated: true, ...slugOf(user) })
           } catch {
             set({ accessToken: null, user: null, isAuthenticated: false })
           } finally {
