@@ -1,4 +1,4 @@
-import type { PublicSite } from './publicSite.types'
+import type { PublicSection, PublicSite } from './publicSite.types'
 import { getString } from './sectionSettings'
 import { hasWeeklyHours, isHidden, openingHoursSpecification } from './siteHours'
 
@@ -34,6 +34,15 @@ function getMapSection(site: PublicSite) {
   return site.sections.find((s) => s.section_type === 'MAP' && s.is_active)
 }
 
+/**
+ * 고객이 직접 넣은 섹션 값만 (T-322) — 템플릿 샘플 주소 · 좌표가 검색엔진에
+ * 이 사업체 정보로 나가지 않게, 샘플 그대로인 칸은 빈 값으로 본다.
+ */
+function ownString(section: PublicSection, key: string): string {
+  const setting = section.settings.find((s) => s.field_key === key)
+  return setting?.is_sample ? '' : getString(section.settings, key)
+}
+
 function buildAddress(site: PublicSite): Record<string, string> | undefined {
   // 관리자 공통 설정의 주소가 먼저 (T-036-A), 없으면 '오시는 길' 섹션
   const common = site.site_settings
@@ -49,9 +58,9 @@ function buildAddress(site: PublicSite): Record<string, string> | undefined {
   if (isHidden(common, 'address')) return undefined
   const mapSection = getMapSection(site)
   if (!mapSection) return undefined
-  const street = getString(mapSection.settings, 'address')
+  const street = ownString(mapSection, 'address')
   if (!street) return undefined
-  const detail = getString(mapSection.settings, 'address_detail')
+  const detail = ownString(mapSection, 'address_detail')
   return {
     '@type': 'PostalAddress',
     streetAddress: detail ? `${street} ${detail}` : street,
@@ -64,8 +73,8 @@ function buildGeo(site: PublicSite): Record<string, unknown> | undefined {
   if (isHidden(site.site_settings, 'address')) return undefined
   const mapSection = getMapSection(site)
   if (!mapSection) return undefined
-  const lat = Number(getString(mapSection.settings, 'latitude'))
-  const lng = Number(getString(mapSection.settings, 'longitude'))
+  const lat = Number(ownString(mapSection, 'latitude'))
+  const lng = Number(ownString(mapSection, 'longitude'))
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0)) {
     return undefined
   }

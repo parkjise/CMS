@@ -1,0 +1,7 @@
+[
+  { "key": "story", "title": "우리의 이야기" },
+  { "key": "menu", "title": "메뉴" },
+  { "key": "space", "title": "공간" },
+  { "key": "location", "title": "오시는 길" },
+  { "key": "notice", "title": "소식" }
+]

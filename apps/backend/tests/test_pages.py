@@ -339,6 +339,34 @@ class TestCreate:
         about = next(p for p in data["pages"] if p["page_key"] == "about")
         assert about["seo_title"] == "소개"
 
+    async def test_auto_named_template_pages_get_names(
+        self,
+        client: AsyncClient,
+        auth_headers: dict,
+        pages_on: dict,
+        code_template: str,
+    ):
+        """이름 파일이 없던 때 주소로 만든 행은 템플릿 이름 · 상위로 (T-322)."""
+        await _list(client, auth_headers)
+        await _sql(
+            "UPDATE pages SET title = page_key, parent_key = NULL"
+            " WHERE tenant_id = :t AND page_key <> 'home'",
+            {"t": pages_on["id"]},
+        )
+        # 고객이 이름을 바꾼 페이지는 그대로
+        await _sql(
+            "UPDATE pages SET title = '우리 소개' WHERE tenant_id = :t"
+            " AND page_key = 'about'",
+            {"t": pages_on["id"]},
+        )
+        data = await _list(client, auth_headers)
+        assert [(p["page_key"], p["title"], p["parent_key"]) for p in data["pages"]][
+            1:
+        ] == [
+            ("about", "우리 소개", None),
+            ("about-history", "연혁", "about"),
+        ]
+
     async def test_limit(
         self, client: AsyncClient, auth_headers: dict, pages_on: dict, monkeypatch
     ):

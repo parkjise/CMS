@@ -177,6 +177,15 @@ async def _all_rows(db: AsyncSession, tenant_id: UUID) -> list[Page]:
     return list(result.scalars())
 
 
+def _auto_named(row: Page, page: dict) -> bool:
+    """템플릿 페이지 행 이름이 주소 그대로이고, 템플릿에는 이름이 있다."""
+    return (
+        row.origin == ORIGIN_TEMPLATE
+        and row.title == row.page_key
+        and page["title"] != row.page_key
+    )
+
+
 async def sync_template_pages(db: AsyncSession, tenant_id: UUID) -> None:
     """지금 템플릿 기본 페이지 행을 맞춘다. 직접 만든 페이지는 건드리지 않는다.
 
@@ -203,6 +212,13 @@ async def sync_template_pages(db: AsyncSession, tenant_id: UUID) -> None:
             changed = True
         elif row.origin == ORIGIN_TEMPLATE and row.deleted_at is not None:
             row.deleted_at = None
+            changed = True
+        if row is not None and _auto_named(row, page):
+            # 이름 파일이 없던 때 주소로 만든 행 (T-322) — 고객이 이름을 바꾸지 않았으면
+            # 템플릿 이름 · 상위 페이지로 맞춘다
+            row.title = page["title"][:30]
+            if row.parent_key is None:
+                row.parent_key = page.get("parent")
             changed = True
     for row in rows.values():
         if (
