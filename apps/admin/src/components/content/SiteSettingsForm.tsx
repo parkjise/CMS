@@ -15,6 +15,7 @@ import {
   useUpdateSiteSettings,
 } from '@/hooks/useSiteSettings'
 import { pickErrorMessage } from '@/lib/errorMessages'
+import { useAuthStore } from '@/stores/authStore'
 import { DAY_LABEL, WEEKDAYS, defaultWeek, hasWeeklyHours, weeklyRows } from '@/lib/siteHours'
 
 /**
@@ -262,8 +263,10 @@ interface FooterPreviewProps {
 function FooterPreview({ draft }: FooterPreviewProps) {
   const t = draft.text
   const shown = (group: PublicFieldGroup) => !draft.hidden.includes(group)
+  // 사이트명을 아직 안 넣었으면 홈페이지처럼 사업체 이름 (T-324)
+  const tenantName = useAuthStore((st) => st.user?.tenant_name)
   const company = [
-    (shown('company_name') && t.company_name) || t.site_name || '사이트명',
+    (shown('company_name') && t.company_name) || t.site_name || tenantName || '사이트명',
     shown('ceo') && t.ceo && `대표자 ${t.ceo}`,
     shown('business') && t.business_number && `사업자등록번호 ${t.business_number}`,
     shown('business') && t.mail_order_number && `통신판매업 신고번호 ${t.mail_order_number}`,
@@ -302,7 +305,7 @@ function FooterPreview({ draft }: FooterPreviewProps) {
         <p>{[...hours, t.hours_note, t.hours_temp_note].filter(Boolean).join(' · ')}</p>
       )}
       {officer && <p>{officer}</p>}
-      <p className="text-slate-400">{t.copyright || `© ${t.site_name || '사이트명'}`}</p>
+      <p className="text-slate-400">{t.copyright || `© ${t.site_name || tenantName || '사이트명'}`}</p>
     </div>
   )
 }

@@ -40,6 +40,8 @@ export function Header({
 }) {
   const user = useAuthStore((s) => s.user)
   const tenantSlug = useAuthStore((s) => s.tenantSlug)
+  // 상단에는 사업체 이름 — 예전에 로그인해 이름이 없으면 주소 (T-324)
+  const tenantLabel = user?.tenant_name || tenantSlug
   const { data: sub } = useSubscription()
   const planLabel = sub?.plan_type ? (PLAN_LABEL[sub.plan_type] ?? sub.plan_type) : null
   const isTrial = sub?.status === 'TRIAL'
@@ -160,11 +162,11 @@ export function Header({
         </div>
         <div className="ml-1 hidden min-w-0 items-center gap-3 border-l border-slate-200 pl-4 sm:flex">
           <span className="admin-avatar">
-            {(tenantSlug ?? user?.email ?? 'C').slice(0, 2).toUpperCase()}
+            {(tenantLabel ?? user?.email ?? 'C').slice(0, 2).toUpperCase()}
           </span>
           <div className="hidden max-w-36 lg:block">
             <p className="truncate text-sm font-semibold text-slate-800">
-              {tenantSlug ?? 'CMS Admin'}
+              {tenantLabel ?? 'CMS Admin'}
             </p>
             <p className="mt-0.5 text-xs text-slate-500">
               {ROLE_LABELS[user?.role ?? ''] ?? '관리자'}

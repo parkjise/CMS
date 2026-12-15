@@ -84,6 +84,8 @@ export function useReorderSections() {
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: SECTIONS_QUERY_KEY })
+      // 섹션이 바뀌면 페이지 발행 상태도 (T-324)
+      queryClient.invalidateQueries({ queryKey: ['pages'] })
     },
   })
 }
@@ -117,6 +119,8 @@ export function useToggleSection() {
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: SECTIONS_QUERY_KEY })
+      // 섹션이 바뀌면 페이지 발행 상태도 (T-324)
+      queryClient.invalidateQueries({ queryKey: ['pages'] })
     },
   })
 }
@@ -171,6 +175,8 @@ export function useCreateSection() {
     onSettled: () => {
       // ['sections'] 접두로 목록 · 한도를 함께 새로 읽는다
       queryClient.invalidateQueries({ queryKey: SECTIONS_QUERY_KEY })
+      // 섹션이 바뀌면 페이지 발행 상태도 (T-324)
+      queryClient.invalidateQueries({ queryKey: ['pages'] })
     },
   })
 }
@@ -185,6 +191,8 @@ export function useResetSections() {
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: SECTIONS_QUERY_KEY })
+      // 섹션이 바뀌면 페이지 발행 상태도 (T-324)
+      queryClient.invalidateQueries({ queryKey: ['pages'] })
     },
   })
 }
@@ -197,6 +205,8 @@ export function useDeleteSection() {
     },
     onSettled: () => {
       queryClient.invalidateQueries({ queryKey: SECTIONS_QUERY_KEY })
+      // 섹션이 바뀌면 페이지 발행 상태도 (T-324)
+      queryClient.invalidateQueries({ queryKey: ['pages'] })
     },
   })
 }

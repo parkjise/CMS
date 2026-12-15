@@ -51,6 +51,21 @@ describe('새 위젯 폼 (T-273)', () => {
     expect(submit.mock.calls[0][0]).toContainEqual(expect.objectContaining({ field_key: 'body', field_value: '첫 줄\n둘째 줄' }))
   })
 
+  it('줄바꿈이 든 제목은 여러 줄 칸 — 저장해도 줄이 남는다 (T-324)', async () => {
+    const user = userEvent.setup()
+    const submit = draw(
+      section('HERO_SLIDER', { title: ['건강한 치아를 위한\n세심한 진료', 'STRING'], eyebrow: ['SMILE', 'STRING'] }),
+    )
+    const title = screen.getByLabelText('제목')
+    expect(title.tagName).toBe('TEXTAREA')
+    // 줄바꿈 없는 칸은 그대로 한 줄
+    expect(screen.getByLabelText(/^(eyebrow|작은 제목|상단 문구)/i).tagName).toBe('INPUT')
+    await user.click(screen.getByRole('button', { name: /저장/ }))
+    expect(submit.mock.calls[0][0]).toContainEqual(
+      expect.objectContaining({ field_key: 'title', field_value: '건강한 치아를 위한\n세심한 진료' }),
+    )
+  })
+
   it('비어 있는 카드 · FAQ 목록도 새 항목이 같은 칸으로', async () => {
     const user = userEvent.setup()
     draw(section('CARD_GRID', { section_title: ['카드', 'STRING'], cards: ['[]', 'JSON'] }))

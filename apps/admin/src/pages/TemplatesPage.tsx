@@ -186,6 +186,7 @@ export function TemplatesPage() {
       <ApplyConfirmDialog
         template={pendingApply}
         impact={impact}
+        fresh={!hasApplied}
         isApplying={applyMutation.isPending}
         onConfirm={handleConfirmApply}
         onClose={() => setPendingApply(null)}

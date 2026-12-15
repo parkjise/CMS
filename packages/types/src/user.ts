@@ -18,6 +18,8 @@ export interface User {
   updated_at: string
   /** 사업체 주소 (T-319a) — 슈퍼 어드민 · 예전 서버 응답에는 없다 */
   tenant_slug?: string | null
+  /** 사업체 이름 (T-324) — 관리자 상단에 주소 대신 보인다 */
+  tenant_name?: string | null
 }
 
 export interface AuthTokenPayload {

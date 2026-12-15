@@ -18,7 +18,7 @@ from app.services.auth import (
     authenticate_user,
     get_user_by_id,
     issue_tokens,
-    tenant_slug_of,
+    tenant_label_of,
     update_last_login,
 )
 
@@ -91,10 +91,11 @@ async def _is_revoked(redis, token: str) -> bool:
     return True
 
 
-def _user_out(user: User, tenant_slug: str | None) -> UserResponse:
-    """내 정보 응답 — 사업체 주소를 함께 (T-319a)"""
+def _user_out(user: User, label: tuple[str | None, str | None]) -> UserResponse:
+    """내 정보 응답 — 사업체 주소 (T-319a) · 이름 (T-324) 을 함께"""
+    slug, name = label
     out = UserResponse.model_validate(user)
-    return out.model_copy(update={"tenant_slug": tenant_slug})
+    return out.model_copy(update={"tenant_slug": slug, "tenant_name": name})
 
 
 @router.post("/login", response_model=ApiResponse[LoginResponse])
@@ -116,10 +117,11 @@ async def login(
     access_token, refresh_token = issue_tokens(user)
     _set_refresh_cookie(response, refresh_token)
     await update_last_login(db, user.id)
+    label = await tenant_label_of(db, user)
 
     return ApiResponse.ok(
         LoginResponse(
-            user=_user_out(user, body.tenant_slug),
+            user=_user_out(user, label),
             access_token=access_token,
         )
     )
@@ -158,7 +160,7 @@ async def refresh(
     async with AsyncSessionLocal() as db:
         await set_super_admin_context(db)
         user = await get_user_by_id(db, UUID(payload["sub"]))
-        slug = await tenant_slug_of(db, user) if user else None
+        label = await tenant_label_of(db, user) if user else (None, None)
 
     if not user:
         raise HTTPException(
@@ -172,7 +174,7 @@ async def refresh(
     await _mark_rotated(redis, refresh_token)
 
     return ApiResponse.ok(
-        RefreshResponse(access_token=new_access, user=_user_out(user, slug))
+        RefreshResponse(access_token=new_access, user=_user_out(user, label))
     )
 
 
@@ -208,9 +210,9 @@ async def me(
             async with AsyncSessionLocal() as db:
                 await set_super_admin_context(db)
                 user = await get_user_by_id(db, UUID(payload["sub"]))
-                slug = await tenant_slug_of(db, user) if user else None
+                label = await tenant_label_of(db, user) if user else (None, None)
             if user:
-                return ApiResponse.ok(_user_out(user, slug))
+                return ApiResponse.ok(_user_out(user, label))
         except ValueError:
             pass
 
@@ -242,11 +244,11 @@ async def me(
     async with AsyncSessionLocal() as db:
         await set_super_admin_context(db)
         user = await get_user_by_id(db, UUID(payload["sub"]))
-        slug = await tenant_slug_of(db, user) if user else None
+        label = await tenant_label_of(db, user) if user else (None, None)
 
     if not user:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="UNAUTHORIZED"
         )
 
-    return ApiResponse.ok(_user_out(user, slug))
+    return ApiResponse.ok(_user_out(user, label))

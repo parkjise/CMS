@@ -106,6 +106,17 @@ export function GenericForm({ section, isSaving, onSubmit }: SectionFormProps) {
       )
   )
 
+  // 여러 줄 칸도 처음 값 기준 — 샘플 제목처럼 줄바꿈이 든 글은 한 줄 칸이 줄을 지운다 (T-324).
+  // 편집 중 줄바꿈을 지워도 칸이 바뀌지 않게
+  const [multiline] = useState(
+    () =>
+      new Set(
+        Object.entries(initial)
+          .filter(([k, v]) => MULTILINE_KEYS.has(k) || v.includes('\n'))
+          .map(([k]) => k)
+      )
+  )
+
   // 데이터 연결로 채우는 칸 (T-310) — 여기서 고쳐도 홈페이지는 연결 결과를 보여 줘 잠근다
   const bound = new Set(section.bound_keys ?? [])
 
@@ -183,12 +194,12 @@ export function GenericForm({ section, isSaving, onSubmit }: SectionFormProps) {
           />
         ) : (
           <FormField key={key} label={fieldLabel(key)} rich={isRichSetting(section.settings, key)}>
-            {MULTILINE_KEYS.has(key) ? (
-              // 긴 글 칸 — 여러 줄로 (텍스트 위젯 본문 등, T-273)
+            {multiline.has(key) ? (
+              // 긴 글 칸 — 여러 줄로 (텍스트 위젯 본문 등 T-273, 줄바꿈 든 제목 T-324)
               <textarea
                 aria-label={fieldLabel(key)}
                 value={value}
-                rows={6}
+                rows={MULTILINE_KEYS.has(key) ? 6 : 3}
                 onChange={(e) => setValues((prev) => ({ ...prev, [key]: e.target.value }))}
                 className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none"
               />
