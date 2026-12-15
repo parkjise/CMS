@@ -76,7 +76,7 @@ export function BoardDetailHeader({ boardId, actions }: BoardDetailHeaderProps) 
       </div>
       <nav
         aria-label="게시판 상세"
-        className="flex gap-4 overflow-x-auto border-b border-slate-200"
+        className="flex gap-4 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_0_var(--color-slate-200)]"
       >
         {tabs.map(({ to, label }) => (
           <NavLink
@@ -84,7 +84,7 @@ export function BoardDetailHeader({ boardId, actions }: BoardDetailHeaderProps) 
             to={`/admin/boards/${boardId}/${to}`}
             className={({ isActive }) =>
               [
-                '-mb-px whitespace-nowrap border-b-2 px-1 py-3 text-sm',
+                'whitespace-nowrap border-b-2 px-1 py-3 text-sm',
                 isActive
                   ? 'border-blue-600 font-semibold text-blue-700'
                   : 'border-transparent text-slate-500 hover:text-slate-800',

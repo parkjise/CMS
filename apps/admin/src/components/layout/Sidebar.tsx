@@ -67,22 +67,27 @@ function CountBadge({ count }: { count: number }) {
 interface NavGroupProps {
   item: NavItem
   children: NavChild[]
+  /** 펼침은 사이드바가 하나만 정한다 (T-323) */
+  open: boolean
+  onToggle: () => void
   onNavigate?: () => void
 }
 
-/** 눌러서 펼치는 메뉴 — 그 안의 화면에 있으면 펼친 채로 */
-function NavGroup({ item, children, onNavigate }: NavGroupProps) {
+const isInside = (pathname: string, children: NavChild[]) =>
+  children.some(({ to }) => pathname === to || pathname.startsWith(`${to}/`))
+
+/** 지금 화면이 들어 있는 펼침 메뉴 */
+const groupOf = (pathname: string, items: NavItem[]): string | null =>
+  items.find((item) => item.children && isInside(pathname, item.children))?.to ?? null
+
+/** 눌러서 펼치는 메뉴 — 한 번에 하나만 펼친다 */
+function NavGroup({ item, children, open, onToggle, onNavigate }: NavGroupProps) {
   const { pathname } = useLocation()
   const badgeOf = useNavBadge()
   const reportCount = useReportedPosts(item.to === '/admin/boards').data?.length ?? 0
-  const inside = children.some(({ to }) => pathname === to || pathname.startsWith(`${to}/`))
-  const [open, setOpen] = useState(inside)
+  const inside = isInside(pathname, children)
   const Icon = item.icon
   const listId = `nav-group-${item.to.replaceAll('/', '-')}`
-
-  useEffect(() => {
-    if (inside) setOpen(true)
-  }, [inside])
 
   return (
     <div>
@@ -90,7 +95,7 @@ function NavGroup({ item, children, onNavigate }: NavGroupProps) {
         type="button"
         aria-expanded={open}
         aria-controls={listId}
-        onClick={() => setOpen((v) => !v)}
+        onClick={onToggle}
         className={`w-full ${itemClass(false)}${inside ? ' !text-blue-700' : ''}`}
       >
         <Icon size={18} aria-hidden="true" />
@@ -138,6 +143,14 @@ export function Sidebar({ onClose }: SidebarProps) {
 
   const homepageUrl = tenantSlug ? `${CLIENT_BASE_URL}/${tenantSlug}` : null
   const visibleItems = useVisibleNavigation()
+  const { pathname } = useLocation()
+  // 펼친 메뉴는 하나 — 다른 메뉴를 펼치면 앞의 것은 닫히고,
+  // 화면을 옮기면 그 화면이 든 메뉴만 펼친다 (T-323)
+  const currentGroup = groupOf(pathname, visibleItems)
+  const [openGroup, setOpenGroup] = useState<string | null>(currentGroup)
+  useEffect(() => {
+    setOpenGroup(currentGroup)
+  }, [pathname, currentGroup])
 
   const handleLogout = async () => {
     await logout()
@@ -176,7 +189,16 @@ export function Sidebar({ onClose }: SidebarProps) {
         {visibleItems.map((item) => {
           const { to, icon: Icon, label, children } = item
           if (children)
-            return <NavGroup key={to} item={item} children={children} onNavigate={onClose} />
+            return (
+              <NavGroup
+                key={to}
+                item={item}
+                children={children}
+                open={openGroup === to}
+                onToggle={() => setOpenGroup((cur) => (cur === to ? null : to))}
+                onNavigate={onClose}
+              />
+            )
           const badge = badgeOf(to)
           return (
             <NavLink

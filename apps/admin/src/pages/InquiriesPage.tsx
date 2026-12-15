@@ -11,6 +11,7 @@ import {
   downloadInquiriesExcel,
   useInquiries,
 } from '@/hooks/useInquiries'
+import { PageTitle } from '@/components/layout/PageTitle'
 
 const DEFAULT_FILTERS: InquiryFiltersValue = { page: 1, limit: 20 }
 
@@ -56,15 +57,11 @@ export function InquiriesPage() {
     <div className="space-y-5 p-6 md:p-8">
       {/* 헤더 */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="flex items-center text-2xl font-bold text-slate-900">
-            문의 관리
-            {headerBadge}
-          </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            문의를 검색·정렬하고 상태와 메모를 관리하세요.
-          </p>
-        </div>
+        <PageTitle
+          title="문의 관리"
+          description="문의를 검색·정렬하고 상태와 메모를 관리하세요."
+          badge={headerBadge}
+        />
         <div className="flex flex-wrap items-center gap-2">
           {inquiriesQuery.dataUpdatedAt > 0 && (
             <span className="text-xs text-slate-400">

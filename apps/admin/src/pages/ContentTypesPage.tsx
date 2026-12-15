@@ -35,6 +35,7 @@ import {
 import { pickErrorMessage } from '@/lib/errorMessages'
 import { UsageList } from '@/components/contents/UsageList'
 import { useContentUsage } from '@/hooks/useContentItems'
+import { PageTitle } from '@/components/layout/PageTitle'
 
 type Tab = 'types' | 'trash'
 
@@ -54,12 +55,10 @@ export function ContentTypesPage() {
   return (
     <div className="space-y-6 p-6 md:p-8">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">콘텐츠 유형</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            서비스 · FAQ · 연혁처럼 홈페이지에 넣을 정보의 종류와 입력 칸을 정합니다.
-          </p>
-        </div>
+        <PageTitle
+          title="콘텐츠 유형"
+          description="서비스 · FAQ · 연혁처럼 홈페이지에 넣을 정보의 종류와 입력 칸을 정합니다."
+        />
         {editable && data && <AddBar limits={data.limits} onAdd={() => setAdding(true)} />}
       </div>
 

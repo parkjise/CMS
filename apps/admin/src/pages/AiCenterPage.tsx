@@ -19,6 +19,7 @@ import { useContentItems } from '@/hooks/useContentItems'
 import { useContentTypes } from '@/hooks/useContentTypes'
 import { usePermissions } from '@/hooks/usePermissions'
 import { pickErrorMessage } from '@/lib/errorMessages'
+import { PageTitle } from '@/components/layout/PageTitle'
 
 /**
  * AI 콘텐츠 센터 (T-289, 원본 CM-06) — 작업 8종 · 브랜드 톤 · 이력 · 비용.
@@ -65,13 +66,11 @@ export const AiCenterPage = () => {
   const month = useCenterHistory().data?.month
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">AI 콘텐츠 센터</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          초안 · 요약 · 문장 개선 · 번역 · FAQ · SEO · 대체 텍스트 · 품질 검사를 한곳에서 해요.
-        </p>
-      </div>
+    <div className="space-y-6 p-6 md:p-8">
+      <PageTitle
+        title="AI 콘텐츠 센터"
+        description="초안 · 요약 · 문장 개선 · 번역 · FAQ · SEO · 대체 텍스트 · 품질 검사를 한곳에서 해요."
+      />
 
       <div className="flex gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />

@@ -30,6 +30,7 @@ import {
 import { useContentTypes } from '@/hooks/useContentTypes'
 import { AI_SITE_ASSIST } from '@/lib/aiAssist'
 import { pickErrorMessage } from '@/lib/errorMessages'
+import { PageTitle } from '@/components/layout/PageTitle'
 
 const NAME_MAX = 30
 
@@ -41,12 +42,10 @@ export function ContentTaxonomyPage() {
 
   return (
     <div className="space-y-6 p-6 md:p-8">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">카테고리 · 태그</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          카테고리는 유형마다 두 단계까지, 태그는 모든 콘텐츠가 함께 써요.
-        </p>
-      </div>
+      <PageTitle
+        title="카테고리 · 태그"
+        description="카테고리는 유형마다 두 단계까지, 태그는 모든 콘텐츠가 함께 써요."
+      />
       {types && !types.enabled ? (
         <div
           className="rounded-md border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600"

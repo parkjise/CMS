@@ -10,6 +10,7 @@ import {
   useRecentInquiries,
 } from '@/hooks/useDashboard'
 import { useSSENotifications } from '@/hooks/useSSENotifications'
+import { PageTitle } from '@/components/layout/PageTitle'
 
 export function DashboardPage() {
   const queryClient = useQueryClient()
@@ -35,12 +36,10 @@ export function DashboardPage() {
     <div className="space-y-6 p-6 md:p-8">
       {/* 헤더 */}
       <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">대시보드</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            오늘의 방문자와 신규 문의를 한눈에 확인하세요.
-          </p>
-        </div>
+        <PageTitle
+          title="대시보드"
+          description="오늘의 방문자와 신규 문의를 한눈에 확인하세요."
+        />
         {/* 연결 상태 글자가 바뀌어도 폭 · 높이가 그대로이게 — 왼쪽 설명 줄바꿈이 바뀌어 밀리지 않게 (T-043-A) */}
         <div className="flex w-32 shrink-0 items-center justify-end gap-2 whitespace-nowrap text-sm">
           <span

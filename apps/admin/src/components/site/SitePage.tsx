@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { PageTitle } from '@/components/layout/PageTitle'
 
 interface SitePageProps {
   title: string
@@ -11,11 +12,8 @@ interface SitePageProps {
 /** 사이트 관리 화면 머리 (T-221) — 위치는 헤더의 '사이트 관리 / 화면' 경로가 알려 준다 */
 export const SitePage = ({ title, summary, description, children }: SitePageProps) => (
   <div className="space-y-6 p-6 md:p-8">
-    <div>
-      <h1 className="text-2xl font-bold text-slate-900">{title}</h1>
-      {summary && <p className="mt-1 text-sm font-medium text-slate-700">{summary}</p>}
-      <p className="mt-1 text-sm text-slate-500">{description}</p>
-    </div>
+    {/* 쉬운 말 한 줄(summary)과 설명은 제목 옆 도움말로 — 모든 화면 같은 제목 (T-323) */}
+    <PageTitle title={title} description={[summary, description].filter(Boolean).join(' ')} />
     {children}
   </div>
 )

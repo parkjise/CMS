@@ -23,6 +23,7 @@ import { useAuthStore } from '@/stores/authStore'
 import { useFeatureStore } from '@/stores/featureStore'
 import { applyResultMessage } from '@/lib/templateApply'
 import { pickErrorMessage } from '@/lib/errorMessages'
+import { PageTitle } from '@/components/layout/PageTitle'
 
 export function TemplatesPage() {
   const canEdit = useCanEdit()
@@ -96,13 +97,10 @@ export function TemplatesPage() {
     <div className="space-y-6 p-6 md:p-8">
       {/* 헤더 */}
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">템플릿 선택</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            홈페이지 디자인을 선택하고 색상·폰트를 조정하세요. 콘텐츠는 그대로
-            유지됩니다.
-          </p>
-        </div>
+        <PageTitle
+          title="템플릿 선택"
+          description="홈페이지 디자인을 선택하고 색상·폰트를 조정하세요. 콘텐츠는 그대로 유지됩니다."
+        />
         {canEdit && (
           <div className="flex flex-col items-end gap-1">
             <Button

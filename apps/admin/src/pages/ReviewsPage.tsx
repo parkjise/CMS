@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { useCancelSchedule, useSchedules } from '@/hooks/useSchedules'
 import { Link } from 'react-router'
 import dayjs from 'dayjs'
-import { ClipboardCheck } from 'lucide-react'
 import { Button, Textarea, toast } from '@cms/ui'
 import {
   type ReviewDetail,
@@ -14,6 +13,7 @@ import {
 import { usePermissions } from '@/hooks/usePermissions'
 import { pickErrorMessage } from '@/lib/errorMessages'
 import { adminPagePath } from '@/lib/pageKey'
+import { PageTitle } from '@/components/layout/PageTitle'
 
 const TABS: { key: string; label: string }[] = [
   { key: 'pending', label: '검토 대기' },
@@ -56,15 +56,10 @@ export function ReviewsPage() {
   return (
     <div className="space-y-6 p-6 md:p-8">
       <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900">
-          <ClipboardCheck className="h-6 w-6 text-slate-400" aria-hidden />
-          발행 · 승인
-        </h1>
-        <p className="mt-1 text-sm text-slate-500">
-          콘텐츠 · 페이지의 새 초안은 검토와 승인을 거쳐 공개돼요. 공개된 내용은 발행할 때까지
-          그대로예요.
-          {!approvalOn && ' (지금은 승인 흐름이 꺼져 있어 바로 발행도 할 수 있어요.)'}
-        </p>
+        <PageTitle
+          title="발행 · 승인"
+          description={`콘텐츠 · 페이지의 새 초안은 검토와 승인을 거쳐 공개돼요. 공개된 내용은 발행할 때까지 그대로예요.${approvalOn ? '' : ' (지금은 승인 흐름이 꺼져 있어 바로 발행도 할 수 있어요.)'}`}
+        />
       </div>
 
       <div

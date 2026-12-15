@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import dayjs from 'dayjs'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Users } from 'lucide-react'
 import { Button, Input, Modal, Toggle, toast } from '@cms/ui'
 import { APPROVAL_KEY, type ApprovalView, ROLE_LABELS, useApproval } from '@/hooks/usePermissions'
 import { api } from '@/lib/api'
 import { pickErrorMessage } from '@/lib/errorMessages'
 import { useAuthStore } from '@/stores/authStore'
+import { PageTitle } from '@/components/layout/PageTitle'
 
 /** 팀원 · 권한 (T-286, 원본 CM-07 ① · G-3) — 관리자만. 서버 `/team` */
 
@@ -72,15 +72,10 @@ export function TeamPage() {
   return (
     <div className="space-y-6 p-6 md:p-8">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900">
-            <Users className="h-6 w-6 text-slate-400" aria-hidden />
-            팀원 · 권한
-          </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            함께 일하는 사람의 계정과 할 수 있는 일을 정해요.
-          </p>
-        </div>
+        <PageTitle
+          title="팀원 · 권한"
+          description="함께 일하는 사람의 계정과 할 수 있는 일을 정해요."
+        />
         <Button type="button" onClick={() => setAdding(true)}>
           팀원 추가
         </Button>

@@ -114,6 +114,30 @@ describe('게시판 관리 2뎁스 메뉴', () => {
     expect(screen.getByRole('link', { name: '대시보드' })).toHaveAttribute('aria-current', 'page')
   })
 
+  it('한 번에 하나만 펼친다 — 다른 메뉴를 펼치면 앞의 것은 닫힌다 (T-323)', async () => {
+    renderSidebar('/admin/boards')
+    const site = () => screen.getByRole('button', { name: '사이트 관리' })
+    expect(group()).toHaveAttribute('aria-expanded', 'true')
+    expect(site()).toHaveAttribute('aria-expanded', 'false')
+
+    await userEvent.click(site())
+
+    expect(site()).toHaveAttribute('aria-expanded', 'true')
+    expect(group()).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('link', { name: '게시판 목록' })).not.toBeInTheDocument()
+
+    await userEvent.click(group())
+    expect(group()).toHaveAttribute('aria-expanded', 'true')
+    expect(site()).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('하위 메뉴가 없는 메뉴로 옮기면 펼친 메뉴를 닫는다 (T-323)', async () => {
+    renderSidebar('/admin/boards')
+    expect(group()).toHaveAttribute('aria-expanded', 'true')
+    await userEvent.click(screen.getByRole('link', { name: '대시보드' }))
+    expect(group()).toHaveAttribute('aria-expanded', 'false')
+  })
+
   it('다시 누르면 접힌다', async () => {
     renderSidebar('/admin/boards')
     await userEvent.click(group())

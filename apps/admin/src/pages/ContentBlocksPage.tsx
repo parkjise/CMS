@@ -17,6 +17,7 @@ import {
 import { BLOCK_TABS, type BlockTab, blockTab } from '@/lib/blockKinds'
 import { pickErrorMessage } from '@/lib/errorMessages'
 import { adminPagePath } from '@/lib/pageKey'
+import { PageTitle } from '@/components/layout/PageTitle'
 
 const NAME_MAX = 40
 
@@ -46,13 +47,10 @@ export function ContentBlocksPage() {
   return (
     <div className="space-y-6 p-6 md:p-8">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">공통 블록</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            여러 페이지에 같은 섹션을 넣을 때 써요. 여기서 직접 등록하거나 섹션 편집 화면의 [공통
-            블록으로 저장]으로 만들고, 섹션 추가에서 &lsquo;공통 블록에서&rsquo;로 넣어요.
-          </p>
-        </div>
+        <PageTitle
+          title="공통 블록"
+          description="여러 페이지에 같은 섹션을 넣을 때 써요. 여기서 직접 등록하거나 섹션 편집 화면의 [공통 블록으로 저장]으로 만들고, 섹션 추가에서 ‘공통 블록에서’로 넣어요."
+        />
         {canEdit && (
           <Button type="button" onClick={() => setCreating(true)}>
             <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
