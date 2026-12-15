@@ -31,6 +31,8 @@ class UserResponse(BaseModel):
     # 사업체 주소 (T-319a) — 홈페이지에서 로그인하고 들어온 관리자도 미리보기 주소를
     # 만들 수 있게. 슈퍼 어드민은 None
     tenant_slug: str | None = None
+    # 사업체 이름 (T-324) — 관리자 상단에 주소 대신
+    tenant_name: str | None = None
 
     model_config = {"from_attributes": True}
 

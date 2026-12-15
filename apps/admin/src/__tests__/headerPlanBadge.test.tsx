@@ -71,3 +71,31 @@ describe('Header 요금제 배지', () => {
     expect(screen.queryByText('Free')).toBeNull()
   })
 })
+
+describe('Header 사업체 이름 (T-324)', () => {
+  beforeEach(() => useSubscription.mockReturnValue({ data: undefined }))
+
+  const user = (tenant_name: string | null) =>
+    ({ id: 'u1', email: 'a@b.com', role: 'TENANT_ADMIN', tenant_name }) as never
+
+  it('주소 대신 사업체 이름을 보인다', () => {
+    useAuthStore.setState({ tenantSlug: 'qa-shop', user: user('행복 치과') })
+    render(
+      <MemoryRouter>
+        <Header />
+      </MemoryRouter>
+    )
+    expect(screen.getByText('행복 치과')).toBeInTheDocument()
+    expect(screen.queryByText('qa-shop')).not.toBeInTheDocument()
+  })
+
+  it('이름이 없으면(예전 로그인) 주소', () => {
+    useAuthStore.setState({ tenantSlug: 'qa-shop', user: user(null) })
+    render(
+      <MemoryRouter>
+        <Header />
+      </MemoryRouter>
+    )
+    expect(screen.getByText('qa-shop')).toBeInTheDocument()
+  })
+})

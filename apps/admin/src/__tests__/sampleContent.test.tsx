@@ -93,6 +93,39 @@ describe('ApplyConfirmDialog — 콘텐츠 모드 (T-120)', () => {
     expect(onConfirm).toHaveBeenCalledWith('replace_with_sample')
   })
 
+  it('템플릿을 처음 고르는 새 사업체는 "샘플로 교체"를 추천 · 기본 선택 (T-324)', async () => {
+    const user = userEvent.setup()
+    const onConfirm = vi.fn()
+    render(
+      <ApplyConfirmDialog
+        template={codeTemplate}
+        fresh
+        isApplying={false}
+        onConfirm={onConfirm}
+        onClose={vi.fn()}
+      />,
+    )
+    expect(screen.getByRole('radio', { name: /템플릿 샘플로 교체 \(추천\)/ })).toBeChecked()
+    expect(screen.getByRole('radio', { name: /내 콘텐츠 유지/ })).not.toHaveAccessibleName(/추천/)
+    // 지킬 내용이 없으니 경고 대신 안내
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '샘플로 교체하기' }))
+    expect(onConfirm).toHaveBeenCalledWith('replace_with_sample')
+  })
+
+  it('롤백 안내는 7일 — 변경 이력은 7일 뒤 지워진다 (T-324)', () => {
+    render(
+      <ApplyConfirmDialog
+        template={codeTemplate}
+        isApplying={false}
+        onConfirm={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    )
+    expect(screen.getByText(/7일 안에는 이전 상태로 롤백/)).toBeInTheDocument()
+    expect(screen.queryByText(/언제든/)).not.toBeInTheDocument()
+  })
+
   it('샘플이 없는 템플릿은 선택지를 보여주지 않는다', () => {
     render(
       <ApplyConfirmDialog

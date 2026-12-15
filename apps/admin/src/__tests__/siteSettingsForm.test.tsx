@@ -95,6 +95,16 @@ describe('사이트 기본정보', () => {
     expect(preview).toHaveTextContent('바른치과')
   })
 
+  it('사이트명이 비어 있으면 미리보기에 \'사이트명\' 글자 대신 사업체 이름 (T-324)', async () => {
+    vi.spyOn(api, 'get').mockResolvedValue(ok(SAVED))
+    useAuthStore.setState({ user: { id: 'u1', tenant_name: '행복 치과' } as never })
+    renderPage()
+    const preview = await screen.findByTestId('footer-preview')
+    expect(preview).toHaveTextContent('행복 치과')
+    expect(preview).not.toHaveTextContent('사이트명')
+    useAuthStore.setState({ user: null })
+  })
+
   it('저장된 값을 불러오고, 고친 값만 바뀐 채 저장한다 (빈 칸은 "" 로 지우기)', async () => {
     vi.spyOn(api, 'get').mockResolvedValue(ok(SAVED))
     const put = vi

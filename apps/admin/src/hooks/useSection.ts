@@ -38,6 +38,8 @@ export function useUpdateSection(sectionId: string) {
     onSuccess: (updated) => {
       queryClient.setQueryData(sectionQueryKey(sectionId), updated)
       queryClient.invalidateQueries({ queryKey: ['sections'] })
+      // 저장하면 페이지가 '발행 대기' — 발행 버튼 안내가 옛 상태로 남지 않게 (T-324)
+      queryClient.invalidateQueries({ queryKey: ['pages'] })
     },
   })
 }

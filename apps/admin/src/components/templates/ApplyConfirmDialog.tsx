@@ -6,6 +6,8 @@ interface ApplyConfirmDialogProps {
   template: TemplateItem | null
   /** 바꾸면 보관 · 되살림 · 새로 시작하는 수 (T-308) — 못 읽었으면 없음 */
   impact?: TemplateSwitchImpact
+  /** 아직 템플릿을 적용한 적 없는 새 사업체 — 지킬 내용이 없으니 샘플로 시작을 추천 (T-324) */
+  fresh?: boolean
   isApplying: boolean
   onConfirm: (contentMode: ContentMode) => void
   onClose: () => void
@@ -21,18 +23,21 @@ interface ApplyConfirmDialogProps {
 export function ApplyConfirmDialog({
   template,
   impact,
+  fresh = false,
   isApplying,
   onConfirm,
   onClose,
 }: ApplyConfirmDialogProps) {
-  const [mode, setMode] = useState<ContentMode>('keep')
   const canReplace = Boolean(template?.has_sample_content)
   const isCode = template?.renderer === 'code'
+  // 추천 — 새 사업체는 샘플로 시작, 쓰던 홈페이지가 있으면 내 콘텐츠 유지 (T-324)
+  const recommended: ContentMode = fresh && canReplace ? 'replace_with_sample' : 'keep'
+  const [mode, setMode] = useState<ContentMode>(recommended)
 
-  // 다른 템플릿을 열면 항상 '유지'부터
+  // 다른 템플릿을 열면 항상 추천부터
   useEffect(() => {
-    setMode('keep')
-  }, [template?.id])
+    setMode(recommended)
+  }, [template?.id, recommended])
 
   const replace = canReplace && mode === 'replace_with_sample'
 
@@ -65,7 +70,7 @@ export function ApplyConfirmDialog({
               />
               <span>
                 <span className="block font-medium text-slate-900">
-                  내 콘텐츠 유지 (추천)
+                  내 콘텐츠 유지{recommended === 'keep' && ' (추천)'}
                 </span>
                 <span className="text-slate-600">
                   {impact && impact.archived_count > 0
@@ -85,7 +90,7 @@ export function ApplyConfirmDialog({
               />
               <span>
                 <span className="block font-medium text-slate-900">
-                  템플릿 샘플로 교체
+                  템플릿 샘플로 교체{recommended === 'replace_with_sample' && ' (추천)'}
                 </span>
                 <span className="text-slate-600">
                   템플릿 디자인에 맞춘 샘플 문구·이미지로 새로 시작합니다.
@@ -95,13 +100,18 @@ export function ApplyConfirmDialog({
           </fieldset>
         )}
 
-        {replace ? (
+        {replace && fresh ? (
+          <p className="rounded-lg bg-blue-50 p-3 text-sm text-blue-800">
+            템플릿 샘플 문구·이미지로 홈페이지를 채워 시작해요. 사업체 정보와
+            문구는 적용 뒤 바로 고칠 수 있어요.
+          </p>
+        ) : replace ? (
           <p
             role="alert"
             className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700"
           >
             지금 홈페이지의 문구·이미지가 템플릿 샘플로 바뀝니다. 기존 내용은
-            지워지지 않고 보관되며, [이전 템플릿으로 돌아가기]로 되살릴 수
+            지워지지 않고 보관되며, 7일 안에 [이전 템플릿으로 롤백]으로 되살릴 수
             있습니다.
           </p>
         ) : (
@@ -135,7 +145,7 @@ export function ApplyConfirmDialog({
             {impact && impact.archived_count > 0 && (
               <li>· 콘텐츠 · 게시판 글 · 사업체 정보는 그대로예요.</li>
             )}
-            <li>· 적용 후 언제든 이전 상태로 롤백할 수 있습니다.</li>
+            <li>· 적용 후 7일 안에는 이전 상태로 롤백할 수 있습니다.</li>
           </ul>
         )}
 
