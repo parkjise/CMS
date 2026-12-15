@@ -11,14 +11,27 @@
     color 0.4s var(--ease),
     box-shadow 0.4s var(--ease);
 
+  // 흐림 효과는 가상 요소에만 — 헤더에 backdrop-filter 를 주면 헤더가 position: fixed 자손
+  // (메가메뉴 · 모바일 메뉴)의 기준이 되어, 미리보기 띠 높이만큼 아래로 밀린다 (T-325)
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+  }
+
   &.is-scrolled,
   &.is-open,
   &.is-hovered,
   &:hover {
     background: rgba(255, 255, 255, 0.98);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
     color: var(--color-navy);
+
+    &::before {
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
     box-shadow: 0 1px 0 rgba(28, 28, 28, 0.08);
 
     .luma-header__btn {
