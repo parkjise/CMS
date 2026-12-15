@@ -6,6 +6,7 @@ import type { PublicSite } from '@/lib/publicSite.types'
 import type { SitePolicy } from '@/lib/sitePolicy'
 import type { CodeTemplateEntry, LockedPage, MemberRoute } from './shared/contracts'
 import { resolvePageSections, resolveSiteInfo } from './shared/resolveSections'
+import { sampleSiteInfo, sampleSiteView } from './shared/sampleSite'
 import { CodeSectionControls } from '@/components/edit/CodeSectionControls'
 import { codeSectionControls } from '@/lib/codeSectionControls'
 
@@ -68,7 +69,9 @@ export async function CodeTemplateRenderer({
     useSample ? [] : site.sections,
     pageKey,
   )
-  const siteInfo = useSample ? { ...entry.sample.site } : resolveSiteInfo(entry.sample, site)
+  const siteInfo = useSample ? sampleSiteInfo(entry.sample.site) : resolveSiteInfo(entry.sample, site)
+  // 예시 미리보기는 고객이 입력한 SNS · 요일별 운영시간 대신 예시 값 (T-321)
+  const viewSite = useSample ? sampleSiteView(site) : site
   // 메인 최신 공지 — 샘플 미리보기가 아닌 실제 섹션일 때만 실제 글을 읽는다 (T-139).
   // 고객이 고른 게시판이 있으면 그 게시판, 없거나 찾을 수 없으면 공지 (T-185)
   const latestSection = locked ? undefined : sections.find(
@@ -93,7 +96,7 @@ export async function CodeTemplateRenderer({
         />
       )}
       <Template
-        site={site}
+        site={viewSite}
         tenantSlug={tenantSlug}
         onCustomDomain={onCustomDomain}
         pageKey={pageKey}

@@ -10,6 +10,7 @@ import {
   resolveSiteInfo,
 } from '@/templates/shared/resolveSections'
 import { TemplateText } from '@/templates/shared/TemplateText'
+import { SAMPLE_SNS } from '@/templates/shared/sampleSite'
 import type {
   CodeTemplateEntry,
   CodeTemplateProps,
@@ -418,6 +419,56 @@ describe('CodeTemplateRenderer (T-118)', () => {
     const intro = props.sections.find((s) => s.section.section_type === 'INTRO')
     expect(intro?.editable).toBe(false)
     expect(intro?.section.settings.find((s) => s.field_key === 'title')?.field_value).toBe('샘플 제목')
+  })
+
+  it('예시 미리보기는 고객 SNS · 운영시간 대신 예시 값, 내 내용은 고객 값 그대로 (T-321)', async () => {
+    const tenantSite = makeSite({
+      sns_settings: {
+        kakao_url: null,
+        instagram_url: 'https://www.instagram.com/my-shop',
+        facebook_url: null,
+        youtube_url: null,
+        blog_url: null,
+        naver_url: null,
+      },
+      site_settings: {
+        weekly_hours: { mon: { open: '09:00', close: '10:00' } },
+      } as unknown as PublicSite['site_settings'],
+    })
+    const receivedFor = async (contentSource: 'sample' | 'tenant') => {
+      let received: CodeTemplateProps | null = null
+      const spyEntry: CodeTemplateEntry = {
+        ...entry,
+        load: async () => ({
+          default: (props: CodeTemplateProps) => {
+            received = props
+            return null
+          },
+        }),
+      }
+      render(
+        await CodeTemplateRenderer({
+          entry: spyEntry,
+          site: tenantSite,
+          tenantSlug: 'demo',
+          pageKey: 'home',
+          preview: true,
+          contentSource,
+        }),
+      )
+      return received as unknown as CodeTemplateProps
+    }
+
+    const sample = await receivedFor('sample')
+    expect(sample.site.sns_settings).toEqual(SAMPLE_SNS)
+    expect(sample.site.site_settings?.weekly_hours).toBeNull()
+    expect(sample.siteInfo.kakao_url).toBe(SAMPLE_SNS.kakao_url)
+
+    const mine = await receivedFor('tenant')
+    expect(mine.site.sns_settings?.instagram_url).toBe('https://www.instagram.com/my-shop')
+    expect(mine.site.site_settings?.weekly_hours).not.toBeNull()
+    // 입력하지 않은 카카오는 예시로 채우지 않는다
+    expect(mine.siteInfo.kakao_url).toBe('')
   })
 
   it('미리보기는 테넌트 색상을 덮어쓰지 않는다 (템플릿 기본 토큰)', async () => {
