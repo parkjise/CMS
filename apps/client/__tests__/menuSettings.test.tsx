@@ -5,7 +5,10 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { Navbar } from '@/components/layout/Navbar'
 import { applyMenu } from '@/lib/menuSettings'
 import type { PublicSection } from '@/lib/publicSite.types'
+import type { TemplateManifest } from '@cms/types'
 import { dynaManifest } from '@/templates/dyna/manifest'
+import { lumaManifest } from '@/templates/luma/manifest'
+import { olivaManifest } from '@/templates/oliva/manifest'
 
 // 상단 메뉴 설정 (T-036-B)
 
@@ -153,10 +156,16 @@ describe('테마형 상단 메뉴 — 새 게시판 (T-141)', () => {
 })
 
 describe('코드형 메뉴 기본값 동기화', () => {
-  it('백엔드 메뉴 파일(TPL_DYNA.menu.json)이 매니페스트 gnb 페이지 · 그 하위 페이지와 같다', () => {
-    const file = join(__dirname, '../../backend/app/data/templates/TPL_DYNA.menu.json')
-    const backend = JSON.parse(readFileSync(file, 'utf8')) as { key: string; title: string; parent?: string }[]
-    const pages = dynaManifest.pages
+  const templates: [string, TemplateManifest][] = [
+    ['TPL_DYNA', dynaManifest],
+    ['TPL_LUMA', lumaManifest],
+    ['TPL_OLIVA', olivaManifest],
+  ]
+  const dataFile = (name: string) => join(__dirname, '../../backend/app/data/templates', name)
+
+  it.each(templates)('백엔드 메뉴 파일(%s.menu.json)이 매니페스트 gnb 페이지 · 그 하위 페이지와 같다', (code, manifest) => {
+    const backend = JSON.parse(readFileSync(dataFile(`${code}.menu.json`), 'utf8')) as { key: string; title: string; parent?: string }[]
+    const pages = manifest.pages
     const expected = pages
       .filter((p) => p.menu === 'gnb')
       .flatMap((p) => [
@@ -164,6 +173,17 @@ describe('코드형 메뉴 기본값 동기화', () => {
         // 메뉴 트리(T-223)의 하위 메뉴 후보
         ...pages.filter((sub) => sub.menu === 'sub' && sub.parent === p.key).map((sub) => ({ key: sub.key, title: sub.title, parent: p.key })),
       ])
+    expect(backend).toEqual(expected)
+  })
+
+  // 메뉴 밖 페이지 이름 (T-322) — 없으면 관리자 페이지 관리에 주소가 이름으로 보인다
+  it.each(templates)('백엔드 이름 파일(%s.titles.json)이 메뉴 밖 페이지 이름과 같다', (code, manifest) => {
+    const backend = JSON.parse(readFileSync(dataFile(`${code}.titles.json`), 'utf8')) as Record<string, string>
+    const menu = JSON.parse(readFileSync(dataFile(`${code}.menu.json`), 'utf8')) as { key: string }[]
+    const inMenu = new Set(menu.map((p) => p.key))
+    const expected = Object.fromEntries(
+      manifest.pages.filter((p) => p.key !== 'home' && !inMenu.has(p.key)).map((p) => [p.key, p.title]),
+    )
     expect(backend).toEqual(expected)
   })
 })

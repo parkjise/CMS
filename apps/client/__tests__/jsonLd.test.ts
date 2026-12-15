@@ -110,6 +110,14 @@ describe('buildLocalBusinessJsonLd (T-074)', () => {
     expect(ld.geo).toBeUndefined()
   })
 
+  it('템플릿 샘플 그대로인 주소 · 좌표는 넣지 않는다 (T-322)', () => {
+    const section = mapSection()
+    section.settings = section.settings.map((s) => ({ ...s, is_sample: true }))
+    const ld = buildLocalBusinessJsonLd(buildSite({ sections: [section] }))
+    expect(ld.address).toBeUndefined()
+    expect(ld.geo).toBeUndefined()
+  })
+
   it('MAP 섹션이 없으면 address/geo를 생략한다', () => {
     const ld = buildLocalBusinessJsonLd(buildSite())
     expect(ld.address).toBeUndefined()

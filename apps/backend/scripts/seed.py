@@ -722,12 +722,15 @@ async def seed_site_members(db: AsyncSession) -> None:
     )
 
 
-async def main() -> None:
+async def main(templates_only: bool = False) -> None:
     # templates는 RLS 없이 super admin 컨텍스트로 삽입
     # 시드는 소유자 계정으로 (앱 계정은 일반 권한 — init_db_roles.py)
     async with create_owner_sessionmaker()() as db:
         await set_super_admin_context(db)
         await seed_templates(db)
+        if templates_only:
+            # 업데이트 배포 — 코드형 템플릿 정의 · 샘플만 저장소 파일과 맞춘다 (T-322)
+            return
         await seed_features(db)
         await seed_super_admin(db)
         for slug, name, email in TEST_TENANTS:
@@ -739,4 +742,4 @@ async def main() -> None:
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    asyncio.run(main(templates_only="--templates-only" in sys.argv))

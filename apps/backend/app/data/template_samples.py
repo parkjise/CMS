@@ -36,13 +36,31 @@ def load_menu(code: str) -> list[dict]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+@lru_cache
+def load_titles(code: str) -> dict[str, str]:
+    """메뉴에 없는 페이지 이름 {key: title} (T-322).
+
+    app/data/templates/{code}.titles.json — 클라이언트 매니페스트에서 메뉴 파일에
+    없는 페이지(홈 제외)의 이름과 같아야 한다 (클라이언트 테스트가 비교).
+    """
+    path = _DIR / f"{code}.titles.json"
+    if not path.exists():
+        return {}
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
 def template_pages(code: str) -> list[dict]:
     """코드형 템플릿의 모든 페이지 [{key, title, parent?}] — 홈 · 메뉴 · 샘플 순.
 
-    메뉴에 없는 페이지(샘플에만 있는 것)는 이름 대신 주소를 쓴다.
+    메뉴에 없는 페이지는 이름 파일(titles.json)의 이름, 그래도 없으면 주소를 쓴다.
     """
     pages = [{"key": "home", "title": "홈"}, *load_menu(code)]
     known = {p["key"] for p in pages}
+    titles = load_titles(code)
     sample_pages = load_sample(code).get("pages") or {}
-    pages += [{"key": key, "title": key} for key in sample_pages if key not in known]
+    pages += [
+        {"key": key, "title": titles.get(key, key)}
+        for key in sample_pages
+        if key not in known
+    ]
     return pages
