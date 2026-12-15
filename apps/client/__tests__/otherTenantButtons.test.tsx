@@ -11,7 +11,7 @@ import { NoticeWriteLink } from '@/templates/shared/board/NoticeWriteLink'
 import TenantLoginPage from '@/app/[tenant_slug]/login/page'
 
 const replace = vi.fn()
-vi.mock('next/navigation', () => ({ useRouter: () => ({ replace }) }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ replace }), usePathname: () => '/test-tenant' }))
 
 const SITE = 'tenant-a'
 const userOf = (tenant_id: string | null, role = 'TENANT_ADMIN') => ({ id: 'u', tenant_id, role }) as User
