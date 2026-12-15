@@ -14,6 +14,7 @@ import { SnsChannelRow } from '@/components/sns/SnsChannelRow'
 import { useNotificationSettings } from '@/hooks/useNotificationSettings'
 import { type FloatingPosition, useSnsSettings, useUpdateSns } from '@/hooks/useSns'
 import { pickErrorMessage } from '@/lib/errorMessages'
+import { PageTitle } from '@/components/layout/PageTitle'
 
 interface ChannelDraft {
   kakao_url: string
@@ -87,12 +88,10 @@ export function SnsPage() {
 
   return (
     <div className="space-y-6 p-6 md:p-8">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">SNS · 알림 설정</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          SNS 채널 링크를 등록하면 고객 홈페이지 푸터에 자동으로 노출됩니다.
-        </p>
-      </div>
+      <PageTitle
+        title="SNS · 알림 설정"
+        description="SNS 채널 링크를 등록하면 고객 홈페이지 푸터에 자동으로 노출됩니다."
+      />
 
       <ReadOnlyFieldset className="min-w-0 space-y-6">
       {/* SNS 채널 */}

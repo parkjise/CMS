@@ -234,7 +234,8 @@ describe('GEO 설정', () => {
   it('쉬운 말 한 줄 · SEO 바로가기 · 입력한 항목 수 (T-230)', async () => {
     const user = userEvent.setup()
     renderAt('/admin/site/geo', <GeoPage />)
-    expect(await screen.findByText('AI 답변 서비스에 브랜드 소개')).toBeInTheDocument()
+    // 쉬운 말 한 줄은 제목 옆 도움말 안에 (T-323)
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('AI 답변 서비스에 브랜드 소개')
     expect(await screen.findByRole('link', { name: 'SEO 설정에서 바꾸기 →' })).toHaveAttribute(
       'href',
       '/admin/site/seo'

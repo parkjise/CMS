@@ -311,7 +311,7 @@ export function BoardsPage() {
         <div
           role="group"
           aria-label="사용 상태"
-          className="flex min-h-14 items-end gap-6 overflow-x-auto border-b border-slate-200 px-6"
+          className="flex min-h-14 items-end gap-6 overflow-x-auto overflow-y-hidden px-6 shadow-[inset_0_-1px_0_0_var(--color-slate-200)]"
         >
           {STATUS_TABS.map(({ value, label }) => (
             <button
@@ -320,7 +320,7 @@ export function BoardsPage() {
               aria-pressed={selectedStatus === value}
               onClick={() => updateFilter('status', value)}
               className={[
-                '-mb-px flex items-center gap-2 whitespace-nowrap border-b-2 px-0.5 pb-3.5 pt-4 text-[13px]',
+                'flex items-center gap-2 whitespace-nowrap border-b-2 px-0.5 pb-3.5 pt-4 text-[13px]',
                 selectedStatus === value
                   ? 'border-blue-600 font-semibold text-blue-700'
                   : 'border-transparent text-slate-500 hover:text-slate-800',

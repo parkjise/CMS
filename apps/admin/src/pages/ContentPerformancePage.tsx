@@ -12,6 +12,7 @@ import {
   usePerformanceSuggestions,
 } from '@/hooks/useContentPerformance'
 import { pickErrorMessage } from '@/lib/errorMessages'
+import { PageTitle } from '@/components/layout/PageTitle'
 
 /**
  * 콘텐츠 성과 분석 (T-291, 원본 CM-09 ②) — 조회 · 방문자 · 클릭률 · 전환, 앞 기간 비교,
@@ -52,15 +53,12 @@ export const ContentPerformancePage = () => {
   const [suggestions, setSuggestions] = useState<PerfSuggestion[] | null>(null)
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 p-6 md:p-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">콘텐츠 성과 분석</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            페이지 · 콘텐츠의 조회, 클릭, 문의 전환을 봐요. 방문자를 알아볼 수 있는 정보는 모으지
-            않아요.
-          </p>
-        </div>
+        <PageTitle
+          title="콘텐츠 성과 분석"
+          description="페이지 · 콘텐츠의 조회, 클릭, 문의 전환을 봐요. 방문자를 알아볼 수 있는 정보는 모으지 않아요."
+        />
         <label className="flex items-center gap-2 text-sm">
           기간
           <select

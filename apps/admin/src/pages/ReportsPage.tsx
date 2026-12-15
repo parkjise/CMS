@@ -1,11 +1,12 @@
 import { useCanEdit } from '@/hooks/useCanEdit'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { AlertTriangle, CheckCircle2, Sparkles } from 'lucide-react'
+import { AlertTriangle, CheckCircle2 } from 'lucide-react'
 import { Button, toast } from '@cms/ui'
 import { type Report, useCreateReport, useReport, useReports } from '@/hooks/useReports'
 import { pickErrorMessage } from '@/lib/errorMessages'
 import { fixLink, periodLabel } from '@/lib/reportLinks'
+import { PageTitle } from '@/components/layout/PageTitle'
 
 /** AI 월간 리포트 (기획서 13.2 기능 3 · 13.4, T-073-A) */
 export function ReportsPage() {
@@ -34,15 +35,10 @@ export function ReportsPage() {
   return (
     <div className="space-y-6 p-6 md:p-8">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900">
-            <Sparkles className="h-6 w-6 text-violet-600" aria-hidden="true" />
-            월간 리포트
-          </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            매달 1일 지난달 홈페이지 · 방문 · 문의를 분석해 잘 되는 점과 손볼 점을 알려 드려요.
-          </p>
-        </div>
+        <PageTitle
+          title="월간 리포트"
+          description="매달 1일 지난달 홈페이지 · 방문 · 문의를 분석해 잘 되는 점과 손볼 점을 알려 드려요."
+        />
         <div className="flex flex-col items-end gap-1">
           <Button onClick={handleCreate} disabled={!canEdit || create.isPending || quota?.remaining === 0}>
             {create.isPending ? '분석 중…' : '지금 분석하기'}

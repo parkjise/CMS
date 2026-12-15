@@ -1,8 +1,8 @@
 import { Link, useSearchParams } from 'react-router'
-import { Languages } from 'lucide-react'
 import { type TranslationRow, useTranslationRows } from '@/hooks/useContentTranslations'
 import { useContentTypes } from '@/hooks/useContentTypes'
 import { useSiteLocales } from '@/hooks/useSiteLocales'
+import { PageTitle } from '@/components/layout/PageTitle'
 
 const STATE: Record<string, [string, string]> = {
   none: ['번역 없음', 'bg-slate-100 text-slate-500'],
@@ -35,16 +35,10 @@ export function ContentTranslationsPage() {
 
   return (
     <div className="space-y-6 p-6 md:p-8">
-      <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900">
-          <Languages className="h-6 w-6 text-slate-400" aria-hidden />
-          다국어 콘텐츠
-        </h1>
-        <p className="mt-1 text-sm text-slate-500">
-          원문(한국어) 콘텐츠를 언어마다 옮겨요. 언어 페이지는 공개한 번역을, 없으면 원문을 보여
-          줘요.
-        </p>
-      </div>
+      <PageTitle
+        title="다국어 콘텐츠"
+        description="원문(한국어) 콘텐츠를 언어마다 옮겨요. 언어 페이지는 공개한 번역을, 없으면 원문을 보여 줘요."
+      />
 
       {locales && (!locales.enabled || on.length === 0) ? (
         <p

@@ -30,6 +30,7 @@ import { pickErrorMessage } from '@/lib/errorMessages'
 import { collapseSame, lineDiff } from '@/lib/lineDiff'
 import { fromSeoulInput, seoulDateTime } from '@/lib/seoulTime'
 import { useAuthStore } from '@/stores/authStore'
+import { PageTitle } from '@/components/layout/PageTitle'
 
 const CLIENT_BASE_URL = import.meta.env.VITE_CLIENT_BASE_URL ?? 'http://localhost:3000'
 const BODY_MAX = 30000
@@ -520,14 +521,10 @@ export function PoliciesPage() {
 
   return (
     <div className="space-y-6 p-6 md:p-8">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">약관 · 정책 관리</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          홈페이지 푸터와 회원가입 · 상담 · 예약의 [보기]에 나오는 이용약관과
-          개인정보처리방침이에요. 고칠 때마다 새 버전으로 남고, 방문자의 동의 기록에는 그때의 버전이
-          함께 저장돼요.
-        </p>
-      </div>
+      <PageTitle
+        title="약관 · 정책 관리"
+        description="홈페이지 푸터와 회원가입 · 상담 · 예약의 [보기]에 나오는 이용약관과 개인정보처리방침이에요. 고칠 때마다 새 버전으로 남고, 방문자의 동의 기록에는 그때의 버전이 함께 저장돼요."
+      />
       <div
         className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
         role="note"

@@ -5,6 +5,7 @@ import { SubscriptionTab } from '@/components/billing/tabs/SubscriptionTab'
 import { PaymentMethodTab } from '@/components/billing/tabs/PaymentMethodTab'
 import { PaymentHistoryTab } from '@/components/billing/tabs/PaymentHistoryTab'
 import { DomainTab } from '@/components/billing/tabs/DomainTab'
+import { PageTitle } from '@/components/layout/PageTitle'
 
 type TabKey = 'subscription' | 'method' | 'history' | 'domain'
 
@@ -21,20 +22,18 @@ export function BillingPage() {
 
   return (
     <div className="space-y-6 p-6 md:p-8">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">요금제 · 결제</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          구독·결제 수단·결제 내역·도메인을 관리합니다.
-        </p>
-      </div>
+      <PageTitle
+        title="요금제 · 결제"
+        description="구독·결제 수단·결제 내역·도메인을 관리합니다."
+      />
 
-      <div className="flex gap-1 overflow-x-auto border-b border-slate-200">
+      <div className="flex gap-1 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_0_var(--color-slate-200)]">
         {TABS.map((t) => (
           <button
             key={t.key}
             type="button"
             onClick={() => setTab(t.key)}
-            className={`-mb-px shrink-0 border-b-2 px-4 py-2 text-sm font-medium whitespace-nowrap transition ${
+            className={`shrink-0 border-b-2 px-4 py-2 text-sm font-medium whitespace-nowrap transition ${
               tab === t.key
                 ? 'border-blue-600 text-blue-600'
                 : 'border-transparent text-slate-500 hover:text-slate-800'

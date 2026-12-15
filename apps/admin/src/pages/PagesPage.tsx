@@ -43,6 +43,7 @@ import {
 import { pickErrorMessage } from '@/lib/errorMessages'
 import { adminPagePath, pagePath, treeOrder } from '@/lib/pageKey'
 import { ACCESS_BADGE } from '@/lib/pageAccess'
+import { PageTitle } from '@/components/layout/PageTitle'
 
 type Tab = 'pages' | 'trash'
 type OriginFilter = 'all' | 'TEMPLATE' | 'CUSTOM'
@@ -118,13 +119,10 @@ export function PagesPage() {
   return (
     <div className="space-y-6 p-6 md:p-8">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">페이지 관리</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            홈페이지의 페이지와 각 페이지의 섹션을 관리합니다.
-            {enabled && ' 필요한 페이지를 직접 추가할 수 있어요.'}
-          </p>
-        </div>
+        <PageTitle
+          title="페이지 관리"
+          description={`홈페이지의 페이지와 각 페이지의 섹션을 관리합니다.${enabled ? ' 필요한 페이지를 직접 추가할 수 있어요.' : ''}`}
+        />
         <div className="flex flex-col items-start gap-2 sm:items-end">
           {editable && data && <AddBar limits={data.limits} onAdd={() => openAdd(null)} />}
           {siteLocales?.enabled && <SiteLanguagesButton locales={siteLocales} canEdit={canEdit} />}

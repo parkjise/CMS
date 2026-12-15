@@ -58,6 +58,7 @@ import { pickErrorMessage } from '@/lib/errorMessages'
 import { UsageList } from '@/components/contents/UsageList'
 import { ContentClassifyDialog } from '@/components/contents/ContentClassifyDialog'
 import { ContentVersionHistory } from '@/components/contents/ContentVersionHistory'
+import { PageTitle } from '@/components/layout/PageTitle'
 
 const PAGE_SIZE = 20
 // 끌어서 순서를 바꿀 때는 한 유형의 항목을 한 화면에 모두 불러온다
@@ -177,7 +178,7 @@ export function ContentItemsPage() {
   if (types && !enabled) {
     return (
       <div className="space-y-6 p-6 md:p-8">
-        <h1 className="text-2xl font-bold text-slate-900">콘텐츠 목록</h1>
+        <PageTitle title="콘텐츠 목록" />
         <div
           className="rounded-md border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600"
           role="note"
@@ -191,13 +192,10 @@ export function ContentItemsPage() {
   return (
     <div className="space-y-6 p-6 md:p-8">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">콘텐츠 목록</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            홈페이지 섹션에 들어갈 서비스 · FAQ · 연혁 같은 정보를 관리합니다. 공개한 콘텐츠만
-            홈페이지에 나와요.
-          </p>
-        </div>
+        <PageTitle
+          title="콘텐츠 목록"
+          description="홈페이지 섹션에 들어갈 서비스 · FAQ · 연혁 같은 정보를 관리합니다. 공개한 콘텐츠만 홈페이지에 나와요."
+        />
         {editable && (types?.types.length ?? 0) > 0 && (
           <Button type="button" onClick={() => navigate(newPath)}>
             <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
