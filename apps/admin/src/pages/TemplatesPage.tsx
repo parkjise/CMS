@@ -82,7 +82,12 @@ export function TemplatesPage() {
 
   const handleRollback = () => {
     rollbackMutation.mutate(undefined, {
-      onSuccess: () => toast.success('이전 템플릿 상태로 롤백했습니다.'),
+      onSuccess: (result) =>
+        toast.success(
+          result
+            ? '이전 템플릿 상태로 롤백했습니다.'
+            : '템플릿을 적용하기 전으로 되돌렸어요. 다시 템플릿을 골라 주세요.',
+        ),
       onError: () => toast.error('롤백할 변경 이력이 없습니다.'),
     })
   }

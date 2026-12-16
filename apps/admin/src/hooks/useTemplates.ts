@@ -136,7 +136,8 @@ export function useRollbackTemplate() {
   const invalidate = useInvalidateTemplates()
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async (): Promise<TemplateOverride> => {
+    // 첫 적용까지 되돌리면 템플릿 선택이 없어져 null (T-326)
+    mutationFn: async (): Promise<TemplateOverride | null> => {
       const { data } = await api.post('/v1/templates/rollback')
       return data.data
     },

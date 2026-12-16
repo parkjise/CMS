@@ -363,7 +363,10 @@ async def apply_template(
         )
         db.add(override)
         if content_snapshot is not None:
-            # 첫 적용이라 되돌릴 템플릿은 없지만, 교체 전 콘텐츠는 복원할 수 있게 남긴다
+            # 첫 적용이라 되돌릴 템플릿은 없지만, 교체 전 콘텐츠는 복원하게 남긴다.
+            # 되돌리면 템플릿 선택도 함께 지운다 — 템플릿만 남으면 처음 콘텐츠를 못 그려
+            # 홈이 빈다 (T-326)
+            content_snapshot["first_apply"] = True
             db.add(
                 TemplateChangeHistory(
                     tenant_id=tenant_id,
@@ -411,8 +414,12 @@ async def switch_impact(
 async def rollback_template(
     db: AsyncSession,
     tenant_id: uuid.UUID,
-) -> TenantTemplateOverride:
-    """최근 변경 이력으로 복구한다. 이력이 없으면 400."""
+) -> TenantTemplateOverride | None:
+    """최근 변경 이력으로 복구한다. 이력이 없으면 400.
+
+    첫 적용을 되돌리면 템플릿 선택도 지워 적용 전(업종 기본 디자인)으로 돌아가고
+    None 을 돌려준다 (T-326).
+    """
     history_row = (
         await db.execute(
             select(TemplateChangeHistory)
@@ -462,12 +469,17 @@ async def rollback_template(
         )
 
     await db.delete(history_row)
+    first_apply = bool(snapshot.get("first_apply"))
+    if first_apply:
+        await db.delete(override)
 
     await db.commit()
     # 되돌린 템플릿도 바로 발행 (T-275)
     await page_version.publish_isolated(tenant_id, memo=AUTO_MEMO_TEMPLATE)
-    await db.refresh(override)
     await _purge_site_cache(db, tenant_id)
+    if first_apply:
+        return None
+    await db.refresh(override)
     return override
 
 
