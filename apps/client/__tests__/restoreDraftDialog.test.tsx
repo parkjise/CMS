@@ -21,7 +21,7 @@ const setAuth = (isLoggedIn: boolean, isInitialized: boolean) =>
 
 beforeEach(() => {
   useClientAuthStore.setState({ user: null, isLoggedIn: false, isInitialized: false })
-  useEditStore.setState({ isEditMode: false, pendingChanges: draft, isDirty: true })
+  useEditStore.setState({ isEditMode: false, pendingChanges: draft, isDirty: true, draftOwner: null })
 })
 afterEach(cleanup)
 
@@ -54,5 +54,33 @@ describe('RestoreDraftDialog', () => {
     setAuth(true, true)
     act(() => useEditStore.getState().updateField('s1', 'main_title', '편집 중', '옛 제목'))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  describe('다른 계정이 남긴 초안 (T-334)', () => {
+    const login = (id: string) =>
+      act(() =>
+        useClientAuthStore.setState({
+          user: { id, tenant_id: 't-' + id, role: 'TENANT_ADMIN' } as never,
+          isLoggedIn: true,
+          isInitialized: true,
+        }),
+      )
+
+    it('같은 브라우저에서 다른 계정으로 로그인하면 묻지 않고 버린다', () => {
+      useEditStore.setState({ draftOwner: 'user-a' })
+      render(<RestoreDraftDialog />)
+      login('user-b')
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(useEditStore.getState().pendingChanges).toEqual({})
+    })
+
+    it('고칠 때 계정을 적어 두고, 같은 계정이면 그대로 묻는다', () => {
+      useEditStore.setState({ pendingChanges: {}, isDirty: false })
+      login('user-a')
+      act(() => useEditStore.getState().updateField('s1', 'main_title', '새 제목', '옛 제목'))
+      expect(useEditStore.getState().draftOwner).toBe('user-a')
+      render(<RestoreDraftDialog />)
+      expect(screen.getByRole('dialog')).toBeInTheDocument()
+    })
   })
 })

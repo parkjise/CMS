@@ -43,6 +43,8 @@ interface EditStore {
   isEditMode: boolean
   pendingChanges: Record<string, PendingChange>
   isDirty: boolean
+  /** 초안을 쓴 계정 — 다른 계정으로 로그인하면 그 초안을 묻지 않고 버린다 (T-334) */
+  draftOwner: string | null
   isAiPanelOpen: boolean
   /** 미리보기 — 편집 표시를 숨기고 저장 전 내용을 방문자 화면처럼 (기획서 12.2, T-065-B) */
   isPreview: boolean
@@ -100,6 +102,7 @@ export const useEditStore = create<EditStore>()(
       isEditMode: false,
       pendingChanges: {},
       isDirty: false,
+      draftOwner: null,
       isAiPanelOpen: false,
       isPreview: false,
 
@@ -152,6 +155,7 @@ export const useEditStore = create<EditStore>()(
             },
           },
           isDirty: true,
+          draftOwner: useClientAuthStore.getState().user?.id ?? state.draftOwner,
         }))
       },
 
@@ -171,7 +175,7 @@ export const useEditStore = create<EditStore>()(
         const { data } = await authApi.post('/edit/batch-save', { changes })
         const result = data.data as SaveResult
         if (result.failed_count === 0) {
-          set({ pendingChanges: {}, isDirty: false })
+          set({ pendingChanges: {}, isDirty: false, draftOwner: null })
           // 저장은 초안 — [저장 후 발행]이면 고친 섹션의 페이지를 공개 화면으로 (T-275)
           if (options?.publish) {
             const sectionIds = [...new Set(changes.map((c) => c.section_id))]
@@ -187,7 +191,7 @@ export const useEditStore = create<EditStore>()(
         return result
       },
 
-      discardAll: () => set({ pendingChanges: {}, isDirty: false }),
+      discardAll: () => set({ pendingChanges: {}, isDirty: false, draftOwner: null }),
 
       hasPersistedDraft: () => Object.keys(get().pendingChanges).length > 0,
     }),
@@ -196,6 +200,7 @@ export const useEditStore = create<EditStore>()(
       partialize: (state) => ({
         pendingChanges: state.pendingChanges,
         isDirty: state.isDirty,
+        draftOwner: state.draftOwner,
       }),
     },
   ),
