@@ -277,8 +277,8 @@ async def apply_template(
     template_id: uuid.UUID,
     user_id: uuid.UUID | None,
     content_mode: str = CONTENT_KEEP,
-) -> tuple[TenantTemplateOverride, int]:
-    """템플릿을 적용한다. (적용 상태, 새로 추가 · 채운 섹션 수) 를 돌려준다.
+) -> tuple[TenantTemplateOverride, int, int]:
+    """템플릿을 적용한다. (적용 상태, 새로 추가 · 채운 섹션 수, 글을 옮긴 블록 수).
 
     - 플랜 잠금 템플릿이면 403
     - 기존 적용 상태가 있으면 롤백용 이력 스냅샷을 남긴다
@@ -302,11 +302,12 @@ async def apply_template(
             detail="이 템플릿에는 샘플 콘텐츠가 없습니다.",
         )
 
-    from app.services import code_layout
+    from app.services import code_layout, template_carry
 
     content_snapshot: dict | None = None
     created_ids: list[uuid.UUID] = []
     filled_count = 0
+    carried_count = 0
     # 템플릿별 구성 보관 (T-307, 11.12) — 새 템플릿이 그리지 않는 섹션은 보관하고,
     # 그 템플릿을 쓰던 때 보관한 섹션은 되살린다 (샘플로 교체면 되살리지 않는다)
     code = code_layout.owner_code(template)
@@ -322,11 +323,16 @@ async def apply_template(
         created_ids = await copy_sample_sections(db, tenant_id, template)
     elif template.renderer == "code":
         # 콘텐츠 유지: 그 템플릿 섹션이 하나도 없는 페이지만 샘플 구성으로
-        created_ids = await code_layout.copy_pages(
+        fresh_pages = await code_layout.empty_sample_pages(db, tenant_id, template)
+        created_ids = await code_layout.copy_pages(db, tenant_id, template, fresh_pages)
+        # 지금 템플릿에서 고친 같은 종류 블록의 글 · 이미지를 옮긴다 (T-327)
+        carried_count = await template_carry.carry_over(
             db,
             tenant_id,
-            template,
-            await code_layout.empty_sample_pages(db, tenant_id, template),
+            archived_ids,
+            _sample_pages(template),
+            fresh_pages,
+            created_ids,
         )
     else:
         # 테마형: 홈에 보일 섹션이 없는 종류만 시작 문구로 (T-055-A)
@@ -385,7 +391,7 @@ async def apply_template(
         tenant_id, author_id=user_id, memo=AUTO_MEMO_TEMPLATE
     )
     await _purge_site_cache(db, tenant_id)
-    return override, len(created_ids) + filled_count
+    return override, len(created_ids) + filled_count, carried_count
 
 
 async def switch_impact(
@@ -398,16 +404,25 @@ async def switch_impact(
     code = code_layout.owner_code(template)
     foreign = await code_layout.foreign_sections(db, tenant_id, code)
     restored = await code_layout.archived_sections(db, tenant_id, code)
-    fresh = 0
+    fresh: list[str] = []
+    carried = 0
     if template.renderer == "code":
+        from app.services import template_carry
+
         # 보관 · 되살린 뒤에도 그 템플릿 섹션이 없는 샘플 페이지
         kept = await code_layout.own_pages(db, tenant_id, code)
         kept |= {s.page_key for s in restored}
-        fresh = len([k for k in _sample_pages(template) if k not in kept])
+        samples = _sample_pages(template)
+        fresh = [k for k in samples if k not in kept]
+        # 내 콘텐츠 유지일 때 글 · 이미지가 옮겨지는 블록 (T-327)
+        carried = await template_carry.planned_count(
+            db, tenant_id, [s.id for s in foreign], samples, fresh
+        )
     return {
         "archived_count": len(foreign),
         "restored_count": len(restored),
-        "fresh_page_count": fresh,
+        "fresh_page_count": len(fresh),
+        "carried_count": carried,
     }
 
 

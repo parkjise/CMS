@@ -172,6 +172,19 @@ describe('적용 확인 — 템플릿별 구성 보관 안내 (T-308, 기획서 
     expect(screen.getByText(/지금 구성은 보관하고/)).toBeInTheDocument()
   })
 
+  it('고친 글이 옮겨지는 블록 수를 알린다 (T-327)', () => {
+    render(
+      <ApplyConfirmDialog
+        template={code}
+        impact={{ archived_count: 12, restored_count: 0, fresh_page_count: 22, carried_count: 3 }}
+        isApplying={false}
+        onConfirm={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    )
+    expect(screen.getByText(/직접 고친 블록 3개의 글·이미지는/)).toBeInTheDocument()
+  })
+
   it('보관할 블록이 없으면 예전 안내 그대로', () => {
     render(
       <ApplyConfirmDialog
