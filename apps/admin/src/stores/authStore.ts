@@ -2,6 +2,7 @@ import axios from 'axios'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { User } from '@cms/types'
+import { queryClient } from '@/lib/queryClient'
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000/api'
 
@@ -84,6 +85,9 @@ export const useAuthStore = create<AuthState>()(
           { withCredentials: true }
         )
         const { access_token, user } = data.data
+        // 앞 계정이 불러 둔 화면 데이터를 버린다 — 다른 사업체로 로그인해도 앞 사업체 내용이
+        // 잠깐 보이고, 그대로 저장하면 옮겨 적히던 문제 (T-334)
+        queryClient.clear()
         // 방금 받은 토큰이 있으니 initialize 의 refresh 는 필요 없다 — 관리자 화면과 API 가
         // 다른 사이트면 쿠키가 안 가 refresh 가 401 이 나고 바로 로그아웃되던 문제
         set({
@@ -103,6 +107,8 @@ export const useAuthStore = create<AuthState>()(
             { withCredentials: true }
           )
         } finally {
+          // 이 계정으로 불러 둔 화면 데이터를 지운다 — 다음 계정에 보이지 않게 (T-334)
+          queryClient.clear()
           set({
             accessToken: null,
             user: null,

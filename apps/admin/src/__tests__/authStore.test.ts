@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { tokenSubject, useAuthStore } from '@/stores/authStore'
+import { queryClient } from '@/lib/queryClient'
 import { server } from './server'
 
 const BASE = 'http://localhost:8000/api'
@@ -31,6 +32,16 @@ describe('authStore', () => {
     expect(state.isAuthenticated).toBe(true)
     expect(state.user?.email).toBe('admin@example.com')
     expect(state.tenantSlug).toBe('test-slug')
+  })
+
+  it('로그아웃 · 다시 로그인하면 앞 계정이 불러 둔 화면 데이터를 지운다 (T-334)', async () => {
+    queryClient.setQueryData(['sections'], [{ id: 'other-tenant-section' }])
+    await useAuthStore.getState().logout()
+    expect(queryClient.getQueryData(['sections'])).toBeUndefined()
+
+    queryClient.setQueryData(['templates'], { current_template_id: 'qa-tenant' })
+    await useAuthStore.getState().login('admin@example.com', 'correct', 'test-slug')
+    expect(queryClient.getQueryData(['templates'])).toBeUndefined()
   })
 
   it('login 직후 initialize 는 refresh 를 다시 부르지 않는다 (API 가 다른 사이트면 쿠키가 안 감)', async () => {

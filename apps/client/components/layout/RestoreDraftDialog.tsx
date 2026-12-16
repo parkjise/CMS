@@ -35,6 +35,12 @@ export function RestoreDraftDialog() {
       discardAll()
       return
     }
+    // 다른 계정이 남긴 초안 — 같은 브라우저에서 계정을 바꿨다. 묻지 않고 버린다 (T-334)
+    const owner = useEditStore.getState().draftOwner
+    if (owner && owner !== useClientAuthStore.getState().user?.id) {
+      discardAll()
+      return
+    }
     // 다른 사업체 홈페이지에서는 묻지 않는다 — 자기 사이트의 초안이라 지우지도 않는다 (T-144)
     if (!canEditSite(useClientAuthStore.getState())) return
     setOpen(true)
