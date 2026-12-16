@@ -1,19 +1,27 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { SnsSettings } from '@/hooks/useSns'
 
-// SNS 노출 위치 설정 (T-038-A, 기획서 AD-03) — 예전엔 잠긴 placeholder
+// SNS 설정 (AD-03) — 노출 위치 (T-038-A) · 새 채널 · 불러오기 실패 (T-330) ·
+// SNS 기획서 v1.0 개선 (T-331): 스위치 없음, 채널 수, 되돌리기 · 삭제 확인, 변경 취소, 템플릿별 안내
 
 const mutateAsync = vi.fn()
+const testUrl = vi.fn()
 const snsData = vi.fn()
 const snsLoading = vi.fn(() => false)
 const snsError = vi.fn(() => false)
 const refetch = vi.fn()
+const limit = vi.fn(() => ({ plan: 'BASIC', channel_limit: 2 }))
+const templates = vi.fn<() => unknown>(() => undefined)
 vi.mock('@/hooks/useSns', () => ({
   useSnsSettings: () => ({ data: snsData(), isLoading: snsLoading(), isError: snsError(), refetch }),
+  useSnsLimit: () => ({ data: limit() }),
   useUpdateSns: () => ({ mutateAsync, isPending: false }),
-  useTestSnsUrl: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useTestSnsUrl: () => ({ mutateAsync: testUrl, isPending: false }),
+}))
+vi.mock('@/hooks/useTemplates', () => ({
+  useTemplates: () => ({ data: templates() }),
 }))
 vi.mock('@/hooks/useNotificationSettings', () => ({
   useNotificationSettings: () => ({ data: undefined, isLoading: true }),
@@ -44,37 +52,54 @@ const settings = (over: Partial<SnsSettings> = {}): SnsSettings => ({
   ...over,
 })
 
-describe('SNS 노출 위치', () => {
+const saveButton = () => screen.getByRole('button', { name: 'SNS 설정 저장' })
+
+describe('SNS 설정', () => {
   beforeEach(() => {
     mutateAsync.mockReset().mockResolvedValue({})
+    testUrl.mockReset()
     snsData.mockReset()
     snsLoading.mockReset().mockReturnValue(false)
     snsError.mockReset().mockReturnValue(false)
     refetch.mockReset()
+    limit.mockReset().mockReturnValue({ plan: 'BASIC', channel_limit: 2 })
+    templates.mockReset().mockReturnValue(undefined)
   })
 
-  it('저장된 값이 오기 전에는 노출 위치를 바꿀 수 없다 — 늦게 온 값이 덮어쓰지 않게 (T-036-A)', () => {
+  it('저장된 값이 오기 전에는 노출 위치를 바꿀 수 없다 (T-036-A)', () => {
     snsLoading.mockReturnValue(true)
     snsData.mockReturnValue(undefined)
     render(<SnsPage />)
-    expect(screen.getByLabelText('푸터(Footer)에 SNS 아이콘 노출')).toBeDisabled()
-    expect(screen.getByLabelText('카카오톡 플로팅 버튼으로 노출')).toBeDisabled()
+    expect(screen.getByLabelText(/푸터에 SNS 표시/)).toBeDisabled()
+    expect(screen.getByLabelText(/카카오톡 상담 버튼 표시/)).toBeDisabled()
   })
 
-  it('저장된 값을 보여 주고, 바꿔서 저장하면 함께 보낸다', async () => {
+  it('스위치 없이 입력칸 6개가 늘 보이고, 예시 주소는 흐린 글자', () => {
+    snsData.mockReturnValue(null)
+    render(<SnsPage />)
+    expect(screen.queryByRole('switch')).toBeNull()
+    for (const name of ['인스타그램', '페이스북', '유튜브', '네이버 블로그', '네이버 플레이스', '카카오톡 채널']) {
+      expect(screen.getByLabelText(`${name} 주소`)).toHaveValue('')
+    }
+    expect(screen.getByLabelText('인스타그램 주소')).toHaveAttribute('placeholder', 'https://www.instagram.com/…')
+    expect(screen.getByText('0 / 2개')).toBeInTheDocument()
+  })
+
+  it('새 주소를 넣고 노출 위치를 바꿔 저장하면 함께 보낸다 (T-330)', async () => {
     const user = userEvent.setup()
     snsData.mockReturnValue(settings())
     render(<SnsPage />)
-
-    const footer = screen.getByLabelText('푸터(Footer)에 SNS 아이콘 노출')
-    expect(footer).toBeChecked()
-    await user.click(footer)
-    await user.selectOptions(screen.getByLabelText('플로팅 버튼 위치'), 'BOTTOM_LEFT')
-    await user.click(screen.getByRole('button', { name: /저장/ }))
-
+    expect(saveButton()).toBeDisabled() // 고친 것이 없으면 저장 잠금
+    await user.type(screen.getByLabelText('인스타그램 주소'), '  https://www.instagram.com/shop ')
+    await user.click(screen.getByLabelText(/푸터에 SNS 표시/))
+    await user.selectOptions(screen.getByLabelText('버튼 위치'), 'BOTTOM_LEFT')
+    expect(screen.getByText('2 / 2개')).toBeInTheDocument()
+    await user.click(saveButton())
     expect(mutateAsync).toHaveBeenCalledWith(
       expect.objectContaining({
+        instagram_url: 'https://www.instagram.com/shop',
         kakao_url: 'https://pf.kakao.com/_a',
+        facebook_url: '',
         show_in_footer: false,
         show_floating: true,
         floating_position: 'BOTTOM_LEFT',
@@ -82,52 +107,130 @@ describe('SNS 노출 위치', () => {
     )
   })
 
-  it('플로팅을 끄면 위치 선택이 잠긴다', async () => {
+  it('한도를 넘으면 몇 개를 지울지 알려 주고 저장을 막는다 — 지우면 다시 저장 가능', async () => {
+    const user = userEvent.setup()
+    snsData.mockReturnValue(settings({ instagram_url: 'https://www.instagram.com/a' }))
+    render(<SnsPage />)
+    await user.type(screen.getByLabelText('유튜브 주소'), 'https://www.youtube.com/@a')
+    expect(screen.getByRole('alert')).toHaveTextContent('BASIC에서는 최대 2개까지 등록할 수 있습니다. 주소 1개를 지워 주세요.')
+    expect(saveButton()).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: '인스타그램 삭제' }))
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(saveButton()).toBeEnabled()
+  })
+
+  it('형식이 틀리면 칸을 벗어날 때 안내하고 테스트 · 열기 · 저장을 막는다', async () => {
     const user = userEvent.setup()
     snsData.mockReturnValue(settings())
     render(<SnsPage />)
-    await user.click(screen.getByLabelText('카카오톡 플로팅 버튼으로 노출'))
-    expect(screen.getByLabelText('플로팅 버튼 위치')).toBeDisabled()
+    await user.type(screen.getByLabelText('유튜브 주소'), 'youtube.com/abc')
+    expect(screen.queryByText('https://를 포함한 전체 주소를 입력해 주세요.')).toBeNull()
+    await user.tab()
+    expect(screen.getByText('https://를 포함한 전체 주소를 입력해 주세요.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '유튜브 연결 테스트' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: '유튜브 열기' })).toBeDisabled()
+    expect(saveButton()).toBeDisabled()
   })
 
-  it('카카오톡 주소가 없으면 플로팅 안내', () => {
+  it('지운 주소는 되돌리기로 돌아오고, 저장할 때 한 번 묻는다', async () => {
+    const user = userEvent.setup()
+    snsData.mockReturnValue(settings())
+    render(<SnsPage />)
+    await user.click(screen.getByRole('button', { name: '카카오톡 채널 삭제' }))
+    expect(screen.getByText(/저장하면 이 주소를 사용하는 홈페이지 링크가 삭제됩니다/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '되돌리기' }))
+    expect(screen.getByLabelText('카카오톡 채널 주소')).toHaveValue('https://pf.kakao.com/_a')
+    expect(saveButton()).toBeDisabled()
+
+    await user.clear(screen.getByLabelText('카카오톡 채널 주소'))
+    await user.click(saveButton())
+    const dialog = await screen.findByRole('dialog')
+    expect(dialog).toHaveTextContent('카카오톡 채널 주소를 삭제합니다')
+    expect(dialog).toHaveTextContent('카카오톡 상담 버튼')
+    await user.click(within(dialog).getByRole('button', { name: '계속 편집' }))
+    expect(mutateAsync).not.toHaveBeenCalled()
+    await user.click(saveButton())
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: '삭제 후 저장' }))
+    expect(mutateAsync).toHaveBeenCalledWith(expect.objectContaining({ kakao_url: '' }))
+  })
+
+  it('변경 취소는 마지막 저장 상태로', async () => {
+    const user = userEvent.setup()
+    snsData.mockReturnValue(settings())
+    render(<SnsPage />)
+    await user.type(screen.getByLabelText('페이스북 주소'), 'https://www.facebook.com/a')
+    await user.click(screen.getByLabelText(/카카오톡 상담 버튼 표시/))
+    await user.click(screen.getByRole('button', { name: '변경 취소' }))
+    expect(screen.getByLabelText('페이스북 주소')).toHaveValue('')
+    expect(screen.getByLabelText(/카카오톡 상담 버튼 표시/)).toBeChecked()
+    expect(screen.getByRole('button', { name: '변경 취소' })).toBeDisabled()
+  })
+
+  it('연결 테스트 — 응답 확인 / 확인 불가, 검사 중 주소를 바꾸면 늦은 결과는 버린다', async () => {
+    const user = userEvent.setup()
+    snsData.mockReturnValue(settings())
+    render(<SnsPage />)
+    testUrl.mockResolvedValueOnce(true)
+    await user.click(screen.getByRole('button', { name: '카카오톡 채널 연결 테스트' }))
+    expect(await screen.findByText('응답 확인')).toBeInTheDocument()
+
+    let resolveLate: (v: boolean) => void = () => {}
+    testUrl.mockReturnValueOnce(new Promise<boolean>((r) => (resolveLate = r)))
+    await user.type(screen.getByLabelText('카카오톡 채널 주소'), 'b')
+    await user.click(screen.getByRole('button', { name: '카카오톡 채널 연결 테스트' }))
+    await user.type(screen.getByLabelText('카카오톡 채널 주소'), 'c')
+    resolveLate(false)
+    await new Promise((r) => setTimeout(r, 0))
+    expect(screen.queryByText(/확인 불가/)).toBeNull()
+
+    testUrl.mockResolvedValueOnce(false)
+    await user.click(screen.getByRole('button', { name: '카카오톡 채널 연결 테스트' }))
+    expect(await screen.findByText(/확인 불가/)).toBeInTheDocument()
+  })
+
+  it('카카오톡 주소 없이 상담 버튼을 켜 두면 안내', () => {
     snsData.mockReturnValue(settings({ kakao_url: null }))
     render(<SnsPage />)
-    expect(screen.getByRole('note')).toHaveTextContent('카카오톡 채널 주소를 넣어야')
+    expect(screen.getByRole('note')).toHaveTextContent('카카오톡 채널 주소를 입력하면 상담 버튼이 표시됩니다.')
+  })
+
+  it('상담 버튼을 끄면 위치 선택이 잠긴다', async () => {
+    snsData.mockReturnValue(settings())
+    render(<SnsPage />)
+    await userEvent.setup().click(screen.getByLabelText(/카카오톡 상담 버튼 표시/))
+    expect(screen.getByLabelText('버튼 위치')).toBeDisabled()
   })
 
   it('설정이 아직 없으면 기본값(모두 노출 · 우측 하단)', () => {
     snsData.mockReturnValue(null)
     render(<SnsPage />)
-    expect(screen.getByLabelText('푸터(Footer)에 SNS 아이콘 노출')).toBeChecked()
-    expect(screen.getByLabelText('카카오톡 플로팅 버튼으로 노출')).toBeChecked()
-    expect(screen.getByLabelText('플로팅 버튼 위치')).toHaveValue('BOTTOM_RIGHT')
+    expect(screen.getByLabelText(/푸터에 SNS 표시/)).toBeChecked()
+    expect(screen.getByLabelText(/카카오톡 상담 버튼 표시/)).toBeChecked()
+    expect(screen.getByLabelText('버튼 위치')).toHaveValue('BOTTOM_RIGHT')
   })
 
-  it('주소가 없는 채널도 스위치를 켜면 입력칸이 열려 새 주소를 넣고 저장한다 (T-330)', async () => {
+  it('다이나 — 빠른 메뉴 안이라 위치를 고르지 않고, 적용되는 곳을 알려 준다', () => {
     snsData.mockReturnValue(settings())
+    templates.mockReturnValue({
+      current_template_id: 'd',
+      templates: [{ id: 'd', code: 'TPL_DYNA', renderer: 'code' }],
+    })
     render(<SnsPage />)
-    const user = userEvent.setup()
-    expect(screen.queryByLabelText('인스타그램 주소')).toBeNull()
-    await user.click(screen.getByLabelText('인스타그램 활성화'))
-    await user.type(screen.getByLabelText('인스타그램 주소'), 'https://www.instagram.com/shop')
-    await user.click(screen.getByRole('button', { name: 'SNS 설정 저장' }))
-    expect(mutateAsync).toHaveBeenCalledWith(
-      expect.objectContaining({
-        instagram_url: 'https://www.instagram.com/shop',
-        kakao_url: 'https://pf.kakao.com/_a',
-      }),
-    )
+    expect(screen.getByText('푸터의 카카오톡 상담 버튼')).toBeInTheDocument()
+    expect(screen.getByText('오른쪽 빠른 메뉴의 카카오톡 상담')).toBeInTheDocument()
+    expect(screen.queryByLabelText('버튼 위치')).toBeNull()
+    expect(screen.getByText(/위치를 고를 수 없어요/)).toBeInTheDocument()
   })
 
-  it('켠 채널을 다시 끄면 입력칸이 닫힌다', async () => {
+  it('올리바 — 공통 상담 버튼이라 위치를 고른다', () => {
     snsData.mockReturnValue(settings())
+    templates.mockReturnValue({
+      current_template_id: 'o',
+      templates: [{ id: 'o', code: 'TPL_OLIVA', renderer: 'code' }],
+    })
     render(<SnsPage />)
-    const user = userEvent.setup()
-    await user.click(screen.getByLabelText('유튜브 활성화'))
-    expect(screen.getByLabelText('유튜브 주소')).toBeInTheDocument()
-    await user.click(screen.getByLabelText('유튜브 활성화'))
-    expect(screen.queryByLabelText('유튜브 주소')).toBeNull()
+    expect(screen.getByText('화면 하단 카카오톡 상담 버튼')).toBeInTheDocument()
+    expect(screen.getByLabelText('버튼 위치')).toBeEnabled()
   })
 
   it('불러오지 못하면 빈 칸으로 저장하지 못하게 막고 다시 시도를 준다 (T-330)', async () => {
@@ -135,8 +238,8 @@ describe('SNS 노출 위치', () => {
     snsData.mockReturnValue(undefined)
     render(<SnsPage />)
     expect(screen.getByRole('alert')).toHaveTextContent('SNS 설정을 불러오지 못했습니다.')
-    expect(screen.getByRole('button', { name: 'SNS 설정 저장' })).toBeDisabled()
-    expect(screen.queryByLabelText('인스타그램 활성화')).toBeNull()
+    expect(saveButton()).toBeDisabled()
+    expect(screen.queryByLabelText('인스타그램 주소')).toBeNull()
     await userEvent.setup().click(screen.getByRole('button', { name: '다시 시도' }))
     expect(refetch).toHaveBeenCalled()
     expect(mutateAsync).not.toHaveBeenCalled()
