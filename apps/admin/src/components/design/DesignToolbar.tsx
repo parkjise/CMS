@@ -63,7 +63,8 @@ export function DesignToolbar({ page }: DesignToolbarProps) {
   }
 
   return (
-    <header className="flex h-14 shrink-0 items-center gap-3 border-b border-slate-200 bg-white px-3">
+    // 좁은 화면에서는 줄을 바꿔 저장 · 발행 버튼이 화면 밖으로 밀리지 않게 (T-328)
+    <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-slate-200 bg-white px-3 py-2 lg:flex-nowrap lg:py-0">
       <Link
         to={adminPagePath(page.page_key)}
         className="inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-sm text-slate-600 hover:bg-slate-100"

@@ -1,7 +1,7 @@
 import { ReadOnlyFieldset } from '@/components/layout/ReadOnlyFieldset'
-import { useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, Smartphone, Sliders } from 'lucide-react'
-import { Link, Navigate, useNavigate, useParams } from 'react-router'
+import { Link, Navigate, useBlocker, useNavigate, useParams } from 'react-router'
 import { toast } from '@cms/ui'
 import { getFormForType } from '@/components/content/forms'
 import { MobileSettingsForm } from '@/components/content/forms/MobileSettingsForm'
@@ -20,6 +20,9 @@ import { useSharedBlockConfirm } from '@/components/contents/SharedBlockConfirm'
 import { adminPagePath } from '@/lib/pageKey'
 import { usePages } from '@/hooks/usePages'
 import { PublishControls } from '@/components/pages/PublishControls'
+import { UnsavedFormDialog } from '@/components/layout/UnsavedFormDialog'
+import { sectionTypeLabel } from '@/lib/sectionTypeLabels'
+import { useDirtyCapture } from '@/hooks/useDirtyCapture'
 
 type SubTab = 'desktop' | 'mobile'
 
@@ -27,6 +30,28 @@ export function SectionEditorPage() {
   const { sectionId, pageKey = 'home' } = useParams<{ sectionId: string; pageKey: string }>()
   const navigate = useNavigate()
   const [subTab, setSubTab] = useState<SubTab>('desktop')
+  // 입력칸을 고치고 저장하지 않은 채 나가거나 탭을 바꾸면 묻는다 (T-328, QA 2026-12-16)
+  const [dirty, setDirty] = useState(false)
+  const [pendingTab, setPendingTab] = useState<SubTab | null>(null)
+  const markDirty = useCallback(() => setDirty(true), [])
+  const dirtyHandlers = useDirtyCapture(markDirty)
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) => dirty && currentLocation.pathname !== nextLocation.pathname
+  )
+  useEffect(() => {
+    if (!dirty) return
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault()
+      e.returnValue = ''
+    }
+    window.addEventListener('beforeunload', onBeforeUnload)
+    return () => window.removeEventListener('beforeunload', onBeforeUnload)
+  }, [dirty])
+  const changeTab = (next: SubTab) => {
+    if (next === subTab) return
+    if (dirty) setPendingTab(next)
+    else setSubTab(next)
+  }
 
   const sectionQuery = useSection(sectionId)
   const shared = useSharedBlockConfirm({
@@ -88,6 +113,7 @@ export function SectionEditorPage() {
     try {
       await updateMutation.mutateAsync({ settings: preserveRichText(original, settings) })
       toast.success(SAVED_DRAFT)
+      setDirty(false)
     } catch {
       toast.error('저장에 실패했습니다. 잠시 후 다시 시도해주세요.')
     }
@@ -144,7 +170,7 @@ export function SectionEditorPage() {
         <div className="mt-2 flex flex-wrap items-baseline gap-3">
           <h1 className="text-2xl font-bold text-slate-900">{section.label}</h1>
           <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
-            {section.section_type}
+            {sectionTypeLabel(section.section_type)}
           </span>
           {/* 저장은 초안 — 이 섹션이 있는 페이지를 바로 발행 (T-275) */}
           {sectionPageRow && (
@@ -183,18 +209,21 @@ export function SectionEditorPage() {
             active={subTab === 'desktop'}
             icon={Sliders}
             label="기본 설정"
-            onClick={() => setSubTab('desktop')}
+            onClick={() => changeTab('desktop')}
           />
           <SubTabButton
             active={subTab === 'mobile'}
             icon={Smartphone}
             label="모바일 설정"
-            onClick={() => setSubTab('mobile')}
+            onClick={() => changeTab('mobile')}
           />
         </nav>
       </div>
 
-      <div className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm md:p-6">
+      <div
+        {...dirtyHandlers}
+        className="rounded-lg border border-slate-200 bg-white p-5 shadow-sm md:p-6"
+      >
         <ReadOnlyFieldset>
           <SectionPreviewContext.Provider value={previewActions}>
             {subTab === 'desktop' ? (
@@ -210,6 +239,25 @@ export function SectionEditorPage() {
           </SectionPreviewContext.Provider>
         </ReadOnlyFieldset>
       </div>
+      <UnsavedFormDialog
+        open={blocker.state === 'blocked'}
+        target="다른 화면으로"
+        onStay={() => blocker.reset?.()}
+        onDiscard={() => {
+          setDirty(false)
+          blocker.proceed?.()
+        }}
+      />
+      <UnsavedFormDialog
+        open={pendingTab !== null}
+        target="다른 탭으로"
+        onStay={() => setPendingTab(null)}
+        onDiscard={() => {
+          setDirty(false)
+          if (pendingTab) setSubTab(pendingTab)
+          setPendingTab(null)
+        }}
+      />
     </div>
   )
 }

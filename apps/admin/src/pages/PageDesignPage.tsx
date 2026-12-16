@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { ArrowLeft } from 'lucide-react'
 import { CanvasEditDialogs } from '@/components/design/CanvasEditDialogs'
@@ -17,6 +17,15 @@ import { HOME_PAGE, usePages } from '@/hooks/usePages'
 import { usePageDraft } from '@/hooks/usePageDraft'
 import { useDesignStore } from '@/stores/designStore'
 
+/** 좁은 화면(1024px 미만)에서 한 번에 한 칸만 — 구조 · 화면 · 속성 (T-328, QA 2026-12-16) */
+type Pane = 'tree' | 'canvas' | 'inspector'
+const PANES: { key: Pane; label: string }[] = [
+  { key: 'tree', label: '구조' },
+  { key: 'canvas', label: '화면' },
+  { key: 'inspector', label: '속성' },
+]
+const paneClass = (active: boolean) => `${active ? 'block' : 'hidden'} min-h-0 lg:block`
+
 /**
  * 비주얼 디자인 편집기 (T-269, 페이지 기획서 PM-03) — 전체 화면 3단.
  * 상단 툴바 / 좌 계층 트리 · 중앙 실제 홈페이지 캔버스 · 우 속성 패널, 세 곳이 같은 선택을 본다.
@@ -29,6 +38,12 @@ export function PageDesignPage() {
   const reset = useDesignStore((s) => s.reset)
   const resetSession = useDesignSessionStore((s) => s.reset)
   useAutosave(page?.id)
+  const [pane, setPane] = useState<Pane>('canvas')
+  // 좁은 화면에서 섹션을 고르면 바로 속성 칸으로
+  const selectedId = useDesignStore((s) => s.selection.sectionId)
+  useEffect(() => {
+    if (selectedId) setPane((p) => (p === 'tree' ? 'inspector' : p))
+  }, [selectedId])
 
   // 다른 페이지를 열면 선택 · 기기 · 변경 기록을 처음으로
   useEffect(() => {
@@ -51,14 +66,30 @@ export function PageDesignPage() {
       ) : (
         <>
           <DesignToolbar page={page} />
-          <div className="grid min-h-0 flex-1 grid-cols-[16rem_minmax(0,1fr)_22rem]">
-            <div className="min-h-0 border-r border-slate-200">
+          <div role="tablist" aria-label="편집 칸" className="flex shrink-0 border-b border-slate-200 lg:hidden">
+            {PANES.map(({ key, label }) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={pane === key}
+                onClick={() => setPane(key)}
+                className={`flex-1 border-b-2 py-2 text-sm font-medium ${
+                  pane === key ? 'border-blue-600 text-blue-600' : 'border-transparent text-slate-500'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[16rem_minmax(0,1fr)_22rem]">
+            <div className={`${paneClass(pane === 'tree')} lg:border-r lg:border-slate-200`}>
               <LayerTree page={page} sections={draft.data.sections} />
             </div>
-            <main className="min-h-0">
+            <main className={paneClass(pane === 'canvas')}>
               <CanvasFrame pageId={page.id} pageTitle={page.title} sections={draft.data.sections} />
             </main>
-            <div className="min-h-0 border-l border-slate-200">
+            <div className={`${paneClass(pane === 'inspector')} lg:border-l lg:border-slate-200`}>
               <InspectorPanel page={page} sections={draft.data.sections} />
             </div>
           </div>

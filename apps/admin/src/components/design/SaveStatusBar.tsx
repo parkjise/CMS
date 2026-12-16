@@ -5,6 +5,7 @@ import type { Page } from '@/hooks/usePages'
 import { PUBLISH_LABEL, needsPublish } from '@/lib/publishStatus'
 import { countWrites } from '@/lib/designOps'
 import { useDesignSessionStore } from '@/stores/designSessionStore'
+import { useDesignStore } from '@/stores/designStore'
 
 interface SaveStatusBarProps {
   pageId: string
@@ -26,6 +27,8 @@ export function SaveStatusBar({ pageId, version, publishStatus }: SaveStatusBarP
   const error = useDesignSessionStore((s) => s.error)
   const waiting = useDesignSessionStore((s) => countWrites(s.writes))
   const past = useDesignSessionStore((s) => s.past)
+  // 속성 패널 입력칸은 [저장]을 눌러야 저장된다 — 고친 채로는 '저장됨'이라 하지 않는다 (T-328)
+  const formDirty = useDesignStore((s) => s.formDirty)
   const retry = useRetrySave(pageId)
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
@@ -40,9 +43,15 @@ export function SaveStatusBar({ pageId, version, publishStatus }: SaveStatusBarP
   }, [open])
 
   return (
-    <footer className="flex h-9 shrink-0 items-center gap-4 border-t border-slate-200 bg-white px-3 text-xs text-slate-600">
+    <footer className="flex min-h-9 shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-t border-slate-200 bg-white px-3 text-xs text-slate-600">
       <span role="status" aria-live="polite" className="inline-flex items-center gap-1.5">
-        {status === 'saved' && (
+        {formDirty && status === 'saved' && (
+          <>
+            <span className="h-2 w-2 rounded-full bg-amber-500" aria-hidden />
+            입력칸에 저장하지 않은 내용이 있어요 — 오른쪽 [저장]을 눌러 주세요
+          </>
+        )}
+        {!formDirty && status === 'saved' && (
           <>
             <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" aria-hidden />
             저장됨

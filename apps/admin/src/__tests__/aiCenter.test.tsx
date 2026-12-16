@@ -6,6 +6,7 @@ import { renderWithQuery } from './renderWithQuery'
 import { outputText, type Generation } from '@/hooks/useAiCenter'
 import { AiCenterPage } from '@/pages/AiCenterPage'
 import { useAuthStore } from '@/stores/authStore'
+import { useFeatureStore } from '@/stores/featureStore'
 
 // AI 콘텐츠 센터 (T-289, CM-06)
 
@@ -103,6 +104,7 @@ const renderPage = () =>
 beforeEach(() => {
   for (const fn of [get, post, put, toastSuccess, toastError, toastInfo]) fn.mockReset()
   useAuthStore.setState({ user: { id: 'u1', role: 'TENANT_ADMIN' } } as never)
+  useFeatureStore.setState({ loaded: true, flags: { CONTENT_MANAGE: true } } as never)
   get.mockImplementation((url: string) => {
     if (url === '/v1/ai/center/options') return Promise.resolve({ data: { data: options } })
     if (url === '/v1/ai/center/history') return Promise.resolve({ data: { data: history() } })
@@ -273,5 +275,17 @@ describe('AI 콘텐츠 센터 — 이력 · 브랜드 톤', () => {
     expect(
       outputText('seo', { meta_title: '제목', meta_description: '설명', keywords: ['a', 'b'] })
     ).toBe('제목\n설명\na, b')
+  })
+})
+
+describe('AI 콘텐츠 센터 — 콘텐츠 관리가 꺼진 사업체 (T-328, QA TESTER-ERR-001)', () => {
+  it('콘텐츠 목록을 부르지 않고 [콘텐츠에서 고르기]도 숨긴다', async () => {
+    useFeatureStore.setState({ loaded: true, flags: { CONTENT_MANAGE: false } } as never)
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByRole('tab', { name: '번역' }))
+    expect(screen.getByLabelText('직접 붙여 넣기')).toBeInTheDocument()
+    expect(screen.queryByLabelText('콘텐츠에서 고르기')).not.toBeInTheDocument()
+    expect(get).not.toHaveBeenCalledWith('/v1/contents/items', expect.anything())
   })
 })

@@ -172,9 +172,10 @@ const cleanParams = (filters: ContentItemFilters) =>
     )
   )
 
-export function useContentItems(filters: ContentItemFilters) {
+export function useContentItems(filters: ContentItemFilters, options: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: [...CONTENT_ITEMS_KEY, 'list', filters],
+    enabled: options.enabled ?? true,
     queryFn: async (): Promise<ContentItemList> => {
       const { data } = await api.get('/v1/contents/items', { params: cleanParams(filters) })
       return data.data
