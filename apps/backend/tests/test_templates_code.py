@@ -213,6 +213,39 @@ class TestApplyContentMode:
         sections = await _sections(client, auth_headers)
         assert [s["id"] for s in sections] == [test_section["id"]]
 
+    async def test_rolling_back_first_apply_clears_template_choice(
+        self, client: AsyncClient, auth_headers, test_section, code_templates
+    ):
+        """T-326: 첫 적용까지 되돌리면 템플릿 선택도 지운다.
+
+        템플릿만 남고 처음 콘텐츠로 돌아가면 코드형 템플릿이 그 섹션을 못 그려
+        홈이 비었다 (올리바 → 다이나 → 롤백 2번).
+        """
+        await _apply(
+            client, auth_headers, code_templates["code"], "replace_with_sample"
+        )
+        await _apply(client, auth_headers, code_templates["empty"])
+
+        first = await client.post("/api/v1/templates/rollback", headers=auth_headers)
+        assert first.status_code == 200
+        assert first.json()["data"]["template_id"] == code_templates["code"]
+
+        second = await client.post("/api/v1/templates/rollback", headers=auth_headers)
+        assert second.status_code == 200
+        assert second.json()["data"] is None
+        listing = await client.get("/api/v1/templates", headers=auth_headers)
+        assert listing.json()["data"]["current_template_id"] is None
+        sections = await _sections(client, auth_headers)
+        assert [s["id"] for s in sections] == [test_section["id"]]
+
+        # 이력이 더 없으니 세 번째는 400, 다시 고르면 새 고객처럼 적용된다
+        third = await client.post("/api/v1/templates/rollback", headers=auth_headers)
+        assert third.status_code == 400
+        again = await _apply(
+            client, auth_headers, code_templates["code"], "replace_with_sample"
+        )
+        assert again.status_code == 200
+
     async def test_replace_without_sample_is_400(
         self, client: AsyncClient, auth_headers, code_templates
     ):

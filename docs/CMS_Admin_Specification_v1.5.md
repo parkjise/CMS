@@ -2352,7 +2352,7 @@ export interface TemplateManifest {
 |---|---|
 | 테넌트 생성 · 온보딩에서 템플릿 선택 (15.1) | 샘플 콘텐츠를 테넌트 섹션으로 **복사** (참조 아님) |
 | 템플릿 변경 — 기본값 `content_mode: 'keep'` | 기존 문구·이미지 유지 (11.1 원칙). 새 템플릿에만 있는 섹션은 샘플로 채워 추가. **코드형 템플릿은 11.12 '템플릿별 구성 보관'** — 그 템플릿에서 쓰던 구성이 있으면 그대로, 처음이면 그 템플릿 샘플 구성으로 시작 |
-| 템플릿 변경 — `content_mode: 'replace_with_sample'` | 확인 모달("지금 내용이 새 템플릿 샘플로 바뀝니다") 후 전체를 샘플로 교체. 교체 전 콘텐츠는 `template_change_history.content_snapshot` 에 저장해 7일 롤백 가능 |
+| 템플릿 변경 — `content_mode: 'replace_with_sample'` | 확인 모달("지금 내용이 새 템플릿 샘플로 바뀝니다") 후 전체를 샘플로 교체. 교체 전 콘텐츠는 `template_change_history.content_snapshot` 에 저장해 7일 롤백 가능. 첫 적용(이전 템플릿 없음)을 되돌리면 템플릿 선택도 지워 적용 전(업종 기본 디자인)으로 돌아가고 `POST /templates/rollback` 은 `data: null` (T-326) |
 
 #### 샘플 표시
 

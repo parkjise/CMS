@@ -88,7 +88,7 @@ async def template_switch_impact(
 
 @router.post(
     "/rollback",
-    response_model=ApiResponse[TenantTemplateOverrideResponse],
+    response_model=ApiResponse[TenantTemplateOverrideResponse | None],
     dependencies=[Depends(require_feature("TEMPLATE_SELECT"))],
 )
 async def rollback_template(
@@ -97,6 +97,9 @@ async def rollback_template(
     tenant_id: uuid.UUID = Depends(get_tenant_id),
 ):
     override = await template_service.rollback_template(db, tenant_id)
+    # 첫 적용을 되돌리면 템플릿 선택이 없어져 data 는 null (T-326)
+    if override is None:
+        return ApiResponse.ok(None)
     return ApiResponse.ok(TenantTemplateOverrideResponse.model_validate(override))
 
 
