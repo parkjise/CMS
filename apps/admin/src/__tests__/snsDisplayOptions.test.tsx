@@ -70,14 +70,15 @@ describe('SNS 설정', () => {
     snsLoading.mockReturnValue(true)
     snsData.mockReturnValue(undefined)
     render(<SnsPage />)
-    expect(screen.getByLabelText(/푸터에 SNS 표시/)).toBeDisabled()
-    expect(screen.getByLabelText(/카카오톡 상담 버튼 표시/)).toBeDisabled()
+    expect(screen.getByRole('switch', { name: /푸터에 SNS 아이콘 표시/ })).toBeDisabled()
+    expect(screen.getByRole('switch', { name: /카카오톡 플로팅 버튼/ })).toBeDisabled()
   })
 
   it('스위치 없이 입력칸 6개가 늘 보이고, 예시 주소는 흐린 글자', () => {
     snsData.mockReturnValue(null)
     render(<SnsPage />)
-    expect(screen.queryByRole('switch')).toBeNull()
+    // 채널마다 켜고 끄는 스위치는 없다 — 스위치는 노출 위치 2개뿐
+    expect(screen.getAllByRole('switch')).toHaveLength(2)
     for (const name of ['인스타그램', '페이스북', '유튜브', '네이버 블로그', '네이버 플레이스', '카카오톡 채널']) {
       expect(screen.getByLabelText(`${name} 주소`)).toHaveValue('')
     }
@@ -91,8 +92,8 @@ describe('SNS 설정', () => {
     render(<SnsPage />)
     expect(saveButton()).toBeDisabled() // 고친 것이 없으면 저장 잠금
     await user.type(screen.getByLabelText('인스타그램 주소'), '  https://www.instagram.com/shop ')
-    await user.click(screen.getByLabelText(/푸터에 SNS 표시/))
-    await user.selectOptions(screen.getByLabelText('버튼 위치'), 'BOTTOM_LEFT')
+    await user.click(screen.getByRole('switch', { name: /푸터에 SNS 아이콘 표시/ }))
+    await user.click(screen.getByRole('button', { name: /좌측 하단/ }))
     expect(screen.getByText('2 / 2개')).toBeInTheDocument()
     await user.click(saveButton())
     expect(mutateAsync).toHaveBeenCalledWith(
@@ -159,10 +160,10 @@ describe('SNS 설정', () => {
     snsData.mockReturnValue(settings())
     render(<SnsPage />)
     await user.type(screen.getByLabelText('페이스북 주소'), 'https://www.facebook.com/a')
-    await user.click(screen.getByLabelText(/카카오톡 상담 버튼 표시/))
+    await user.click(screen.getByRole('switch', { name: /카카오톡 플로팅 버튼/ }))
     await user.click(screen.getByRole('button', { name: '변경 취소' }))
     expect(screen.getByLabelText('페이스북 주소')).toHaveValue('')
-    expect(screen.getByLabelText(/카카오톡 상담 버튼 표시/)).toBeChecked()
+    expect(screen.getByRole('switch', { name: /카카오톡 플로팅 버튼/ })).toBeChecked()
     expect(screen.getByRole('button', { name: '변경 취소' })).toBeDisabled()
   })
 
@@ -197,16 +198,18 @@ describe('SNS 설정', () => {
   it('상담 버튼을 끄면 위치 선택이 잠긴다', async () => {
     snsData.mockReturnValue(settings())
     render(<SnsPage />)
-    await userEvent.setup().click(screen.getByLabelText(/카카오톡 상담 버튼 표시/))
-    expect(screen.getByLabelText('버튼 위치')).toBeDisabled()
+    await userEvent.setup().click(screen.getByRole('switch', { name: /카카오톡 플로팅 버튼/ }))
+    expect(screen.getByRole('button', { name: /좌측 하단/ })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /우측 하단/ })).toBeDisabled()
   })
 
   it('설정이 아직 없으면 기본값(모두 노출 · 우측 하단)', () => {
     snsData.mockReturnValue(null)
     render(<SnsPage />)
-    expect(screen.getByLabelText(/푸터에 SNS 표시/)).toBeChecked()
-    expect(screen.getByLabelText(/카카오톡 상담 버튼 표시/)).toBeChecked()
-    expect(screen.getByLabelText('버튼 위치')).toHaveValue('BOTTOM_RIGHT')
+    expect(screen.getByRole('switch', { name: /푸터에 SNS 아이콘 표시/ })).toBeChecked()
+    expect(screen.getByRole('switch', { name: /카카오톡 플로팅 버튼/ })).toBeChecked()
+    expect(screen.getByRole('button', { name: /우측 하단/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: /좌측 하단/ })).toHaveAttribute('aria-pressed', 'false')
   })
 
   it('다이나 — 빠른 메뉴 안이라 위치를 고르지 않고, 적용되는 곳을 알려 준다', () => {
@@ -216,9 +219,9 @@ describe('SNS 설정', () => {
       templates: [{ id: 'd', code: 'TPL_DYNA', renderer: 'code' }],
     })
     render(<SnsPage />)
-    expect(screen.getByText('푸터의 카카오톡 상담 버튼')).toBeInTheDocument()
-    expect(screen.getByText('오른쪽 빠른 메뉴의 카카오톡 상담')).toBeInTheDocument()
-    expect(screen.queryByLabelText('버튼 위치')).toBeNull()
+    expect(screen.getByText(/푸터의 카카오톡 상담 버튼/)).toBeInTheDocument()
+    expect(screen.getByText(/오른쪽 빠른 메뉴의 카카오톡 상담/)).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: '버튼 위치' })).toBeNull()
     expect(screen.getByText(/위치를 고를 수 없어요/)).toBeInTheDocument()
   })
 
@@ -229,8 +232,8 @@ describe('SNS 설정', () => {
       templates: [{ id: 'o', code: 'TPL_OLIVA', renderer: 'code' }],
     })
     render(<SnsPage />)
-    expect(screen.getByText('화면 하단 카카오톡 상담 버튼')).toBeInTheDocument()
-    expect(screen.getByLabelText('버튼 위치')).toBeEnabled()
+    expect(screen.getByText(/화면 하단 카카오톡 상담 버튼/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /좌측 하단/ })).toBeEnabled()
   })
 
   it('불러오지 못하면 빈 칸으로 저장하지 못하게 막고 다시 시도를 준다 (T-330)', async () => {

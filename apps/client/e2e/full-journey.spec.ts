@@ -366,8 +366,8 @@ test.describe('T-078 전체 통합 시나리오', () => {
       await expect(page).toHaveURL(/\/admin\/dashboard/)
 
       await page.goto(`${ADMIN_URL}/admin/sns`)
-      await page.getByLabel('푸터에 SNS 표시').uncheck()
-      await page.getByLabel('버튼 위치').selectOption('BOTTOM_LEFT')
+      await page.getByRole('switch', { name: /푸터에 SNS 아이콘 표시/ }).uncheck()
+      await page.getByRole('button', { name: /좌측 하단/ }).click()
       const saved = page.waitForResponse(
         (r) => r.url().includes('/v1/sns-settings') && r.request().method() === 'PUT',
       )

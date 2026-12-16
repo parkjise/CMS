@@ -1,13 +1,13 @@
-import { useRef, useState } from 'react'
-import { CheckCircle2, ExternalLink, Info, Loader2, type LucideIcon, Trash2 } from 'lucide-react'
-import { Button } from '@cms/ui'
+import { type ReactNode, useRef, useState } from 'react'
+import { CheckCircle2, ExternalLink, Info, Loader2, Trash2 } from 'lucide-react'
 import { useTestSnsUrl } from '@/hooks/useSns'
 import { isValidSnsUrl, URL_FORMAT_ERROR } from '@/lib/snsChannels'
 
 interface SnsChannelRowProps {
   label: string
-  icon: LucideIcon
-  iconBg: string
+  /** 채널 로고 (브랜드 색 바탕 — T-333 시안) */
+  logo: ReactNode
+  logoClass: string
   /** 빈 칸에 흐리게 보이는 예시 (저장하지 않는다) */
   example: string
   value: string
@@ -24,8 +24,8 @@ type TestState = { url: string; result: 'pending' | 'ok' | 'fail' } | null
  */
 export function SnsChannelRow({
   label,
-  icon: Icon,
-  iconBg,
+  logo,
+  logoClass,
   example,
   value,
   savedValue,
@@ -58,19 +58,19 @@ export function SnsChannelRow({
   }
 
   return (
-    <div className="flex gap-3 border-t border-slate-100 py-4 first:border-t-0">
+    <div className="grid grid-cols-[42px_minmax(0,1fr)] gap-3.5 border-t border-[#e9edf3] py-4 last:pb-0">
       <span
-        className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-md ${iconBg}`}
+        className={`flex h-[42px] w-[42px] items-center justify-center rounded-xl text-[22px] font-black ${logoClass}`}
         aria-hidden
       >
-        <Icon className="h-5 w-5" />
+        {logo}
       </span>
 
-      <div className="min-w-0 flex-1">
-        <label htmlFor={inputId} className="text-sm font-medium text-slate-900">
+      <div className="min-w-0">
+        <label htmlFor={inputId} className="text-[15px] font-semibold text-[#19253a]">
           {label}
         </label>
-        <div className="mt-1.5 flex flex-wrap items-center gap-2">
+        <div className="mt-[7px] flex flex-wrap items-center gap-1.5 lg:flex-nowrap">
           <input
             id={inputId}
             type="url"
@@ -86,32 +86,31 @@ export function SnsChannelRow({
               setBlurred(false)
             }}
             onBlur={() => setBlurred(true)}
-            className={`h-10 min-w-0 flex-1 basis-60 rounded-md border px-3 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-200 ${
-              showError ? 'border-rose-500' : 'border-slate-300'
+            className={`h-[39px] min-w-0 flex-1 basis-56 rounded-lg border px-3 text-sm placeholder:text-[#8b98aa] focus:outline focus:outline-[3px] focus:outline-offset-1 focus:outline-[#bfd3ff] ${
+              showError ? 'border-[#c63540]' : 'border-[#d8e0eb]'
             }`}
           />
           {url !== '' && (
-            <div className="flex items-center gap-1">
-              <Button
+            <div className="flex items-center gap-1.5">
+              <button
                 type="button"
-                size="sm"
-                variant="secondary"
                 onClick={handleTest}
                 disabled={invalid || result === 'pending'}
                 aria-label={`${label} 연결 테스트`}
+                className="inline-flex h-[38px] items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#d7dfea] bg-white px-[11px] text-[13px] font-semibold text-[#19253a] hover:bg-[#f0f5ff] hover:text-[#295ff5] disabled:cursor-default disabled:opacity-45 disabled:hover:bg-white disabled:hover:text-[#19253a]"
               >
                 {result === 'pending' && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 {result === 'pending' ? '확인 중…' : '연결 테스트'}
-              </Button>
+              </button>
               <button
                 type="button"
                 onClick={() => window.open(url, '_blank', 'noopener,noreferrer')}
                 disabled={invalid}
                 aria-label={`${label} 열기`}
                 title="새 탭에서 열기"
-                className="rounded-md p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-800 disabled:opacity-40"
+                className="inline-flex h-[34px] items-center rounded-lg px-1.5 text-[#657389] hover:bg-[#f0f5ff] hover:text-[#295ff5] disabled:opacity-45"
               >
-                <ExternalLink className="h-4 w-4" />
+                <ExternalLink className="h-[18px] w-[18px]" />
               </button>
               <button
                 type="button"
@@ -121,24 +120,24 @@ export function SnsChannelRow({
                 }}
                 aria-label={`${label} 삭제`}
                 title="삭제"
-                className="rounded-md p-2 text-slate-500 hover:bg-rose-50 hover:text-rose-600"
+                className="inline-flex h-[34px] items-center rounded-lg px-1.5 text-[#657389] hover:bg-[#f0f5ff] hover:text-[#c63540]"
               >
-                <Trash2 className="h-4 w-4" />
+                <Trash2 className="h-[18px] w-[18px]" />
               </button>
             </div>
           )}
         </div>
 
-        <div id={msgId} aria-live="polite" className="mt-1 text-xs">
+        <div id={msgId} aria-live="polite" className="mt-[5px] text-[13px]">
           {showError ? (
-            <p className="text-rose-600">{URL_FORMAT_ERROR}</p>
+            <p className="text-[#c63540]">{URL_FORMAT_ERROR}</p>
           ) : removed ? (
-            <p className="text-amber-700">
+            <p className="text-[#946018]">
               저장하면 이 주소를 사용하는 홈페이지 링크가 삭제됩니다.{' '}
               <button
                 type="button"
                 onClick={() => onChange(savedValue)}
-                className="font-medium text-blue-600 underline-offset-2 hover:underline"
+                className="font-semibold text-[#295ff5] hover:underline"
               >
                 되돌리기
               </button>
@@ -149,7 +148,7 @@ export function SnsChannelRow({
               응답 확인
             </p>
           ) : result === 'fail' ? (
-            <p className="inline-flex items-center gap-1 text-amber-700">
+            <p className="inline-flex items-center gap-1 text-[#946018]">
               <Info className="h-3.5 w-3.5" aria-hidden />
               확인 불가 — 자동으로 확인할 수 없습니다. 직접 열어 주소를 확인해 주세요.
             </p>
