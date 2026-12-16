@@ -1,0 +1,1 @@
+import{j as i}from"./vendor-react-Js38U04e.js";import{y as n}from"./index-Cb_l-kO8.js";const a=({children:s,className:t="min-w-0"})=>{const e=n();return i.jsx("fieldset",{disabled:!e,className:t,children:s})};export{a as R};
