@@ -366,12 +366,12 @@ test.describe('T-078 전체 통합 시나리오', () => {
       await expect(page).toHaveURL(/\/admin\/dashboard/)
 
       await page.goto(`${ADMIN_URL}/admin/sns`)
-      await page.getByLabel('푸터(Footer)에 SNS 아이콘 노출').uncheck()
-      await page.getByLabel('플로팅 버튼 위치').selectOption('BOTTOM_LEFT')
+      await page.getByLabel('푸터에 SNS 표시').uncheck()
+      await page.getByLabel('버튼 위치').selectOption('BOTTOM_LEFT')
       const saved = page.waitForResponse(
         (r) => r.url().includes('/v1/sns-settings') && r.request().method() === 'PUT',
       )
-      await page.getByRole('button', { name: /저장/ }).first().click()
+      await page.getByRole('button', { name: 'SNS 설정 저장' }).click()
       expect((await saved).ok()).toBeTruthy()
 
       await page.goto(`${CLIENT_URL}/${slug}`)
