@@ -13,6 +13,7 @@ import {
 import { Button, Modal, toast } from '@cms/ui'
 import { NotificationSettingsCard } from '@/components/sns/NotificationSettingsCard'
 import { SnsChannelRow } from '@/components/sns/SnsChannelRow'
+import { SnsPreview } from '@/components/sns/SnsPreview'
 import { useNotificationSettings } from '@/hooks/useNotificationSettings'
 import {
   type FloatingPosition,
@@ -50,14 +51,25 @@ const CHANNEL_LOGO: Record<SnsChannelKey, { logo: ReactNode; className: string }
     logo: <Instagram className={LOGO} />,
     className: 'bg-[linear-gradient(35deg,#ffb335,#fa2063_45%,#9431d3_80%)] text-white',
   },
-  facebook_url: { logo: <Facebook className={LOGO} fill="currentColor" strokeWidth={0} />, className: 'bg-[#1977f3] text-white' },
+  facebook_url: {
+    logo: <Facebook className={LOGO} fill="currentColor" strokeWidth={0} />,
+    className: 'bg-[#1977f3] text-white',
+  },
   youtube_url: { logo: <Youtube className={LOGO} />, className: 'bg-[#f20b20] text-white' },
   blog_url: { logo: 'N', className: 'bg-[#06bf57] text-white' },
   naver_url: { logo: <MapPin className={LOGO} />, className: 'bg-[#03b76a] text-white' },
-  kakao_url: { logo: <MessageCircle className={LOGO} fill="currentColor" />, className: 'bg-[#ffe600] text-[#321c14]' },
+  kakao_url: {
+    logo: <MessageCircle className={LOGO} fill="currentColor" />,
+    className: 'bg-[#ffe600] text-[#321c14]',
+  },
 }
 
-const CARD = 'min-w-0 rounded-2xl border border-[#e1e6ee] bg-white p-[18px] shadow-[0_2px_4px_#17306004] sm:p-6'
+const PREVIEW_LOGOS = Object.fromEntries(
+  SNS_CHANNEL_KEYS.map((k) => [k, CHANNEL_LOGO[k].logo])
+) as Record<SnsChannelKey, ReactNode>
+
+const CARD =
+  'min-w-0 rounded-2xl border border-[#e1e6ee] bg-white p-[18px] shadow-[0_2px_4px_#17306004] sm:p-6'
 
 interface SwitchOptionProps {
   title: string
@@ -127,7 +139,7 @@ export function SnsPage() {
   const canSave = ready && changed && over === 0 && !hasInvalid && !updateMutation.isPending
 
   const currentTemplate = templatesQuery.data?.templates.find(
-    (t) => t.id === templatesQuery.data?.current_template_id,
+    (t) => t.id === templatesQuery.data?.current_template_id
   )
   const places = templateSnsPlaces(currentTemplate)
 
@@ -201,7 +213,10 @@ export function SnsPage() {
       />
 
       {!canEdit && (
-        <p className="rounded-md border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600" role="note">
+        <p
+          className="rounded-md border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600"
+          role="note"
+        >
           보기 전용 계정이라 저장된 값만 볼 수 있어요.
         </p>
       )}
@@ -211,7 +226,10 @@ export function SnsPage() {
           {/* SNS 채널 */}
           <section className={CARD} aria-labelledby="sns-channels-title">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-[18px]">
-              <h2 id="sns-channels-title" className="text-lg font-bold tracking-tight text-[#19253a]">
+              <h2
+                id="sns-channels-title"
+                className="text-lg font-bold tracking-tight text-[#19253a]"
+              >
                 SNS 채널
               </h2>
               {limit !== null && (
@@ -219,7 +237,9 @@ export function SnsPage() {
                   <span className="rounded-md bg-[#edf3ff] px-[9px] py-1 text-xs font-bold text-[#2456d9]">
                     {limitQuery.data?.plan}
                   </span>
-                  <span className={`text-sm font-semibold ${over ? 'text-[#c63540]' : 'text-[#19253a]'}`}>
+                  <span
+                    className={`text-sm font-semibold ${over ? 'text-[#c63540]' : 'text-[#19253a]'}`}
+                  >
                     {count} / {limit}개
                   </span>
                 </div>
@@ -227,7 +247,8 @@ export function SnsPage() {
             </div>
             {over > 0 && (
               <p role="alert" className="mb-2 text-[13px] text-[#c63540]">
-                {limitQuery.data?.plan}에서는 최대 {limit}개까지 등록할 수 있습니다. 주소 {over}개를 지워 주세요.
+                {limitQuery.data?.plan}에서는 최대 {limit}개까지 등록할 수 있습니다. 주소 {over}개를
+                지워 주세요.
               </p>
             )}
 
@@ -239,7 +260,12 @@ export function SnsPage() {
                 className="flex items-center justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700"
               >
                 SNS 설정을 불러오지 못했습니다.
-                <Button type="button" size="sm" variant="secondary" onClick={() => snsQuery.refetch()}>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => snsQuery.refetch()}
+                >
                   다시 시도
                 </Button>
               </div>
@@ -267,70 +293,94 @@ export function SnsPage() {
             )}
           </section>
 
-          {/* 노출 위치 — 저장된 값이 오기 전에는 막는다 (T-036-A) */}
-          <section className={CARD} aria-labelledby="sns-places-title">
-            <h2 id="sns-places-title" className="text-lg font-bold tracking-tight text-[#19253a]">
-              노출 위치
-            </h2>
-            <fieldset disabled={!ready} className="min-w-0 disabled:opacity-60">
-              <SwitchOption
-                title="푸터에 SNS 아이콘 표시"
-                detail={places ? `${places.footer}에 표시합니다.` : '홈페이지 하단에 등록한 채널을 표시합니다.'}
-                checked={current.show_in_footer}
-                onChange={(v) => edit({ show_in_footer: v })}
-              />
-              <SwitchOption
-                title="카카오톡 플로팅 버튼"
-                detail={places ? `${places.floating}에 표시합니다.` : '화면 하단에 상담 버튼을 고정합니다.'}
-                checked={current.show_floating}
-                onChange={(v) => edit({ show_floating: v })}
-              />
-              {places?.position !== false ? (
-                <div role="group" aria-label="버튼 위치" className="flex gap-2.5">
-                  {(
-                    [
-                      ['BOTTOM_LEFT', '좌측 하단'],
-                      ['BOTTOM_RIGHT', '우측 하단'],
-                    ] as const
-                  ).map(([value, text]) => {
-                    const on = current.floating_position === value
-                    return (
-                      <button
-                        key={value}
-                        type="button"
-                        aria-pressed={on}
-                        disabled={!current.show_floating}
-                        onClick={() => edit({ floating_position: value })}
-                        className={`inline-flex h-[41px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg border px-1.5 text-sm font-semibold disabled:cursor-default disabled:opacity-45 sm:px-[15px] ${
-                          on
-                            ? 'border-[#5684ff] bg-[#eff5ff] text-[#295ff5]'
-                            : 'border-[#d7dfea] bg-white text-[#5c6779] hover:bg-[#f0f5ff] hover:text-[#295ff5]'
-                        }`}
-                      >
-                        {value === 'BOTTOM_LEFT' && <ArrowDownLeft className="h-[18px] w-[18px]" aria-hidden />}
-                        {text}
-                        {value === 'BOTTOM_RIGHT' && <ArrowDownRight className="h-[18px] w-[18px]" aria-hidden />}
-                      </button>
-                    )
-                  })}
-                </div>
-              ) : (
-                <p className="text-[13px] text-[#657389]">
-                  이 템플릿은 빠른 메뉴 안에 표시돼 위치를 고를 수 없어요.
+          <div className="grid min-w-0 gap-[18px]">
+            {/* 홈페이지 미리보기 — 저장 전 입력값으로 (T-333) */}
+            <SnsPreview
+              values={current}
+              showInFooter={current.show_in_footer}
+              showFloating={current.show_floating}
+              position={current.floating_position}
+              logos={PREVIEW_LOGOS}
+              footerPlace={places?.footer ?? null}
+            />
+
+            {/* 노출 위치 — 저장된 값이 오기 전에는 막는다 (T-036-A) */}
+            <section className={CARD} aria-labelledby="sns-places-title">
+              <h2 id="sns-places-title" className="text-lg font-bold tracking-tight text-[#19253a]">
+                노출 위치
+              </h2>
+              <fieldset disabled={!ready} className="min-w-0 disabled:opacity-60">
+                <SwitchOption
+                  title="푸터에 SNS 아이콘 표시"
+                  detail={
+                    places
+                      ? `${places.footer}에 표시합니다.`
+                      : '홈페이지 하단에 등록한 채널을 표시합니다.'
+                  }
+                  checked={current.show_in_footer}
+                  onChange={(v) => edit({ show_in_footer: v })}
+                />
+                <SwitchOption
+                  title="카카오톡 플로팅 버튼"
+                  detail={
+                    places
+                      ? `${places.floating}에 표시합니다.`
+                      : '화면 하단에 상담 버튼을 고정합니다.'
+                  }
+                  checked={current.show_floating}
+                  onChange={(v) => edit({ show_floating: v })}
+                />
+                {places?.position !== false ? (
+                  <div role="group" aria-label="버튼 위치" className="flex gap-2.5">
+                    {(
+                      [
+                        ['BOTTOM_LEFT', '좌측 하단'],
+                        ['BOTTOM_RIGHT', '우측 하단'],
+                      ] as const
+                    ).map(([value, text]) => {
+                      const on = current.floating_position === value
+                      return (
+                        <button
+                          key={value}
+                          type="button"
+                          aria-pressed={on}
+                          disabled={!current.show_floating}
+                          onClick={() => edit({ floating_position: value })}
+                          className={`inline-flex h-[41px] flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg border px-1.5 text-sm font-semibold disabled:cursor-default disabled:opacity-45 sm:px-[15px] ${
+                            on
+                              ? 'border-[#5684ff] bg-[#eff5ff] text-[#295ff5]'
+                              : 'border-[#d7dfea] bg-white text-[#5c6779] hover:bg-[#f0f5ff] hover:text-[#295ff5]'
+                          }`}
+                        >
+                          {value === 'BOTTOM_LEFT' && (
+                            <ArrowDownLeft className="h-[18px] w-[18px]" aria-hidden />
+                          )}
+                          {text}
+                          {value === 'BOTTOM_RIGHT' && (
+                            <ArrowDownRight className="h-[18px] w-[18px]" aria-hidden />
+                          )}
+                        </button>
+                      )
+                    })}
+                  </div>
+                ) : (
+                  <p className="text-[13px] text-[#657389]">
+                    이 템플릿은 빠른 메뉴 안에 표시돼 위치를 고를 수 없어요.
+                  </p>
+                )}
+                {kakaoMissing && (
+                  <p className="mt-[5px] text-[13px] text-[#946018]" role="note">
+                    카카오톡 채널 주소를 입력하면 상담 버튼이 표시됩니다.
+                  </p>
+                )}
+                <p className="mt-3.5 text-[13px] text-[#657389]">
+                  {places
+                    ? '오시는 길 · 예약 안내 등 섹션 안의 SNS 링크는 노출 위치와 관계없이 보여요.'
+                    : '템플릿에 따라 표시되는 곳이 다를 수 있어요. 저장 후 홈페이지에서 확인해 주세요.'}
                 </p>
-              )}
-              {kakaoMissing && (
-                <p className="mt-[5px] text-[13px] text-[#946018]" role="note">
-                  카카오톡 채널 주소를 입력하면 상담 버튼이 표시됩니다.
-                </p>
-              )}
-              <p className="mt-3.5 text-[13px] text-[#657389]">
-                {places
-                  ? '오시는 길 · 예약 안내 등 섹션 안의 SNS 링크는 노출 위치와 관계없이 보여요.'
-                  : '템플릿에 따라 표시되는 곳이 다를 수 있어요. 저장 후 홈페이지에서 확인해 주세요.'}
-              </p>
-            </fieldset>
-          </section>
+              </fieldset>
+            </section>
+          </div>
         </div>
 
         {/* 알림 채널 — SNS 와 따로 불러오고 저장한다 */}
@@ -345,7 +395,12 @@ export function SnsPage() {
         )}
       </ReadOnlyFieldset>
 
-      <Modal open={confirmOpen} onClose={() => setConfirmOpen(false)} title="채널 주소를 삭제할까요?" size="sm">
+      <Modal
+        open={confirmOpen}
+        onClose={() => setConfirmOpen(false)}
+        title="채널 주소를 삭제할까요?"
+        size="sm"
+      >
         <p className="text-sm text-slate-700">
           {deletedNames} 주소를 삭제합니다. 이 주소를 쓰는 홈페이지 링크
           {deleted.includes('kakao_url') ? '와 카카오톡 상담 버튼' : ''}도 사라집니다.

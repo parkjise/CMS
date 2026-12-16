@@ -219,8 +219,8 @@ describe('SNS 설정', () => {
       templates: [{ id: 'd', code: 'TPL_DYNA', renderer: 'code' }],
     })
     render(<SnsPage />)
-    expect(screen.getByText(/푸터의 카카오톡 상담 버튼/)).toBeInTheDocument()
-    expect(screen.getByText(/오른쪽 빠른 메뉴의 카카오톡 상담/)).toBeInTheDocument()
+    expect(screen.getByText('푸터의 카카오톡 상담 버튼에 표시합니다.')).toBeInTheDocument()
+    expect(screen.getByText('오른쪽 빠른 메뉴의 카카오톡 상담에 표시합니다.')).toBeInTheDocument()
     expect(screen.queryByRole('group', { name: '버튼 위치' })).toBeNull()
     expect(screen.getByText(/위치를 고를 수 없어요/)).toBeInTheDocument()
   })
@@ -232,7 +232,7 @@ describe('SNS 설정', () => {
       templates: [{ id: 'o', code: 'TPL_OLIVA', renderer: 'code' }],
     })
     render(<SnsPage />)
-    expect(screen.getByText(/화면 하단 카카오톡 상담 버튼/)).toBeInTheDocument()
+    expect(screen.getByText('화면 하단 카카오톡 상담 버튼에 표시합니다.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /좌측 하단/ })).toBeEnabled()
   })
 
@@ -246,5 +246,38 @@ describe('SNS 설정', () => {
     await userEvent.setup().click(screen.getByRole('button', { name: '다시 시도' }))
     expect(refetch).toHaveBeenCalled()
     expect(mutateAsync).not.toHaveBeenCalled()
+  })
+
+  describe('홈페이지 미리보기 (T-333)', () => {
+    it('저장 전 입력값으로 푸터 아이콘 · 카카오톡 버튼을 그린다 — 형식이 틀린 주소는 빼고', async () => {
+      snsData.mockReturnValue(settings())
+      render(<SnsPage />)
+      const user = userEvent.setup()
+      const footer = () => screen.getByTestId('sns-preview-footer')
+      expect(within(footer()).getByLabelText('미리보기: 카카오톡 채널')).toBeInTheDocument()
+      expect(screen.getByTestId('sns-preview-bubble-right')).toBeInTheDocument()
+
+      await user.type(screen.getByLabelText('유튜브 주소'), 'youtube')
+      expect(within(footer()).queryByLabelText('미리보기: 유튜브')).toBeNull()
+      await user.clear(screen.getByLabelText('유튜브 주소'))
+      await user.type(screen.getByLabelText('유튜브 주소'), 'https://www.youtube.com/@a')
+      expect(within(footer()).getByLabelText('미리보기: 유튜브')).toBeInTheDocument()
+
+      await user.click(screen.getByRole('button', { name: /좌측 하단/ }))
+      expect(screen.getByTestId('sns-preview-bubble-left')).toBeInTheDocument()
+
+      await user.click(screen.getByRole('switch', { name: /푸터에 SNS 아이콘 표시/ }))
+      expect(screen.queryByTestId('sns-preview-footer')).toBeNull()
+      await user.click(screen.getByRole('switch', { name: /카카오톡 플로팅 버튼/ }))
+      expect(screen.queryByTestId('sns-preview-bubble-left')).toBeNull()
+    })
+
+    it('PC · 모바일 폭을 바꿔 본다', async () => {
+      snsData.mockReturnValue(settings())
+      render(<SnsPage />)
+      await userEvent.setup().click(screen.getByRole('button', { name: '모바일 미리보기' }))
+      expect(screen.getByRole('button', { name: '모바일 미리보기' })).toHaveAttribute('aria-pressed', 'true')
+      expect(screen.getByTestId('sns-preview-site')).toHaveClass('w-[176px]')
+    })
   })
 })
