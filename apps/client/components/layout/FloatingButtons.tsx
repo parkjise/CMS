@@ -53,6 +53,9 @@ export function FloatingButtons({
   const showAuthButton = isInitialized && isLoggedIn && canEdit && !isEditMode
 
   const kakaoVisible = Boolean(kakaoUrl) && showKakao
+  // 고른 쪽이 버튼 묶음과 같으면 묶음 안에, 다르면 따로 띄운다 — 코드형 템플릿은 묶음이
+  // 왼쪽이라 오른쪽을 고르면 따로 (T-331)
+  const kakaoSide = kakaoPosition === 'BOTTOM_LEFT' ? 'left' : 'right'
   const kakaoButton = kakaoUrl ? (
     <a
       href={kakaoUrl}
@@ -84,7 +87,7 @@ export function FloatingButtons({
           </button>
         )}
 
-        {kakaoVisible && kakaoPosition === 'BOTTOM_RIGHT' && kakaoButton}
+        {kakaoVisible && kakaoSide === side && kakaoButton}
 
         {showAuthButton && (
           <button
@@ -102,9 +105,12 @@ export function FloatingButtons({
         )}
       </div>
 
-      {/* 좌측 하단을 고르면 카카오톡만 왼쪽으로 — 편집 · 맨 위로 버튼은 오른쪽 그대로 */}
-      {kakaoVisible && kakaoPosition === 'BOTTOM_LEFT' && (
-        <div className="pointer-events-none fixed bottom-6 left-6 z-50" data-testid="kakao-left">
+      {/* 버튼 묶음과 다른 쪽을 고르면 카카오톡만 그쪽에 — 편집 · 맨 위로 버튼은 그대로 */}
+      {kakaoVisible && kakaoSide !== side && (
+        <div
+          className={`pointer-events-none fixed bottom-6 z-50 ${kakaoSide === 'left' ? 'left-6' : 'right-6'}`}
+          data-testid={`kakao-${kakaoSide}`}
+        >
           {kakaoButton}
         </div>
       )}

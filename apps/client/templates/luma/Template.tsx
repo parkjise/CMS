@@ -1,6 +1,7 @@
 // 아이콘 — 공용 축소본 (공용 화면이 쓴다)
 import '../shared/styles/remixicon-subset.css'
 import './styles/index.scss'
+import { snsShown } from '../shared/snsDisplay'
 
 import { Fragment, type ReactNode } from 'react'
 import type { PublicBoard, TemplatePage, WeeklyHours } from '@cms/types'
@@ -174,9 +175,11 @@ export default function LumaTemplate({
   const privacyHref = previewQuery ? undefined : `${siteBase}/privacy`
   const kakaoUrl = siteInfo.kakao_url && siteInfo.kakao_url !== '#' ? siteInfo.kakao_url : undefined
   const sns = site.sns_settings
+  // 관리자 SNS 노출 위치 (T-331) — 빠른 메뉴 카톡상담 = 플로팅, 푸터 아이콘 = 푸터
+  const snsShow = snsShown(sns)
   const quickLinks: QuickLink[] = [
     sns?.naver_url && { key: 'naver', href: sns.naver_url, label: '네이버', external: true },
-    kakaoUrl && { key: 'kakao', href: kakaoUrl, label: '카톡상담', external: true },
+    snsShow.floating && kakaoUrl && { key: 'kakao', href: kakaoUrl, label: '카톡상담', external: true },
     sns?.instagram_url && { key: 'instagram', href: sns.instagram_url, label: '인스타', external: true },
     sns?.youtube_url && { key: 'youtube', href: sns.youtube_url, label: '유튜브', external: true },
     sns?.blog_url && { key: 'blog', href: sns.blog_url, label: '블로그', external: true },
@@ -397,7 +400,7 @@ export default function LumaTemplate({
 
       <Footer
         info={siteInfo}
-        sns={sns}
+        sns={snsShow.footer ? sns : null}
         menu={menu
           .filter((l): l is LumaNavLink & { href: string } => Boolean(l.href))
           .slice(0, 4)

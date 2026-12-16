@@ -18,6 +18,7 @@ import { cookies } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { EditToolbar } from '@/components/edit/EditToolbar'
 import { FloatingButtons } from '@/components/layout/FloatingButtons'
+import { KAKAO_BUTTON_TEMPLATES, snsShown } from './shared/snsDisplay'
 import { isFormScreen, resolveBoardRoute } from '@/lib/boardRoute'
 import { buildLocalBusinessJsonLd, serializeJsonLd } from '@/lib/jsonLd'
 import { BOARD_PATH, NOTICE_BOARD, boardPageKey, fetchPublicPost } from '@/lib/publicPosts'
@@ -266,7 +267,10 @@ export async function CodeRoutePage({
       {!memberPage && (
         <FloatingButtons
           tenantSlug={params.tenant_slug}
-          kakaoUrl={null}
+          // 빠른 메뉴가 없는 템플릿은 공통 카카오톡 버튼 — 관리자 노출 · 위치를 따른다 (T-331)
+          kakaoUrl={KAKAO_BUTTON_TEMPLATES.has(entry.manifest.key) ? (site.sns_settings?.kakao_url ?? null) : null}
+          showKakao={snsShown(site.sns_settings).floating}
+          kakaoPosition={site.sns_settings?.floating_position ?? 'BOTTOM_RIGHT'}
           withScrollTop={false}
           side="left"
         />

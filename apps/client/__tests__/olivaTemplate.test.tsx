@@ -131,6 +131,17 @@ describe('oliva 메인 화면 (T-303)', () => {
     expect(screen.getByRole('link', { name: /전화로 예약하기/ })).toHaveAttribute('href', 'tel:020000000')
   })
 
+  it('푸터 SNS 아이콘 (T-331) — 주소가 있는 것만, 관리자 푸터 노출을 끄면 숨긴다', () => {
+    const base = { kakao_url: 'https://pf.kakao.com/_demo', instagram_url: null, facebook_url: null, youtube_url: null, blog_url: null, naver_url: null }
+    const { unmount } = renderHome({ sns_settings: base })
+    const footer = screen.getByRole('contentinfo')
+    expect(within(footer).getByRole('link', { name: '카카오톡 채널 (새 창)' })).toHaveAttribute('href', 'https://pf.kakao.com/_demo')
+    expect(within(footer).queryByRole('link', { name: /인스타그램/ })).not.toBeInTheDocument()
+    unmount()
+    renderHome({ sns_settings: { ...base, show_in_footer: false } })
+    expect(within(screen.getByRole('contentinfo')).queryByRole('link', { name: /카카오톡 채널/ })).not.toBeInTheDocument()
+  })
+
   it('오시는 길 — 사업체 정보가 섹션 샘플보다 먼저, SNS 는 주소가 있는 것만', () => {
     renderHome(
       { sns_settings: { kakao_url: null, instagram_url: 'https://instagram.com/demo', facebook_url: null, youtube_url: null, blog_url: null, naver_url: null } },

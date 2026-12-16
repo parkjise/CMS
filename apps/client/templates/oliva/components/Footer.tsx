@@ -1,6 +1,11 @@
 import Link from 'next/link'
+import type { PublicSnsSettings } from '@/lib/publicSite.types'
+
+const IMG = '/templates/oliva/1.0.0'
 
 interface FooterProps {
+  /** 관리자 SNS — 푸터 노출을 끄면 null (T-331) */
+  sns?: PublicSnsSettings | null
   brandName: string
   tagline?: string
   ceo?: string
@@ -10,17 +15,34 @@ interface FooterProps {
 }
 
 /** 푸터 — 목업 components/footer.html (T-303). 사업체 정보 · 약관 링크는 공통 설정 */
-export function Footer({ brandName, tagline, ceo, businessNumber, termsUrl, privacyUrl }: FooterProps) {
+export function Footer({ sns, brandName, tagline, ceo, businessNumber, termsUrl, privacyUrl }: FooterProps) {
   const year = new Date().getFullYear()
   const owner = [brandName, ceo && `대표 ${ceo}`, businessNumber && `사업자등록번호 ${businessNumber}`]
     .filter(Boolean)
     .join(' · ')
+  // 올리바 아이콘이 있는 채널만 (오시는 길 섹션과 같다)
+  const links = [
+    { key: 'kakao', url: sns?.kakao_url, label: '카카오톡 채널', icon: 'icon-kakaotalk.svg' },
+    { key: 'instagram', url: sns?.instagram_url, label: '인스타그램', icon: 'icon-instagram.svg' },
+    { key: 'facebook', url: sns?.facebook_url, label: '페이스북', icon: 'icon-facebook.svg' },
+    { key: 'youtube', url: sns?.youtube_url, label: '유튜브', icon: 'icon-youtube.svg' },
+  ].filter((l) => l.url)
   return (
     <footer className="oliva-footer">
       <div className="oliva-footer__inner">
         <div className="oliva-footer__signature">
           <p className="oliva-footer__brand-large">{brandName}</p>
           {tagline && <p className="oliva-footer__tagline">{tagline}</p>}
+          {links.length > 0 && (
+            <div className="oliva-sns oliva-footer__sns" role="group" aria-label="소셜 미디어 채널">
+              {links.map((l) => (
+                <a key={l.key} href={l.url ?? '#'} target="_blank" rel="noopener noreferrer" className="oliva-sns__link" aria-label={`${l.label} (새 창)`}>
+                  {/* eslint-disable-next-line @next/next/no-img-element -- SNS 아이콘(SVG) */}
+                  <img src={`${IMG}/${l.icon}`} alt="" className="oliva-sns__icon" />
+                </a>
+              ))}
+            </div>
+          )}
         </div>
         <div className="oliva-footer__legal">
           <p className="oliva-footer__copyright">
