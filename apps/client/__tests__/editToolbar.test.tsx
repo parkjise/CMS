@@ -67,6 +67,19 @@ describe('EditToolbar', () => {
     expect(document.body.classList.contains('edit-mode')).toBe(true)
   })
 
+  it('편집 띠 높이를 --preview-bar-h 로 알리고 고정 헤더보다 위에 (T-328)', () => {
+    useClientAuthStore.setState({ isLoggedIn: true })
+    useEditStore.setState({ isEditMode: true })
+
+    const { unmount } = render(<EditToolbar />)
+    const bar = screen.getByRole('toolbar')
+    expect(bar.id).toBe('edit-bar')
+    expect(bar.className).toContain('z-[1000]')
+    expect(document.documentElement.style.getPropertyValue('--preview-bar-h')).toMatch(/px$/)
+    unmount()
+    expect(document.documentElement.style.getPropertyValue('--preview-bar-h')).toBe('')
+  })
+
   it('템플릿 샘플이 남아 있으면 "샘플 n개 남음"을 표시한다 (T-120)', () => {
     useClientAuthStore.setState({ isLoggedIn: true })
     useEditStore.setState({ isEditMode: true })

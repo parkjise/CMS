@@ -1,3 +1,4 @@
+import { useFeatureStore } from '@/stores/featureStore'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { Copy, RefreshCw, ShieldCheck, Sparkles } from 'lucide-react'
@@ -138,7 +139,9 @@ const MakePanel = () => {
   const [imageContext, setImageContext] = useState('')
   const [result, setResult] = useState<Generation | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
-  const items = useContentItems({ page: 1, size: 50 }).data?.items ?? []
+  // 콘텐츠 관리가 꺼진 사업체는 콘텐츠 목록 API 가 403 — 부르지 않고 '콘텐츠에서 고르기'도 숨긴다 (T-328)
+  const contentsEnabled = useFeatureStore((s) => s.isEnabled('CONTENT_MANAGE'))
+  const items = useContentItems({ page: 1, size: 50 }, { enabled: contentsEnabled }).data?.items ?? []
 
   const input = (): CenterInput => {
     const base: CenterInput = tone ? { tone } : {}
@@ -244,14 +247,16 @@ const MakePanel = () => {
                 />
                 직접 붙여 넣기
               </label>
-              <label className="flex items-center gap-1.5">
-                <input
-                  type="radio"
-                  checked={source === 'item'}
-                  onChange={() => setSource('item')}
-                />
-                콘텐츠에서 고르기
-              </label>
+              {contentsEnabled && (
+                <label className="flex items-center gap-1.5">
+                  <input
+                    type="radio"
+                    checked={source === 'item'}
+                    onChange={() => setSource('item')}
+                  />
+                  콘텐츠에서 고르기
+                </label>
+              )}
             </fieldset>
             {source === 'text' ? (
               <Field label="글">

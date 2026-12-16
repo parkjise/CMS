@@ -15,6 +15,10 @@ import { featureOn, useClientAuthStore } from '@/lib/authStore'
 import { useEditStore } from '@/lib/editStore'
 import { AiEditPanel } from '@/components/ai/AiEditPanel'
 import { ExitConfirmDialog } from '@/components/layout/ExitConfirmDialog'
+import { PreviewBarHeight } from '@/components/preview/PreviewBarHeight'
+
+/** 편집 띠 — 높이를 --preview-bar-h 로 알려 템플릿 고정 헤더가 그 아래로 내려온다 (T-328) */
+const EDIT_BAR_ID = 'edit-bar'
 
 const ADMIN_URL = process.env.NEXT_PUBLIC_ADMIN_URL ?? 'http://localhost:3001'
 
@@ -88,7 +92,9 @@ export function EditToolbar({ sampleCount = 0 }: EditToolbarProps = {}) {
       <div
         role="toolbar"
         aria-label="미리보기 툴바"
-        className="sticky top-0 z-50 flex w-full items-center justify-between gap-2 border-b border-[color:var(--color-border)] bg-[var(--color-text-primary)] px-4 py-2 text-sm text-[color:var(--color-background)]"
+        id={EDIT_BAR_ID}
+        // 템플릿 고정 헤더(oliva z 900)보다 위 — 헤더는 --preview-bar-h 만큼 내려온다 (T-328)
+        className="sticky top-0 z-[1000] flex w-full items-center justify-between gap-2 border-b border-[color:var(--color-border)] bg-[var(--color-text-primary)] px-4 py-2 text-sm text-[color:var(--color-background)]"
       >
         <span>
           미리보기 중 — 방문자에게 보일 화면입니다
@@ -102,6 +108,7 @@ export function EditToolbar({ sampleCount = 0 }: EditToolbarProps = {}) {
           <X className="h-3.5 w-3.5" aria-hidden="true" />
           미리보기 끝내기
         </button>
+        <PreviewBarHeight targetId={EDIT_BAR_ID} />
       </div>
     )
   }
@@ -145,8 +152,10 @@ export function EditToolbar({ sampleCount = 0 }: EditToolbarProps = {}) {
       <div
         role="toolbar"
         aria-label="편집 모드 툴바"
-        className="sticky top-0 z-50 flex w-full flex-col gap-2 border-b border-[color:var(--color-border)] bg-[var(--color-warning)] px-4 py-2 text-sm text-[color:var(--color-on-warning)] sm:flex-row sm:items-center"
+        id={EDIT_BAR_ID}
+        className="sticky top-0 z-[1000] flex w-full flex-col gap-2 border-b border-[color:var(--color-border)] bg-[var(--color-warning)] px-4 py-2 text-sm text-[color:var(--color-on-warning)] sm:flex-row sm:items-center"
       >
+        <PreviewBarHeight targetId={EDIT_BAR_ID} />
         <div className="flex items-center gap-3">
           <span className="font-semibold">편집 모드</span>
           <a

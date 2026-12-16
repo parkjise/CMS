@@ -16,6 +16,8 @@ const RAW_LIST_TYPES = new Set(['BOARD', 'NOTICE_LATEST'])
 // 게시판 섹션에서 고객이 고칠 칸이 아닌 것 — 샘플 글 · 게시판 종류 (T-139).
 // 최신 글의 게시판 · 개수는 글자 칸이 아닌 선택 칸으로 따로 (T-185)
 const HIDDEN_BOARD_KEYS = new Set(['items', 'sample_posts', 'board', ...LATEST_KEYS])
+// 휴대폰 설정 탭(MobileSettingsForm)에서 스위치로 고치는 칸 — 글자 칸으로 보이지 않게 (T-328)
+const MOBILE_KEYS = new Set(['mobile_hidden', 'mobile_image_url'])
 // 항목마다 늘 보여 줄 칸 — 슬라이드별 휴대폰용 사진 (T-037-E).
 // 목록이 비어 있어도 새 슬라이드가 같은 칸으로 만들어지게 전체 칸을 적는다
 const EXTRA_ITEM_KEYS: Record<string, string[]> = {
@@ -82,6 +84,7 @@ export function GenericForm({ section, isSaving, onSubmit }: SectionFormProps) {
   const initial: Record<string, string> = Object.fromEntries(
     section.settings
       .filter((s) => !(isBoardSection && HIDDEN_BOARD_KEYS.has(s.field_key)))
+      .filter((s) => !MOBILE_KEYS.has(s.field_key))
       .map((s) => [s.field_key, getSetting(section.settings, s.field_key)])
   )
   const isNotice =

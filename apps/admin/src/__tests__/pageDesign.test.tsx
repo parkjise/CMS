@@ -361,7 +361,11 @@ describe('디자인 편집기 화면 (T-269, PM-03)', () => {
     const tree = screen.getByRole('tree', { name: '페이지 구조' })
     expect(within(tree).getByRole('button', { name: /^메인 배너$/ })).toBeInTheDocument()
     expect(within(tree).getByRole('button', { name: /^소개\s*숨김$/ })).toBeInTheDocument()
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual([
+    expect(
+      within(screen.getByRole('tablist', { name: '속성' }))
+        .getAllByRole('tab')
+        .map((t) => t.textContent),
+    ).toEqual([
       '콘텐츠',
       '디자인',
       '데이터 연결',
@@ -513,6 +517,74 @@ describe('디자인 편집기 화면 (T-269, PM-03)', () => {
     const router = renderAt('/admin/pages/about')
     await user.click(await screen.findByRole('link', { name: '디자인 편집' }))
     expect(router.state.location.pathname).toBe('/admin/pages/about/design')
+  })
+})
+
+describe('디자인 편집기 — 저장 안 한 입력 · 한글 이름 · 휴대폰 설정 (T-328, QA 2026-12-16)', () => {
+  it('입력칸을 고친 채 다른 섹션을 고르면 묻고, [머무르기]면 글이 남는다', async () => {
+    const user = userEvent.setup()
+    renderAt('/admin/pages/about/design')
+    await canvas()
+    const tree = screen.getByRole('tree', { name: '페이지 구조' })
+    await user.click(within(tree).getByRole('button', { name: /^메인 배너$/ }))
+    const input = await screen.findByDisplayValue('안녕하세요')
+    // 내부 코드(HERO_BANNER) 대신 한글 종류 이름
+    expect(screen.queryByText('HERO_BANNER')).not.toBeInTheDocument()
+    expect(screen.getByText('히어로 배너')).toBeInTheDocument()
+
+    await user.clear(input)
+    await user.type(input, '새 문구')
+    // 고친 채로는 '저장됨'이라 하지 않는다
+    expect(screen.getByText(/입력칸에 저장하지 않은 내용이 있어요/)).toBeInTheDocument()
+
+    await user.click(within(tree).getByRole('button', { name: /^소개\s*숨김$/ }))
+    expect(await screen.findByText('저장하지 않은 입력이 있어요')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '머무르기' }))
+    expect(screen.getByDisplayValue('새 문구')).toBeInTheDocument()
+
+    // [저장하지 않고 이동]이면 다른 섹션으로
+    await user.click(within(tree).getByRole('button', { name: /^소개\s*숨김$/ }))
+    await user.click(await screen.findByRole('button', { name: '저장하지 않고 이동' }))
+    expect(await screen.findByText('숨긴 섹션이라 화면에는 보이지 않아요.')).toBeInTheDocument()
+    expect(useDesignStore.getState().formDirty).toBe(false)
+  })
+
+  it('[저장하고 이동]은 저장한 뒤 고른 섹션으로', async () => {
+    const user = userEvent.setup()
+    renderAt('/admin/pages/about/design')
+    await canvas()
+    const tree = screen.getByRole('tree', { name: '페이지 구조' })
+    await user.click(within(tree).getByRole('button', { name: /^메인 배너$/ }))
+    const input = await screen.findByDisplayValue('안녕하세요')
+    await user.type(input, '!')
+    await user.click(within(tree).getByRole('button', { name: /^소개\s*숨김$/ }))
+    await user.click(await screen.findByRole('button', { name: '저장하고 이동' }))
+    await waitFor(() => expect(requests).toContainEqual({ method: 'PATCH', url: '/v1/sections/hero' }))
+    expect(await screen.findByText('숨긴 섹션이라 화면에는 보이지 않아요.')).toBeInTheDocument()
+  })
+
+  it('휴대폰 숨김은 글자 칸이 아닌 스위치로', async () => {
+    const user = userEvent.setup()
+    renderAt('/admin/pages/about/design')
+    await canvas()
+    await user.click(within(screen.getByRole('tree')).getByRole('button', { name: /^메인 배너$/ }))
+    await screen.findByDisplayValue('안녕하세요')
+    expect(screen.queryByLabelText('mobile_hidden')).not.toBeInTheDocument()
+    await user.click(screen.getByText('휴대폰 설정'))
+    expect(await screen.findByText(/휴대폰에서 숨기기/)).toBeInTheDocument()
+  })
+
+  it('좁은 화면용 구조 · 화면 · 속성 칸 전환', async () => {
+    const user = userEvent.setup()
+    renderAt('/admin/pages/about/design')
+    await canvas()
+    const panes = screen.getByRole('tablist', { name: '편집 칸' })
+    expect(within(panes).getAllByRole('tab').map((t) => t.textContent)).toEqual(['구조', '화면', '속성'])
+    await user.click(within(panes).getByRole('tab', { name: '구조' }))
+    expect(within(panes).getByRole('tab', { name: '구조' })).toHaveAttribute('aria-selected', 'true')
+    // 구조에서 섹션을 고르면 속성 칸으로
+    await user.click(within(screen.getByRole('tree')).getByRole('button', { name: /^메인 배너$/ }))
+    expect(within(panes).getByRole('tab', { name: '속성' })).toHaveAttribute('aria-selected', 'true')
   })
 })
 

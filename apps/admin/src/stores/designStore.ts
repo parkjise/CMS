@@ -20,6 +20,13 @@ export const DEVICE_WIDTHS: Record<DesignDevice, number | null> = {
   mobile: 390,
 }
 
+/** 입력칸을 고친 채 다른 섹션 · 탭으로 가려 할 때 기다리는 이동 (T-328) */
+export interface PendingMove {
+  selection?: DesignSelection
+  selectedFrom?: 'tree' | 'canvas'
+  tab?: InspectorTab
+}
+
 interface DesignState {
   selection: DesignSelection
   /** 선택을 바꾼 곳 — 캔버스에서 누른 선택은 캔버스로 되돌려 스크롤하지 않는다 */
@@ -39,6 +46,16 @@ interface DesignState {
   select: (selection: DesignSelection, from?: 'tree' | 'canvas') => void
   setDevice: (device: DesignDevice) => void
   setTab: (tab: InspectorTab) => void
+  /**
+   * 속성 패널 입력칸에 저장하지 않은 글이 있다 (T-328) — 폼은 [저장]을 눌러야 저장되므로
+   * 다른 섹션 · 탭으로 가면 사라진다. 그동안 이동은 pendingMove 로 멈추고 물어본다
+   */
+  formDirty: boolean
+  setFormDirty: (dirty: boolean) => void
+  pendingMove: PendingMove | null
+  /** 기다리던 이동을 한다 — 입력은 버린다 */
+  confirmMove: () => void
+  cancelMove: () => void
   reloadCanvas: () => void
   reset: () => void
 }
@@ -56,10 +73,21 @@ export const useDesignStore = create<DesignState>()((set) => ({
   deleteRequest: null,
   requestDelete: (deleteRequest) => set({ deleteRequest }),
   openDialog: (dialog) => set({ dialog }),
-  select: (selection, from = 'tree') => set({ selection, selectedFrom: from }),
+  select: (selection, from = 'tree') =>
+    set((s) =>
+      s.formDirty && s.selection.sectionId !== selection.sectionId
+        ? { pendingMove: { selection, selectedFrom: from } }
+        : { selection, selectedFrom: from }
+    ),
   setDevice: (device) => set({ device }),
-  setTab: (tab) => set({ tab }),
+  setTab: (tab) =>
+    set((s) => (s.formDirty && s.tab === 'content' && tab !== 'content' ? { pendingMove: { tab } } : { tab })),
+  formDirty: false,
+  setFormDirty: (formDirty) => set({ formDirty }),
+  pendingMove: null,
+  confirmMove: () => set((s) => ({ ...(s.pendingMove ?? {}), pendingMove: null, formDirty: false })),
+  cancelMove: () => set({ pendingMove: null }),
   reloadCanvas: () => set((s) => ({ canvasVersion: s.canvasVersion + 1 })),
   reset: () =>
-    set({ selection: PAGE_SELECTION, selectedFrom: 'tree', device: 'pc', tab: 'content', canvasVersion: 0, dialog: null, deleteRequest: null }),
+    set({ selection: PAGE_SELECTION, selectedFrom: 'tree', device: 'pc', tab: 'content', canvasVersion: 0, dialog: null, deleteRequest: null, formDirty: false, pendingMove: null }),
 }))

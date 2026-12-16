@@ -5,7 +5,7 @@
 
 .header {
   position: sticky;
-  top: 16px;
+  top: calc(16px + var(--preview-bar-h, 0px)); // 편집 · 미리보기 띠가 있으면 그 아래로 (T-328)
   z-index: 40;
   width: auto;
   height: 80px;
@@ -15,11 +15,11 @@
   transition: all 0.4s;
 
   @include md {
-    top: 30px;
+    top: calc(30px + var(--preview-bar-h, 0px));
   }
 
   &--scrolled {
-    top: 0;
+    top: var(--preview-bar-h, 0px);
     margin-inline: 0;
     background: color-mix(in srgb, var(--color-background) 95%, transparent);
     border-bottom: 1px solid var(--color-border);
