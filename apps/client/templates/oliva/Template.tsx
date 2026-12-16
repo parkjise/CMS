@@ -1,6 +1,7 @@
 // 아이콘 — 공용 축소본 (공용 화면이 쓴다, T-302)
 import '../shared/styles/remixicon-subset.css'
 import './styles/index.scss'
+import { snsShown } from '../shared/snsDisplay'
 
 import { Fragment, type ReactNode } from 'react'
 import type { TemplatePage } from '@cms/types'
@@ -383,6 +384,7 @@ export default function OlivaTemplate({
       </main>
 
       <Footer
+        sns={snsShown(site.sns_settings).footer ? site.sns_settings : null}
         brandName={siteInfo.brand_name}
         tagline={siteInfo.tagline}
         ceo={siteInfo.ceo}

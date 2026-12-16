@@ -215,6 +215,21 @@ describe('luma 메인 화면 (T-318a)', () => {
     expect(within(quick).queryByText('라인')).not.toBeInTheDocument()
   })
 
+  it('SNS 노출 위치 (T-331) — 플로팅을 끄면 퀵메뉴 카톡상담만, 푸터를 끄면 푸터 아이콘만 빠진다', () => {
+    const urls = { kakao_url: 'https://pf.kakao.com/_demo', instagram_url: 'https://instagram.com/demo' }
+    const { container, unmount } = renderHome({ sns_settings: sns({ ...urls, show_floating: false }) })
+    const quick = screen.getByRole('complementary', { name: '빠른 메뉴 및 상단 이동' })
+    expect(within(quick).queryByRole('link', { name: /카톡상담/ })).not.toBeInTheDocument()
+    expect(within(quick).getByRole('link', { name: '인스타 (새창)' })).toBeInTheDocument()
+    expect(container.querySelector('footer')?.querySelector('a[href="https://instagram.com/demo"]')).not.toBeNull()
+    unmount()
+    const second = renderHome({ sns_settings: sns({ ...urls, show_in_footer: false }) })
+    expect(second.container.querySelector('footer')?.querySelector('a[href="https://instagram.com/demo"]')).toBeNull()
+    expect(
+      within(screen.getByRole('complementary', { name: '빠른 메뉴 및 상단 이동' })).getByRole('link', { name: /카톡상담/ }),
+    ).toBeInTheDocument()
+  })
+
   it('오시는 길 — 사업체 주소 · 전화 · 운영 시간이 섹션 샘플보다 먼저', () => {
     const { container } = renderHome(
       {},

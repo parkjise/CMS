@@ -184,6 +184,35 @@ describe('dyna 화면 (T-121)', () => {
     expect(screen.queryByRole('dialog', { name: '알림 팝업' })).not.toBeInTheDocument()
   })
 
+  it('SNS 노출 위치 (T-331) — 푸터를 끄면 푸터 카카오 버튼, 플로팅을 끄면 퀵메뉴 카카오만 빠진다', () => {
+    const kakao = 'https://pf.kakao.com/_demo'
+    const renderWith = (show: { show_in_footer?: boolean; show_floating?: boolean }) => {
+      const withSns: PublicSite = {
+        ...site,
+        sns_settings: { kakao_url: kakao, instagram_url: null, facebook_url: null, youtube_url: null, blog_url: null, naver_url: null, ...show },
+      }
+      return render(
+        <DynaTemplate
+          site={withSns}
+          tenantSlug="demo"
+          pageKey="home"
+          sections={sections}
+          siteInfo={resolveSiteInfo(dynaSample, withSns)}
+          preview={false}
+        />,
+      )
+    }
+    const footerKakao = () => screen.getByRole('contentinfo').querySelector(`a[href="${kakao}"]`)
+    const quickKakao = () => screen.getByRole('complementary', { name: '빠른 메뉴' }).querySelector(`a[href="${kakao}"]`)
+    const first = renderWith({ show_in_footer: false })
+    expect(footerKakao()).toBeNull()
+    expect(quickKakao()).not.toBeNull()
+    first.unmount()
+    renderWith({ show_floating: false })
+    expect(footerKakao()).not.toBeNull()
+    expect(quickKakao()).toBeNull()
+  })
+
   it('템플릿 루트: 헤더 메뉴 · 메인 · 푸터 · 퀵메뉴를 그린다', () => {
     const info = resolveSiteInfo(dynaSample, {
       ...site,

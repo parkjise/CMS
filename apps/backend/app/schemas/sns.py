@@ -2,6 +2,7 @@ import re
 import uuid
 from datetime import datetime
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import BaseModel, EmailStr, field_validator
 
@@ -11,11 +12,23 @@ FloatingPosition = Literal["BOTTOM_RIGHT", "BOTTOM_LEFT"]
 _PHONE_RE = re.compile(r"^01[0-9]-?\d{3,4}-?\d{4}$")
 
 
+URL_FORMAT_ERROR = "https://를 포함한 전체 주소를 입력해 주세요."
+
+
 def _validate_url(v: str | None) -> str | None:
-    if v is None or v == "":
+    """http · https 주소인지, 호스트가 있는지 (SNS 기획서 4.1, T-331).
+    앞뒤 공백은 지우고, 공백만 있으면 빈 값(= 지우기)."""
+    if v is None:
         return v
-    if not v.startswith(("http://", "https://")):
-        raise ValueError("URL은 http:// 또는 https://로 시작해야 합니다.")
+    v = v.strip()
+    if v == "":
+        return v
+    try:
+        parts = urlsplit(v)
+    except ValueError:
+        raise ValueError(URL_FORMAT_ERROR) from None
+    if parts.scheme not in ("http", "https") or not parts.hostname or " " in v:
+        raise ValueError(URL_FORMAT_ERROR)
     return v
 
 
@@ -68,9 +81,10 @@ class TestUrlRequest(BaseModel):
     @field_validator("url")
     @classmethod
     def validate_url(cls, v: str) -> str:
-        if not v.startswith(("http://", "https://")):
-            raise ValueError("URL은 http:// 또는 https://로 시작해야 합니다.")
-        return v
+        checked = _validate_url(v)
+        if not checked:
+            raise ValueError(URL_FORMAT_ERROR)
+        return checked
 
 
 class TestUrlResponse(BaseModel):
@@ -137,3 +151,10 @@ class AlertPhoneSendRequest(BaseModel):
         if phone is None:
             raise ValueError("휴대폰 번호를 입력해주세요.")
         return phone
+
+
+class SnsLimitResponse(BaseModel):
+    """요금제별 등록 가능한 채널 수 — 입력 중에 '2 / 2개'로 보여 준다 (T-331)"""
+
+    plan: str
+    channel_limit: int

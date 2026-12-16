@@ -13,7 +13,7 @@ export const SAMPLE_SNS: PublicSnsSettings = {
   blog_url: 'https://blog.naver.com',
   naver_url: 'https://www.naver.com',
   show_in_footer: true,
-  show_floating: false,
+  show_floating: true,
 }
 
 /**

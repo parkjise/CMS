@@ -1,5 +1,6 @@
 // 아이콘 — 쓰는 아이콘만 담은 축소본 (pnpm icons:subset 으로 생성, T-125)
 import '../shared/styles/remixicon-subset.css'
+import { snsShown } from '../shared/snsDisplay'
 // 한글 글꼴 Pretendard — 글자 범위별로 나눈 파일이라 화면에 쓴 글자 묶음만 받는다 (T-314a)
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css'
 import './styles/index.scss'
@@ -238,13 +239,16 @@ export default function DynaTemplate({
     { href: `${siteBase}/member/join`, title: '회원가입' },
   ]
   const kakaoUrl = siteInfo.kakao_url || undefined
+  // 관리자 SNS 노출 위치 (T-331) — 빠른 메뉴 카카오 = 플로팅, 푸터 카카오 버튼 = 푸터
+  const snsShow = snsShown(site.sns_settings)
+  const quickKakaoUrl = snsShow.floating ? kakaoUrl : undefined
   const quickLinks: QuickLink[] = [
     { href: hrefFor('about'), label: '회사 소개', icon: 'ri-building-line' },
     { href: hrefFor('about-history'), label: '연혁', icon: 'ri-history-line' },
     { href: '#contact', label: '운영 시간', icon: 'ri-time-line' },
     { href: hrefFor('about-location'), label: '오시는 길', icon: 'ri-map-pin-line' },
-    ...(kakaoUrl
-      ? [{ href: kakaoUrl, label: '카카오톡 상담', icon: 'ri-kakao-talk-line', external: true }]
+    ...(quickKakaoUrl
+      ? [{ href: quickKakaoUrl, label: '카카오톡 상담', icon: 'ri-kakao-talk-line', external: true }]
       : []),
   ]
 
@@ -573,6 +577,7 @@ export default function DynaTemplate({
         contact={contactKey ? { href: hrefFor(contactKey), title: '온라인 문의' } : undefined}
         info={{
           ...siteInfo,
+          ...(snsShow.footer ? {} : { kakao_url: '' }),
           // 약관 · 방침 페이지 (T-200) — 샘플의 '#' 대신. 미리보기는 샘플 그대로
           ...(previewQuery ? {} : { terms_url: `${siteBase}/terms`, privacy_url: `${siteBase}/privacy` }),
         }}
@@ -581,7 +586,7 @@ export default function DynaTemplate({
         tenantSlug={tenantSlug}
         links={quickLinks}
         phone={siteInfo.phone}
-        kakaoUrl={kakaoUrl}
+        kakaoUrl={quickKakaoUrl}
         locationHref={hrefFor('about-location')}
       />
       <ScrollReveal templateKey={dynaManifest.key} />

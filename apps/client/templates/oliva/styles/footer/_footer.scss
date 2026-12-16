@@ -60,6 +60,12 @@
     }
   }
 
+  // 관리자 SNS 푸터 아이콘 (T-331) — 모양은 오시는 길의 .oliva-sns
+  &__sns {
+    margin-top: 8px;
+    justify-content: center;
+  }
+
   &__tagline {
     font-family: var(--font-serif);
     font-style: italic;

@@ -34,6 +34,23 @@ export interface SnsSettingsUpdate {
 
 const SNS_KEY = ['sns-settings'] as const
 
+/** 요금제별 등록 가능한 채널 수 (T-331) — 서버가 저장할 때 다시 확인한다 */
+export interface SnsLimit {
+  plan: string
+  channel_limit: number
+}
+
+export function useSnsLimit() {
+  return useQuery({
+    queryKey: [...SNS_KEY, 'limit'],
+    queryFn: async (): Promise<SnsLimit> => {
+      const { data } = await api.get('/v1/sns-settings/limit')
+      return data.data
+    },
+    staleTime: 5 * 60 * 1000,
+  })
+}
+
 export function useSnsSettings() {
   return useQuery({
     queryKey: SNS_KEY,

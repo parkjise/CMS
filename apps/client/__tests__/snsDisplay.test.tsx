@@ -75,6 +75,27 @@ describe('카카오톡 플로팅 버튼', () => {
   })
 })
 
+describe('코드형 템플릿 카카오톡 버튼 위치 (T-331)', () => {
+  it('버튼 묶음이 왼쪽인데 우측 하단을 고르면 카카오톡만 오른쪽에 따로', () => {
+    render(<FloatingButtons tenantSlug="clinic" kakaoUrl="https://pf.kakao.com/_a" withScrollTop={false} side="left" />)
+    expect(screen.getByTestId('kakao-right')).toContainElement(screen.getByRole('link', { name: '카카오톡 채널' }))
+  })
+
+  it('왼쪽을 고르면 왼쪽 묶음 안에', () => {
+    render(
+      <FloatingButtons
+        tenantSlug="clinic"
+        kakaoUrl="https://pf.kakao.com/_a"
+        kakaoPosition="BOTTOM_LEFT"
+        withScrollTop={false}
+        side="left"
+      />,
+    )
+    expect(screen.queryByTestId('kakao-left')).toBeNull()
+    expect(screen.getByTestId('floating-buttons')).toContainElement(screen.getByRole('link', { name: '카카오톡 채널' }))
+  })
+})
+
 describe('코드형 템플릿용 편집 입구 (T-125-A)', () => {
   it('맨 위로 · 카카오 없이, 방문자에게는 관리자 로그인도 없다 (T-332)', () => {
     render(<FloatingButtons tenantSlug="clinic" kakaoUrl={null} withScrollTop={false} side="left" />)
