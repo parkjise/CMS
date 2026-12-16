@@ -38,6 +38,8 @@ export interface TemplateOverride {
   applied_at: string
   /** 적용하며 새로 추가 · 채운 섹션 수 (T-055-A) */
   added_section_count?: number
+  /** 이전 템플릿에서 고친 글 · 이미지를 옮긴 블록 수 (T-327) */
+  carried_count?: number
 }
 
 /** 업종 한국어 라벨 (필터 탭/카드 태그용) */
@@ -116,6 +118,8 @@ export interface TemplateSwitchImpact {
   restored_count: number
   /** 그 템플릿 처음 구성(샘플)으로 시작하는 페이지 수 */
   fresh_page_count: number
+  /** 내 콘텐츠 유지일 때 지금 템플릿에서 고친 글 · 이미지가 옮겨지는 블록 수 (T-327) */
+  carried_count?: number
 }
 
 export function useSwitchImpact(templateId: string | null) {

@@ -139,6 +139,12 @@ export function ApplyConfirmDialog({
                 시작해요.
               </li>
             )}
+            {isCode && impact && (impact.carried_count ?? 0) > 0 && (
+              <li>
+                · 지금 템플릿에서 직접 고친 블록 {impact.carried_count}개의 글·이미지는
+                새 템플릿의 같은 블록으로 옮겨요.
+              </li>
+            )}
             {isCode && !impact && (
               <li>· 새 템플릿에만 있는 섹션은 샘플 내용으로 추가됩니다.</li>
             )}

@@ -72,7 +72,7 @@ export function TemplatesPage() {
     const name = pendingApply.name
     applyMutation.mutate({ templateId: pendingApply.id, contentMode }, {
       onSuccess: (result) => {
-        toast.success(applyResultMessage(name, contentMode, result.added_section_count))
+        toast.success(applyResultMessage(name, contentMode, result.added_section_count, result.carried_count))
         setPendingApply(null)
       },
       // 직접 만든 페이지 주소가 새 템플릿 페이지와 같으면 409 — 어느 페이지인지 알려 준다 (T-242)

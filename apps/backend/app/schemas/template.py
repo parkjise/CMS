@@ -56,6 +56,8 @@ class TenantTemplateOverrideResponse(BaseModel):
     template: TemplateResponse | None = None
     # 적용하며 새로 추가한 섹션 수 — 관리자 안내용 (T-055-A)
     added_section_count: int = 0
+    # 이전 템플릿에서 고친 글 · 이미지를 옮긴 블록 수 (T-327)
+    carried_count: int = 0
 
     model_config = {"from_attributes": True}
 
@@ -69,3 +71,5 @@ class TemplateSwitchImpact(BaseModel):
     restored_count: int
     # 그 템플릿 처음 구성(샘플)으로 시작하는 페이지 수
     fresh_page_count: int
+    # 내 콘텐츠 유지일 때 지금 템플릿에서 고친 글 · 이미지가 옮겨지는 블록 수 (T-327)
+    carried_count: int = 0

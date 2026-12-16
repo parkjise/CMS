@@ -58,7 +58,7 @@ async def apply_template(
     current_user: User = Depends(get_current_user),
     tenant_id: uuid.UUID = Depends(get_tenant_id),
 ):
-    override, added = await template_service.apply_template(
+    override, added, carried = await template_service.apply_template(
         db,
         tenant_id,
         body.template_id,
@@ -67,6 +67,7 @@ async def apply_template(
     )
     response = TenantTemplateOverrideResponse.model_validate(override)
     response.added_section_count = added
+    response.carried_count = carried
     return ApiResponse.ok(response)
 
 
