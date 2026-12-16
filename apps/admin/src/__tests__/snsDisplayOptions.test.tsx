@@ -8,8 +8,10 @@ import type { SnsSettings } from '@/hooks/useSns'
 const mutateAsync = vi.fn()
 const snsData = vi.fn()
 const snsLoading = vi.fn(() => false)
+const snsError = vi.fn(() => false)
+const refetch = vi.fn()
 vi.mock('@/hooks/useSns', () => ({
-  useSnsSettings: () => ({ data: snsData(), isLoading: snsLoading() }),
+  useSnsSettings: () => ({ data: snsData(), isLoading: snsLoading(), isError: snsError(), refetch }),
   useUpdateSns: () => ({ mutateAsync, isPending: false }),
   useTestSnsUrl: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }))
@@ -47,6 +49,8 @@ describe('SNS 노출 위치', () => {
     mutateAsync.mockReset().mockResolvedValue({})
     snsData.mockReset()
     snsLoading.mockReset().mockReturnValue(false)
+    snsError.mockReset().mockReturnValue(false)
+    refetch.mockReset()
   })
 
   it('저장된 값이 오기 전에는 노출 위치를 바꿀 수 없다 — 늦게 온 값이 덮어쓰지 않게 (T-036-A)', () => {
@@ -98,5 +102,43 @@ describe('SNS 노출 위치', () => {
     expect(screen.getByLabelText('푸터(Footer)에 SNS 아이콘 노출')).toBeChecked()
     expect(screen.getByLabelText('카카오톡 플로팅 버튼으로 노출')).toBeChecked()
     expect(screen.getByLabelText('플로팅 버튼 위치')).toHaveValue('BOTTOM_RIGHT')
+  })
+
+  it('주소가 없는 채널도 스위치를 켜면 입력칸이 열려 새 주소를 넣고 저장한다 (T-330)', async () => {
+    snsData.mockReturnValue(settings())
+    render(<SnsPage />)
+    const user = userEvent.setup()
+    expect(screen.queryByLabelText('인스타그램 주소')).toBeNull()
+    await user.click(screen.getByLabelText('인스타그램 활성화'))
+    await user.type(screen.getByLabelText('인스타그램 주소'), 'https://www.instagram.com/shop')
+    await user.click(screen.getByRole('button', { name: 'SNS 설정 저장' }))
+    expect(mutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({
+        instagram_url: 'https://www.instagram.com/shop',
+        kakao_url: 'https://pf.kakao.com/_a',
+      }),
+    )
+  })
+
+  it('켠 채널을 다시 끄면 입력칸이 닫힌다', async () => {
+    snsData.mockReturnValue(settings())
+    render(<SnsPage />)
+    const user = userEvent.setup()
+    await user.click(screen.getByLabelText('유튜브 활성화'))
+    expect(screen.getByLabelText('유튜브 주소')).toBeInTheDocument()
+    await user.click(screen.getByLabelText('유튜브 활성화'))
+    expect(screen.queryByLabelText('유튜브 주소')).toBeNull()
+  })
+
+  it('불러오지 못하면 빈 칸으로 저장하지 못하게 막고 다시 시도를 준다 (T-330)', async () => {
+    snsError.mockReturnValue(true)
+    snsData.mockReturnValue(undefined)
+    render(<SnsPage />)
+    expect(screen.getByRole('alert')).toHaveTextContent('SNS 설정을 불러오지 못했습니다.')
+    expect(screen.getByRole('button', { name: 'SNS 설정 저장' })).toBeDisabled()
+    expect(screen.queryByLabelText('인스타그램 활성화')).toBeNull()
+    await userEvent.setup().click(screen.getByRole('button', { name: '다시 시도' }))
+    expect(refetch).toHaveBeenCalled()
+    expect(mutateAsync).not.toHaveBeenCalled()
   })
 })

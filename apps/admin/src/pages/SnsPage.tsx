@@ -103,7 +103,19 @@ export function SnsPage() {
           </span>
         </div>
 
-        {snsQuery.isLoading ? (
+        {snsQuery.isError ? (
+          // 불러오지 못했으면 빈 칸으로 보여 주지 않는다 — 그대로 저장하면 저장된 주소가
+          // 모두 지워진다 (T-330)
+          <div
+            role="alert"
+            className="flex items-center justify-between gap-3 rounded-md border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700"
+          >
+            SNS 설정을 불러오지 못했습니다.
+            <Button type="button" size="sm" variant="secondary" onClick={() => snsQuery.refetch()}>
+              다시 시도
+            </Button>
+          </div>
+        ) : snsQuery.isLoading ? (
           <div className="space-y-2">
             {[0, 1, 2, 3, 4].map((i) => (
               <div
@@ -162,7 +174,7 @@ export function SnsPage() {
         {/* 노출 위치 (T-038-A, 기획서 AD-03) — 저장된 값이 오기 전에는 막는다.
             먼저 고치면 늦게 온 값이 덮어써 클릭이 사라졌다 (T-036-A) */}
         <fieldset
-          disabled={snsQuery.isLoading}
+          disabled={snsQuery.isLoading || snsQuery.isError}
           className="mt-5 space-y-3 rounded-md border border-slate-200 bg-slate-50 p-4 disabled:opacity-60"
         >
           <legend className="px-1 text-sm font-medium text-slate-700">노출 위치</legend>
@@ -214,7 +226,7 @@ export function SnsPage() {
           <Button
             type="button"
             onClick={handleSave}
-            disabled={updateMutation.isPending || snsQuery.isLoading}
+            disabled={updateMutation.isPending || snsQuery.isLoading || snsQuery.isError}
           >
             {updateMutation.isPending ? '저장 중...' : 'SNS 설정 저장'}
           </Button>
