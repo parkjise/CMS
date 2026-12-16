@@ -9,6 +9,8 @@
 - 메인 비주얼은 칸 이름이 템플릿마다 달라(한 장 제목 · 설명 ↔ 슬라이드 목록) 첫
   슬라이드와 서로 맞춘다
 - 옮긴 칸은 고객 값(`is_sample = false`). 되돌리면(롤백) 새로 만든 섹션째 정리된다
+- 예전에 쓰던 템플릿으로 돌아갈 때도(T-329) 되살린 블록에 옮긴다 — 같은 칸이면 더
+  나중에 고친 쪽이 이긴다. 바꾸기 전 값은 되돌리기용으로 남긴다
 """
 
 import json
@@ -71,12 +73,25 @@ def _sample_values(item: dict) -> dict[str, object]:
     return {k: resolve_sample_value(v) for k, v in (item.get("settings") or {}).items()}
 
 
+# 원본 블록 하나 — 고객이 고친 칸 {key: (값, 형식)} 과 고친 때 {key: 시각}
+Edited = dict[str, tuple[str, str]]
+Source = tuple[Edited, dict[str, datetime]]
+
+
 async def _source_values(
     db: AsyncSession, tenant_id: UUID, section_ids: list[UUID]
-) -> dict[Slot, list[dict[str, tuple[str, str]]]]:
+) -> dict[Slot, list[Edited]]:
     """옮길 원본 — 자리별로 블록 순서대로, 고객이 고친 칸 {key: (값, 형식)}"""
+    collected = await _collect(db, tenant_id, section_ids)
+    return {slot: [edited for edited, _ in items] for slot, items in collected.items()}
+
+
+async def _sections_with_rows(
+    db: AsyncSession, tenant_id: UUID, section_ids: list[UUID]
+) -> list[tuple[Section, list[SectionSetting]]]:
+    """섹션과 그 칸 — 페이지 · 순서대로"""
     if not section_ids:
-        return {}
+        return []
     sections = (
         (
             await db.execute(
@@ -103,19 +118,28 @@ async def _source_values(
     by_section: dict[UUID, list[SectionSetting]] = defaultdict(list)
     for setting in settings:
         by_section[setting.section_id].append(setting)
+    return [(section, by_section[section.id]) for section in sections]
 
-    result: dict[Slot, list[dict[str, tuple[str, str]]]] = defaultdict(list)
-    for section in sections:
+
+def _section_slot(section: Section, rows: list[SectionSetting]) -> Slot:
+    layout = next((s.field_value for s in rows if s.field_key == "layout"), None)
+    return _slot(section.page_key, section.section_type, layout)
+
+
+async def _collect(
+    db: AsyncSession, tenant_id: UUID, section_ids: list[UUID]
+) -> dict[Slot, list[Source]]:
+    """옮길 원본 — 자리별로 블록 순서대로 (고친 칸, 고친 때)"""
+    result: dict[Slot, list[Source]] = defaultdict(list)
+    for section, rows in await _sections_with_rows(db, tenant_id, section_ids):
         if section.section_type in SKIP_TYPES:
             continue
-        rows = by_section[section.id]
-        layout = next((s.field_value for s in rows if s.field_key == "layout"), None)
-        edited = {
-            s.field_key: (s.field_value or "", s.value_type)
-            for s in rows
-            if not s.is_sample and (s.field_value or "").strip()
-        }
-        result[_slot(section.page_key, section.section_type, layout)].append(edited)
+        edited_rows = [
+            s for s in rows if not s.is_sample and (s.field_value or "").strip()
+        ]
+        edited = {s.field_key: (s.field_value or "", s.value_type) for s in edited_rows}
+        stamps = {s.field_key: s.updated_at for s in edited_rows if s.updated_at}
+        result[_section_slot(section, rows)].append((edited, stamps))
     return result
 
 
@@ -264,3 +288,134 @@ async def carry_over(
         carried += 1 if rows else 0
     await db.flush()
     return carried
+
+
+# ── 예전에 쓰던 템플릿으로 돌아갈 때 (T-329) ────────────────────────────────
+
+
+def _row_value(row: SectionSetting) -> object:
+    """칸 값 — 목록(JSON) 칸은 풀어서 (메인 비주얼 슬라이드 맞추기용)"""
+    if row.value_type == "JSON":
+        try:
+            return json.loads(row.field_value or "null")
+        except ValueError:
+            return None
+    return row.field_value or ""
+
+
+def _newer(source_at: datetime | None, row: SectionSetting) -> bool:
+    """원본이 더 나중에 고친 값인가 — 되살린 칸이 예시 그대로면 늘 옮긴다"""
+    if row.is_sample or row.updated_at is None:
+        return True
+    if source_at is None:
+        return False
+    return source_at > row.updated_at
+
+
+async def _into_plan(
+    db: AsyncSession,
+    tenant_id: UUID,
+    source_ids: list[UUID],
+    target_ids: list[UUID],
+) -> dict[UUID, list[tuple[SectionSetting, str, str]]]:
+    """되살린 블록 id → [(바꿀 칸, 값, 형식)]. 바꿀 칸이 있는 블록만"""
+    if not source_ids or not target_ids:
+        return {}
+    sources = await _collect(db, tenant_id, source_ids)
+    seen: dict[Slot, int] = defaultdict(int)
+    result: dict[UUID, list[tuple[SectionSetting, str, str]]] = {}
+    for section, rows in await _sections_with_rows(db, tenant_id, target_ids):
+        slot = _section_slot(section, rows)
+        nth = seen[slot]
+        seen[slot] += 1
+        if section.section_type in SKIP_TYPES:
+            continue
+        candidates = sources.get(slot) or []
+        if nth >= len(candidates):
+            continue
+        edited, stamps = candidates[nth]
+        by_key = {r.field_key: r for r in rows}
+        values = _values_for(
+            section.section_type,
+            edited,
+            {k: _row_value(r) for k, r in by_key.items()},
+        )
+        latest = max(stamps.values(), default=None)
+        changes = []
+        for key, (value, value_type) in values.items():
+            row = by_key.get(key)
+            if row is None or row.field_value == value:
+                continue
+            if _newer(stamps.get(key, latest), row):
+                changes.append((row, value, value_type))
+        if changes:
+            result[section.id] = changes
+    return result
+
+
+async def planned_into_count(
+    db: AsyncSession,
+    tenant_id: UUID,
+    source_ids: list[UUID],
+    target_ids: list[UUID],
+) -> int:
+    """확인 창용 — 되살릴 블록 중 최근 글이 옮겨지는 블록 수"""
+    return len(await _into_plan(db, tenant_id, source_ids, target_ids))
+
+
+async def carry_into(
+    db: AsyncSession,
+    tenant_id: UUID,
+    source_ids: list[UUID],
+    target_ids: list[UUID],
+    before: list[dict],
+) -> int:
+    """되살린 블록에 최근 고친 글을 옮긴다 — 옮긴 블록 수. 바꾸기 전 값은 before 에
+    (되돌리기용). commit 은 부른 쪽에서."""
+    planned = await _into_plan(db, tenant_id, source_ids, target_ids)
+    now = datetime.now(UTC)
+    for changes in planned.values():
+        for row, value, value_type in changes:
+            before.append(
+                {
+                    "id": str(row.id),
+                    "value": row.field_value,
+                    "type": row.value_type,
+                    "is_sample": row.is_sample,
+                    "updated_at": row.updated_at.isoformat()
+                    if row.updated_at
+                    else None,
+                }
+            )
+            row.field_value = value
+            row.value_type = value_type
+            row.is_sample = False
+            row.updated_at = now
+    await db.flush()
+    return len(planned)
+
+
+async def restore_values(db: AsyncSession, tenant_id: UUID, before: list[dict]) -> None:
+    """carry_into 로 바꾼 칸을 되돌린다 (롤백). commit 은 부른 쪽에서."""
+    if not before:
+        return
+    rows = {
+        str(r.id): r
+        for r in (
+            await db.execute(
+                select(SectionSetting).where(
+                    SectionSetting.tenant_id == tenant_id,
+                    SectionSetting.id.in_([UUID(b["id"]) for b in before]),
+                )
+            )
+        ).scalars()
+    }
+    for item in before:
+        row = rows.get(item["id"])
+        if row is None:
+            continue
+        row.field_value = item["value"]
+        row.value_type = item["type"]
+        row.is_sample = bool(item["is_sample"])
+        if item.get("updated_at"):
+            row.updated_at = datetime.fromisoformat(item["updated_at"])

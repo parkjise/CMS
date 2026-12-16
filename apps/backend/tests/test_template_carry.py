@@ -13,6 +13,7 @@ import pytest
 from httpx import AsyncClient
 
 from app.services.template_carry import plan
+from tests.test_code_layout import _sql
 from tests.test_templates_code import _cleanup, _insert_template, _sections
 
 A_SAMPLE = {
@@ -212,21 +213,65 @@ class TestCarryOver:
         intro = _settings(_home(await _sections(client, auth_headers), "INTRO"))
         assert intro["title"] == "B 소개 제목"
 
-    async def test_returning_template_keeps_its_own_blocks(
+    async def test_returning_template_takes_latest_edits(
         self, client: AsyncClient, auth_headers, two_code_templates
     ):
-        """예전에 쓰던 템플릿으로 돌아가면 그때 구성 그대로 — 옮기지 않는다"""
+        """예전에 쓰던 템플릿으로 돌아가도 방금 템플릿에서 고친 글이 따라온다 (T-329)"""
         await _apply(
             client, auth_headers, two_code_templates["a"], "replace_with_sample"
         )
+        a_intro = _home(await _sections(client, auth_headers), "INTRO")
         await _apply(client, auth_headers, two_code_templates["b"], "keep")
         b_intro = _home(await _sections(client, auth_headers), "INTRO")
         await _edit(client, auth_headers, b_intro, title="B 에서 고친 소개")
 
+        impact = await client.get(
+            f"/api/v1/templates/{two_code_templates['a']}/switch-impact",
+            headers=auth_headers,
+        )
+        assert impact.json()["data"]["carried_count"] == 1
         result = await _apply(client, auth_headers, two_code_templates["a"], "keep")
-        assert result["carried_count"] == 0
+        assert result["carried_count"] == 1
+        intro = _home(await _sections(client, auth_headers), "INTRO")
+        # 보관했던 A 블록 그대로 되살리고, 글만 최근 것으로
+        assert intro["id"] == a_intro["id"]
+        assert _settings(intro)["title"] == "B 에서 고친 소개"
+        assert _settings(intro)["description"] == "A 소개 설명"
+
+        # 되돌리면 (B 로) A 블록 글도 원래대로 — 보관 중인 칸을 직접 본다
+        resp = await client.post("/api/v1/templates/rollback", headers=auth_headers)
+        assert resp.status_code == 200
+        rows = await _sql(
+            "SELECT field_value, is_sample FROM section_settings "
+            "WHERE section_id = :s AND field_key = 'title'",
+            {"s": a_intro["id"]},
+        )
+        assert rows[0]["field_value"] == "A 소개 제목"
+        assert rows[0]["is_sample"] is True
+
+    async def test_returning_keeps_target_edit_made_later(
+        self, client: AsyncClient, auth_headers, two_code_templates
+    ):
+        """같은 칸이면 더 나중에 고친 쪽 — 되살린 블록에서 그 뒤 고친 칸은 그대로"""
+        await _apply(
+            client, auth_headers, two_code_templates["a"], "replace_with_sample"
+        )
+        a_intro = _home(await _sections(client, auth_headers), "INTRO")
+        await _edit(client, auth_headers, a_intro, title="A 에서 고친 소개")
+        await _apply(client, auth_headers, two_code_templates["b"], "keep")
+        b_intro = _home(await _sections(client, auth_headers), "INTRO")
+        await _edit(client, auth_headers, b_intro, description="B 에서 고친 설명")
+        # A 의 제목 칸을 B 보다 나중에 고친 것으로 (보관 중이라 화면으로는 못 고친다)
+        await _sql(
+            "UPDATE section_settings SET updated_at = now() + interval '1 hour' "
+            "WHERE section_id = :s AND field_key = 'title'",
+            {"s": a_intro["id"]},
+        )
+
+        await _apply(client, auth_headers, two_code_templates["a"], "keep")
         intro = _settings(_home(await _sections(client, auth_headers), "INTRO"))
-        assert intro["title"] == "A 소개 제목"
+        assert intro["title"] == "A 에서 고친 소개"
+        assert intro["description"] == "B 에서 고친 설명"
 
     async def test_rollback_removes_carried_blocks(
         self, client: AsyncClient, auth_headers, two_code_templates

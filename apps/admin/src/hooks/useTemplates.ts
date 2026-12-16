@@ -120,6 +120,8 @@ export interface TemplateSwitchImpact {
   fresh_page_count: number
   /** 내 콘텐츠 유지일 때 지금 템플릿에서 고친 글 · 이미지가 옮겨지는 블록 수 (T-327) */
   carried_count?: number
+  /** 내 콘텐츠 유지일 때 지금 템플릿에서 고친 메뉴가 옮겨지는지 (T-329) */
+  menu_carried?: boolean
 }
 
 export function useSwitchImpact(templateId: string | null) {
@@ -149,6 +151,23 @@ export function useRollbackTemplate() {
       invalidate()
       // 샘플 교체를 되돌리면 이전 섹션이 복원된다
       queryClient.invalidateQueries({ queryKey: ['sections'] })
+    },
+  })
+}
+
+/** 초기화면으로 되돌리기 (T-329) — 지금 템플릿의 처음 상태로, 7일 안 [롤백] 가능 */
+export function useResetTemplate() {
+  const invalidate = useInvalidateTemplates()
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (): Promise<TemplateOverride> => {
+      const { data } = await api.post('/v1/templates/reset')
+      return data.data
+    },
+    onSuccess: () => {
+      invalidate()
+      queryClient.invalidateQueries({ queryKey: ['sections'] })
+      queryClient.invalidateQueries({ queryKey: ['pages'] })
     },
   })
 }

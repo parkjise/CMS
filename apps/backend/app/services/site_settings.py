@@ -460,6 +460,145 @@ async def _save_tree(
     db.expire_all()
 
 
+# ── 템플릿을 바꿀 때 고친 메뉴 옮기기 (T-329, 기획서 11.12) ─────────────────
+
+
+def carried_tree(
+    source: list[MenuNode],
+    default: list[MenuNode],
+    page_keys: set[str],
+    board_ids: set[str],
+) -> list[MenuNode]:
+    """고객이 고친 메뉴 트리를 새 템플릿에 맞춘다.
+
+    - 두 템플릿에 함께 있는 페이지 · 게시판 · 바깥 링크 · 묶음은 고객이 정한 이름 ·
+      순서 · 숨김 그대로
+    - 새 템플릿에 없는 페이지는 빠지고, 그 아래 메뉴는 한 단계 위로
+    - 새 템플릿에만 있는 메뉴(기본 트리)는 끝에 — 이미 있는 페이지 아래 기본 하위
+      메뉴는 그 페이지 아래 끝에
+    """
+    used: dict[tuple[str, str | None], MenuNode] = {}
+
+    def keep(nodes: list[MenuNode]) -> list[MenuNode]:
+        out: list[MenuNode] = []
+        for node in nodes:
+            children = keep(node.children)
+            linked = node.type in ("page", "board")
+            valid = (node.type == "page" and node.target in page_keys) or (
+                node.type == "board" and node.target in board_ids
+            )
+            if linked and not valid:
+                out.extend(children)
+                continue
+            copy = node.model_copy(update={"children": children})
+            if linked:
+                used[(node.type, node.target)] = copy
+            out.append(copy)
+        return out
+
+    tree = keep(source)
+    ids = {n.id for n in _walk(tree)}
+
+    def fresh(nodes: list[MenuNode]) -> list[MenuNode]:
+        out: list[MenuNode] = []
+        for node in nodes:
+            key = (node.type, node.target)
+            if key in used:
+                # 이미 있는 메뉴 — 기본 하위 메뉴 중 없는 것만 그 아래 끝에
+                used[key].children.extend(fresh(node.children))
+                continue
+            if node.id in ids:
+                continue
+            ids.add(node.id)
+            out.append(node.model_copy(update={"children": fresh(node.children)}))
+        return out
+
+    tree.extend(fresh(default))
+    return tree
+
+
+async def carry_menu(
+    db: AsyncSession, tenant_id: UUID, from_scope: str
+) -> list[dict] | None:
+    """방금 바꾼 템플릿 메뉴에 이전 템플릿에서 고친 메뉴를 옮긴다 (템플릿 적용 중,
+    새 템플릿이 이미 지금 템플릿인 상태에서). 옮겼으면 바꾸기 전 menu_items
+    (되돌리기용), 아니면 None. commit 은 부른 쪽에서.
+
+    이전 템플릿에서 메뉴를 저장한 적이 없으면 새 템플릿 메뉴 그대로. 예전에 쓰던
+    템플릿으로 돌아가도 방금까지 쓰던 메뉴가 가장 최근이라 그것을 옮긴다.
+    """
+    setting = await get_site_settings(db)
+    if setting is None:
+        return None
+    saved = list(setting.menu_items or [])
+    source = _tree_entry(saved, from_scope)
+    if source is None:
+        return None
+    ctx = await _menu_context(db, tenant_id)
+    if ctx.scope == from_scope:
+        return None
+    nodes = carried_tree(
+        [MenuNode.model_validate(n) for n in source.get("nodes") or []],
+        _converted_tree(ctx, saved),
+        ctx.page_keys,
+        {str(b.id) for b in ctx.boards},
+    )
+    try:
+        _check_tree(ctx, nodes)
+    except ValueError:
+        # 맞추지 못하면(개수 · 단계 초과 등) 새 템플릿 기본 메뉴
+        return None
+    others = [i for i in saved if i.get("scope") != ctx.scope]
+    setting.menu_items = [
+        *others,
+        {
+            "scope": ctx.scope,
+            "nodes": [n.model_dump() for n in nodes],
+            "known": _known_keys(ctx),
+        },
+    ]
+    setting.updated_at = datetime.now(UTC)
+    return saved
+
+
+async def clear_menu(db: AsyncSession, tenant_id: UUID) -> list[dict] | None:
+    """지금 템플릿에 저장한 메뉴를 지워 기본 메뉴로 (초기화면 되돌리기, T-329).
+    지웠으면 바꾸기 전 menu_items, 아니면 None. commit 은 부른 쪽에서."""
+    setting = await get_site_settings(db)
+    if setting is None:
+        return None
+    saved = list(setting.menu_items or [])
+    ctx = await _menu_context(db, tenant_id)
+    if _tree_entry(saved, ctx.scope) is None:
+        return None
+    setting.menu_items = [i for i in saved if i.get("scope") != ctx.scope] or None
+    setting.updated_at = datetime.now(UTC)
+    return saved
+
+
+async def has_saved_menu(db: AsyncSession, tenant_id: UUID) -> bool:
+    """지금 템플릿에서 메뉴를 고쳐 저장했는가 — 바꾸면 옮겨진다 (확인 창용)"""
+    setting = await get_site_settings(db)
+    if setting is None:
+        return False
+    scope = (await _menu_context(db, tenant_id)).scope
+    return _tree_entry(list(setting.menu_items or []), scope) is not None
+
+
+async def current_scope(db: AsyncSession, tenant_id: UUID) -> str:
+    """지금 템플릿의 메뉴 칸 이름 — "code:{code}" · "theme" """
+    return (await _menu_context(db, tenant_id)).scope
+
+
+async def restore_menu(db: AsyncSession, before: list[dict] | None) -> None:
+    """carry_menu · clear_menu 전으로 (롤백). commit 은 부른 쪽에서."""
+    setting = await get_site_settings(db)
+    if setting is None:
+        return
+    setting.menu_items = before or None
+    setting.updated_at = datetime.now(UTC)
+
+
 async def update_menu(
     db: AsyncSession, tenant_id: UUID, data: MenuTreeUpdate
 ) -> MenuResponse:

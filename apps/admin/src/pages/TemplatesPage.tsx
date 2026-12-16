@@ -1,10 +1,11 @@
 import { useCanEdit } from '@/hooks/useCanEdit'
 import { useState } from 'react'
-import { RotateCcw } from 'lucide-react'
+import { RotateCcw, Undo2 } from 'lucide-react'
 import { Button, toast } from '@cms/ui'
 import { AiRecommendCard } from '@/components/templates/AiRecommendCard'
 import { ApplyConfirmDialog } from '@/components/templates/ApplyConfirmDialog'
 import { CustomizePanel } from '@/components/templates/CustomizePanel'
+import { ResetTemplateDialog } from '@/components/templates/ResetTemplateDialog'
 import { IndustryFilterTabs } from '@/components/templates/IndustryFilterTabs'
 import { TemplateCard } from '@/components/templates/TemplateCard'
 import {
@@ -14,6 +15,7 @@ import {
   sellableTemplates,
   useApplyTemplate,
   useCustomizeTemplate,
+  useResetTemplate,
   useRollbackTemplate,
   useSwitchImpact,
   useTemplates,
@@ -41,6 +43,9 @@ export function TemplatesPage() {
   const bodyReady = featuresSettled && allTemplates !== undefined
   const applyMutation = useApplyTemplate()
   const rollbackMutation = useRollbackTemplate()
+  // 초기화면으로 되돌리기 (T-329)
+  const resetMutation = useResetTemplate()
+  const [resetOpen, setResetOpen] = useState(false)
   // 적용 확인 창 — 보관 · 되살림 블록 수 (T-308)
   const { data: impact } = useSwitchImpact(pendingApply?.id ?? null)
   const customizeMutation = useCustomizeTemplate()
@@ -88,7 +93,18 @@ export function TemplatesPage() {
             ? '이전 템플릿 상태로 롤백했습니다.'
             : '템플릿을 적용하기 전으로 되돌렸어요. 다시 템플릿을 골라 주세요.',
         ),
-      onError: () => toast.error('롤백할 변경 이력이 없습니다.'),
+      // 초기화 7일이 지나면 서버 안내 그대로 (T-329)
+      onError: (error) => toast.error(pickErrorMessage(error, '롤백할 변경 이력이 없습니다.')),
+    })
+  }
+
+  const handleReset = () => {
+    resetMutation.mutate(undefined, {
+      onSuccess: () => {
+        setResetOpen(false)
+        toast.success('초기화면으로 되돌렸어요. 7일 안에는 [이전 템플릿으로 롤백]으로 되돌릴 수 있어요.')
+      },
+      onError: (error) => toast.error(pickErrorMessage(error, '초기화면으로 되돌리지 못했어요.')),
     })
   }
 
@@ -119,6 +135,21 @@ export function TemplatesPage() {
             <span className="text-xs text-slate-500">
               변경 후 7일 이내 롤백 가능
             </span>
+            <Button
+              variant="secondary"
+              disabled={!hasApplied || resetMutation.isPending}
+              onClick={() => setResetOpen(true)}
+            >
+              <Undo2 className="mr-1 h-4 w-4" />
+              초기화면으로 되돌리기
+            </Button>
+            <ResetTemplateDialog
+              open={resetOpen}
+              templateName={currentTemplate?.name ?? ''}
+              isPending={resetMutation.isPending}
+              onConfirm={handleReset}
+              onClose={() => setResetOpen(false)}
+            />
           </div>
         )}
       </div>
