@@ -15,10 +15,10 @@
 import json
 import logging
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from fastapi import HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import select, true
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -131,6 +131,8 @@ async def _purge_site_cache(db: AsyncSession, tenant_id: uuid.UUID) -> None:
 
 CONTENT_KEEP = "keep"
 CONTENT_REPLACE = "replace_with_sample"
+# 초기화면으로 되돌리기(T-329)는 7일 안에만 되돌릴 수 있다
+RESET_UNDO_DAYS = timedelta(days=7)
 
 
 def _sample_pages(template: Template) -> dict:
@@ -303,8 +305,12 @@ async def apply_template(
         )
 
     from app.services import code_layout, template_carry
+    from app.services import site_settings as site_service
 
+    # 고친 메뉴를 옮기려고 바꾸기 전 템플릿의 메뉴 칸 (T-329)
+    from_scope = await site_service.current_scope(db, tenant_id)
     content_snapshot: dict | None = None
+    values_before: list[dict] = []
     created_ids: list[uuid.UUID] = []
     filled_count = 0
     carried_count = 0
@@ -334,6 +340,10 @@ async def apply_template(
             fresh_pages,
             created_ids,
         )
+        # 예전에 쓰던 구성으로 돌아가도 방금 템플릿에서 더 나중에 고친 글을 (T-329)
+        carried_count += await template_carry.carry_into(
+            db, tenant_id, archived_ids, unarchived_ids, values_before
+        )
     else:
         # 테마형: 홈에 보일 섹션이 없는 종류만 시작 문구로 (T-055-A)
         created_ids, filled_count = await ensure_theme_sections(db, tenant_id, template)
@@ -347,42 +357,56 @@ async def apply_template(
         }
 
     override = await get_current_override(db, tenant_id)
-    if override is not None:
+    first_apply = override is None
+    previous_template_id = override.template_id if override is not None else None
+    before_css = dict(override.css_overrides or {}) if override is not None else {}
+    if override is None:
+        override = TenantTemplateOverride(
+            tenant_id=tenant_id, template_id=template_id, css_overrides={}
+        )
+        db.add(override)
+    else:
+        override.template_id = template_id
+        override.css_overrides = {}
+    await db.flush()
+
+    # 이전 템플릿에서 고친 메뉴를 새 템플릿 메뉴로 (T-329) — 샘플로 교체면 새로 시작
+    menu_before = (
+        None if replace else await site_service.carry_menu(db, tenant_id, from_scope)
+    )
+    if values_before or menu_before is not None:
+        content_snapshot = content_snapshot or {}
+        # 되살린 블록에 옮긴 글 · 옮긴 메뉴 — 되돌리면 바꾸기 전으로
+        content_snapshot["setting_values_before"] = values_before
+        content_snapshot["menu_items_before"] = menu_before
+
+    if not first_apply:
         # 직전 상태를 롤백용 이력으로 보존
         db.add(
             TemplateChangeHistory(
                 tenant_id=tenant_id,
-                template_id=override.template_id,
+                template_id=previous_template_id,
                 changed_by=user_id,
-                before_css=dict(override.css_overrides or {}),
+                before_css=before_css,
                 after_css={},
                 content_snapshot=content_snapshot,
             )
         )
-        override.template_id = template_id
-        override.css_overrides = {}
-    else:
-        override = TenantTemplateOverride(
-            tenant_id=tenant_id,
-            template_id=template_id,
-            css_overrides={},
-        )
-        db.add(override)
-        if content_snapshot is not None:
-            # 첫 적용이라 되돌릴 템플릿은 없지만, 교체 전 콘텐츠는 복원하게 남긴다.
-            # 되돌리면 템플릿 선택도 함께 지운다 — 템플릿만 남으면 처음 콘텐츠를 못 그려
-            # 홈이 빈다 (T-326)
-            content_snapshot["first_apply"] = True
-            db.add(
-                TemplateChangeHistory(
-                    tenant_id=tenant_id,
-                    template_id=template_id,
-                    changed_by=user_id,
-                    before_css={},
-                    after_css={},
-                    content_snapshot=content_snapshot,
-                )
+    elif content_snapshot is not None:
+        # 첫 적용이라 되돌릴 템플릿은 없지만, 교체 전 콘텐츠는 복원하게 남긴다.
+        # 되돌리면 템플릿 선택도 함께 지운다 — 템플릿만 남으면 처음 콘텐츠를 못 그려
+        # 홈이 빈다 (T-326)
+        content_snapshot["first_apply"] = True
+        db.add(
+            TemplateChangeHistory(
+                tenant_id=tenant_id,
+                template_id=template_id,
+                changed_by=user_id,
+                before_css={},
+                after_css={},
+                content_snapshot=content_snapshot,
             )
+        )
 
     await db.commit()
     await db.refresh(override)
@@ -396,7 +420,7 @@ async def apply_template(
 
 async def switch_impact(
     db: AsyncSession, tenant_id: uuid.UUID, template_id: uuid.UUID
-) -> dict[str, int]:
+) -> dict[str, int | bool]:
     """그 템플릿으로 바꾸면 보관 · 되살림 · 새로 시작하는 페이지 수 (T-307, 11.12)."""
     from app.services import code_layout
 
@@ -418,11 +442,21 @@ async def switch_impact(
         carried = await template_carry.planned_count(
             db, tenant_id, [s.id for s in foreign], samples, fresh
         )
+        # 예전에 쓰던 구성으로 돌아갈 때 최근 글이 옮겨지는 블록 (T-329)
+        carried += await template_carry.planned_into_count(
+            db, tenant_id, [s.id for s in foreign], [s.id for s in restored]
+        )
+    from app.services import site_settings as site_service
+
+    override = await get_current_override(db, tenant_id)
+    switching = override is not None and override.template_id != template.id
     return {
         "archived_count": len(foreign),
         "restored_count": len(restored),
         "fresh_page_count": len(fresh),
         "carried_count": carried,
+        # 고친 메뉴도 새 템플릿 메뉴로 (T-329)
+        "menu_carried": switching and await site_service.has_saved_menu(db, tenant_id),
     }
 
 
@@ -456,6 +490,12 @@ async def rollback_template(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="적용된 템플릿이 없습니다.",
         )
+    reset_snapshot = (history_row.content_snapshot or {}).get("reset")
+    if reset_snapshot and history_row.changed_at < datetime.now(UTC) - RESET_UNDO_DAYS:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="초기화한 지 7일이 지나 되돌릴 수 없어요.",
+        )
 
     override.template_id = history_row.template_id
     override.css_overrides = dict(history_row.before_css or {})
@@ -483,6 +523,18 @@ async def rollback_template(
             archived=False,
         )
 
+    # 옮긴 글 · 메뉴 · 초기화로 지운 메뉴도 되돌린다 (T-329)
+    if snapshot.get("setting_values_before"):
+        from app.services import template_carry
+
+        await template_carry.restore_values(
+            db, tenant_id, snapshot["setting_values_before"]
+        )
+    if "menu_items_before" in snapshot and snapshot["menu_items_before"] is not None:
+        from app.services import site_settings as site_service
+
+        await site_service.restore_menu(db, snapshot["menu_items_before"])
+
     await db.delete(history_row)
     first_apply = bool(snapshot.get("first_apply"))
     if first_apply:
@@ -495,6 +547,84 @@ async def rollback_template(
     if first_apply:
         return None
     await db.refresh(override)
+    return override
+
+
+async def reset_template(
+    db: AsyncSession,
+    tenant_id: uuid.UUID,
+    user_id: uuid.UUID | None,
+) -> TenantTemplateOverride:
+    """초기화면으로 되돌리기 (T-329, 기획서 11.12) — 지금 템플릿의 처음 상태로.
+
+    - 템플릿 기본 페이지의 섹션은 숨기고(휴지통) 템플릿 예시 구성으로 다시 만든다
+    - 직접 만든 페이지 · 사업체 정보 · 게시판 글 · 문의는 그대로
+    - 이 템플릿에 저장한 메뉴 · 색 · 글꼴 조정도 처음으로
+    - 7일 안에는 [롤백]으로 되돌릴 수 있다 (이력 content_snapshot.reset)
+    """
+    override = await get_current_override(db, tenant_id)
+    if override is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="먼저 템플릿을 적용해주세요.",
+        )
+    template = await _get_template(db, override.template_id)
+    if not _sample_pages(template):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="이 템플릿에는 처음 구성이 없어 되돌릴 수 없어요.",
+        )
+
+    from app.models.page import Page
+    from app.services import site_settings as site_service
+
+    custom_pages = set(
+        (
+            await db.execute(
+                select(Page.page_key).where(
+                    Page.tenant_id == tenant_id, Page.origin == "CUSTOM"
+                )
+            )
+        ).scalars()
+    )
+    hidden_ids = list(
+        (
+            await db.execute(
+                select(Section.id).where(
+                    Section.tenant_id == tenant_id,
+                    Section.deleted_at.is_(None),
+                    Section.page_key.not_in(custom_pages) if custom_pages else true(),
+                )
+            )
+        ).scalars()
+    )
+    await _set_deleted(db, tenant_id, hidden_ids, deleted=True)
+    created_ids = await copy_sample_sections(db, tenant_id, template)
+    menu_before = await site_service.clear_menu(db, tenant_id)
+
+    db.add(
+        TemplateChangeHistory(
+            tenant_id=tenant_id,
+            template_id=override.template_id,
+            changed_by=user_id,
+            before_css=dict(override.css_overrides or {}),
+            after_css={},
+            content_snapshot={
+                "reset": True,
+                "restored_section_ids": [str(i) for i in hidden_ids],
+                "created_section_ids": [str(i) for i in created_ids],
+                "menu_items_before": menu_before,
+            },
+        )
+    )
+    override.css_overrides = {}
+
+    await db.commit()
+    await db.refresh(override)
+    await page_version.publish_isolated(
+        tenant_id, author_id=user_id, memo=AUTO_MEMO_TEMPLATE
+    )
+    await _purge_site_cache(db, tenant_id)
     return override
 
 

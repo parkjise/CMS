@@ -84,7 +84,7 @@ async def template_switch_impact(
 ):
     """바꾸기 전 확인 창 — 보관 · 되살림 · 처음 구성으로 시작하는 페이지 (T-307)"""
     impact = await template_service.switch_impact(db, tenant_id, template_id)
-    return ApiResponse.ok(TemplateSwitchImpact(**impact))
+    return ApiResponse.ok(TemplateSwitchImpact.model_validate(impact))
 
 
 @router.post(
@@ -101,6 +101,21 @@ async def rollback_template(
     # 첫 적용을 되돌리면 템플릿 선택이 없어져 data 는 null (T-326)
     if override is None:
         return ApiResponse.ok(None)
+    return ApiResponse.ok(TenantTemplateOverrideResponse.model_validate(override))
+
+
+@router.post(
+    "/reset",
+    response_model=ApiResponse[TenantTemplateOverrideResponse],
+    dependencies=[Depends(require_feature("TEMPLATE_SELECT"))],
+)
+async def reset_template(
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: uuid.UUID = Depends(get_tenant_id),
+):
+    """초기화면으로 되돌리기 (T-329) — 지금 템플릿의 처음 상태로, 7일 안 롤백 가능"""
+    override = await template_service.reset_template(db, tenant_id, current_user.id)
     return ApiResponse.ok(TenantTemplateOverrideResponse.model_validate(override))
 
 

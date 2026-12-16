@@ -73,3 +73,5 @@ class TemplateSwitchImpact(BaseModel):
     fresh_page_count: int
     # 내 콘텐츠 유지일 때 지금 템플릿에서 고친 글 · 이미지가 옮겨지는 블록 수 (T-327)
     carried_count: int = 0
+    # 내 콘텐츠 유지일 때 지금 템플릿에서 고친 메뉴가 옮겨지는지 (T-329)
+    menu_carried: bool = False

@@ -148,6 +148,8 @@ class TestApply:
             "fresh_page_count": len(load_sample(HOSPITAL)["pages"]),
             # 지금 섹션이 모두 예시 그대로라 옮길 글이 없다 (T-327)
             "carried_count": 0,
+            # 메뉴를 고친 적 없어 옮길 메뉴도 없다 (T-329)
+            "menu_carried": False,
         }
 
         await _apply(client, auth_headers, templates["hospital"])

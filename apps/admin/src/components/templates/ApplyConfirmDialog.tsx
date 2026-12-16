@@ -145,6 +145,9 @@ export function ApplyConfirmDialog({
                 새 템플릿의 같은 블록으로 옮겨요.
               </li>
             )}
+            {isCode && impact?.menu_carried && (
+              <li>· 직접 고친 메뉴 이름 · 순서도 새 템플릿 메뉴로 옮겨요.</li>
+            )}
             {isCode && !impact && (
               <li>· 새 템플릿에만 있는 섹션은 샘플 내용으로 추가됩니다.</li>
             )}
