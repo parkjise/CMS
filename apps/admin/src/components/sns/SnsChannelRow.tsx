@@ -25,7 +25,10 @@ export function SnsChannelRow({
   value,
   onChange,
 }: SnsChannelRowProps) {
-  const isActive = value.trim().length > 0
+  // 주소가 없는 채널도 스위치를 켜면 입력칸을 연다 — 예전엔 '켜짐'이 저장된 주소로만
+  // 정해져 빈 채널은 켜도 입력칸이 안 열려 새 채널을 넣을 수 없었다 (T-330)
+  const [opened, setOpened] = useState(false)
+  const isActive = opened || value.trim().length > 0
   const [draft, setDraft] = useState(value)
   const [testResult, setTestResult] = useState<TestResult>('idle')
   const testMutation = useTestSnsUrl()
@@ -36,6 +39,7 @@ export function SnsChannelRow({
   }
 
   const handleToggle = (next: boolean) => {
+    setOpened(next)
     if (next) {
       // 빈 URL을 활성화 → 입력 가능 상태만 유지 (저장은 사용자 직접)
       setDraft(draft || '')
@@ -79,6 +83,7 @@ export function SnsChannelRow({
           <div className="flex items-center gap-2">
             <Input
               type="url"
+              aria-label={`${label} 주소`}
               value={draft}
               onChange={(e) => {
                 setDraft(e.target.value)
