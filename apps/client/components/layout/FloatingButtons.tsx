@@ -1,15 +1,14 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { ArrowUp, LogIn, MessageCircle, Pencil } from 'lucide-react'
+import { ArrowUp, MessageCircle, Pencil } from 'lucide-react'
 import { canEditSite, useClientAuthStore } from '@/lib/authStore'
 import { useEditStore } from '@/lib/editStore'
-import { LoginModal } from '@/components/auth/LoginModal'
-import { mainSiteUrl, onCustomHost } from '@/lib/siteHost'
 import type { FloatingPosition } from '@/lib/publicSite.types'
 
 interface FloatingButtonsProps {
-  tenantSlug: string
+  /** 예전 로그인 창용 — 지금은 쓰지 않는다 (T-332). 부르는 곳을 그대로 두려고 남김 */
+  tenantSlug?: string
   kakaoUrl: string | null
   /** 카카오톡 플로팅 노출 · 위치 (T-038-A) — 관리자 'SNS 노출 위치' */
   showKakao?: boolean
@@ -25,7 +24,6 @@ interface FloatingButtonsProps {
 const SCROLL_TRIGGER = 200
 
 export function FloatingButtons({
-  tenantSlug,
   kakaoUrl,
   showKakao = true,
   kakaoPosition = 'BOTTOM_RIGHT',
@@ -33,18 +31,12 @@ export function FloatingButtons({
   side = 'right',
 }: FloatingButtonsProps) {
   const isLoggedIn = useClientAuthStore((s) => s.isLoggedIn)
+  const isInitialized = useClientAuthStore((s) => s.isInitialized)
   const canEdit = useClientAuthStore(canEditSite)
   const isEditMode = useEditStore((s) => s.isEditMode)
   const enterEditMode = useEditStore((s) => s.enterEditMode)
 
   const [showScrollTop, setShowScrollTop] = useState(false)
-  const [hydrated, setHydrated] = useState(false)
-  const [loginOpen, setLoginOpen] = useState(false)
-
-  useEffect(() => {
-    setHydrated(true)
-  }, [])
-
   useEffect(() => {
     const onScroll = () => setShowScrollTop(window.scrollY > SCROLL_TRIGGER)
     onScroll()
@@ -52,31 +44,13 @@ export function FloatingButtons({
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
-  const handleAuthClick = () => {
-    if (!isLoggedIn) {
-      // 로그인 쿠키는 메인 도메인 범위 — 고객 도메인에서는 기본 주소에서 편집한다 (T-137)
-      if (onCustomHost()) {
-        window.location.assign(`${mainSiteUrl()}/${tenantSlug}`)
-        return
-      }
-      setLoginOpen(true)
-      return
-    }
-    enterEditMode()
-  }
-
   // 편집 모드 진입 시에는 EditToolbar가 저장/종료를 담당하므로
   // 우하단 토글 버튼은 숨긴다 (중복 UI 제거).
   // 보기 전용 계정은 편집할 수 없으니 버튼도 없다 (T-130)
-  const showAuthButton = !isEditMode && !(isLoggedIn && !canEdit)
-
-  const authLabel = !hydrated
-    ? '로딩 중'
-    : isLoggedIn
-      ? '편집 모드'
-      : '관리자 로그인'
-
-  const AuthIcon = !hydrated || !isLoggedIn ? LogIn : Pencil
+  // 방문자에게는 [관리자 로그인]을 보이지 않는다 (T-332, 2026-12-16 사용자 결정) — 편집할
+  // 수 있는 계정으로 로그인했을 때만 [편집 모드]. 로그인은 /{slug}/login · 관리자 화면에서.
+  // 로그인 확인이 끝나기 전에도 그리지 않는다 — 먼저 보였다 사라지는 깜빡임
+  const showAuthButton = isInitialized && isLoggedIn && canEdit && !isEditMode
 
   const kakaoVisible = Boolean(kakaoUrl) && showKakao
   const kakaoButton = kakaoUrl ? (
@@ -115,17 +89,15 @@ export function FloatingButtons({
         {showAuthButton && (
           <button
             type="button"
-            onClick={handleAuthClick}
-            aria-label={authLabel}
+            onClick={enterEditMode}
+            aria-label="편집 모드"
             className={[
               'pointer-events-auto flex items-center gap-2 rounded-[var(--border-radius-pill)] px-4 py-3 text-sm font-medium shadow-[var(--shadow-floating)] transition',
-              isLoggedIn
-                ? 'bg-[var(--color-primary)] text-[color:var(--color-on-primary)] hover:bg-[var(--color-primary-hover)]'
-                : 'border border-[color:var(--color-border)] bg-[var(--color-background)] text-[color:var(--color-text-secondary)] hover:bg-[var(--color-surface)]',
+              'bg-[var(--color-primary)] text-[color:var(--color-on-primary)] hover:bg-[var(--color-primary-hover)]',
             ].join(' ')}
           >
-            <AuthIcon className="h-4 w-4" />
-            <span className="hidden sm:inline">{authLabel}</span>
+            <Pencil className="h-4 w-4" />
+            <span className="hidden sm:inline">편집 모드</span>
           </button>
         )}
       </div>
@@ -137,11 +109,6 @@ export function FloatingButtons({
         </div>
       )}
 
-      <LoginModal
-        open={loginOpen}
-        onClose={() => setLoginOpen(false)}
-        tenantSlug={tenantSlug}
-      />
     </>
   )
 }

@@ -17,10 +17,8 @@ test.describe('테넌트 홈페이지 기본 렌더링', () => {
     await expect(footer.getByText(TENANT_NAME).first()).toBeVisible()
     await expect(footer.getByText(/© \d{4}/)).toBeVisible()
 
-    // FloatingButtons — 비로그인 상태에서 "관리자 로그인" 버튼
-    await expect(
-      page.getByRole('button', { name: '관리자 로그인' }),
-    ).toBeVisible()
+    // 방문자에게는 하단 "관리자 로그인" 버튼이 없다 (T-332) — 로그인은 /{slug}/login
+    await expect(page.getByRole('button', { name: '관리자 로그인' })).toHaveCount(0)
   })
 
   test('EditModeBanner는 기본 상태에서 노출되지 않는다', async ({ page }) => {
