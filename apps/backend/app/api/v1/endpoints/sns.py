@@ -7,6 +7,7 @@ from app.core.deps import get_current_user, get_db_with_rls, get_tenant_id
 from app.models.user import User
 from app.schemas.common import ApiResponse
 from app.schemas.sns import (
+    SnsLimitResponse,
     SnsSettingsResponse,
     SnsSettingsUpdate,
     TestUrlRequest,
@@ -26,6 +27,17 @@ async def get_sns_settings(
     return ApiResponse.ok(
         SnsSettingsResponse.model_validate(setting) if setting else None
     )
+
+
+@router.get("/limit", response_model=ApiResponse[SnsLimitResponse])
+async def get_channel_limit(
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """요금제별 등록 가능한 채널 수 (T-331)"""
+    plan, limit = await sns_service.channel_limit(db, tenant_id)
+    return ApiResponse.ok(SnsLimitResponse(plan=plan, channel_limit=limit))
 
 
 @router.put("", response_model=ApiResponse[SnsSettingsResponse])

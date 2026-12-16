@@ -52,6 +52,12 @@ async def _get_plan_type(db: AsyncSession, tenant_id: UUID) -> str:
     return result.scalar_one_or_none() or "BASIC"
 
 
+async def channel_limit(db: AsyncSession, tenant_id: UUID) -> tuple[str, int]:
+    """(요금제, 등록 가능한 채널 수) — 채널은 6개뿐이라 6을 넘지 않게"""
+    plan = await _get_plan_type(db, tenant_id)
+    return plan, min(_PLAN_CHANNEL_LIMIT.get(plan, 2), len(_CHANNEL_FIELDS))
+
+
 async def get_sns_settings(db: AsyncSession) -> SnsChannelSetting | None:
     result = await db.execute(select(SnsChannelSetting))
     return result.scalar_one_or_none()
@@ -72,7 +78,8 @@ async def update_sns_settings(
         limit = _PLAN_CHANNEL_LIMIT.get(plan, 2)
         if channel_count > limit:
             raise ValueError(
-                f"현재 요금제({plan})에서는 최대 {limit}개 채널만 설정할 수 있습니다."
+                f"{plan}에서는 최대 {limit}개까지 등록할 수 있습니다. "
+                f"주소 {channel_count - limit}개를 지워 주세요."
             )
 
     if setting:
