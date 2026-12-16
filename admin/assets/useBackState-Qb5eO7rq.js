@@ -1,0 +1,1 @@
+import{i as a,a as u}from"./vendor-react-Js38U04e.js";const g="back-state:";function f(r,t){const n=a.useContext(u)?.navigationType,e=g+r,[s,c]=a.useState(()=>{if(n!=="POP")return t;try{const o=sessionStorage.getItem(e);return o===null?t:JSON.parse(o)}catch{return t}});return a.useEffect(()=>{try{sessionStorage.setItem(e,JSON.stringify(s))}catch{}},[e,s]),[s,c]}export{f as u};
