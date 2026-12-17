@@ -1,5 +1,5 @@
 import { ReadOnlyFieldset } from '@/components/layout/ReadOnlyFieldset'
-import { type ReactNode, useEffect, useMemo, useState } from 'react'
+import { type ReactNode, useMemo, useState } from 'react'
 import {
   ArrowDownLeft,
   ArrowDownRight,
@@ -35,8 +35,10 @@ import {
   type SnsChannelKey,
   type SnsChannelValues,
   templateSnsPlaces,
+  URL_FORMAT_ERROR,
 } from '@/lib/snsChannels'
 import { PageTitle } from '@/components/layout/PageTitle'
+import { LeaveGuard } from '@/components/site/LeaveGuard'
 
 interface SnsDraft extends SnsChannelValues {
   show_in_footer: boolean
@@ -143,30 +145,26 @@ export function SnsPage() {
   )
   const places = templateSnsPlaces(currentTemplate)
 
-  // 고친 채 창을 닫으면 묻는다
-  useEffect(() => {
-    if (!changed) return
-    const onBeforeUnload = (e: BeforeUnloadEvent) => e.preventDefault()
-    window.addEventListener('beforeunload', onBeforeUnload)
-    return () => window.removeEventListener('beforeunload', onBeforeUnload)
-  }, [changed])
-
   const edit = (patch: Partial<SnsDraft>) => setDraft((prev) => ({ ...(prev ?? saved), ...patch }))
 
-  const save = async () => {
+  const save = async (): Promise<boolean> => {
     setConfirmOpen(false)
+    const sent = current
     try {
       // 빈 칸 "" = 지우기 (서버 규칙)
       await updateMutation.mutateAsync({
-        ...Object.fromEntries(SNS_CHANNEL_KEYS.map((k) => [k, current[k].trim()])),
-        show_in_footer: current.show_in_footer,
-        show_floating: current.show_floating,
-        floating_position: current.floating_position,
+        ...Object.fromEntries(SNS_CHANNEL_KEYS.map((k) => [k, sent[k].trim()])),
+        show_in_footer: sent.show_in_footer,
+        show_floating: sent.show_floating,
+        floating_position: sent.floating_position,
       })
-      setDraft(null)
+      // 저장하는 동안 더 고친 입력은 남긴다 — 보낸 값과 같을 때만 비운다 (T-336, QA 2026-12-17)
+      setDraft((prev) => (prev && !sameDraft(prev, sent) ? prev : null))
       toast.success('SNS 설정을 저장했습니다.')
+      return true
     } catch (e) {
       toast.error(pickErrorMessage(e, '저장하지 못했습니다. 다시 시도해 주세요.'))
+      return false
     }
   }
 
@@ -177,6 +175,15 @@ export function SnsPage() {
   }
 
   const deletedNames = deleted.map((k) => SNS_CHANNEL_LABEL[k]).join(', ')
+  // 메뉴로 옮길 때 묻는다 (T-336) — 저장할 수 없는 상태면 [저장하고 이동]을 막고 까닭을 보여 준다
+  const saveBlockedReason =
+    over > 0
+      ? `등록할 수 있는 채널 수를 ${over}개 넘었어요.`
+      : hasInvalid
+        ? URL_FORMAT_ERROR
+        : !ready
+          ? '저장된 설정을 불러오지 못해 저장할 수 없어요.'
+          : undefined
   const kakaoMissing = current.show_floating && !current.kakao_url.trim()
 
   const actions = (
@@ -302,6 +309,7 @@ export function SnsPage() {
               position={current.floating_position}
               logos={PREVIEW_LOGOS}
               footerPlace={places?.footer ?? null}
+              footerChannels={places?.footerChannels}
             />
 
             {/* 노출 위치 — 저장된 값이 오기 전에는 막는다 (T-036-A) */}
@@ -394,6 +402,17 @@ export function SnsPage() {
           </div>
         )}
       </ReadOnlyFieldset>
+
+      <LeaveGuard
+        dirty={changed && canEdit}
+        onSave={canSave ? save : undefined}
+        saveBlockedReason={saveBlockedReason}
+        message={
+          deleted.length > 0
+            ? `SNS 주소를 아직 저장하지 않았어요. 저장하면 ${deletedNames} 주소가 삭제돼요.`
+            : 'SNS 주소 · 노출 위치를 아직 저장하지 않았어요.'
+        }
+      />
 
       <Modal
         open={confirmOpen}

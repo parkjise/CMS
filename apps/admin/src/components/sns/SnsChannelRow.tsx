@@ -1,4 +1,4 @@
-import { type ReactNode, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { CheckCircle2, ExternalLink, Info, Loader2, Trash2 } from 'lucide-react'
 import { useTestSnsUrl } from '@/hooks/useSns'
 import { isValidSnsUrl, URL_FORMAT_ERROR } from '@/lib/snsChannels'
@@ -34,11 +34,16 @@ export function SnsChannelRow({
   const [blurred, setBlurred] = useState(false)
   const [test, setTest] = useState<TestState>(null)
   const testMutation = useTestSnsUrl()
-  // 검사 중에 주소를 바꾸면 늦게 온 결과를 버린다
-  const latest = useRef(value)
-  latest.current = value
+  // 검사마다 번호 — 주소가 바뀌면 번호를 올려 늦게 온 결과를 버린다 (T-336, QA 2026-12-17)
+  const requestId = useRef(0)
 
   const url = value.trim()
+
+  // 주소를 바꾸면(입력 · 되돌리기 · 변경 취소) 이전 검사 상태를 지운다 — 원래 주소로 돌아와도 다시 검사할 수 있게
+  useEffect(() => {
+    requestId.current += 1
+    setTest(null)
+  }, [url])
   const invalid = url !== '' && !isValidSnsUrl(url)
   const showError = invalid && blurred
   const removed = url === '' && savedValue.trim() !== ''
@@ -47,6 +52,8 @@ export function SnsChannelRow({
   const msgId = `${inputId}-msg`
 
   const handleTest = async () => {
+    requestId.current += 1
+    const id = requestId.current
     setTest({ url, result: 'pending' })
     let ok = false
     try {
@@ -54,7 +61,7 @@ export function SnsChannelRow({
     } catch {
       ok = false
     }
-    if (latest.current.trim() === url) setTest({ url, result: ok ? 'ok' : 'fail' })
+    if (requestId.current === id) setTest({ url, result: ok ? 'ok' : 'fail' })
   }
 
   return (
