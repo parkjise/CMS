@@ -73,6 +73,7 @@ const ContentTypeDetailPage = lazyPage(
 )
 const SnsPage = lazyPage(() => import('@/pages/SnsPage'), 'SnsPage')
 const InquiriesPage = lazyPage(() => import('@/pages/InquiriesPage'), 'InquiriesPage')
+const InquiryDetailPage = lazyPage(() => import('@/pages/InquiryDetailPage'), 'InquiryDetailPage')
 const BoardsPage = lazyPage(() => import('@/pages/BoardsPage'), 'BoardsPage')
 // 게시판 상세 탭 4개 — 설정 · 필드와 카테고리는 합친 화면 (T-212)
 const BoardSetupPage = lazyPage(() => import('@/pages/BoardSetupPage'), 'BoardSetupPage')
@@ -126,6 +127,7 @@ const ROUTE_PAGES: [RegExp, LazyPage][] = [
   [/^\/admin\/contents\/[^/]+\/?$/, ContentItemEditPage],
   [/^\/admin\/sns\/?$/, SnsPage],
   [/^\/admin\/inquiries\/?$/, InquiriesPage],
+  [/^\/admin\/inquiries\/[^/]+\/?$/, InquiryDetailPage],
   [/^\/admin\/boards\/?$/, BoardsPage],
   [/^\/admin\/posts\/?$/, PostsOverviewPage],
   [/^\/admin\/posts\/reports\/?$/, ReportedPostsPage],
@@ -281,6 +283,10 @@ export const router = createBrowserRouter([
           {
             path: '/admin/inquiries',
             element: withSuspense(<InquiriesPage />),
+          },
+          {
+            path: '/admin/inquiries/:inquiryId',
+            element: withSuspense(<InquiryDetailPage />),
           },
           {
             path: '/admin/boards',

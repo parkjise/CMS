@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { http, HttpResponse } from 'msw'
 import { server } from './server'
-import { InquiryDetailModal } from '@/components/inquiries/InquiryDetailModal'
+import { InquiryDetail } from '@/components/inquiries/InquiryDetail'
 
 const BASE = 'http://localhost:8000/api'
 
@@ -35,7 +35,7 @@ const detail = (overrides: Record<string, unknown> = {}) => ({
 const renderModal = () =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <InquiryDetailModal inquiryId="q1" onClose={vi.fn()} />
+      <InquiryDetail inquiryId="q1" onDeleted={vi.fn()} />
     </QueryClientProvider>,
   )
 

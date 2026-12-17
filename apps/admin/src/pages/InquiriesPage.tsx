@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import dayjs from 'dayjs'
 import { Download, RefreshCw } from 'lucide-react'
 import { Button, toast } from '@cms/ui'
-import { InquiryDetailModal } from '@/components/inquiries/InquiryDetailModal'
+import { InquiryPreviewModal } from '@/components/inquiries/InquiryPreviewModal'
 import { InquiryFilters } from '@/components/inquiries/InquiryFilters'
 import { InquiryStatusTabs } from '@/components/inquiries/InquiryStatusTabs'
 import { InquiryTable } from '@/components/inquiries/InquiryTable'
@@ -79,12 +79,7 @@ export function InquiriesPage() {
             />
             새로고침
           </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={handleExport}
-            disabled={downloading}
-          >
+          <Button type="button" variant="secondary" onClick={handleExport} disabled={downloading}>
             <Download className="h-3.5 w-3.5" />
             {downloading ? '내려받는 중...' : '엑셀 내보내기'}
           </Button>
@@ -110,11 +105,8 @@ export function InquiriesPage() {
         onSelect={setSelectedId}
       />
 
-      {/* 상세 모달 */}
-      <InquiryDetailModal
-        inquiryId={selectedId}
-        onClose={() => setSelectedId(null)}
-      />
+      {/* 미리보기 모달 — 간략 정보, 전체는 상세 페이지 (T-345) */}
+      <InquiryPreviewModal inquiryId={selectedId} onClose={() => setSelectedId(null)} />
     </div>
   )
 }
