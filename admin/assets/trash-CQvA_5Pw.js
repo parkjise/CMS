@@ -1,0 +1,1 @@
+import{bn as t}from"./vendor-CmKtmHt8.js";const l=30,n=({purge_at:e})=>{if(!e)return null;const o=Math.ceil(t(e).diff(t(),"hour")/24);return o>0?`${o}일 뒤 영구 삭제`:"곧 영구 삭제"},r=e=>[n(e),e.deleted_by?`${e.deleted_by} 삭제`:null].filter(Boolean).join(" · ");export{l as T,n as p,r as t};
