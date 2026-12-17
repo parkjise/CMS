@@ -33,7 +33,7 @@ export function PageSwitcher({ pageKey, suffix = '', onChange, className = '' }:
       >
         {pages.map((p) => (
           <option key={p.id} value={p.page_key}>
-            {`${'  '.repeat(p.page_key.split('/').length - 1)}${p.title} (${pagePath(p.page_key)})`}
+            {`${'\u00a0\u00a0'.repeat(p.depth ?? 0)}${p.depth ? '└ ' : ''}${p.title} (${pagePath(p.page_key)})`}
           </option>
         ))}
       </select>

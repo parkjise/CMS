@@ -15,12 +15,11 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import dayjs from 'dayjs'
-import { Link, useLocation, useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { FileText, GripVertical, Lock, Paintbrush, Plus, RotateCcw } from 'lucide-react'
 import { Button, Modal, toast } from '@cms/ui'
-import { AddPageModal } from '@/components/pages/AddPageModal'
 import { PageRowMenu } from '@/components/pages/PageRowMenu'
 import { SiteLanguagesButton } from '@/components/pages/SiteLanguages'
 import { useCanEdit } from '@/hooks/useCanEdit'
@@ -72,16 +71,12 @@ const PUBLISH_BADGE: Record<Page['publish_status'], [string, string] | null> = {
 /** 페이지 관리 (T-238 · T-267, 원본 PM-01) — 페이지 트리 · 검색 · 필터, 휴지통 */
 export function PagesPage() {
   const navigate = useNavigate()
-  // 하위 메뉴 [페이지 추가](/admin/pages/_new)로 들어오면 추가 창을 바로 연다 (T-338)
-  const startAdding = useLocation().pathname === PAGES_NEW_PATH
   const canEdit = useCanEdit()
   const { data, isLoading, isError } = usePages()
   const [tab, setTab] = useState<Tab>('pages')
   const [query, setQuery] = useState('')
   const [origin, setOrigin] = useState<OriginFilter>('all')
   const [status, setStatus] = useState<StatusFilter>('all')
-  const [adding, setAdding] = useState(false)
-  const [copyFrom, setCopyFrom] = useState<Page | null>(null)
   const [deleting, setDeleting] = useState<Page | null>(null)
   const siteLocales = useSiteLocales().data
   const [locale, setLocale] = useState(DEFAULT_LOCALE)
@@ -119,20 +114,9 @@ export function PagesPage() {
   const editable = enabled && canEdit
   const customCount = pages.filter((p) => p.origin === 'CUSTOM').length
 
-  const openAdd = (from: Page | null) => {
-    setCopyFrom(from)
-    setAdding(true)
-  }
-
-  // [페이지 추가] 메뉴 — 만들 수 있으면 창을 열고, 닫으면 목록 주소로 (T-338)
-  const canAdd = Boolean(editable && data?.limits.can_create)
-  useEffect(() => {
-    if (startAdding && canAdd) setAdding(true)
-  }, [startAdding, canAdd])
-  const closeAdd = () => {
-    setAdding(false)
-    if (startAdding) navigate('/admin/pages', { replace: true })
-  }
+  // 페이지 추가 · 복제는 전체 화면으로 (T-339) — 복제는 ?copy=원본 id
+  const openAdd = (from: Page | null) =>
+    navigate(from ? `${PAGES_NEW_PATH}?copy=${encodeURIComponent(from.id)}` : PAGES_NEW_PATH)
 
   return (
     <div className="space-y-6 p-6 md:p-8">
@@ -270,18 +254,6 @@ export function PagesPage() {
         </>
       )}
 
-      {data && (
-        <AddPageModal
-          open={adding}
-          pages={pages}
-          copyFrom={copyFrom}
-          onClose={closeAdd}
-          onCreated={(page) => {
-            setAdding(false)
-            navigate(adminPagePath(page.page_key))
-          }}
-        />
-      )}
       <DeletePageDialog
         page={deleting}
         childCount={
