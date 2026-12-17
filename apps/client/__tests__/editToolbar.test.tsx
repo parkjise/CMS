@@ -35,6 +35,7 @@ const resetStores = () => {
   useEditStore.setState({
     isEditMode: false,
     pendingChanges: {},
+    savedChanges: {},
     isDirty: false,
   })
   useClientAuthStore.setState({

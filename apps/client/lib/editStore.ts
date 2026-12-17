@@ -42,6 +42,12 @@ const publishErrorMessage = (error: unknown): string => {
 interface EditStore {
   isEditMode: boolean
   pendingChanges: Record<string, PendingChange>
+  /**
+   * 방금 저장한 값 (T-335) — 저장하면 pendingChanges 를 비우는데, 페이지 내용(서버에서 받은 값)은
+   * 다시 받아 오기 전까지 옛 값이라 화면이 잠깐 원래 글로 돌아갔다. 편집 모드 동안 이 값을 보여 준다.
+   * 저장 안 됨 · 탭에만 (persist 안 함), 편집 모드를 끄면 비운다.
+   */
+  savedChanges: Record<string, PendingChange>
   isDirty: boolean
   /** 초안을 쓴 계정 — 다른 계정으로 로그인하면 그 초안을 묻지 않고 버린다 (T-334) */
   draftOwner: string | null
@@ -101,6 +107,7 @@ export const useEditStore = create<EditStore>()(
     (set, get) => ({
       isEditMode: false,
       pendingChanges: {},
+      savedChanges: {},
       isDirty: false,
       draftOwner: null,
       isAiPanelOpen: false,
@@ -110,7 +117,7 @@ export const useEditStore = create<EditStore>()(
         if (!canEditSite(useClientAuthStore.getState())) return
         const next = !get().isEditMode
         rememberEditMode(next)
-        set({ isEditMode: next, isPreview: false })
+        set(next ? { isEditMode: true, isPreview: false } : { isEditMode: false, isPreview: false, savedChanges: {} })
       },
       enterEditMode: () => {
         if (!canEditSite(useClientAuthStore.getState())) return
@@ -119,7 +126,8 @@ export const useEditStore = create<EditStore>()(
       },
       exitEditMode: () => {
         rememberEditMode(false)
-        set({ isEditMode: false, isAiPanelOpen: false, isPreview: false })
+        // 편집 모드 밖은 다시 받아 온 페이지 내용을 그대로 보여 준다 (T-335)
+        set({ isEditMode: false, isAiPanelOpen: false, isPreview: false, savedChanges: {} })
       },
       restoreEditMode: () => {
         if (!rememberedEditMode()) return
@@ -175,7 +183,13 @@ export const useEditStore = create<EditStore>()(
         const { data } = await authApi.post('/edit/batch-save', { changes })
         const result = data.data as SaveResult
         if (result.failed_count === 0) {
-          set({ pendingChanges: {}, isDirty: false, draftOwner: null })
+          // 저장한 값은 savedChanges 로 옮겨 화면에 계속 보여 준다 — 페이지를 다시 받아 오기 전 깜빡임 없게 (T-335)
+          set((state) => ({
+            savedChanges: { ...state.savedChanges, ...state.pendingChanges },
+            pendingChanges: {},
+            isDirty: false,
+            draftOwner: null,
+          }))
           // 저장은 초안 — [저장 후 발행]이면 고친 섹션의 페이지를 공개 화면으로 (T-275)
           if (options?.publish) {
             const sectionIds = [...new Set(changes.map((c) => c.section_id))]
@@ -205,6 +219,12 @@ export const useEditStore = create<EditStore>()(
     },
   ),
 )
+
+/** 칸의 저장 전 값, 없으면 방금 저장한 값 (T-335) — 편집 화면이 보여 줄 값 */
+export const selectFieldDraft = (
+  s: Pick<EditStore, 'pendingChanges' | 'savedChanges'>,
+  key: string,
+): PendingChange | undefined => s.pendingChanges[key] ?? s.savedChanges[key]
 
 /** 편집 UI(테두리 · 컨트롤 · 팝업)를 보여 줄 때 — 편집 모드이면서 미리보기가 아닐 때 */
 export const selectEditingUi = (s: Pick<EditStore, 'isEditMode' | 'isPreview'>) =>

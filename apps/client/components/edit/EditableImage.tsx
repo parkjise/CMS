@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Image from 'next/image'
 import { Pencil } from 'lucide-react'
-import { selectEditingUi, useEditStore } from '@/lib/editStore'
+import { selectEditingUi, useEditStore, selectFieldDraft } from '@/lib/editStore'
 import type { ImageContext } from '@/lib/uploadImage'
 import { ImageUploadModal } from './ImageUploadModal'
 
@@ -30,12 +30,11 @@ export function EditableImage({
 }: Props) {
   // 미리보기 중에는 편집 UI 를 숨긴다 (T-065-B)
   const isEditMode = useEditStore(selectEditingUi)
-  const pendingChanges = useEditStore((s) => s.pendingChanges)
   const updateField = useEditStore((s) => s.updateField)
 
   const [open, setOpen] = useState(false)
 
-  const pending = pendingChanges[`${sectionId}:${field}`]
+  const pending = useEditStore((s) => selectFieldDraft(s, `${sectionId}:${field}`))
   const currentUrl = pending?.new_value ?? initialUrl
 
   const handleUploaded = (newUrl: string) => {

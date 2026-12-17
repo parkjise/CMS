@@ -10,6 +10,7 @@ import {
   Sparkles,
   X,
 } from 'lucide-react'
+import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { featureOn, useClientAuthStore } from '@/lib/authStore'
 import { useEditStore } from '@/lib/editStore'
@@ -33,6 +34,7 @@ export function EditToolbar({ sampleCount = 0 }: EditToolbarProps = {}) {
   const pendingChanges = useEditStore((s) => s.pendingChanges)
   const isDirty = useEditStore((s) => s.isDirty)
   const saveAll = useEditStore((s) => s.saveAll)
+  const router = useRouter()
   const exitEditMode = useEditStore((s) => s.exitEditMode)
   const isAiPanelOpen = useEditStore((s) => s.isAiPanelOpen)
   const toggleAiPanel = useEditStore((s) => s.toggleAiPanel)
@@ -122,6 +124,8 @@ export function EditToolbar({ sampleCount = 0 }: EditToolbarProps = {}) {
       if (result.failed_count === 0 && result.publish_error) {
         toast.error(`초안에 저장했지만 발행하지 못했어요. ${result.publish_error}`)
       } else if (result.failed_count === 0) {
+        // 발행했으면 새로고침 없이 페이지 내용을 다시 받아 온다 — 편집 모드 · 스크롤은 그대로 (T-335)
+        if (publish) router.refresh()
         toast.success(
           publish
             ? `${result.saved_count}개 변경사항을 저장하고 발행했습니다.`

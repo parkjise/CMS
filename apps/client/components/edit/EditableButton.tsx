@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useId, useRef, useState } from 'react'
-import { useEditStore } from '@/lib/editStore'
+import { useEditStore, selectFieldDraft } from '@/lib/editStore'
 import { isSafeHref } from '@/lib/richText'
 import {
   BUTTON_STYLE_LABELS,
@@ -48,13 +48,13 @@ export function EditableButton({
 }: Props) {
   const isEditMode = useEditStore((s) => s.isEditMode)
   const isPreview = useEditStore((s) => s.isPreview)
-  const pendingText = useEditStore((s) => s.pendingChanges[`${sectionId}:${textField}`])
-  const pendingUrl = useEditStore((s) => s.pendingChanges[`${sectionId}:${urlField}`])
+  const pendingText = useEditStore((s) => selectFieldDraft(s, `${sectionId}:${textField}`))
+  const pendingUrl = useEditStore((s) => selectFieldDraft(s, `${sectionId}:${urlField}`))
   const pendingStyle = useEditStore((s) =>
-    styleField ? s.pendingChanges[`${sectionId}:${styleField}`] : undefined,
+    styleField ? selectFieldDraft(s, `${sectionId}:${styleField}`) : undefined,
   )
   const pendingNewTab = useEditStore((s) =>
-    newTabField ? s.pendingChanges[`${sectionId}:${newTabField}`] : undefined,
+    newTabField ? selectFieldDraft(s, `${sectionId}:${newTabField}`) : undefined,
   )
   const updateField = useEditStore((s) => s.updateField)
 

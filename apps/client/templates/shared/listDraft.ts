@@ -1,6 +1,6 @@
 'use client'
 
-import { useEditStore } from '@/lib/editStore'
+import { useEditStore, selectFieldDraft } from '@/lib/editStore'
 import { getString } from '@/lib/sectionSettings'
 import type { PublicSection } from '@/lib/publicSite.types'
 
@@ -43,7 +43,7 @@ const setAt = (node: unknown, path: (string | number)[], value: string): unknown
 /** 칸의 지금 값 — 편집 모드면 저장 전 값, 아니면 저장된 값 */
 export function useFieldDraft(section: PublicSection, field: string) {
   const isEditMode = useEditStore((s) => s.isEditMode)
-  const pending = useEditStore((s) => s.pendingChanges[`${section.id}:${field}`])
+  const pending = useEditStore((s) => selectFieldDraft(s, `${section.id}:${field}`))
   const initial = getString(section.settings, field)
   return { initial, value: isEditMode && pending ? pending.new_value : initial }
 }
@@ -61,15 +61,15 @@ export function replaceListItem(
   key: ItemKey | undefined,
   value: string,
 ) {
-  const { pendingChanges, updateField } = useEditStore.getState()
+  const state = useEditStore.getState()
   const initial = getString(section.settings, field)
-  const next = parseList(pendingChanges[`${section.id}:${field}`]?.new_value ?? initial)
+  const next = parseList(selectFieldDraft(state, `${section.id}:${field}`)?.new_value ?? initial)
   const item = next?.[index]
   if (!next || item === undefined) return
   const replaced = setAt(item, toPath(key), value)
   if (replaced === undefined) return
   next[index] = replaced
-  updateField(section.id, field, JSON.stringify(next), initial)
+  state.updateField(section.id, field, JSON.stringify(next), initial)
 }
 
 /** 목록이 아닌 글자 칸을 저장 대기에 올린다 — **굵게** 표기 · 링크 안 글자 (T-125-I) */
