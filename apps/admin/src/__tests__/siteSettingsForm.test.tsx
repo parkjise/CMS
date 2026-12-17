@@ -74,11 +74,14 @@ describe('사이트 기본정보', () => {
     renderPage()
     const missing = await screen.findByRole('region', { name: /아직 비어 있는 항목/ })
     // 저장값: 전화 · 주소는 있고 사이트명 · 이메일 · 보호책임자는 비어 있다
-    expect(
-      within(missing)
-        .getAllByRole('button')
-        .map((b) => b.textContent)
-    ).toEqual(['사이트명', '대표 이메일', '개인정보 보호책임자'])
+    // (느린 CI 에서는 저장값이 폼에 들어가기 전 목록이 먼저 그려질 수 있어 기다린다)
+    await waitFor(() =>
+      expect(
+        within(missing)
+          .getAllByRole('button')
+          .map((b) => b.textContent)
+      ).toEqual(['사이트명', '대표 이메일', '개인정보 보호책임자'])
+    )
     await user.click(within(missing).getByRole('button', { name: '대표 이메일' }))
     expect(screen.getByLabelText('대표 이메일')).toHaveFocus()
     // 입력하면 바로 목록에서 빠진다
