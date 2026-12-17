@@ -297,6 +297,13 @@ describe('페이지 목록 (PM-01)', () => {
     expect(within(form).queryByRole('tab')).not.toBeInTheDocument()
     for (const name of ['기본 정보', '검색 노출 (SEO)', '고급'])
       expect(within(form).getByRole('region', { name })).toBeInTheDocument()
+    // 넓은 화면 두 칸 (T-340) — 왼쪽 기본 정보, 오른쪽에 검색 노출 · 고급을 함께
+    const seo = within(form).getByRole('region', { name: '검색 노출 (SEO)' })
+    expect(seo.parentElement).toContainElement(within(form).getByRole('region', { name: '고급' }))
+    expect(seo.parentElement).not.toContainElement(
+      within(form).getByRole('region', { name: '기본 정보' })
+    )
+    expect(form).toHaveClass('lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: '취소' }))
     expect(router.state.location.pathname).toBe('/admin/pages')

@@ -50,7 +50,7 @@ export function AddPagePage() {
       </div>
 
       {isLoading ? (
-        <div className="h-96 max-w-3xl animate-pulse rounded-xl bg-slate-100" />
+        <div className="h-96 max-w-6xl animate-pulse rounded-xl bg-slate-100" />
       ) : isError || !data ? (
         <p className="max-w-3xl rounded-md border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
           페이지 목록을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.
