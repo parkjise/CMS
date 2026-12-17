@@ -104,11 +104,19 @@ interface PageAdvancedFieldsProps {
   values: PageAdvancedValues
   onChange: <K extends keyof PageAdvancedValues>(key: K, value: PageAdvancedValues[K]) => void
   error?: string
+  /** 대표 주소 · 검색 제외를 한 줄에 (T-341 페이지 추가 화면) */
+  inline?: boolean
 }
 
-/** 고급 탭 — 대표 주소(canonical) · 검색 결과 제외 */
-export function PageAdvancedFields({ idPrefix, values, onChange, error }: PageAdvancedFieldsProps) {
-  return (
+/** 고급 — 대표 주소(canonical) · 검색 결과 제외 */
+export function PageAdvancedFields({
+  idPrefix,
+  values,
+  onChange,
+  error,
+  inline = false,
+}: PageAdvancedFieldsProps) {
+  const fields = (
     <>
       <Input
         id={`${idPrefix}-canonical`}
@@ -122,7 +130,7 @@ export function PageAdvancedFields({ idPrefix, values, onChange, error }: PageAd
         error={error}
         helperText="같은 내용이 여러 주소에 있을 때 검색엔진에 알릴 원래 주소예요. 비워 두면 이 페이지 주소를 써요."
       />
-      <div>
+      <div className={inline ? 'md:pt-7' : undefined}>
         <Toggle
           label="검색 결과에서 제외"
           description="검색엔진이 이 페이지를 싣지 않도록 알려요."
@@ -131,5 +139,12 @@ export function PageAdvancedFields({ idPrefix, values, onChange, error }: PageAd
         />
       </div>
     </>
+  )
+  return inline ? (
+    <div data-testid="advanced-row" className="grid gap-4 md:grid-cols-2 md:items-start">
+      {fields}
+    </div>
+  ) : (
+    fields
   )
 }
