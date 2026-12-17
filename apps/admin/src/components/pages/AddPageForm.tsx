@@ -72,6 +72,7 @@ function FormSection({
 /**
  * 페이지 추가 (PM-02) — 빈 페이지 · 추천 구성(T-247) · 기존 페이지 복제.
  * T-339 (2026-12-17 사용자 요청): 창 대신 전체 화면, 기본 · SEO · 고급 탭 없이 한 화면에.
+ * T-340: 넓은 화면(lg)은 왼쪽 기본 정보 · 오른쪽 검색 노출 + 고급 두 칸, 좁으면 한 줄로 쌓는다.
  * SEO · 고급은 비워 두면 사이트 값 (복제는 원본 값). 오류가 나면 그 칸으로 옮겨 간다.
  */
 export function AddPageForm({ pages, copyFrom, onCancel, onCreated }: AddPageFormProps) {
@@ -205,7 +206,7 @@ export function AddPageForm({ pages, copyFrom, onCancel, onCreated }: AddPageFor
         id={FORM_ID}
         ref={formRef}
         aria-label="새 페이지 추가"
-        className="max-w-3xl space-y-6"
+        className="grid max-w-6xl gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start"
         noValidate
         onSubmit={(e) => {
           e.preventDefault()
@@ -356,38 +357,37 @@ export function AddPageForm({ pages, copyFrom, onCancel, onCreated }: AddPageFor
           />
         </FormSection>
 
-        <FormSection
-          id={`${ID}-seo`}
-          title="검색 노출 (SEO)"
-          description={
-            start === 'copy'
-              ? '비워 두면 복제할 페이지의 값을 그대로 써요.'
-              : '비워 두면 사이트 관리 > SEO 설정 값을 써요.'
-          }
-        >
-          <PageSeoFields
-            values={seo}
-            onChange={(k, v) => setSeo((prev) => ({ ...prev, [k]: v }))}
-          />
-        </FormSection>
+        {/* 오른쪽 — 검색 노출 · 고급 (T-340, 넓은 화면에서 두 칸) */}
+        <div className="space-y-6">
+          <FormSection
+            id={`${ID}-seo`}
+            title="검색 노출 (SEO)"
+            description={
+              start === 'copy'
+                ? '비워 두면 복제할 페이지의 값을 그대로 써요.'
+                : '비워 두면 사이트 관리 > SEO 설정 값을 써요.'
+            }
+          >
+            <PageSeoFields
+              values={seo}
+              onChange={(k, v) => setSeo((prev) => ({ ...prev, [k]: v }))}
+            />
+          </FormSection>
 
-        <FormSection
-          id={`${ID}-advanced`}
-          title="고급"
-          description="대부분 비워 두면 돼요."
-        >
-          <PageAdvancedFields
-            idPrefix={ID}
-            values={advanced}
-            onChange={(k, v) => {
-              setAdvanced((prev) => ({ ...prev, [k]: v }))
-              if (k === 'canonical_url') setErrors((e) => ({ ...e, canonical: undefined }))
-            }}
-            error={errors.canonical}
-          />
-        </FormSection>
+          <FormSection id={`${ID}-advanced`} title="고급" description="대부분 비워 두면 돼요.">
+            <PageAdvancedFields
+              idPrefix={ID}
+              values={advanced}
+              onChange={(k, v) => {
+                setAdvanced((prev) => ({ ...prev, [k]: v }))
+                if (k === 'canonical_url') setErrors((e) => ({ ...e, canonical: undefined }))
+              }}
+              error={errors.canonical}
+            />
+          </FormSection>
+        </div>
         {/* 아래 고정 자리가 없으면(단독 화면 · 테스트) 양식 끝에 */}
-        {!slot && actions}
+        {!slot && <div className="lg:col-span-2">{actions}</div>}
       </form>
       {slot && createPortal(actions, slot)}
     </>
