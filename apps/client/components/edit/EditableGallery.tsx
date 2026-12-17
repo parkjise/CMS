@@ -5,7 +5,7 @@ import Image from 'next/image'
 import { isAxiosError } from 'axios'
 import { ChevronLeft, ChevronRight, ImagePlus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
-import { useEditStore } from '@/lib/editStore'
+import { useEditStore, selectFieldDraft } from '@/lib/editStore'
 import { GalleryGrid } from '@/components/sections/GalleryGrid'
 import { uploadImage, validateImageFile } from '@/lib/uploadImage'
 import type { GalleryItem } from '@/components/sections/types'
@@ -47,7 +47,7 @@ const uploadErrorMessage = (err: unknown): string | null => {
 export function EditableGallery({ sectionId, initialItems, children }: Props) {
   const isEditMode = useEditStore((s) => s.isEditMode)
   const isPreview = useEditStore((s) => s.isPreview)
-  const pending = useEditStore((s) => s.pendingChanges[`${sectionId}:${GALLERY_FIELD}`])
+  const pending = useEditStore((s) => selectFieldDraft(s, `${sectionId}:${GALLERY_FIELD}`))
   const updateField = useEditStore((s) => s.updateField)
 
   const fileInput = useRef<HTMLInputElement>(null)

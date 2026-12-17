@@ -13,6 +13,13 @@ import {
   Users,
 } from 'lucide-react'
 
+import {
+  PAGES_DESIGN_PATH,
+  PAGES_HISTORY_PATH,
+  PAGES_NEW_PATH,
+  PAGES_VERSIONS_PATH,
+} from '@/lib/pageKey'
+
 /** 신고된 글 — 메뉴에 처리 안 한 신고 수를 보인다 (T-229) */
 export const REPORTS_PATH = '/admin/posts/reports'
 
@@ -43,7 +50,19 @@ export const ADMIN_NAVIGATION = [
       { to: '/admin/site/geo', label: 'GEO 설정', hint: SITE_HINTS.geo },
     ],
   },
-  { to: '/admin/pages', icon: FileText, label: '페이지 관리' },
+  {
+    to: '/admin/pages',
+    icon: FileText,
+    label: '페이지 관리',
+    // 하위 메뉴 (T-338, 2026-12-17 사용자 요청) — 디자인 편집 · 버전은 마지막으로 연 페이지(없으면 홈)로
+    children: [
+      { to: '/admin/pages', label: '페이지 목록' },
+      { to: PAGES_NEW_PATH, label: '페이지 추가' },
+      { to: PAGES_DESIGN_PATH, label: '디자인 편집' },
+      { to: PAGES_VERSIONS_PATH, label: '버전 관리' },
+      { to: PAGES_HISTORY_PATH, label: '발행 이력' },
+    ],
+  },
   {
     to: '/admin/contents',
     icon: Library,
@@ -98,6 +117,12 @@ export function isChildActive(pathname: string, to: string, siblings: { to: stri
   const boardPosts = /^\/admin\/boards\/[^/]+\/posts(?:\/.*)?$/.test(pathname)
   if (boardPosts && siblings.some((item) => item.to === '/admin/posts'))
     return to === '/admin/posts'
+  // 페이지별 디자인 편집기 · 버전 화면은 하위 메뉴 [디자인 편집] · [버전 관리]로 켠다 (T-338)
+  if (siblings.some((item) => item.to === PAGES_DESIGN_PATH)) {
+    if (/^\/admin\/pages\/[^_/][^/]*\/design$/.test(pathname)) return to === PAGES_DESIGN_PATH
+    if (/^\/admin\/pages\/[^_/][^/]*\/versions$/.test(pathname)) return to === PAGES_VERSIONS_PATH
+    if (to === '/admin/pages') return pathname === to || /^\/admin\/pages\/[^_/]/.test(pathname)
+  }
   return (
     matches(pathname, to) &&
     !siblings.some((other) => other.to.startsWith(`${to}/`) && matches(pathname, other.to))
@@ -137,8 +162,12 @@ export function breadcrumbsFor(pathname: string) {
       const entry = base.children?.find((item) => item.to === pathname)
       if (entry) crumbs.push({ label: entry.label })
     } else if (base.to === '/admin/pages') {
+      const entry = base.children?.find((item) => item.to === pathname)
+      if (entry) crumbs.push({ label: entry.label })
+      else if (tail.endsWith('/design')) crumbs.push({ label: '디자인 편집' })
+      else if (tail.endsWith('/versions')) crumbs.push({ label: '버전 관리' })
       // 페이지 이름은 화면 제목에 — 경로는 '페이지 편집 / 섹션 편집' 만 (T-238)
-      crumbs.push(
+      else crumbs.push(
         tail.includes('/sections/')
           ? { label: '페이지 편집', to: pathname.split('/sections/')[0] }
           : { label: '페이지 편집' }

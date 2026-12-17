@@ -1,0 +1,125 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
+import { ADMIN_NAVIGATION, isChildActive } from '@/components/layout/navigation'
+import { lastPageKey, rememberLastPage } from '@/lib/pageKey'
+
+// 페이지 관리 하위 메뉴 (T-338, 2026-12-17 사용자 요청) — 페이지 추가 · 디자인 편집 · 버전 관리 · 발행 이력
+
+const pagesData = {
+  enabled: true,
+  limits: { used: 0, limit: 5, can_create: true, reason: null },
+  pages: [
+    { id: 'p-home', page_key: 'home', title: '홈', publish_status: 'published', is_public: true },
+    { id: 'p-about', page_key: 'about', title: '회사 소개', publish_status: 'changed', is_public: true },
+  ],
+}
+const publications = vi.fn()
+vi.mock('@/hooks/usePages', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/hooks/usePages')>()),
+  usePages: () => ({ data: pagesData, isLoading: false, isError: false }),
+}))
+vi.mock('@/hooks/usePublish', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/hooks/usePublish')>()),
+  usePublications: (id: string) => ({ data: publications(id), isLoading: false }),
+}))
+vi.mock('@/components/pages/PublishControls', () => ({ PublishControls: () => null }))
+
+import { PageMenuRedirect } from '@/components/pages/PageMenuRedirect'
+import { PublishHistoryPage } from '@/pages/PublishHistoryPage'
+
+const Where = () => <p data-testid="where">{useLocation().pathname}</p>
+
+const pagesGroup = ADMIN_NAVIGATION.find((item) => item.to === '/admin/pages')
+
+describe('페이지 관리 하위 메뉴 (T-338)', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    publications.mockReset().mockReturnValue([])
+  })
+
+  it('페이지 목록 · 페이지 추가 · 디자인 편집 · 버전 관리 · 발행 이력', () => {
+    expect(pagesGroup?.children?.map((c) => c.label)).toEqual([
+      '페이지 목록',
+      '페이지 추가',
+      '디자인 편집',
+      '버전 관리',
+      '발행 이력',
+    ])
+  })
+
+  it.each([
+    ['/admin/pages', '/admin/pages'],
+    ['/admin/pages/about', '/admin/pages'],
+    ['/admin/pages/about/sections/s1', '/admin/pages'],
+    ['/admin/pages/about/design', '/admin/pages/_design'],
+    ['/admin/pages/about/versions', '/admin/pages/_versions'],
+    ['/admin/pages/_new', '/admin/pages/_new'],
+    ['/admin/pages/_history', '/admin/pages/_history'],
+  ])('%s 에서는 %s 하나만 켜진다', (path, active) => {
+    const children = pagesGroup?.children ?? []
+    expect(children.filter((c) => isChildActive(path, c.to, children)).map((c) => c.to)).toEqual([
+      active,
+    ])
+  })
+
+  it('[디자인 편집] · [버전 관리]는 마지막으로 연 페이지로, 없으면 홈으로', () => {
+    const go = (path: string) =>
+      render(
+        <MemoryRouter initialEntries={[path]}>
+          <Routes>
+            <Route path="/admin/pages/_design" element={<PageMenuRedirect suffix="/design" />} />
+            <Route path="/admin/pages/_versions" element={<PageMenuRedirect suffix="/versions" />} />
+            <Route path="*" element={<Where />} />
+          </Routes>
+        </MemoryRouter>
+      )
+    const first = go('/admin/pages/_design')
+    expect(screen.getByTestId('where')).toHaveTextContent('/admin/pages/home/design')
+    first.unmount()
+
+    rememberLastPage('about')
+    const second = go('/admin/pages/_versions')
+    expect(screen.getByTestId('where')).toHaveTextContent('/admin/pages/about/versions')
+    second.unmount()
+
+    rememberLastPage('gone')
+    go('/admin/pages/_design')
+    expect(screen.getByTestId('where')).toHaveTextContent('/admin/pages/home/design')
+  })
+
+  it('발행 이력 — 페이지를 고르면 그 페이지 이력, 마지막 페이지로 기억', async () => {
+    publications.mockImplementation((id: string) =>
+      id === 'p-about'
+        ? [
+            {
+              status: 'PUBLISHED',
+              version: 3,
+              memo: '봄 소식',
+              published_by_email: 'owner@example.com',
+              created_at: '2026-12-16T01:00:00Z',
+            },
+          ]
+        : []
+    )
+    render(
+      <MemoryRouter>
+        <PublishHistoryPage />
+      </MemoryRouter>
+    )
+    expect(screen.getByText(/아직 발행한 적이 없어요/)).toBeInTheDocument()
+    await userEvent.setup().selectOptions(
+      screen.getByRole('combobox', { name: '페이지 고르기' }),
+      'about'
+    )
+    const list = screen.getByRole('region', { name: '회사 소개 발행 이력' })
+    expect(within(list).getByText('버전 3 발행')).toBeInTheDocument()
+    expect(within(list).getByText(/owner@example.com · 봄 소식/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '버전 관리' })).toHaveAttribute(
+      'href',
+      '/admin/pages/about/versions'
+    )
+    expect(lastPageKey()).toBe('about')
+  })
+})

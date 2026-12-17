@@ -314,7 +314,8 @@ function SectionContent({ section, field, pageId }: SectionContentProps) {
           handleSubmit([{ field_key: fieldKey, field_value: value, value_type: 'STRING' }])
         }
       />
-      <div ref={formRef} {...dirtyHandlers}>
+      {/* 속성 패널 안 폼은 저장 버튼을 제자리에 — 화면 아래 고정 막대로 옮기지 않는다 (T-337) */}
+      <div ref={formRef} {...dirtyHandlers} data-save-bar-inline>
         <ReadOnlyFieldset>
           <Form
             // 캔버스 · 되돌리기로 서버 값이 바뀌면 폼을 새 값으로 다시 연다 — 예전 값으로 덮어쓰지 않게 (T-271)

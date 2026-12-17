@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useEffect } from 'react'
 import { Link, Navigate, useLocation, useParams, useSearchParams } from 'react-router'
 import { ArrowLeft, Paintbrush } from 'lucide-react'
 import { PageSections } from '@/components/content/PageSections'
@@ -6,7 +6,7 @@ import { PageSettingsForm } from '@/components/pages/PageSettingsForm'
 import { PageViewButtons } from '@/components/pages/PageViewButtons'
 import { PublishControls } from '@/components/pages/PublishControls'
 import { HOME_PAGE, usePages } from '@/hooks/usePages'
-import { pagePath, adminPagePath, designPagePath } from '@/lib/pageKey'
+import { pagePath, adminPagePath, designPagePath, rememberLastPage } from '@/lib/pageKey'
 import { ACCESS_BADGE } from '@/lib/pageAccess'
 
 type Tab = 'sections' | 'settings'
@@ -14,6 +14,8 @@ type Tab = 'sections' | 'settings'
 /** 페이지 편집 (T-238) — [섹션] 은 예전 콘텐츠 편집 화면, [설정] 은 이름 · 주소 · 공개 · SEO */
 export function PageDetailPage() {
   const { pageKey = HOME_PAGE } = useParams<{ pageKey: string }>()
+  // 하위 메뉴 [디자인 편집] · [버전 관리] · [발행 이력]이 이 페이지로 연다 (T-338)
+  useEffect(() => rememberLastPage(pageKey), [pageKey])
   const [searchParams, setSearchParams] = useSearchParams()
   const { data, isLoading } = usePages()
   const { search } = useLocation()

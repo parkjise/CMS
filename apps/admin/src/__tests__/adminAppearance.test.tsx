@@ -135,6 +135,11 @@ describe('tenant admin appearance', () => {
     ['/admin/pages', ['페이지 관리']],
     ['/admin/pages/event', ['페이지 관리', '페이지 편집']],
     ['/admin/pages/home/sections/section1', ['페이지 관리', '페이지 편집', '섹션 편집']],
+    // 하위 메뉴 (T-338)
+    ['/admin/pages/_new', ['페이지 관리', '페이지 추가']],
+    ['/admin/pages/_history', ['페이지 관리', '발행 이력']],
+    ['/admin/pages/about/design', ['페이지 관리', '디자인 편집']],
+    ['/admin/pages/about/versions', ['페이지 관리', '버전 관리']],
   ])('builds breadcrumbs for %s', (path, expected) => {
     expect(breadcrumbsFor(path).map(({ label }) => label)).toEqual(expected)
   })

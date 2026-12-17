@@ -75,3 +75,31 @@ export const treeOrder = (pages: Page[]): Page[] => {
   walk('')
   return result
 }
+
+/**
+ * 페이지 관리 하위 메뉴 주소 (T-338) — 페이지 주소(영문 소문자 · 숫자 · 하이픈)에 없는 '_' 로 시작해
+ * /admin/pages/:pageKey 와 겹치지 않는다.
+ */
+export const PAGES_NEW_PATH = '/admin/pages/_new'
+export const PAGES_DESIGN_PATH = '/admin/pages/_design'
+export const PAGES_VERSIONS_PATH = '/admin/pages/_versions'
+export const PAGES_HISTORY_PATH = '/admin/pages/_history'
+
+/** 마지막으로 연 페이지 — 하위 메뉴 [디자인 편집] · [버전 관리]가 그 페이지로 연다 (없으면 홈) */
+const LAST_PAGE_KEY = 'cms-admin-last-page'
+
+export const rememberLastPage = (key: string) => {
+  try {
+    localStorage.setItem(LAST_PAGE_KEY, key)
+  } catch {
+    // 저장소를 못 쓰면 늘 홈으로 연다
+  }
+}
+
+export const lastPageKey = (): string => {
+  try {
+    return localStorage.getItem(LAST_PAGE_KEY) || 'home'
+  } catch {
+    return 'home'
+  }
+}

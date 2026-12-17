@@ -41,3 +41,18 @@ vi.stubGlobal(
   },
 )
 Range.prototype.getBoundingClientRect = () => new DOMRect()
+
+// 편집 툴바가 발행 뒤 router.refresh() 를 부른다 (T-335) — 앱 라우터 밖(jsdom)에서도 렌더되게 기본 라우터를 둔다.
+// 파일에서 next/navigation 을 따로 mock 하면 그쪽이 이긴다.
+export const routerRefresh = vi.fn()
+vi.mock('next/navigation', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/navigation')>()),
+  useRouter: () => ({
+    refresh: routerRefresh,
+    push: vi.fn(),
+    replace: vi.fn(),
+    back: vi.fn(),
+    forward: vi.fn(),
+    prefetch: vi.fn(),
+  }),
+}))

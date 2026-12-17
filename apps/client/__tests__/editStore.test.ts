@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { EDIT_MODE_SESSION_KEY, useEditStore } from '@/lib/editStore'
+import { EDIT_MODE_SESSION_KEY, selectFieldDraft, useEditStore } from '@/lib/editStore'
 import { useClientAuthStore } from '@/lib/authStore'
 import { authApi } from '@/lib/api'
 
@@ -7,6 +7,7 @@ const resetStores = () => {
   useEditStore.setState({
     isEditMode: false,
     pendingChanges: {},
+    savedChanges: {},
     isDirty: false,
   })
   useClientAuthStore.setState({
@@ -167,6 +168,54 @@ describe('editStore', () => {
       expect(
         Object.keys(useEditStore.getState().pendingChanges).length,
       ).toBe(2)
+      expect(useEditStore.getState().savedChanges).toEqual({})
+    })
+  })
+
+  describe('방금 저장한 값 (T-335)', () => {
+    const okSave = () =>
+      vi.spyOn(authApi, 'post').mockResolvedValue({
+        data: { success: true, data: { saved_count: 1, failed_count: 0, cache_purged: true } },
+      })
+
+    it('저장하면 savedChanges 로 옮겨 화면 값으로 계속 쓴다 — 새로 고친 값이 먼저', async () => {
+      okSave()
+      useEditStore.getState().updateField('sec-1', 'main_title', 'v1', 'orig')
+      await useEditStore.getState().saveAll()
+
+      const s = useEditStore.getState()
+      expect(s.pendingChanges).toEqual({})
+      expect(selectFieldDraft(s, 'sec-1:main_title')?.new_value).toBe('v1')
+
+      useEditStore.getState().updateField('sec-1', 'main_title', 'v2', 'orig')
+      expect(selectFieldDraft(useEditStore.getState(), 'sec-1:main_title')?.new_value).toBe('v2')
+    })
+
+    it('편집을 끝내거나 토글로 끄면 비운다 · 버리기는 저장한 값을 건드리지 않는다', async () => {
+      okSave()
+      useClientAuthStore.setState({ isLoggedIn: true })
+      useEditStore.setState({ isEditMode: true })
+      useEditStore.getState().updateField('sec-1', 'main_title', 'v1', 'orig')
+      await useEditStore.getState().saveAll()
+
+      useEditStore.getState().updateField('sec-2', 'intro_text', 'x', 'orig')
+      useEditStore.getState().discardAll()
+      expect(Object.keys(useEditStore.getState().savedChanges)).toEqual(['sec-1:main_title'])
+
+      useEditStore.getState().toggleEditMode()
+      expect(useEditStore.getState().savedChanges).toEqual({})
+
+      useEditStore.setState({ isEditMode: true, savedChanges: { k: { section_id: 's', field: 'f', original_value: '', new_value: 'v', changed_at: '' } } })
+      useEditStore.getState().exitEditMode()
+      expect(useEditStore.getState().savedChanges).toEqual({})
+    })
+
+    it('저장한 값은 브라우저에 남기지 않는다 — 새로고침하면 서버 값이 기준', async () => {
+      okSave()
+      useEditStore.getState().updateField('sec-1', 'main_title', 'v1', 'orig')
+      await useEditStore.getState().saveAll()
+      const persisted = JSON.parse(window.localStorage.getItem('cms-edit-draft') ?? '{}')
+      expect(persisted.state.savedChanges).toBeUndefined()
     })
   })
 

@@ -8,13 +8,14 @@
  * API만 모킹한 채 결정론적으로 검증한다.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { toast } from 'sonner'
 import { EditToolbar } from '@/components/edit/EditToolbar'
 import { SectionControls } from '@/components/edit/SectionControls'
 import { EditableText } from '@/components/edit/EditableText'
 import { useEditStore } from '@/lib/editStore'
 import { useClientAuthStore } from '@/lib/authStore'
+import { routerRefresh } from './setup'
 
 const postMock = vi.fn()
 const patchMock = vi.fn()
@@ -60,6 +61,7 @@ const resetStores = () => {
   useEditStore.setState({
     isEditMode: false,
     pendingChanges: {},
+    savedChanges: {},
     isDirty: false,
   })
   useClientAuthStore.setState({ user: null, isLoggedIn: false })
@@ -142,6 +144,23 @@ describe('인라인 편집 모드 통합 플로우 (T-067)', () => {
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith('1개 변경사항을 저장하고 발행했습니다.'),
     )
+    // 새로고침 없이 페이지 내용을 다시 받아 오고, 그동안 방금 쓴 글을 계속 보여 준다 (T-335)
+    expect(routerRefresh).toHaveBeenCalledTimes(1)
+    expect(screen.getByText('새로운 제목')).toBeInTheDocument()
+    expect(screen.queryByText('원래 제목')).not.toBeInTheDocument()
+  })
+
+  it('저장 뒤 원래 글로 돌아가지 않고, 편집을 끝내면 받아 온 페이지 내용을 보여 준다 (T-335)', async () => {
+    enterEditMode()
+    render(<InlineEditHarness />)
+    editHeading('새로운 제목')
+    fireEvent.click(screen.getByLabelText(/^저장 후 발행 \(1개 변경사항\)/))
+    await waitFor(() => expect(toast.success).toHaveBeenCalled())
+    expect(useEditStore.getState().savedChanges[`${SECTION_ID}:${FIELD}`]?.new_value).toBe('새로운 제목')
+    expect(screen.getByText('새로운 제목')).toBeInTheDocument()
+    // 편집 모드를 끄면 방금 저장한 값은 비운다 — 다시 받아 온 페이지 내용이 기준
+    act(() => useEditStore.getState().exitEditMode())
+    expect(useEditStore.getState().savedChanges).toEqual({})
   })
 
   it('[초안만 저장]은 발행하지 않는다 (T-275)', async () => {
@@ -156,6 +175,9 @@ describe('인라인 편집 모드 통합 플로우 (T-067)', () => {
     )
     expect(postMock).toHaveBeenCalledWith('/edit/batch-save', expect.anything())
     expect(postMock).not.toHaveBeenCalledWith('/pages/publish', expect.anything())
+    // 방문자 화면은 그대로라 다시 받아 오지 않고, 편집 화면에는 저장한 초안을 계속 보여 준다 (T-335)
+    expect(routerRefresh).not.toHaveBeenCalled()
+    expect(screen.getByText('초안 제목')).toBeInTheDocument()
   })
 
   it('저장은 됐는데 발행 전 검사에 막히면 그 까닭을 알린다 (T-276)', async () => {

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { CopySuggestPopover } from '@/components/ai/CopySuggestPopover'
 import { FormatToolbar } from '@/components/edit/FormatToolbar'
 import { useTextEndOffset } from '@/hooks/useTextEndOffset'
-import { useEditStore } from '@/lib/editStore'
+import { useEditStore, selectFieldDraft } from '@/lib/editStore'
 import {
   RICH_TEXT_VALUE_TYPE,
   richToPlainText,
@@ -55,7 +55,7 @@ export function EditableText({
 }: Props) {
   const isEditMode = useEditStore((s) => s.isEditMode)
   const isPreview = useEditStore((s) => s.isPreview)
-  const pending = useEditStore((s) => s.pendingChanges[`${sectionId}:${field}`])
+  const pending = useEditStore((s) => selectFieldDraft(s, `${sectionId}:${field}`))
   const updateField = useEditStore((s) => s.updateField)
 
   // 편집 모드(미리보기 포함)에서는 저장 전 고친 값을 보여 준다 (T-065-B)

@@ -12,6 +12,13 @@ import { type LazyPage, lazyPage } from '@/lib/lazyPage'
 import { BoardSectionRedirect } from '@/components/boards/BoardSectionNav'
 import { SITE_HOME } from '@/components/layout/navigation'
 import { ContentRedirect } from '@/components/pages/ContentRedirect'
+import { PageMenuRedirect } from '@/components/pages/PageMenuRedirect'
+import {
+  PAGES_DESIGN_PATH,
+  PAGES_HISTORY_PATH,
+  PAGES_NEW_PATH,
+  PAGES_VERSIONS_PATH,
+} from '@/lib/pageKey'
 
 // 로그인 화면도 따로 — 폼 라이브러리(react-hook-form · zod)가 다른 화면 첫 로딩에 섞이지 않게 (T-043-B)
 const LoginPage = lazyPage(() => import('@/pages/LoginPage'), 'LoginPage')
@@ -22,6 +29,7 @@ const PageDetailPage = lazyPage(() => import('@/pages/PageDetailPage'), 'PageDet
 const SectionEditorPage = lazyPage(() => import('@/pages/SectionEditorPage'), 'SectionEditorPage')
 const PageDesignPage = lazyPage(() => import('@/pages/PageDesignPage'), 'PageDesignPage')
 const PageVersionsPage = lazyPage(() => import('@/pages/PageVersionsPage'), 'PageVersionsPage')
+const PublishHistoryPage = lazyPage(() => import('@/pages/PublishHistoryPage'), 'PublishHistoryPage')
 const ContentItemsPage = lazyPage(
   () => import('@/pages/ContentItemsPage'),
   'ContentItemsPage'
@@ -183,6 +191,23 @@ export const router = createBrowserRouter([
           {
             path: '/admin/pages',
             element: withFeature('SECTION_EDITOR', <PagesPage />),
+          },
+          // 페이지 관리 하위 메뉴 (T-338) — '_' 로 시작해 페이지 주소와 겹치지 않는다
+          {
+            path: PAGES_NEW_PATH,
+            element: withFeature('SECTION_EDITOR', <PagesPage />),
+          },
+          {
+            path: PAGES_DESIGN_PATH,
+            element: withFeature('SECTION_EDITOR', <PageMenuRedirect suffix="/design" />),
+          },
+          {
+            path: PAGES_VERSIONS_PATH,
+            element: withFeature('SECTION_EDITOR', <PageMenuRedirect suffix="/versions" />),
+          },
+          {
+            path: PAGES_HISTORY_PATH,
+            element: withFeature('SECTION_EDITOR', <PublishHistoryPage />),
           },
           {
             path: '/admin/pages/:pageKey',

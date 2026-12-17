@@ -12,8 +12,8 @@ interface PageTitleProps {
   actions?: ReactNode
 }
 
-/** 들어온 뒤 10초 동안 설명을 보여 주고, 그다음엔 마우스 · 키보드 포커스로 다시 연다 */
-const HELP_INTRO_MS = 10_000
+/** 들어온 뒤 5초 동안 설명을 보여 주고, 그다음엔 마우스 · 키보드 포커스로 다시 연다 (T-337: 10초 → 5초) */
+export const HELP_INTRO_MS = 5_000
 
 function TitleHelp({ title, description }: { title: string; description: string }) {
   const id = useId()
@@ -65,7 +65,7 @@ function TitleHelp({ title, description }: { title: string; description: string 
         <div
           id={id}
           role="tooltip"
-          className="absolute left-0 top-full z-20 mt-2 w-72 max-w-[calc(100vw-3rem)] rounded-lg bg-slate-800 px-3.5 py-2.5 text-xs leading-relaxed text-white shadow-lg sm:left-full sm:top-1/2 sm:ml-2 sm:mt-0 sm:-translate-y-1/2"
+          className="absolute left-0 top-full z-20 mt-2 w-max min-w-72 max-w-[min(36rem,calc(100vw-3rem))] rounded-lg bg-slate-800 px-3.5 py-2.5 text-xs leading-relaxed text-white shadow-lg sm:left-full sm:top-1/2 sm:ml-2 sm:mt-0 sm:-translate-y-1/2"
         >
           {description}
         </div>
@@ -79,7 +79,7 @@ function TitleHelp({ title, description }: { title: string; description: string 
  * 게시판 관리(T-187)에서 시작해 모든 화면에 같은 모양 (T-323).
  */
 export function PageTitle({ title, description, badge, actions }: PageTitleProps) {
-  // 화면을 옮길 때마다 처음 10초 안내를 다시 보여 준다 — 라우터 밖(단독 테스트)에서도 그려지게
+  // 화면을 옮길 때마다 처음 5초 안내를 다시 보여 준다 — 라우터 밖(단독 테스트)에서도 그려지게
   const key = useContext(UNSAFE_LocationContext)?.location.key
   return (
     <div className="flex flex-wrap items-center justify-between gap-4">

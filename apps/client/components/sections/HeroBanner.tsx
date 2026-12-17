@@ -3,7 +3,7 @@
 import { EditableButton } from '@/components/edit/EditableButton'
 import { EditableText } from '@/components/edit/EditableText'
 import { HeroBgImageEditor } from '@/components/edit/HeroBgImageEditor'
-import { useEditStore } from '@/lib/editStore'
+import { useEditStore, selectFieldDraft } from '@/lib/editStore'
 import { parseButtonStyle, parseNewTab } from '@/lib/buttonStyle'
 import { getString, getValueType } from '@/lib/sectionSettings'
 import { mobileImage } from '@/lib/mobileSettings'
@@ -19,7 +19,7 @@ export function HeroBanner({ section }: SectionProps) {
   const ctaNewTab = parseNewTab(getString(section.settings, 'cta_new_tab'))
 
   const pending = useEditStore(
-    (s) => s.pendingChanges[`${section.id}:bg_image_url`],
+    (s) => selectFieldDraft(s, `${section.id}:bg_image_url`),
   )
   const currentBgImage = pending?.new_value ?? bgImage
   // 휴대폰용 배경 (T-037-D) — 없으면 PC 이미지

@@ -175,6 +175,7 @@ const renderAt = (url: string) => {
   const router = createMemoryRouter(
     [
       { path: '/admin/pages', element: <PagesPage /> },
+      { path: '/admin/pages/_new', element: <PagesPage /> },
       { path: '/admin/pages/:pageKey', element: <PageDetailPage /> },
       { path: '/admin/pages/:pageKey/sections/:sectionId', element: <p>섹션 편집 화면</p> },
       { path: '/admin/content', element: <ContentRedirect /> },
@@ -282,12 +283,24 @@ describe('페이지 목록 (PM-01)', () => {
     expect(screen.queryByText(/아직 직접 만든 페이지가 없어요/)).not.toBeInTheDocument()
   })
 
+  it('행마다 [디자인] 바로 가기 · [페이지 추가] 메뉴는 추가 창을 열고 닫으면 목록으로 (T-338)', async () => {
+    const router = renderAt('/admin/pages/_new')
+    expect(await screen.findByRole('dialog', { name: /페이지 추가/ })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '홈 디자인 편집' })).toHaveAttribute(
+      'href',
+      '/admin/pages/home/design'
+    )
+    await userEvent.click(screen.getByRole('button', { name: '취소' }))
+    expect(router.state.location.pathname).toBe('/admin/pages')
+  })
+
   it('보기 전용 계정은 읽기만', async () => {
     useAuthStore.setState({ user: { role: 'TENANT_VIEWER' } } as never)
     renderAt('/admin/pages')
     await screen.findByRole('table', { name: '페이지 목록' })
     expect(screen.queryByRole('button', { name: /페이지 추가/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /휴지통으로/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /디자인 편집$/ })).not.toBeInTheDocument()
   })
 
   it('한도가 차면 추가를 막고 이유를 보여 준다, 직접 만든 페이지가 없으면 빈 안내', async () => {
