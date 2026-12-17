@@ -65,7 +65,8 @@ function TitleHelp({ title, description }: { title: string; description: string 
         <div
           id={id}
           role="tooltip"
-          className="absolute left-0 top-full z-20 mt-2 w-max min-w-72 max-w-[min(36rem,calc(100vw-3rem))] rounded-lg bg-slate-800 px-3.5 py-2.5 text-xs leading-relaxed text-white shadow-lg sm:left-full sm:top-1/2 sm:ml-2 sm:mt-0 sm:-translate-y-1/2"
+          // 밝은 말풍선 — 어두운 큰 상자가 화면을 덮어 보이던 것을 가볍게 (T-342, 폭은 T-337 그대로)
+          className="absolute left-0 top-full z-20 mt-2 w-max min-w-72 max-w-[min(36rem,calc(100vw-3rem))] rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs leading-relaxed text-slate-600 shadow-md sm:left-full sm:top-1/2 sm:ml-2 sm:mt-0 sm:-translate-y-1/2"
         >
           {description}
         </div>

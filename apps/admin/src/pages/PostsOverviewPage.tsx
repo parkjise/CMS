@@ -1,6 +1,7 @@
 import { type FormEvent, useEffect, useState } from 'react'
 import dayjs from 'dayjs'
-import { ChevronLeft, ChevronRight, Paperclip } from 'lucide-react'
+import { ChevronLeft, ChevronRight, FileSearch, Paperclip, Trash2 } from 'lucide-react'
+import { EmptyState } from '@/components/layout/EmptyState'
 import { Link } from 'react-router'
 import { useBackState } from '@/hooks/useBackState'
 import type { PostBulkAction, PostStatus } from '@cms/types'
@@ -36,13 +37,19 @@ const BULK_DONE: Record<PostBulkAction, string> = {
 export function PostsOverviewPage() {
   const canEdit = useCanEdit()
   // 글을 열었다 뒤로 오면 같은 검색 조건 · 쪽으로 (T-319a)
-  const [filters, setFilters] = useBackState<PostOverviewFilters>('posts:filters', { page: 1, size: PAGE_SIZE })
+  const [filters, setFilters] = useBackState<PostOverviewFilters>('posts:filters', {
+    page: 1,
+    size: PAGE_SIZE,
+  })
   const [keyword, setKeyword] = useBackState('posts:keyword', '')
   const [author, setAuthor] = useBackState('posts:author', '')
   const [bodyKeyword, setBodyKeyword] = useBackState('posts:body', '')
   const [startDate, setStartDate] = useBackState('posts:start', '')
   const [endDate, setEndDate] = useBackState('posts:end', '')
-  const [dateField, setDateField] = useBackState<'created' | 'updated' | 'published'>('posts:date-field', 'created')
+  const [dateField, setDateField] = useBackState<'created' | 'updated' | 'published'>(
+    'posts:date-field',
+    'created'
+  )
   const dateLabel = { created: '작성일', updated: '수정일', published: '공개일' }[dateField]
   const [dateError, setDateError] = useState('')
   const [selected, setSelected] = useState<string[]>([])
@@ -74,7 +81,13 @@ export function PostsOverviewPage() {
       setSelected([])
       setFilters((current) => ({ ...current, category_id: undefined, page: 1 }))
     }
-  }, [filters.category_id, canFilterCategory, categoriesQuery.isSuccess, categoriesQuery.data, setFilters])
+  }, [
+    filters.category_id,
+    canFilterCategory,
+    categoriesQuery.isSuccess,
+    categoriesQuery.data,
+    setFilters,
+  ])
 
   const postsQuery = usePostOverview(filters)
   const bulk = useBulkPosts()
@@ -143,115 +156,140 @@ export function PostsOverviewPage() {
         description="모든 게시판의 글을 한곳에서 찾고, 공개 · 비공개 · 휴지통 · 다른 게시판으로 옮기기를 한꺼번에 할 수 있어요."
       />
 
-      <div className="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
-        <div>
-          <label htmlFor="posts-board" className="mb-1.5 block text-sm font-medium text-slate-700">
-            게시판
-          </label>
-          <select
-            id="posts-board"
-            className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm"
-            value={filters.board_id ?? ''}
-            onChange={(e) =>
-              changeFilters({ board_id: e.target.value || undefined, category_id: undefined })
-            }
-          >
-            <option value="">전체</option>
-            {boardOptions.map((board) => (
-              <option key={board.id} value={board.id}>
-                {board.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label htmlFor="posts-kind" className="mb-1.5 block text-sm font-medium text-slate-700">
-            게시판 종류
-          </label>
-          <select
-            id="posts-kind"
-            className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm"
-            value={filters.content ? 'content' : ''}
-            onChange={(e) => {
-              const content = e.target.value === 'content' || undefined
-              // 콘텐츠형이 아닌 게시판을 골라 둔 채면 게시판 · 카테고리 조건을 푼다
-              const keepBoard = !content || Boolean(selectedBoard?.is_content)
-              changeFilters({
-                content,
-                ...(keepBoard ? {} : { board_id: undefined, category_id: undefined }),
-              })
-            }}
-          >
-            <option value="">모든 게시판</option>
-            <option value="content">콘텐츠형 게시판만</option>
-          </select>
-        </div>
-        <div>
-          <label
-            htmlFor="posts-category"
-            className="mb-1.5 block text-sm font-medium text-slate-700"
-          >
-            카테고리
-          </label>
-          <select
-            id="posts-category"
-            className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm disabled:opacity-50"
-            value={filters.category_id ?? ''}
-            disabled={
-              !canFilterCategory ||
-              categoriesQuery.isPending ||
-              categoriesQuery.isError ||
-              categories.length === 0
-            }
-            onChange={(e) => changeFilters({ category_id: e.target.value || undefined })}
-          >
-            <option value="">{categoryPlaceholder}</option>
-            {orderTree(categories).map((category) => (
-              <option key={category.id} value={category.id}>
-                {categoryLabel(category, categories)}
-                {category.is_active ? '' : ' (숨김)'}
-              </option>
-            ))}
-          </select>
-          {canFilterCategory && categoriesQuery.isError && (
-            <div className="mt-1 text-sm text-red-600" role="alert">
-              카테고리를 불러오지 못했습니다.
-              <button
-                type="button"
-                className="ml-2 underline"
-                onClick={() => void categoriesQuery.refetch()}
+      {/* 검색 조건 — 위 줄 고르기 · 아래 줄 검색어 · 기간, 칸 폭을 맞춘다 (T-342) */}
+      <div className="space-y-4 rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="grid min-w-0 flex-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 [&_select]:w-full">
+            <div>
+              <label
+                htmlFor="posts-board"
+                className="mb-1.5 block text-sm font-medium text-slate-700"
               >
-                다시 시도
-              </button>
+                게시판
+              </label>
+              <select
+                id="posts-board"
+                className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm"
+                value={filters.board_id ?? ''}
+                onChange={(e) =>
+                  changeFilters({ board_id: e.target.value || undefined, category_id: undefined })
+                }
+              >
+                <option value="">전체</option>
+                {boardOptions.map((board) => (
+                  <option key={board.id} value={board.id}>
+                    {board.name}
+                  </option>
+                ))}
+              </select>
             </div>
-          )}
-        </div>
-        {!inTrash && (
-          <div>
-            <label
-              htmlFor="posts-status"
-              className="mb-1.5 block text-sm font-medium text-slate-700"
-            >
-              상태
-            </label>
-            <select
-              id="posts-status"
-              className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm"
-              value={filters.status ?? ''}
-              onChange={(e) =>
-                changeFilters({ status: (e.target.value || undefined) as PostStatus | undefined })
-              }
-            >
-              <option value="">전체</option>
-              {(Object.keys(STATUS_LABELS) as PostStatus[]).map((status) => (
-                <option key={status} value={status}>
-                  {STATUS_LABELS[status]}
-                </option>
-              ))}
-            </select>
+            <div>
+              <label
+                htmlFor="posts-kind"
+                className="mb-1.5 block text-sm font-medium text-slate-700"
+              >
+                게시판 종류
+              </label>
+              <select
+                id="posts-kind"
+                className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm"
+                value={filters.content ? 'content' : ''}
+                onChange={(e) => {
+                  const content = e.target.value === 'content' || undefined
+                  // 콘텐츠형이 아닌 게시판을 골라 둔 채면 게시판 · 카테고리 조건을 푼다
+                  const keepBoard = !content || Boolean(selectedBoard?.is_content)
+                  changeFilters({
+                    content,
+                    ...(keepBoard ? {} : { board_id: undefined, category_id: undefined }),
+                  })
+                }}
+              >
+                <option value="">모든 게시판</option>
+                <option value="content">콘텐츠형 게시판만</option>
+              </select>
+            </div>
+            <div>
+              <label
+                htmlFor="posts-category"
+                className="mb-1.5 block text-sm font-medium text-slate-700"
+              >
+                카테고리
+              </label>
+              <select
+                id="posts-category"
+                className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm disabled:opacity-50"
+                value={filters.category_id ?? ''}
+                disabled={
+                  !canFilterCategory ||
+                  categoriesQuery.isPending ||
+                  categoriesQuery.isError ||
+                  categories.length === 0
+                }
+                onChange={(e) => changeFilters({ category_id: e.target.value || undefined })}
+              >
+                <option value="">{categoryPlaceholder}</option>
+                {orderTree(categories).map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {categoryLabel(category, categories)}
+                    {category.is_active ? '' : ' (숨김)'}
+                  </option>
+                ))}
+              </select>
+              {canFilterCategory && categoriesQuery.isError && (
+                <div className="mt-1 text-sm text-red-600" role="alert">
+                  카테고리를 불러오지 못했습니다.
+                  <button
+                    type="button"
+                    className="ml-2 underline"
+                    onClick={() => void categoriesQuery.refetch()}
+                  >
+                    다시 시도
+                  </button>
+                </div>
+              )}
+            </div>
+            {!inTrash && (
+              <div>
+                <label
+                  htmlFor="posts-status"
+                  className="mb-1.5 block text-sm font-medium text-slate-700"
+                >
+                  상태
+                </label>
+                <select
+                  id="posts-status"
+                  className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm"
+                  value={filters.status ?? ''}
+                  onChange={(e) =>
+                    changeFilters({
+                      status: (e.target.value || undefined) as PostStatus | undefined,
+                    })
+                  }
+                >
+                  <option value="">전체</option>
+                  {(Object.keys(STATUS_LABELS) as PostStatus[]).map((status) => (
+                    <option key={status} value={status}>
+                      {STATUS_LABELS[status]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
           </div>
-        )}
-        <form className="flex flex-wrap items-end gap-2" onSubmit={search} role="search">
+          <Button
+            type="button"
+            variant="secondary"
+            aria-pressed={inTrash}
+            onClick={() => changeFilters({ trash: !inTrash || undefined, status: undefined })}
+          >
+            {inTrash ? '휴지통 닫기' : '휴지통 보기'}
+          </Button>
+        </div>
+        <form
+          className="grid gap-3 border-t border-slate-100 pt-4 sm:grid-cols-3 xl:grid-cols-6 [&_input]:w-full [&_select]:w-full"
+          onSubmit={search}
+          role="search"
+        >
           <Input
             label="제목 검색"
             value={keyword}
@@ -306,47 +344,39 @@ export function PostsOverviewPage() {
               setDateError('')
             }}
           />
-          <Button type="submit" variant="secondary">
-            검색
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            disabled={
-              !startDate &&
-              !endDate &&
-              !filters.created_from &&
-              !filters.created_before &&
-              !filters.updated_from &&
-              !filters.updated_before &&
-              !filters.published_from &&
-              !filters.published_before
-            }
-            onClick={() => {
-              setStartDate('')
-              setEndDate('')
-              setDateError('')
-              changeFilters({
-                created_from: undefined,
-                created_before: undefined,
-                updated_from: undefined,
-                updated_before: undefined,
-                published_from: undefined,
-                published_before: undefined,
-              })
-            }}
-          >
-            기간 초기화
-          </Button>
+          <div className="flex justify-end gap-2 sm:col-span-3 xl:col-span-6">
+            <Button
+              type="button"
+              variant="ghost"
+              disabled={
+                !startDate &&
+                !endDate &&
+                !filters.created_from &&
+                !filters.created_before &&
+                !filters.updated_from &&
+                !filters.updated_before &&
+                !filters.published_from &&
+                !filters.published_before
+              }
+              onClick={() => {
+                setStartDate('')
+                setEndDate('')
+                setDateError('')
+                changeFilters({
+                  created_from: undefined,
+                  created_before: undefined,
+                  updated_from: undefined,
+                  updated_before: undefined,
+                  published_from: undefined,
+                  published_before: undefined,
+                })
+              }}
+            >
+              기간 초기화
+            </Button>
+            <Button type="submit">검색</Button>
+          </div>
         </form>
-        <Button
-          type="button"
-          variant="ghost"
-          aria-pressed={inTrash}
-          onClick={() => changeFilters({ trash: !inTrash || undefined, status: undefined })}
-        >
-          {inTrash ? '휴지통 닫기' : '휴지통 보기'}
-        </Button>
       </div>
 
       {/* 안내가 길어 목록을 밀어낸다 — 필요할 때만 펼친다 (T-226) */}
@@ -454,9 +484,12 @@ export function PostsOverviewPage() {
           <p className="p-6 text-sm text-red-600">글을 불러오지 못했습니다.</p>
         )}
         {data && items.length === 0 && (
-          <p className="p-8 text-center text-sm text-slate-500">
-            {inTrash ? '휴지통이 비어 있습니다.' : '조건에 맞는 글이 없습니다.'}
-          </p>
+          <EmptyState
+            bare
+            icon={inTrash ? Trash2 : FileSearch}
+            title={inTrash ? '휴지통이 비어 있습니다.' : '조건에 맞는 글이 없습니다.'}
+            description={inTrash ? undefined : '검색어나 기간을 바꿔 보세요.'}
+          />
         )}
         <ul className="divide-y divide-slate-100">
           {items.map((post) => (

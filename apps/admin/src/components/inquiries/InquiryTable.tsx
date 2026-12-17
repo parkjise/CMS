@@ -1,6 +1,7 @@
 import { useCanEdit } from '@/hooks/useCanEdit'
 import dayjs from 'dayjs'
-import { ChevronLeft, ChevronRight, Mail, MailOpen } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Inbox, Mail, MailOpen } from 'lucide-react'
+import { EmptyState } from '@/components/layout/EmptyState'
 import { Button, toast } from '@cms/ui'
 import {
   type InquiryFilters,
@@ -61,9 +62,7 @@ export function InquiryTable({
           ))}
 
         {!isLoading && (data?.items.length ?? 0) === 0 && (
-          <p className="py-8 text-center text-sm text-slate-400">
-            조회된 문의가 없습니다.
-          </p>
+          <EmptyState bare icon={Inbox} title="조회된 문의가 없습니다." />
         )}
 
         {!isLoading &&
@@ -115,8 +114,13 @@ export function InquiryTable({
 
             {!isLoading && (data?.items.length ?? 0) === 0 && (
               <tr>
-                <td colSpan={6} className="px-3 py-12 text-center text-sm text-slate-500">
-                  조회된 문의가 없습니다.
+                <td colSpan={6}>
+                  <EmptyState
+                    bare
+                    icon={Inbox}
+                    title="조회된 문의가 없습니다."
+                    description="홈페이지 문의 폼으로 들어온 문의가 여기에 모여요. 검색 조건을 바꿔 보세요."
+                  />
                 </td>
               </tr>
             )}
@@ -131,18 +135,12 @@ export function InquiryTable({
                   <td className="px-3 py-3">
                     {item.is_read ? (
                       <>
-                        <MailOpen
-                          className="h-4 w-4 text-slate-400"
-                          aria-hidden="true"
-                        />
+                        <MailOpen className="h-4 w-4 text-slate-400" aria-hidden="true" />
                         <span className="sr-only">읽음</span>
                       </>
                     ) : (
                       <>
-                        <Mail
-                          className="h-4 w-4 text-blue-500"
-                          aria-hidden="true"
-                        />
+                        <Mail className="h-4 w-4 text-blue-500" aria-hidden="true" />
                         <span className="sr-only">미확인</span>
                       </>
                     )}
@@ -155,16 +153,11 @@ export function InquiryTable({
                     {TYPE_LABELS[item.inquiry_type] ?? item.inquiry_type}
                   </td>
                   <td className="px-3 py-3 text-slate-600">{item.phone}</td>
-                  <td
-                    className="px-3 py-3"
-                    onClick={(e) => e.stopPropagation()}
-                  >
+                  <td className="px-3 py-3" onClick={(e) => e.stopPropagation()}>
                     <select
                       disabled={!canEdit}
                       value={item.status}
-                      onChange={(e) =>
-                        handleStatusChange(item, e.target.value as InquiryStatus)
-                      }
+                      onChange={(e) => handleStatusChange(item, e.target.value as InquiryStatus)}
                       aria-label={`${item.name}님 문의 상태 변경`}
                       className="h-7 rounded border border-slate-300 bg-white px-2 text-xs text-slate-700"
                     >
@@ -197,7 +190,9 @@ export function InquiryTable({
             <select
               className="h-7 rounded border border-slate-300 bg-white px-1.5 text-xs text-slate-700"
               value={limit}
-              onChange={(e) => onFiltersChange({ ...filters, limit: Number(e.target.value), page: 1 })}
+              onChange={(e) =>
+                onFiltersChange({ ...filters, limit: Number(e.target.value), page: 1 })
+              }
             >
               {PAGE_SIZES.map((n) => (
                 <option key={n} value={n}>

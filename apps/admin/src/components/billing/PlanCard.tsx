@@ -12,25 +12,25 @@ export function PlanCard({ plan, isCurrent, onUpgrade }: PlanCardProps) {
   return (
     <div
       className={`relative flex flex-col rounded-xl border bg-white p-6 shadow-sm transition ${
-        plan.highlighted
-          ? 'border-blue-500 ring-1 ring-blue-200'
-          : 'border-slate-200'
+        plan.highlighted ? 'border-blue-500 ring-1 ring-blue-200' : 'border-slate-200'
       } ${isCurrent ? 'ring-2 ring-emerald-300' : ''}`}
     >
-      {plan.highlighted && (
-        <span className="absolute -top-3 left-1/2 inline-flex -translate-x-1/2 items-center gap-1 rounded-full bg-blue-600 px-3 py-0.5 text-xs font-medium text-white shadow">
-          <Sparkles className="h-3 w-3" />
-          추천
-        </span>
-      )}
-      {isCurrent && (
-        <span className="absolute -top-3 right-4 rounded-full bg-emerald-500 px-3 py-0.5 text-xs font-medium text-white shadow">
-          현재 플랜
-        </span>
-      )}
-
+      {/* 뱃지는 이름 줄 안에 — 카드 위 테두리에 걸쳐 따로 떠 보이던 것을 정리 (T-342) */}
       <div className="mb-4">
-        <h3 className="text-lg font-bold text-slate-900">{plan.name}</h3>
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="text-lg font-bold text-slate-900">{plan.name}</h3>
+          {plan.highlighted && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700 ring-1 ring-blue-200">
+              <Sparkles className="h-3 w-3" aria-hidden />
+              추천
+            </span>
+          )}
+          {isCurrent && (
+            <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-emerald-200">
+              현재 플랜
+            </span>
+          )}
+        </div>
         <p className="mt-1 text-xs text-slate-500">{plan.tagline}</p>
       </div>
 
