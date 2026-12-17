@@ -142,7 +142,9 @@ test.describe('인라인 편집 모드 E2E', () => {
     await page.keyboard.press('Enter')
 
     const saved = page.waitForResponse((r) => r.url().includes('/edit/batch-save'))
+    const published = page.waitForResponse((r) => r.url().includes('/pages/publish'))
     await saveButton(page).click()
+    expect((await published).status()).toBe(200)
     const request = (await saved).request().postDataJSON() as {
       changes: Array<{ field: string; value: string; format?: string }>
     }
@@ -255,8 +257,11 @@ test.describe('인라인 편집 모드 E2E', () => {
     await section.getByLabel(`사진 ${before + 1} 캡션`).fill('E2E 사진')
 
     const saved = page.waitForResponse((r) => r.url().includes('/edit/batch-save'))
+    // [저장 후 발행] — 저장 뒤 발행 요청까지 끝나야 방문자 화면이 바뀐다 (T-335)
+    const published = page.waitForResponse((r) => r.url().includes('/pages/publish'))
     await saveButton(page).click()
     expect((await saved).status()).toBe(200)
+    expect((await published).status()).toBe(200)
 
     const visitor = await browser.newPage()
     await visitor.goto(`/${slug}`)
