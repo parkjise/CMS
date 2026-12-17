@@ -1,5 +1,8 @@
-import { useState } from 'react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Button, Input } from '@cms/ui'
+import { SAVE_BAR_SLOT_ID } from '@/components/layout/saveBarSlot'
+import { useCanEdit } from '@/hooks/useCanEdit'
 import { CharCounter } from './CharCounter'
 import { FormField } from './FormField'
 import { ImageUploadField } from './ImageUploadField'
@@ -132,6 +135,11 @@ export function HeroBannerForm({ section, isSaving, onSubmit }: SectionFormProps
 
 // ── 공통 저장 바 (다른 폼에서도 쓸 수 있도록 export) ─────────────────────
 
+/**
+ * 섹션 폼 저장 바. T-337: 관리자 화면 아래 고정 자리(사이트 관리 저장 막대와 같은 곳 · 모양)로 옮긴다 —
+ * 버튼은 폼 밖에 그려지므로 `form` 속성으로 이 폼을 제출한다.
+ * 디자인 편집기 속성 패널(`data-save-bar-inline`) · 레이아웃 밖에서는 제자리에 그린다.
+ */
 export function SaveBar({
   isSaving,
   disabled,
@@ -141,16 +149,27 @@ export function SaveBar({
 }) {
   // 편집 화면이면 [미리보기] — 저장하지 않고 홈페이지 모습을 새 탭으로 (T-206)
   const preview = useSectionPreview()
-  return (
-    <div className="flex items-center justify-end gap-3 border-t border-slate-200 pt-4">
-      {disabled && (
-        <span className="text-xs text-rose-600">
-          글자 수 제한을 확인해주세요.
-        </span>
-      )}
+  const canEdit = useCanEdit()
+  const markerRef = useRef<HTMLSpanElement>(null)
+  const fallbackId = useId()
+  const [target, setTarget] = useState<{ slot: HTMLElement; formId: string } | null>(null)
+
+  useLayoutEffect(() => {
+    const marker = markerRef.current
+    const form = marker?.closest('form')
+    const slot = document.getElementById(SAVE_BAR_SLOT_ID)
+    if (!marker || !form || !slot || marker.closest('[data-save-bar-inline]')) return
+    if (!form.id) form.id = `section-form-${fallbackId.replace(/:/g, '')}`
+    setTarget({ slot, formId: form.id })
+  }, [fallbackId])
+
+  const buttons = (formId?: string) => (
+    <>
+      {disabled && <span className="text-xs text-rose-600">글자 수 제한을 확인해주세요.</span>}
       {preview && (
         <Button
           type="submit"
+          form={formId}
           variant="secondary"
           onClick={preview.markPreview}
           disabled={isSaving || disabled || preview.isPreviewing}
@@ -158,9 +177,33 @@ export function SaveBar({
           {preview.isPreviewing ? '여는 중...' : '미리보기'}
         </Button>
       )}
-      <Button type="submit" disabled={isSaving || disabled}>
+      <Button type="submit" form={formId} disabled={isSaving || disabled}>
         {isSaving ? '저장 중...' : '변경사항 저장'}
       </Button>
+    </>
+  )
+
+  if (target) {
+    return (
+      <>
+        <span ref={markerRef} hidden />
+        {canEdit &&
+          createPortal(
+            <div
+              data-testid="save-bar"
+              className="z-10 flex flex-wrap items-center justify-end gap-3 border-t border-slate-200 bg-white/95 px-6 py-3 shadow-[0_-2px_8px_rgba(15,23,42,0.04)] backdrop-blur md:px-8"
+            >
+              {buttons(target.formId)}
+            </div>,
+            target.slot
+          )}
+      </>
+    )
+  }
+  return (
+    <div className="flex items-center justify-end gap-3 border-t border-slate-200 pt-4">
+      <span ref={markerRef} hidden />
+      {buttons()}
     </div>
   )
 }

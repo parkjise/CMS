@@ -139,11 +139,13 @@ describe('제목 도움말 (T-187)', () => {
       </MemoryRouter>
     )
 
-  it('처음 10초 동안 설명을 보여 주고 사라진다', () => {
+  it('처음 5초 동안 설명을 보여 주고 사라진다 (T-337)', () => {
     vi.useFakeTimers()
     renderTitle()
     expect(screen.getByRole('tooltip')).toHaveTextContent('게시판을 관리하세요.')
-    act(() => vi.advanceTimersByTime(10_000))
+    act(() => vi.advanceTimersByTime(4_900))
+    expect(screen.getByRole('tooltip')).toBeInTheDocument()
+    act(() => vi.advanceTimersByTime(100))
     expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
   })
 

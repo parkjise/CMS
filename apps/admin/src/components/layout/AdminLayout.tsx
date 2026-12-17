@@ -14,6 +14,7 @@ import { Header } from './Header'
 import { Sidebar } from './Sidebar'
 import { TrialBanner } from './TrialBanner'
 import { AppearanceDialog } from './AppearanceDialog'
+import { SAVE_BAR_SLOT_ID } from './saveBarSlot'
 
 export function AdminLayout() {
   const { mode, collapsed, setCollapsed } = useAppearanceStore()
@@ -67,18 +68,23 @@ export function AdminLayout() {
       {/* 오른쪽 콘텐츠 */}
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <Header onToggleMenu={toggleMenu} menuExpanded={!collapsed} mobileExpanded={mobileOpen} />
-        <main
-          ref={contentRef}
-          id="main-content"
-          tabIndex={-1}
-          className="admin-content min-h-0 flex-1 overflow-y-auto pb-20 focus:outline-none md:pb-0"
-        >
+        {/* 안내 띠는 스크롤 밖 — 화면 내용만 스크롤된다 (T-337, 2026-12-17 사용자 요청) */}
+        <div className="shrink-0">
           <ReadOnlyBanner />
           <TrialBanner />
           <ReSubscribeBanner />
           <AnnouncementBanner />
+        </div>
+        <main
+          ref={contentRef}
+          id="main-content"
+          tabIndex={-1}
+          className="admin-content min-h-0 flex-1 overflow-y-auto focus:outline-none"
+        >
           <Outlet />
         </main>
+        {/* 저장 막대 자리 — 화면 아래에 고정, 모든 화면 같은 곳 (T-337). 좁은 화면은 아래 탭 막대 위 */}
+        <div id={SAVE_BAR_SLOT_ID} className="shrink-0 max-md:mb-[calc(4rem+env(safe-area-inset-bottom))]" />
       </div>
 
       {/* 모바일 <md: 하단 탭바 */}

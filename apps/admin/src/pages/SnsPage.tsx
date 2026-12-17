@@ -39,6 +39,7 @@ import {
 } from '@/lib/snsChannels'
 import { PageTitle } from '@/components/layout/PageTitle'
 import { LeaveGuard } from '@/components/site/LeaveGuard'
+import { SaveBar } from '@/components/site/SaveBar'
 
 interface SnsDraft extends SnsChannelValues {
   show_in_footer: boolean
@@ -186,37 +187,11 @@ export function SnsPage() {
           : undefined
   const kakaoMissing = current.show_floating && !current.kakao_url.trim()
 
-  const actions = (
-    <>
-      <Button
-        type="button"
-        variant="secondary"
-        onClick={() => setDraft(null)}
-        disabled={!changed || updateMutation.isPending}
-        className="max-md:flex-1"
-      >
-        변경 취소
-      </Button>
-      <Button type="button" onClick={handleSave} disabled={!canSave} className="max-md:flex-1">
-        <Check className="h-4 w-4" aria-hidden />
-        {updateMutation.isPending ? '저장 중…' : 'SNS 설정 저장'}
-      </Button>
-    </>
-  )
-
   return (
-    <div className="space-y-6 p-6 max-md:pb-24 md:p-8">
+    <div className="space-y-6 p-6 md:p-8">
       <PageTitle
         title="SNS · 알림 설정"
         description="홈페이지에 연결할 공식 채널 주소와 표시 위치를 설정하세요."
-        actions={
-          canEdit ? (
-            // 좁은 화면에서는 아래 탭 막대 바로 위에 고정 (시안 780px 이하)
-            <div className="flex items-center gap-2 max-md:fixed max-md:inset-x-0 max-md:bottom-[calc(4rem+env(safe-area-inset-bottom))] max-md:z-20 max-md:border-t max-md:border-[#e1e6ee] max-md:bg-white max-md:px-[4%] max-md:py-3">
-              {actions}
-            </div>
-          ) : undefined
-        }
       />
 
       {!canEdit && (
@@ -411,6 +386,28 @@ export function SnsPage() {
           deleted.length > 0
             ? `SNS 주소를 아직 저장하지 않았어요. 저장하면 ${deletedNames} 주소가 삭제돼요.`
             : 'SNS 주소 · 노출 위치를 아직 저장하지 않았어요.'
+        }
+      />
+
+      {/* 저장 막대 — 모든 화면과 같은 아래 고정 자리 (T-337) */}
+      <SaveBar
+        dirty={changed}
+        saving={updateMutation.isPending}
+        onReset={() => setDraft(null)}
+        onSave={handleSave}
+        error={
+          over > 0
+            ? `등록할 수 있는 채널 수를 ${over}개 넘었어요.`
+            : hasInvalid
+              ? '주소 형식이 맞지 않는 칸이 있어요.'
+              : undefined
+        }
+        saveDisabled={!ready}
+        saveLabel={
+          <>
+            <Check className="h-4 w-4" aria-hidden />
+            SNS 설정 저장
+          </>
         }
       />
 
