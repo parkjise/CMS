@@ -76,25 +76,32 @@ export function NotificationSettingsCard({ settings }: NotificationSettingsCardP
         <MonthlyQuotaBar used={settings.monthly_kakao_count} />
       </div>
 
-      <div className="space-y-3">
-        <Toggle
-          label="카카오 알림톡"
-          description="등록된 카카오톡 채널 친구에게 알림톡 발송"
-          checked={alimtalk}
-          onChange={(e) => setAlimtalk(e.target.checked)}
-        />
-        <Toggle
-          label="SMS (문자)"
-          description="알림톡 실패 시 자동 fallback. 별도 비용 발생"
-          checked={sms}
-          onChange={(e) => setSms(e.target.checked)}
-        />
-        <Toggle
-          label="이메일"
-          description="등록된 이메일로 문의 알림 발송"
-          checked={email}
-          onChange={(e) => setEmail(e.target.checked)}
-        />
+      {/* 받을 방법 세 개 — 칸을 나눠 글자가 옆 스위치에 붙지 않게 (T-343, QA 2026-12-17) */}
+      <div className="grid gap-3 md:grid-cols-3">
+        <div className="rounded-lg border border-slate-200 p-3">
+          <Toggle
+            label="카카오 알림톡"
+            description="등록된 카카오톡 채널 친구에게 알림톡 발송"
+            checked={alimtalk}
+            onChange={(e) => setAlimtalk(e.target.checked)}
+          />
+        </div>
+        <div className="rounded-lg border border-slate-200 p-3">
+          <Toggle
+            label="SMS (문자)"
+            description="알림톡이 실패하면 문자로 보내요. 별도 비용 발생"
+            checked={sms}
+            onChange={(e) => setSms(e.target.checked)}
+          />
+        </div>
+        <div className="rounded-lg border border-slate-200 p-3">
+          <Toggle
+            label="이메일"
+            description="등록된 이메일로 문의 알림 발송"
+            checked={email}
+            onChange={(e) => setEmail(e.target.checked)}
+          />
+        </div>
       </div>
 
       <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2">
