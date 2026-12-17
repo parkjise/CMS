@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import axios from 'axios'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -28,6 +28,9 @@ const INPUT_CLASS =
 export function LoginForm({ tenantSlug, onSuccess, autoFocus }: Props) {
   const login = useClientAuthStore((s) => s.login)
   const [serverError, setServerError] = useState<string | null>(null)
+  // 화면이 작동을 시작했는지 (T-315) — 그 전에 넣은 글자는 hydration 때 지워질 수 있어 E2E 가 이 표시를 기다린다
+  const [ready, setReady] = useState(false)
+  useEffect(() => setReady(true), [])
 
   const {
     register,
@@ -61,7 +64,12 @@ export function LoginForm({ tenantSlug, onSuccess, autoFocus }: Props) {
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+    <form
+      onSubmit={handleSubmit(onSubmit)}
+      className="space-y-4"
+      noValidate
+      data-ready={ready || undefined}
+    >
       <div>
         <label
           htmlFor="login-email"

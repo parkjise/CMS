@@ -65,6 +65,7 @@ test.afterAll(async ({ request }) => {
 /** 홈페이지 로그인 페이지로 실제 로그인 (access token + refresh 쿠키) */
 async function login(page: Page) {
   await page.goto(`/${slug}/login`)
+  await expect(page.locator('form[data-ready]')).toBeVisible()
   await page.locator('#login-email').fill(email)
   await page.locator('#login-password').fill(password)
   await page.locator('form button[type="submit"]').click()

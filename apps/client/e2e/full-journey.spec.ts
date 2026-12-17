@@ -565,6 +565,8 @@ test.describe('T-078 전체 통합 시나리오', () => {
 
       // 홈페이지 로그인 → 왼쪽 아래 '편집 모드' → 글 고치기 → 저장
       await page.goto(`${CLIENT_URL}/${slug}/login`, DOM_READY)
+      // 문서만 받은 채 넣으면 화면이 작동을 시작하며 입력을 지운다 — 준비 표시를 기다린다 (T-315, 2026-12-16 CI)
+      await expect(page.locator('form[data-ready]')).toBeVisible()
       await page.locator('#login-email').fill(email)
       await page.locator('#login-password').fill(password)
       await page.locator('form button[type="submit"]').click()
@@ -1094,6 +1096,8 @@ test.describe('T-078 전체 통합 시나리오', () => {
     try {
       await visitWhileSwitching(page, `${CLIENT_URL}/${slug}`, page.locator('aside.quick-menu'))
       await page.goto(`${CLIENT_URL}/${slug}/login`, DOM_READY)
+      // 문서만 받은 채 넣으면 화면이 작동을 시작하며 입력을 지운다 — 준비 표시를 기다린다 (T-315, 2026-12-16 CI)
+      await expect(page.locator('form[data-ready]')).toBeVisible()
       await page.locator('#login-email').fill(email)
       await page.locator('#login-password').fill(password)
       await page.locator('form button[type="submit"]').click()
