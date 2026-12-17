@@ -1,53 +1,5 @@
 import { Input, Textarea, Toggle } from '@cms/ui'
 import { ImageUploadField } from '@/components/content/forms/ImageUploadField'
-import { type PageFormTab, tabPanelId } from '@/lib/pageKey'
-
-/** 페이지 추가 · 설정의 탭 (T-268, 원본 PM-02) */
-
-const TABS: [PageFormTab, string][] = [
-  ['basic', '기본'],
-  ['seo', 'SEO'],
-  ['advanced', '고급'],
-]
-
-interface PageFormTabsProps {
-  value: PageFormTab
-  onChange: (tab: PageFormTab) => void
-  /** 탭 패널 id 앞부분 — 한 화면에 두 벌이 있어도 겹치지 않게 */
-  idPrefix: string
-  /** 오류가 있는 탭 — 빨간 점 */
-  errors?: Partial<Record<PageFormTab, boolean>>
-}
-
-export function PageFormTabs({ value, onChange, idPrefix, errors }: PageFormTabsProps) {
-  return (
-    <div className="flex gap-1 border-b border-slate-200" role="tablist" aria-label="페이지 설정">
-      {TABS.map(([tab, label]) => (
-        <button
-          key={tab}
-          type="button"
-          role="tab"
-          id={`${idPrefix}-tab-${tab}`}
-          aria-selected={value === tab}
-          aria-controls={tabPanelId(idPrefix, tab)}
-          onClick={() => onChange(tab)}
-          className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium transition ${
-            value === tab
-              ? 'border-blue-600 text-blue-700'
-              : 'border-transparent text-slate-500 hover:text-slate-800'
-          }`}
-        >
-          {label}
-          {errors?.[tab] && (
-            <span className="ml-1 inline-block size-1.5 rounded-full bg-red-500 align-middle">
-              <span className="sr-only">(확인 필요)</span>
-            </span>
-          )}
-        </button>
-      ))}
-    </div>
-  )
-}
 
 /**
  * 언어 (원본 PM-02 · T-284) — 기본 언어(한국어)는 지금 주소, 다른 언어는 /{lang}/… 언어 홈 아래.

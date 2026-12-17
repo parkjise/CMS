@@ -19,16 +19,14 @@ import { accessPasswordError } from '@/lib/pageAccess'
 import { pickErrorMessage } from '@/lib/errorMessages'
 import {
   canonicalError,
-  type PageFormTab,
   pageKeyError,
-  tabPanelId,
   parentOptions,
   slugOf,
 } from '@/lib/pageKey'
 import { usePageKeyProblem } from '@/hooks/usePageKeyProblem'
 import { PageAccessField } from './PageAccessField'
 import { PageKeyField } from './PageKeyField'
-import { PageAdvancedFields, PageFormTabs, PageLanguageField, PageSeoFields } from './PageFormParts'
+import { PageAdvancedFields, PageLanguageField, PageSeoFields } from './PageFormParts'
 import { PageTranslations } from './PageTranslations'
 
 interface FormValues {
@@ -87,7 +85,10 @@ interface PageSettingsFormProps {
   memberEnabled?: boolean
 }
 
-/** 페이지 설정 (T-238, 기획서 PM-02) — 기본 · SEO · 고급 탭(T-268), 아래 저장 막대 · 나가기 확인 */
+/**
+ * 페이지 설정 (T-238, 기획서 PM-02) — 기본 정보 · 검색 노출 · 고급을 한 화면에(T-339, 예전 탭 T-268),
+ * 아래 저장 막대 · 나가기 확인
+ */
 export function PageSettingsForm({ page, pages, memberEnabled = false }: PageSettingsFormProps) {
   const update = useUpdatePage()
   const canEdit = useCanEdit()
@@ -97,7 +98,6 @@ export function PageSettingsForm({ page, pages, memberEnabled = false }: PageSet
   const [keyError, setKeyError] = useState<string>()
   const [canonicalServerError, setCanonicalServerError] = useState<string>()
   const [accessServerError, setAccessServerError] = useState<string>()
-  const [tab, setTab] = useState<PageFormTab>('basic')
   useEffect(() => {
     setBase(page)
     setValues(valuesOf(page))
@@ -154,13 +154,10 @@ export function PageSettingsForm({ page, pages, memberEnabled = false }: PageSet
         ?.data?.error?.field
       if (field === 'page_key') {
         setKeyError(message)
-        setTab('basic')
       } else if (field === 'access_level' || field === 'access_password') {
         setAccessServerError(message)
-        setTab('basic')
       } else if (field === 'canonical_url') {
         setCanonicalServerError(message)
-        setTab('advanced')
       } else toast.error(message)
       return false
     }
@@ -168,22 +165,10 @@ export function PageSettingsForm({ page, pages, memberEnabled = false }: PageSet
 
   return (
     <ReadOnlyFieldset className="min-w-0 space-y-6">
-      <PageFormTabs
-        idPrefix="page-settings"
-        value={tab}
-        onChange={setTab}
-        errors={{
-          basic: Boolean(titleError ?? keyBlocked ?? accessProblem),
-          advanced: Boolean(canonicalProblem),
-        }}
-      />
-      <section
-        className={SITE_CARD}
-        id={tabPanelId('page-settings', 'basic')}
-        role="tabpanel"
-        aria-labelledby="page-settings-tab-basic"
-        hidden={tab !== 'basic'}
-      >
+      <section className={SITE_CARD} aria-labelledby="page-settings-basic">
+        <h2 id="page-settings-basic" className="font-semibold text-slate-900">
+          기본 정보
+        </h2>
         <Input
           label="페이지 이름"
           required
@@ -279,16 +264,12 @@ export function PageSettingsForm({ page, pages, memberEnabled = false }: PageSet
         <PageTranslations page={page} canEdit={canEdit} />
       </section>
 
-      <section
-        className={SITE_CARD}
-        id={tabPanelId('page-settings', 'seo')}
-        role="tabpanel"
-        aria-labelledby="page-settings-tab-seo"
-        hidden={tab !== 'seo'}
-      >
+      <section className={SITE_CARD} aria-labelledby="page-settings-seo">
         <div>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-semibold text-slate-900">검색 노출 (SEO)</h2>
+            <h2 id="page-settings-seo" className="font-semibold text-slate-900">
+              검색 노출 (SEO)
+            </h2>
             {!isHome && (
               <AiFillAssist
                 kind="page_seo"
@@ -331,14 +312,10 @@ export function PageSettingsForm({ page, pages, memberEnabled = false }: PageSet
         )}
       </section>
 
-      <section
-        className={SITE_CARD}
-        id={tabPanelId('page-settings', 'advanced')}
-        role="tabpanel"
-        aria-labelledby="page-settings-tab-advanced"
-        hidden={tab !== 'advanced'}
-      >
-        <h2 className="font-semibold text-slate-900">고급</h2>
+      <section className={SITE_CARD} aria-labelledby="page-settings-advanced">
+        <h2 id="page-settings-advanced" className="font-semibold text-slate-900">
+          고급
+        </h2>
         {isHome ? (
           <p className="text-sm text-slate-500">
             홈의 대표 주소 · 검색 노출은{' '}

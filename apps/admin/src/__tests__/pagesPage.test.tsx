@@ -621,7 +621,6 @@ describe('페이지 설정 (PM-02)', () => {
     const keyInput = await screen.findByLabelText(/^주소/)
     await user.clear(keyInput)
     await user.type(keyInput, 'winter')
-    await user.click(screen.getByRole('tab', { name: 'SEO' }))
     await user.type(screen.getByLabelText('검색 제목'), '겨울 이벤트')
     await screen.findByText('✓ 사용할 수 있는 주소예요.')
     await user.click(screen.getByRole('button', { name: '변경사항 저장' }))
@@ -639,7 +638,6 @@ describe('페이지 설정 (PM-02)', () => {
   it('공유 이미지를 넣어 저장하고, 지우면 null 로 보낸다 (T-245)', async () => {
     const user = userEvent.setup()
     renderAt('/admin/pages/event?tab=settings')
-    await user.click(await screen.findByRole('tab', { name: 'SEO' }))
     await user.click(await screen.findByRole('button', { name: '공유 이미지 주소로 넣기' }))
     await user.type(screen.getByLabelText('공유 이미지 주소'), 'https://cdn.test/og.webp')
     expect(screen.getByAltText('현재 이미지')).toHaveAttribute('src', 'https://cdn.test/og.webp')
@@ -673,7 +671,6 @@ describe('페이지 설정 (PM-02)', () => {
     )
     const user = userEvent.setup()
     renderAt('/admin/pages/event?tab=settings')
-    await user.click(await screen.findByRole('tab', { name: 'SEO' }))
     await user.click(await screen.findByRole('button', { name: '페이지 내용으로 채우기' }))
     await user.click(screen.getByRole('button', { name: '만들기' }))
     const results = await screen.findByRole('list', { name: 'AI 결과' })
@@ -701,38 +698,37 @@ describe('페이지 설정 (PM-02)', () => {
     expect(screen.queryByLabelText(/상위 페이지/)).not.toBeInTheDocument()
     expect(screen.queryByLabelText('홈페이지에 공개')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('메뉴에 표시')).not.toBeInTheDocument()
-    await userEvent.setup().click(screen.getByRole('tab', { name: 'SEO' }))
     // 홈은 사이트 SEO 설정을 쓴다 — 페이지 SEO 칸 대신 그 화면으로 (T-245)
     expect(screen.queryByLabelText('검색 제목')).not.toBeInTheDocument()
     expect(screen.queryByText('공유 이미지')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '페이지 내용으로 채우기' })).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /SEO 설정/ })).toHaveAttribute(
-      'href',
-      '/admin/site/seo'
-    )
-    // 고급 탭도 홈은 사이트 SEO 설정으로 (T-268)
-    await userEvent.setup().click(screen.getByRole('tab', { name: '고급' }))
+    expect(
+      within(screen.getByRole('region', { name: '검색 노출 (SEO)' })).getByRole('link', {
+        name: /SEO 설정/,
+      })
+    ).toHaveAttribute('href', '/admin/site/seo')
+    // 고급도 홈은 사이트 SEO 설정으로 (T-268)
     expect(screen.queryByLabelText(/대표 주소/)).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /SEO 설정/ })).toHaveAttribute(
+    expect(within(screen.getByRole('region', { name: '고급' })).getByRole('link', { name: /SEO 설정/ })).toHaveAttribute(
       'href',
       '/admin/site/seo'
     )
   })
 
-  it('기본 · SEO · 고급 탭 — 대표 주소 형식을 검사하고 바뀐 칸만 보낸다 (T-268)', async () => {
+  it('기본 정보 · 검색 노출 · 고급을 탭 없이 한 화면에 — 대표 주소 형식을 검사하고 바뀐 칸만 보낸다 (T-268 · T-339)', async () => {
     const user = userEvent.setup()
     renderAt('/admin/pages/event?tab=settings')
-    const basic = await screen.findByRole('tab', { name: '기본' })
-    expect(basic).toHaveAttribute('aria-selected', 'true')
+    expect(await screen.findByRole('region', { name: '기본 정보' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: '검색 노출 (SEO)' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: '고급' })).toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: '기본' })).not.toBeInTheDocument()
     expect(screen.getByLabelText('언어')).toBeDisabled()
-    await user.click(screen.getByRole('tab', { name: '고급' }))
-    expect(screen.queryByLabelText(/^주소/)).not.toBeVisible()
+    expect(screen.getByLabelText(/^주소/)).toBeVisible()
     const canonical = screen.getByLabelText(/대표 주소/)
     await user.type(canonical, 'www.hana.com/event')
     expect(
       screen.getAllByText('http:// 또는 https:// 로 시작하는 주소를 입력해 주세요.')
     ).not.toHaveLength(0)
-    expect(screen.getByRole('tab', { name: /고급.*확인 필요/ })).toBeInTheDocument()
     await user.clear(canonical)
     await user.type(canonical, 'https://www.hana.com/event')
     await user.click(screen.getByRole('checkbox', { name: /검색 결과에서 제외/ }))
@@ -741,7 +737,7 @@ describe('페이지 설정 (PM-02)', () => {
     expect(requests[0].body).toEqual({ canonical_url: 'https://www.hana.com/event', noindex: true })
   })
 
-  it('서버가 대표 주소를 막으면 고급 탭을 열어 칸에 보여 준다 (T-268)', async () => {
+  it('서버가 대표 주소를 막으면 그 칸에 보여 준다 (T-268 · T-339)', async () => {
     server.use(
       http.patch(`${BASE}/v1/pages/:id`, () =>
         HttpResponse.json(
@@ -759,15 +755,11 @@ describe('페이지 설정 (PM-02)', () => {
     )
     const user = userEvent.setup()
     renderAt('/admin/pages/event?tab=settings')
-    await user.click(await screen.findByRole('tab', { name: '고급' }))
-    await user.type(screen.getByLabelText(/대표 주소/), 'https://a.com')
-    await user.click(screen.getByRole('tab', { name: '기본' }))
+    await user.type(await screen.findByLabelText(/대표 주소/), 'https://a.com')
     await user.click(screen.getByRole('button', { name: '변경사항 저장' }))
-    await waitFor(() =>
-      expect(screen.getByRole('tab', { name: /고급/ })).toHaveAttribute('aria-selected', 'true')
-    )
     // 칸 아래와 저장 막대에 이유를 보여 준다
-    const panel = screen.getByRole('tabpanel', { name: /고급/ })
+    const panel = screen.getByRole('region', { name: '고급' })
+    expect(await within(panel).findByText('대표 주소를 확인해 주세요.')).toBeVisible()
     expect(within(panel).getByText('대표 주소를 확인해 주세요.')).toBeVisible()
     expect(within(panel).getByLabelText(/대표 주소/)).toHaveAttribute('aria-invalid', 'true')
     expect(toastError).not.toHaveBeenCalled()
