@@ -175,7 +175,7 @@ const renderAt = (url: string) => {
   const router = createMemoryRouter(
     [
       { path: '/admin/pages', element: <PagesPage /> },
-      { path: '/admin/pages/_new', element: <PagesPage startAdding /> },
+      { path: '/admin/pages/_new', element: <PagesPage /> },
       { path: '/admin/pages/:pageKey', element: <PageDetailPage /> },
       { path: '/admin/pages/:pageKey/sections/:sectionId', element: <p>섹션 편집 화면</p> },
       { path: '/admin/content', element: <ContentRedirect /> },

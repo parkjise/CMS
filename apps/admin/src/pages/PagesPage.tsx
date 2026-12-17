@@ -17,7 +17,7 @@ import {
 import { CSS } from '@dnd-kit/utilities'
 import { useEffect, useMemo, useState } from 'react'
 import dayjs from 'dayjs'
-import { Link, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { FileText, GripVertical, Lock, Paintbrush, Plus, RotateCcw } from 'lucide-react'
 import { Button, Modal, toast } from '@cms/ui'
 import { AddPageModal } from '@/components/pages/AddPageModal'
@@ -41,7 +41,13 @@ import {
   useSiteLocales,
 } from '@/hooks/useSiteLocales'
 import { pickErrorMessage } from '@/lib/errorMessages'
-import { adminPagePath, designPagePath, pagePath, treeOrder } from '@/lib/pageKey'
+import {
+  PAGES_NEW_PATH,
+  adminPagePath,
+  designPagePath,
+  pagePath,
+  treeOrder,
+} from '@/lib/pageKey'
 import { ACCESS_BADGE } from '@/lib/pageAccess'
 import { PageTitle } from '@/components/layout/PageTitle'
 
@@ -63,14 +69,11 @@ const PUBLISH_BADGE: Record<Page['publish_status'], [string, string] | null> = {
   none: null,
 }
 
-interface PagesPageProps {
-  /** 하위 메뉴 [페이지 추가]로 들어오면 추가 창을 바로 연다 (T-338) */
-  startAdding?: boolean
-}
-
 /** 페이지 관리 (T-238 · T-267, 원본 PM-01) — 페이지 트리 · 검색 · 필터, 휴지통 */
-export function PagesPage({ startAdding = false }: PagesPageProps) {
+export function PagesPage() {
   const navigate = useNavigate()
+  // 하위 메뉴 [페이지 추가](/admin/pages/_new)로 들어오면 추가 창을 바로 연다 (T-338)
+  const startAdding = useLocation().pathname === PAGES_NEW_PATH
   const canEdit = useCanEdit()
   const { data, isLoading, isError } = usePages()
   const [tab, setTab] = useState<Tab>('pages')

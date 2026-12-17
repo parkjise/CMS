@@ -195,7 +195,7 @@ export const router = createBrowserRouter([
           // 페이지 관리 하위 메뉴 (T-338) — '_' 로 시작해 페이지 주소와 겹치지 않는다
           {
             path: PAGES_NEW_PATH,
-            element: withFeature('SECTION_EDITOR', <PagesPage startAdding />),
+            element: withFeature('SECTION_EDITOR', <PagesPage />),
           },
           {
             path: PAGES_DESIGN_PATH,
