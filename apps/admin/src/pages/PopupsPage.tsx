@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { ArrowDown, ArrowUp, ExternalLink, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, ExternalLink, Megaphone, Pencil, Plus, Trash2 } from 'lucide-react'
+import { EmptyState } from '@/components/layout/EmptyState'
 import { Button, Input, Modal, Toggle, toast } from '@cms/ui'
 import { FormField } from '@/components/content/forms/FormField'
 import { ImageUploadField } from '@/components/content/forms/ImageUploadField'
@@ -135,7 +136,10 @@ const PopupForm = ({ popup, onClose }: PopupFormProps) => {
         onChange={(url) => set('image_url', url)}
         hint="세로형(가로:세로 = 1:1.2) 사진이 가장 잘 맞아요. 예: 760 × 912px"
       />
-      <FormField label="누르면 갈 주소 (선택)" hint="https:// 로 시작하는 주소나 /notice 처럼 사이트 안 주소">
+      <FormField
+        label="누르면 갈 주소 (선택)"
+        hint="https:// 로 시작하는 주소나 /notice 처럼 사이트 안 주소"
+      >
         <Input
           aria-label="누르면 갈 주소"
           value={form.link_url}
@@ -167,7 +171,11 @@ const PopupForm = ({ popup, onClose }: PopupFormProps) => {
           />
         </FormField>
       </div>
-      <Toggle label="홈페이지에 보이기" checked={form.is_active} onChange={(e) => set('is_active', e.target.checked)} />
+      <Toggle
+        label="홈페이지에 보이기"
+        checked={form.is_active}
+        onChange={(e) => set('is_active', e.target.checked)}
+      />
       <div className="flex justify-end gap-2 pt-2">
         <Button variant="secondary" onClick={onClose}>
           취소
@@ -235,7 +243,7 @@ export const PopupsPage = () => {
           <p className="text-sm text-slate-600">
             {popups.length > 0
               ? `팝업 ${popups.length}개 · 지금 보이는 팝업 ${liveCount}개`
-              : '아직 팝업이 없어요.'}
+              : '팝업 목록'}
           </p>
           {canEdit && (
             <Button
@@ -253,12 +261,25 @@ export const PopupsPage = () => {
         {isLoading && <p className="text-sm text-slate-400">불러오는 중…</p>}
         {isError && <p className="text-sm text-red-600">팝업 목록을 불러오지 못했어요.</p>}
 
+        {!isLoading && !isError && popups.length === 0 && (
+          <EmptyState
+            bare
+            icon={Megaphone}
+            title="아직 팝업이 없어요."
+            description="이벤트 · 휴진 안내처럼 방문자에게 먼저 알릴 내용을 사진 팝업으로 올려 보세요."
+          />
+        )}
+
         {popups.length > 0 && (
           <ul className="divide-y divide-slate-100">
             {popups.map((popup, index) => {
               const status = popupStatus(popup)
               return (
-                <li key={popup.id} className="flex flex-wrap items-center gap-4 py-3" aria-label={popup.title}>
+                <li
+                  key={popup.id}
+                  className="flex flex-wrap items-center gap-4 py-3"
+                  aria-label={popup.title}
+                >
                   <img
                     src={popup.image_url}
                     alt=""
@@ -267,7 +288,9 @@ export const PopupsPage = () => {
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="truncate font-medium text-slate-900">{popup.title}</span>
-                      <span className={`rounded px-2 py-0.5 text-xs font-medium ${STATUS_CLASS[status]}`}>
+                      <span
+                        className={`rounded px-2 py-0.5 text-xs font-medium ${STATUS_CLASS[status]}`}
+                      >
                         {STATUS_LABEL[status]}
                       </span>
                     </div>
@@ -306,10 +329,20 @@ export const PopupsPage = () => {
                       >
                         <ArrowDown className="h-4 w-4" aria-hidden="true" />
                       </Button>
-                      <Button variant="ghost" size="sm" aria-label={`${popup.title} 고치기`} onClick={() => setEditing(popup)}>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`${popup.title} 고치기`}
+                        onClick={() => setEditing(popup)}
+                      >
                         <Pencil className="h-4 w-4" aria-hidden="true" />
                       </Button>
-                      <Button variant="ghost" size="sm" aria-label={`${popup.title} 지우기`} onClick={() => setDeleting(popup)}>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`${popup.title} 지우기`}
+                        onClick={() => setDeleting(popup)}
+                      >
                         <Trash2 className="h-4 w-4" aria-hidden="true" />
                       </Button>
                     </div>
@@ -329,11 +362,20 @@ export const PopupsPage = () => {
         closeOnBackdrop={false}
       >
         {editing !== undefined && (
-          <PopupForm key={editing?.id ?? 'new'} popup={editing} onClose={() => setEditing(undefined)} />
+          <PopupForm
+            key={editing?.id ?? 'new'}
+            popup={editing}
+            onClose={() => setEditing(undefined)}
+          />
         )}
       </Modal>
 
-      <Modal open={deleting !== null} onClose={() => setDeleting(null)} title="팝업 지우기" size="sm">
+      <Modal
+        open={deleting !== null}
+        onClose={() => setDeleting(null)}
+        title="팝업 지우기"
+        size="sm"
+      >
         <p className="text-sm text-slate-600">
           ‘{deleting?.title}’ 팝업을 지울까요? 홈페이지에서 바로 사라져요.
         </p>

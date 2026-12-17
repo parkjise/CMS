@@ -44,7 +44,7 @@ export function PageDetailPage() {
     <div className="space-y-6 p-6 md:p-8">
       <div>
         <BackLink />
-        <div className="mt-2 flex flex-wrap items-baseline gap-2">
+        <div className="mt-2 flex flex-wrap items-center gap-2">
           <h1 className="text-2xl font-bold text-slate-900">
             {page?.title ?? (pageKey === HOME_PAGE ? '홈' : pageKey)}
           </h1>
@@ -59,15 +59,17 @@ export function PageDetailPage() {
           )}
           {page && (
             // 좁은 화면이면 버튼이 줄을 바꾼다 — 글자가 세로로 쪼개지거나 화면 밖으로 밀리지 않게 (T-319a)
-            <div className="flex w-full flex-wrap gap-2 sm:ml-auto sm:w-auto [&>*]:shrink-0 [&>*]:whitespace-nowrap">
+            // 보기 · 편집 도구와 발행을 나눠 묶는다 — 높이를 맞추고 주 버튼은 [발행] 하나 (T-342)
+            <div className="flex w-full flex-wrap items-center gap-2 sm:ml-auto sm:w-auto [&>*]:shrink-0 [&>*]:whitespace-nowrap">
               <Link
                 to={designPagePath(page.page_key)}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-blue-600 px-3 text-sm font-medium text-white hover:bg-blue-700"
+                className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-4 text-sm font-medium text-blue-700 hover:bg-blue-100"
               >
                 <Paintbrush className="h-4 w-4" aria-hidden />
                 디자인 편집
               </Link>
               <PageViewButtons page={page} />
+              <span className="mx-1 hidden h-6 w-px bg-slate-200 sm:block" aria-hidden />
               <PublishControls page={page} />
             </div>
           )}

@@ -86,6 +86,9 @@ describe('팀원 · 권한 화면', () => {
       const user = userEvent.setup()
       renderWithQuery(<TeamPage />)
       const list = await screen.findByRole('list', { name: '팀원' })
+      // 역할 안내는 제목 있는 카드 (T-342)
+      const roles = screen.getByRole('region', { name: '역할별로 할 수 있는 일' })
+      expect(within(roles).getAllByRole('term')).toHaveLength(5)
       // 나는 역할을 못 바꾼다
       expect(within(list).getByRole('combobox', { name: 'owner@example.com 역할' })).toBeDisabled()
       expect(within(list).getByRole('combobox', { name: 'writer@example.com 역할' })).toHaveValue(

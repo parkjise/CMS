@@ -1,7 +1,8 @@
 import { useCanEdit } from '@/hooks/useCanEdit'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { AlertTriangle, CheckCircle2 } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, FileBarChart } from 'lucide-react'
+import { EmptyState } from '@/components/layout/EmptyState'
 import { Button, toast } from '@cms/ui'
 import { type Report, useCreateReport, useReport, useReports } from '@/hooks/useReports'
 import { pickErrorMessage } from '@/lib/errorMessages'
@@ -40,7 +41,10 @@ export function ReportsPage() {
           description="매달 1일 지난달 홈페이지 · 방문 · 문의를 분석해 잘 되는 점과 손볼 점을 알려 드려요."
         />
         <div className="flex flex-col items-end gap-1">
-          <Button onClick={handleCreate} disabled={!canEdit || create.isPending || quota?.remaining === 0}>
+          <Button
+            onClick={handleCreate}
+            disabled={!canEdit || create.isPending || quota?.remaining === 0}
+          >
             {create.isPending ? '분석 중…' : '지금 분석하기'}
           </Button>
           {quota && (
@@ -54,11 +58,15 @@ export function ReportsPage() {
       {list.isLoading ? (
         <div className="h-40 animate-pulse rounded-xl bg-slate-100" />
       ) : list.isError ? (
-        <p className="text-sm text-rose-600">{pickErrorMessage(list.error, '리포트를 불러오지 못했습니다.')}</p>
+        <p className="text-sm text-rose-600">
+          {pickErrorMessage(list.error, '리포트를 불러오지 못했습니다.')}
+        </p>
       ) : !list.data?.reports.length ? (
-        <div className="rounded-xl border border-dashed border-slate-200 p-10 text-center text-sm text-slate-500">
-          아직 리포트가 없어요. 다음 달 1일에 자동으로 만들어지고, [지금 분석하기]로 바로 볼 수도 있어요.
-        </div>
+        <EmptyState
+          icon={FileBarChart}
+          title="아직 리포트가 없어요."
+          description="다음 달 1일에 자동으로 만들어지고, [지금 분석하기]로 바로 볼 수도 있어요."
+        />
       ) : (
         <div className="grid gap-6 lg:grid-cols-[220px_1fr]">
           <nav aria-label="지난 리포트" className="space-y-1">
@@ -69,18 +77,26 @@ export function ReportsPage() {
                 onClick={() => setSelectedId(r.id)}
                 aria-current={r.id === selectedId ? 'true' : undefined}
                 className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm ${
-                  r.id === selectedId ? 'bg-blue-50 font-semibold text-blue-700' : 'hover:bg-slate-50'
+                  r.id === selectedId
+                    ? 'bg-blue-50 font-semibold text-blue-700'
+                    : 'hover:bg-slate-50'
                 }`}
               >
                 <span>
                   {periodLabel(r.period)}
-                  {r.kind === 'MANUAL' && <span className="ml-1 text-xs text-slate-400">(직접)</span>}
+                  {r.kind === 'MANUAL' && (
+                    <span className="ml-1 text-xs text-slate-400">(직접)</span>
+                  )}
                 </span>
                 <span className="text-xs text-amber-600">손볼 점 {r.improvement_count}</span>
               </button>
             ))}
           </nav>
-          {report.data ? <ReportView report={report.data} /> : <div className="h-64 animate-pulse rounded-xl bg-slate-100" />}
+          {report.data ? (
+            <ReportView report={report.data} />
+          ) : (
+            <div className="h-64 animate-pulse rounded-xl bg-slate-100" />
+          )}
         </div>
       )}
     </div>
@@ -106,8 +122,16 @@ function ReportView({ report }: { report: Report }) {
         </div>
         <p className="text-sm text-slate-800">{report.summary}</p>
         <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Metric label="방문자" value={`${m.visitors}명`} sub={change(m.visitors, m.prev_visitors)} />
-          <Metric label="문의" value={`${m.inquiries}건`} sub={change(m.inquiries, m.prev_inquiries)} />
+          <Metric
+            label="방문자"
+            value={`${m.visitors}명`}
+            sub={change(m.visitors, m.prev_visitors)}
+          />
+          <Metric
+            label="문의"
+            value={`${m.inquiries}건`}
+            sub={change(m.inquiries, m.prev_inquiries)}
+          />
           <Metric label="페이지뷰" value={`${m.page_views}`} />
           <Metric
             label="모바일 비율"
@@ -145,13 +169,19 @@ function ReportView({ report }: { report: Report }) {
             {report.improvements.map((item) => {
               const link = fixLink(item)
               return (
-                <li key={item.code} className="flex flex-wrap items-start justify-between gap-2 text-sm">
+                <li
+                  key={item.code}
+                  className="flex flex-wrap items-start justify-between gap-2 text-sm"
+                >
                   <div>
                     <p className="font-medium text-slate-900">{item.title}</p>
                     <p className="text-slate-600">{item.detail}</p>
                   </div>
                   {link && (
-                    <Link to={link.to} className="shrink-0 text-xs font-medium text-blue-600 hover:underline">
+                    <Link
+                      to={link.to}
+                      className="shrink-0 text-xs font-medium text-blue-600 hover:underline"
+                    >
                       {link.label} →
                     </Link>
                   )}

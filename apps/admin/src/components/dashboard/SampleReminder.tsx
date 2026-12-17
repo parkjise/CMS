@@ -31,7 +31,7 @@ export function SampleReminder({ count }: SampleReminderProps) {
       </div>
       <Link
         to="/admin/pages"
-        className="inline-flex flex-shrink-0 items-center justify-center rounded-md bg-amber-700 px-3 py-2 text-sm font-medium text-white hover:bg-amber-800"
+        className="inline-flex h-10 flex-shrink-0 items-center justify-center rounded-lg bg-blue-600 px-4 text-sm font-medium text-white hover:bg-blue-700"
       >
         콘텐츠 바꾸러 가기
       </Link>

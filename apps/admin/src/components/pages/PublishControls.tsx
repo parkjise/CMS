@@ -23,9 +23,10 @@ interface PublishControlsProps {
   showVersions?: boolean
 }
 
+// md 는 공통 Button(md, h-10)과 같은 높이 — [예약 발행] · [검토 요청]이 그 버튼이라 줄이 맞게 (T-342)
 const BTN = {
   sm: 'h-8 px-3',
-  md: 'h-9 px-3',
+  md: 'h-10 px-4',
 }
 
 /**

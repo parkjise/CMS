@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import dayjs from 'dayjs'
+import { Eye, PenLine, Send, ShieldCheck, UserCheck, type LucideIcon } from 'lucide-react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button, Input, Modal, Toggle, toast } from '@cms/ui'
 import { APPROVAL_KEY, type ApprovalView, ROLE_LABELS, useApproval } from '@/hooks/usePermissions'
@@ -29,6 +30,15 @@ const ROLE_HELP: Record<string, string> = {
   TENANT_VIEWER: '조회만',
 }
 const ROLES = Object.keys(ROLE_HELP)
+
+/** 역할 안내 아이콘 (T-342) */
+const ROLE_ICON: Record<string, LucideIcon> = {
+  TENANT_ADMIN: ShieldCheck,
+  TENANT_PUBLISHER: Send,
+  TENANT_REVIEWER: UserCheck,
+  TENANT_EDITOR: PenLine,
+  TENANT_VIEWER: Eye,
+}
 
 function useMembers() {
   return useQuery({
@@ -171,14 +181,37 @@ export function TeamPage() {
         )}
       </section>
 
-      <dl className="grid gap-2 text-sm sm:grid-cols-2" aria-label="역할 설명">
-        {ROLES.map((r) => (
-          <div key={r} className="rounded-md bg-slate-50 p-3">
-            <dt className="font-medium text-slate-800">{ROLE_LABELS[r]}</dt>
-            <dd className="mt-0.5 text-xs text-slate-500">{ROLE_HELP[r]}</dd>
-          </div>
-        ))}
-      </dl>
+      {/* 역할 안내 — 제목 있는 카드로, 역할마다 아이콘 (T-342: 맨글자만 있어 덜 만든 화면처럼 보였다) */}
+      <section
+        aria-labelledby="team-roles-title"
+        className="rounded-xl border border-slate-200 bg-white p-5"
+      >
+        <h2 id="team-roles-title" className="text-base font-semibold text-slate-900">
+          역할별로 할 수 있는 일
+        </h2>
+        <dl
+          className="mt-4 grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3"
+          aria-label="역할 설명"
+        >
+          {ROLES.map((r) => {
+            const Icon = ROLE_ICON[r] ?? Eye
+            return (
+              <div
+                key={r}
+                className="flex gap-3 rounded-lg border border-slate-100 bg-slate-50/60 p-3"
+              >
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white text-blue-600 shadow-sm ring-1 ring-slate-200">
+                  <Icon className="h-4 w-4" aria-hidden />
+                </span>
+                <div className="min-w-0">
+                  <dt className="font-medium text-slate-800">{ROLE_LABELS[r]}</dt>
+                  <dd className="mt-0.5 text-xs leading-relaxed text-slate-500">{ROLE_HELP[r]}</dd>
+                </div>
+              </div>
+            )
+          })}
+        </dl>
+      </section>
 
       <AddMemberModal
         open={adding}

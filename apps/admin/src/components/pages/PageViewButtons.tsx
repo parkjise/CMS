@@ -10,7 +10,7 @@ interface PageViewButtonsProps {
 }
 
 const TEXT_BUTTON =
-  'inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50'
+  'inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50'
 const ICON_BUTTON = 'rounded p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600'
 
 /**
