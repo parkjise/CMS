@@ -12,7 +12,6 @@ import { type LazyPage, lazyPage } from '@/lib/lazyPage'
 import { BoardSectionRedirect } from '@/components/boards/BoardSectionNav'
 import { SITE_HOME } from '@/components/layout/navigation'
 import { ContentRedirect } from '@/components/pages/ContentRedirect'
-import { PageMenuRedirect } from '@/components/pages/PageMenuRedirect'
 import {
   PAGES_DESIGN_PATH,
   PAGES_HISTORY_PATH,
@@ -29,6 +28,12 @@ const PageDetailPage = lazyPage(() => import('@/pages/PageDetailPage'), 'PageDet
 const SectionEditorPage = lazyPage(() => import('@/pages/SectionEditorPage'), 'SectionEditorPage')
 const PageDesignPage = lazyPage(() => import('@/pages/PageDesignPage'), 'PageDesignPage')
 const PageVersionsPage = lazyPage(() => import('@/pages/PageVersionsPage'), 'PageVersionsPage')
+const DesignPickerPage = lazyPage(() => import('@/pages/PagePickerPage'), 'DesignPickerPage')
+const VersionsPickerPage = lazyPage(
+  () => import('@/pages/PagePickerPage'),
+  'VersionsPickerPage'
+)
+const AddPagePage = lazyPage(() => import('@/pages/AddPagePage'), 'AddPagePage')
 const PublishHistoryPage = lazyPage(() => import('@/pages/PublishHistoryPage'), 'PublishHistoryPage')
 const ContentItemsPage = lazyPage(
   () => import('@/pages/ContentItemsPage'),
@@ -195,15 +200,15 @@ export const router = createBrowserRouter([
           // 페이지 관리 하위 메뉴 (T-338) — '_' 로 시작해 페이지 주소와 겹치지 않는다
           {
             path: PAGES_NEW_PATH,
-            element: withFeature('SECTION_EDITOR', <PagesPage />),
+            element: withFeature('SECTION_EDITOR', <AddPagePage />),
           },
           {
             path: PAGES_DESIGN_PATH,
-            element: withFeature('SECTION_EDITOR', <PageMenuRedirect suffix="/design" />),
+            element: withFeature('SECTION_EDITOR', <DesignPickerPage />),
           },
           {
             path: PAGES_VERSIONS_PATH,
-            element: withFeature('SECTION_EDITOR', <PageMenuRedirect suffix="/versions" />),
+            element: withFeature('SECTION_EDITOR', <VersionsPickerPage />),
           },
           {
             path: PAGES_HISTORY_PATH,

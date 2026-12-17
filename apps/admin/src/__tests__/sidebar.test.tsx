@@ -43,6 +43,21 @@ describe('Sidebar 기능 게이팅', () => {
     expect(screen.getByText('방문자 분석')).toBeInTheDocument()
   })
 
+  it('페이지 직접 추가(CUSTOM_PAGES)가 꺼져 있으면 [페이지 추가] 하위 메뉴만 숨긴다 (T-339)', () => {
+    for (const on of [false, true]) {
+      useFeatureStore.setState({
+        loaded: true,
+        flags: { SECTION_EDITOR: true, CUSTOM_PAGES: on },
+        features: [],
+      })
+      const view = renderSidebar('/admin/pages')
+      const nav = screen.getByRole('navigation')
+      expect(within(nav).getByRole('link', { name: '디자인 편집' })).toBeInTheDocument()
+      expect(within(nav).queryAllByRole('link', { name: '페이지 추가' })).toHaveLength(on ? 1 : 0)
+      view.unmount()
+    }
+  })
+
   it('loaded 후 꺼진 기능 메뉴는 숨기고, always 메뉴는 유지', () => {
     useFeatureStore.setState({
       loaded: true,

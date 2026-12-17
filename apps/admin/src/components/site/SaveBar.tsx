@@ -1,7 +1,7 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Button } from '@cms/ui'
-import { SAVE_BAR_SLOT_ID } from '@/components/layout/saveBarSlot'
+import { useSaveBarSlot } from '@/components/layout/saveBarSlot'
 import { useCanEdit } from '@/hooks/useCanEdit'
 
 interface SaveBarProps {
@@ -15,15 +15,6 @@ interface SaveBarProps {
   saveLabel?: ReactNode
   /** 저장을 따로 막을 때 (불러오기 전 등) — 문구 없이 */
   saveDisabled?: boolean
-}
-
-/** 관리자 화면 아래 고정 자리 — 레이아웃 밖(단독 테스트)에서는 null 이라 제자리에 그린다 */
-function useSaveBarSlot(): HTMLElement | null {
-  const [slot, setSlot] = useState<HTMLElement | null>(null)
-  useEffect(() => {
-    setSlot(document.getElementById(SAVE_BAR_SLOT_ID))
-  }, [])
-  return slot
 }
 
 /**

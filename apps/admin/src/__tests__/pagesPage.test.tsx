@@ -9,6 +9,7 @@ import { ContentRedirect } from '@/components/pages/ContentRedirect'
 import type { Page, PageList } from '@/hooks/usePages'
 import { PageDetailPage } from '@/pages/PageDetailPage'
 import { PagesPage } from '@/pages/PagesPage'
+import { AddPagePage } from '@/pages/AddPagePage'
 import { useAuthStore } from '@/stores/authStore'
 import { useFeatureStore } from '@/stores/featureStore'
 import { AI_SITE_ASSIST } from '@/lib/aiAssist'
@@ -175,7 +176,7 @@ const renderAt = (url: string) => {
   const router = createMemoryRouter(
     [
       { path: '/admin/pages', element: <PagesPage /> },
-      { path: '/admin/pages/_new', element: <PagesPage /> },
+      { path: '/admin/pages/_new', element: <AddPagePage /> },
       { path: '/admin/pages/:pageKey', element: <PageDetailPage /> },
       { path: '/admin/pages/:pageKey/sections/:sectionId', element: <p>섹션 편집 화면</p> },
       { path: '/admin/content', element: <ContentRedirect /> },
@@ -283,13 +284,20 @@ describe('페이지 목록 (PM-01)', () => {
     expect(screen.queryByText(/아직 직접 만든 페이지가 없어요/)).not.toBeInTheDocument()
   })
 
-  it('행마다 [디자인] 바로 가기 · [페이지 추가] 메뉴는 추가 창을 열고 닫으면 목록으로 (T-338)', async () => {
-    const router = renderAt('/admin/pages/_new')
-    expect(await screen.findByRole('dialog', { name: /페이지 추가/ })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: '홈 디자인 편집' })).toHaveAttribute(
+  it('행마다 [디자인] 바로 가기 (T-338) · [페이지 추가]는 전체 화면, 취소하면 목록으로 (T-339)', async () => {
+    const router = renderAt('/admin/pages')
+    expect(await screen.findByRole('link', { name: '홈 디자인 편집' })).toHaveAttribute(
       'href',
       '/admin/pages/home/design'
     )
+    await userEvent.click(screen.getByRole('button', { name: /페이지 추가/ }))
+    expect(router.state.location.pathname).toBe('/admin/pages/_new')
+    const form = await screen.findByRole('form', { name: '새 페이지 추가' })
+    // 탭 없이 한 화면에 기본 정보 · 검색 노출 · 고급
+    expect(within(form).queryByRole('tab')).not.toBeInTheDocument()
+    for (const name of ['기본 정보', '검색 노출 (SEO)', '고급'])
+      expect(within(form).getByRole('region', { name })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: '취소' }))
     expect(router.state.location.pathname).toBe('/admin/pages')
   })
@@ -351,10 +359,12 @@ describe('페이지 목록 (PM-01)', () => {
       '/admin/pages/event?tab=settings'
     )
     await user.click(within(menu).getByRole('menuitem', { name: '복제' }))
-    const dialog = await screen.findByRole('dialog', { name: '새 페이지 추가' })
+    const dialog = await screen.findByRole('form', { name: '새 페이지 추가' })
     expect(within(dialog).getByDisplayValue('이벤트 복사')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: "'이벤트' 복제" })).toBeInTheDocument()
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
     await user.click(within(dialog).getByRole('button', { name: '취소' }))
+    await screen.findByRole('table', { name: '페이지 목록' })
 
     await openMenu('홈')
     expect(screen.getByRole('menu', { name: '홈 메뉴' })).toBeInTheDocument()
@@ -449,7 +459,7 @@ describe('페이지 추가 (PM-02)', () => {
     const user = userEvent.setup()
     const router = renderAt('/admin/pages')
     await user.click(await screen.findByRole('button', { name: /페이지 추가/ }))
-    const dialog = screen.getByRole('dialog')
+    const dialog = await screen.findByRole('form', { name: '새 페이지 추가' })
     await user.type(within(dialog).getByLabelText(/페이지 이름/), '의료진 소개')
     await user.type(within(dialog).getByLabelText(/^주소/), 'Doctors')
     expect(await within(dialog).findByText('✓ 사용할 수 있는 주소예요.')).toBeInTheDocument()
@@ -473,26 +483,25 @@ describe('페이지 추가 (PM-02)', () => {
   })
 
   // 입력이 많아 CI 에서 5초를 넘긴 적이 있다 (2026-12-01 두 번)
-  it('SEO · 고급 탭 값과 메뉴 · 공개를 함께 보내고, 잘못된 대표 주소는 고급 탭에서 막는다 (T-268)', { timeout: 20000 }, async () => {
+  it('SEO · 고급 값과 메뉴 · 공개를 함께 보내고, 잘못된 대표 주소는 그 칸에서 막는다 (T-268 · T-339)', { timeout: 20000 }, async () => {
     const user = userEvent.setup()
     renderAt('/admin/pages')
     await user.click(await screen.findByRole('button', { name: /페이지 추가/ }))
-    const dialog = screen.getByRole('dialog')
+    const dialog = await screen.findByRole('form', { name: '새 페이지 추가' })
     await user.type(within(dialog).getByLabelText(/페이지 이름/), '이벤트 안내')
     await user.type(within(dialog).getByLabelText(/^주소/), 'notice-event')
     await within(dialog).findByText('✓ 사용할 수 있는 주소예요.')
     await user.click(within(dialog).getByRole('checkbox', { name: /메뉴에 표시/ }))
     await user.click(within(dialog).getByRole('checkbox', { name: /바로 공개/ }))
-    await user.click(within(dialog).getByRole('tab', { name: 'SEO' }))
+    // 탭 없이 한 화면 (T-339)
     await user.type(within(dialog).getByLabelText('검색 제목'), '이벤트 | 하나')
-    await user.click(within(dialog).getByRole('tab', { name: '고급' }))
     await user.type(within(dialog).getByLabelText(/대표 주소/), 'hana.com')
-    await user.click(within(dialog).getByRole('tab', { name: '기본' }))
     await user.click(within(dialog).getByRole('button', { name: '만들기' }))
-    // 오류가 있는 고급 탭으로 옮겨 이유를 보여 준다
+    // 오류가 있는 칸으로 옮겨 이유를 보여 준다
     expect(
       await within(dialog).findByText('http:// 또는 https:// 로 시작하는 주소를 입력해 주세요.')
     ).toBeVisible()
+    expect(within(dialog).getByLabelText(/대표 주소/)).toHaveFocus()
     expect(requests).toEqual([])
     await user.clear(within(dialog).getByLabelText(/대표 주소/))
     await user.type(within(dialog).getByLabelText(/대표 주소/), 'https://hana.com/event')
@@ -512,7 +521,7 @@ describe('페이지 추가 (PM-02)', () => {
     const user = userEvent.setup()
     renderAt('/admin/pages')
     await user.click(await screen.findByRole('button', { name: /페이지 추가/ }))
-    const dialog = screen.getByRole('dialog')
+    const dialog = await screen.findByRole('form', { name: '새 페이지 추가' })
     await user.type(within(dialog).getByLabelText(/페이지 이름/), '찾아오시는 길')
     await user.type(within(dialog).getByLabelText(/^주소/), 'map')
     await user.click(await within(dialog).findByRole('radio', { name: '추천 구성' }))
@@ -540,7 +549,7 @@ describe('페이지 추가 (PM-02)', () => {
     const user = userEvent.setup()
     renderAt('/admin/pages')
     await user.click(await screen.findByRole('button', { name: /페이지 추가/ }))
-    const dialog = screen.getByRole('dialog')
+    const dialog = await screen.findByRole('form', { name: '새 페이지 추가' })
     expect(within(dialog).getByRole('radio', { name: '빈 페이지' })).toBeChecked()
     expect(within(dialog).queryByRole('radio', { name: '추천 구성' })).not.toBeInTheDocument()
   })
@@ -553,7 +562,7 @@ describe('페이지 추가 (PM-02)', () => {
         : { available: true, reason: null }
     renderAt('/admin/pages')
     await user.click(await screen.findByRole('button', { name: /페이지 추가/ }))
-    const dialog = screen.getByRole('dialog')
+    const dialog = await screen.findByRole('form', { name: '새 페이지 추가' })
     await user.type(within(dialog).getByLabelText(/페이지 이름/), '소개')
     await user.type(within(dialog).getByLabelText(/^주소/), 'a')
     expect(within(dialog).getByText(/2~40자/)).toBeInTheDocument()
@@ -569,7 +578,7 @@ describe('페이지 추가 (PM-02)', () => {
     const user = userEvent.setup()
     renderAt('/admin/pages')
     await user.click(await screen.findByRole('button', { name: /페이지 추가/ }))
-    const dialog = screen.getByRole('dialog')
+    const dialog = await screen.findByRole('form', { name: '새 페이지 추가' })
     await user.type(within(dialog).getByLabelText(/페이지 이름/), '중복')
     await user.type(within(dialog).getByLabelText(/^주소/), 'taken')
     await user.click(within(dialog).getByRole('button', { name: '만들기' }))
@@ -612,7 +621,6 @@ describe('페이지 설정 (PM-02)', () => {
     const keyInput = await screen.findByLabelText(/^주소/)
     await user.clear(keyInput)
     await user.type(keyInput, 'winter')
-    await user.click(screen.getByRole('tab', { name: 'SEO' }))
     await user.type(screen.getByLabelText('검색 제목'), '겨울 이벤트')
     await screen.findByText('✓ 사용할 수 있는 주소예요.')
     await user.click(screen.getByRole('button', { name: '변경사항 저장' }))
@@ -630,7 +638,6 @@ describe('페이지 설정 (PM-02)', () => {
   it('공유 이미지를 넣어 저장하고, 지우면 null 로 보낸다 (T-245)', async () => {
     const user = userEvent.setup()
     renderAt('/admin/pages/event?tab=settings')
-    await user.click(await screen.findByRole('tab', { name: 'SEO' }))
     await user.click(await screen.findByRole('button', { name: '공유 이미지 주소로 넣기' }))
     await user.type(screen.getByLabelText('공유 이미지 주소'), 'https://cdn.test/og.webp')
     expect(screen.getByAltText('현재 이미지')).toHaveAttribute('src', 'https://cdn.test/og.webp')
@@ -664,7 +671,6 @@ describe('페이지 설정 (PM-02)', () => {
     )
     const user = userEvent.setup()
     renderAt('/admin/pages/event?tab=settings')
-    await user.click(await screen.findByRole('tab', { name: 'SEO' }))
     await user.click(await screen.findByRole('button', { name: '페이지 내용으로 채우기' }))
     await user.click(screen.getByRole('button', { name: '만들기' }))
     const results = await screen.findByRole('list', { name: 'AI 결과' })
@@ -692,38 +698,37 @@ describe('페이지 설정 (PM-02)', () => {
     expect(screen.queryByLabelText(/상위 페이지/)).not.toBeInTheDocument()
     expect(screen.queryByLabelText('홈페이지에 공개')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('메뉴에 표시')).not.toBeInTheDocument()
-    await userEvent.setup().click(screen.getByRole('tab', { name: 'SEO' }))
     // 홈은 사이트 SEO 설정을 쓴다 — 페이지 SEO 칸 대신 그 화면으로 (T-245)
     expect(screen.queryByLabelText('검색 제목')).not.toBeInTheDocument()
     expect(screen.queryByText('공유 이미지')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '페이지 내용으로 채우기' })).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /SEO 설정/ })).toHaveAttribute(
-      'href',
-      '/admin/site/seo'
-    )
-    // 고급 탭도 홈은 사이트 SEO 설정으로 (T-268)
-    await userEvent.setup().click(screen.getByRole('tab', { name: '고급' }))
+    expect(
+      within(screen.getByRole('region', { name: '검색 노출 (SEO)' })).getByRole('link', {
+        name: /SEO 설정/,
+      })
+    ).toHaveAttribute('href', '/admin/site/seo')
+    // 고급도 홈은 사이트 SEO 설정으로 (T-268)
     expect(screen.queryByLabelText(/대표 주소/)).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /SEO 설정/ })).toHaveAttribute(
+    expect(within(screen.getByRole('region', { name: '고급' })).getByRole('link', { name: /SEO 설정/ })).toHaveAttribute(
       'href',
       '/admin/site/seo'
     )
   })
 
-  it('기본 · SEO · 고급 탭 — 대표 주소 형식을 검사하고 바뀐 칸만 보낸다 (T-268)', async () => {
+  it('기본 정보 · 검색 노출 · 고급을 탭 없이 한 화면에 — 대표 주소 형식을 검사하고 바뀐 칸만 보낸다 (T-268 · T-339)', async () => {
     const user = userEvent.setup()
     renderAt('/admin/pages/event?tab=settings')
-    const basic = await screen.findByRole('tab', { name: '기본' })
-    expect(basic).toHaveAttribute('aria-selected', 'true')
+    expect(await screen.findByRole('region', { name: '기본 정보' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: '검색 노출 (SEO)' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: '고급' })).toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: '기본' })).not.toBeInTheDocument()
     expect(screen.getByLabelText('언어')).toBeDisabled()
-    await user.click(screen.getByRole('tab', { name: '고급' }))
-    expect(screen.queryByLabelText(/^주소/)).not.toBeVisible()
+    expect(screen.getByLabelText(/^주소/)).toBeVisible()
     const canonical = screen.getByLabelText(/대표 주소/)
     await user.type(canonical, 'www.hana.com/event')
     expect(
       screen.getAllByText('http:// 또는 https:// 로 시작하는 주소를 입력해 주세요.')
     ).not.toHaveLength(0)
-    expect(screen.getByRole('tab', { name: /고급.*확인 필요/ })).toBeInTheDocument()
     await user.clear(canonical)
     await user.type(canonical, 'https://www.hana.com/event')
     await user.click(screen.getByRole('checkbox', { name: /검색 결과에서 제외/ }))
@@ -732,7 +737,7 @@ describe('페이지 설정 (PM-02)', () => {
     expect(requests[0].body).toEqual({ canonical_url: 'https://www.hana.com/event', noindex: true })
   })
 
-  it('서버가 대표 주소를 막으면 고급 탭을 열어 칸에 보여 준다 (T-268)', async () => {
+  it('서버가 대표 주소를 막으면 그 칸에 보여 준다 (T-268 · T-339)', async () => {
     server.use(
       http.patch(`${BASE}/v1/pages/:id`, () =>
         HttpResponse.json(
@@ -750,15 +755,11 @@ describe('페이지 설정 (PM-02)', () => {
     )
     const user = userEvent.setup()
     renderAt('/admin/pages/event?tab=settings')
-    await user.click(await screen.findByRole('tab', { name: '고급' }))
-    await user.type(screen.getByLabelText(/대표 주소/), 'https://a.com')
-    await user.click(screen.getByRole('tab', { name: '기본' }))
+    await user.type(await screen.findByLabelText(/대표 주소/), 'https://a.com')
     await user.click(screen.getByRole('button', { name: '변경사항 저장' }))
-    await waitFor(() =>
-      expect(screen.getByRole('tab', { name: /고급/ })).toHaveAttribute('aria-selected', 'true')
-    )
     // 칸 아래와 저장 막대에 이유를 보여 준다
-    const panel = screen.getByRole('tabpanel', { name: /고급/ })
+    const panel = screen.getByRole('region', { name: '고급' })
+    expect(await within(panel).findByText('대표 주소를 확인해 주세요.')).toBeVisible()
     expect(within(panel).getByText('대표 주소를 확인해 주세요.')).toBeVisible()
     expect(within(panel).getByLabelText(/대표 주소/)).toHaveAttribute('aria-invalid', 'true')
     expect(toastError).not.toHaveBeenCalled()
@@ -845,7 +846,7 @@ describe('페이지 트리 · 여러 단계 주소 (T-267, PM-01)', () => {
     const user = userEvent.setup()
     renderAt('/admin/pages')
     await user.click(await screen.findByRole('button', { name: '페이지 추가' }))
-    const dialog = screen.getByRole('dialog')
+    const dialog = await screen.findByRole('form', { name: '새 페이지 추가' })
     await user.selectOptions(within(dialog).getByLabelText('상위 페이지'), 'event/faq')
     expect(dialog).toHaveTextContent('/hana/event/faq/')
     // 깊이만큼 들여 쓴 선택지

@@ -9,6 +9,7 @@ import type { Page, PageList } from '@/hooks/usePages'
 import type { SiteLocales } from '@/hooks/useSiteLocales'
 import { PageDetailPage } from '@/pages/PageDetailPage'
 import { PagesPage } from '@/pages/PagesPage'
+import { AddPagePage } from '@/pages/AddPagePage'
 import { useAuthStore } from '@/stores/authStore'
 
 // 사이트 언어 · 언어별 페이지 (T-284, CM-08 · G-4) — MSW 로 실제 훅 · API 확인
@@ -177,6 +178,7 @@ const renderAt = (url: string) => {
   const router = createMemoryRouter(
     [
       { path: '/admin/pages', element: <PagesPage /> },
+      { path: '/admin/pages/_new', element: <AddPagePage /> },
       { path: '/admin/pages/:pageKey', element: <PageDetailPage /> },
     ],
     { initialEntries: [url] }
@@ -252,7 +254,7 @@ describe('페이지 목록 — 언어 탭 · 언어 버전', () => {
     const user = userEvent.setup()
     renderAt('/admin/pages')
     await user.click(await screen.findByRole('button', { name: '페이지 추가' }))
-    const dialog = await screen.findByRole('dialog')
+    const dialog = await screen.findByRole('form', { name: '새 페이지 추가' })
     await user.selectOptions(within(dialog).getByLabelText('언어'), 'en')
     expect(within(dialog).getByRole('option', { name: '없음 (언어 홈 아래)' })).toBeInTheDocument()
     await user.type(within(dialog).getByLabelText(/페이지 이름/), 'News')

@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
-import { Button, Input, Modal, Toggle, toast } from '@cms/ui'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { Button, Input, Toggle, toast } from '@cms/ui'
 import {
   type Page,
   type PageInput,
@@ -9,30 +10,23 @@ import {
 } from '@/hooks/usePages'
 import { localeOf, useSiteLocales } from '@/hooks/useSiteLocales'
 import { pickErrorMessage } from '@/lib/errorMessages'
-import {
-  canonicalError,
-  type PageFormTab,
-  pageKeyError,
-  tabPanelId,
-  parentOptions,
-} from '@/lib/pageKey'
+import { canonicalError, pageKeyError, parentOptions } from '@/lib/pageKey'
+import { useSaveBarSlot } from '@/components/layout/saveBarSlot'
 import { usePageKeyProblem } from '@/hooks/usePageKeyProblem'
 import { PageKeyField } from './PageKeyField'
 import {
   type PageAdvancedValues,
   PageAdvancedFields,
-  PageFormTabs,
   PageLanguageField,
   type PageSeoValues,
   PageSeoFields,
 } from './PageFormParts'
 
-interface AddPageModalProps {
-  open: boolean
+interface AddPageFormProps {
   pages: Page[]
   /** 처음부터 복제로 열 때 — 목록의 [복제] */
   copyFrom?: Page | null
-  onClose: () => void
+  onCancel: () => void
   onCreated: (page: Page) => void
 }
 
@@ -41,19 +35,60 @@ type Start = 'blank' | 'recipe' | 'copy'
 const EMPTY_SEO: PageSeoValues = { seo_title: '', seo_description: '', og_image_url: '' }
 const EMPTY_ADVANCED: PageAdvancedValues = { canonical_url: '', noindex: false }
 const ID = 'new-page'
+const FORM_ID = 'new-page-form'
 
 /** 서버 오류가 어느 칸 것인지 — field 가 page_key 면 주소 칸에 */
 const fieldOf = (err: unknown): string | undefined =>
   (err as { response?: { data?: { error?: { field?: string } } } })?.response?.data?.error?.field
 
+/** 한 화면 안의 묶음 — 기본 정보 · 검색 노출 · 고급 (T-339, 예전 탭 3개) */
+function FormSection({
+  id,
+  title,
+  description,
+  children,
+}: {
+  id: string
+  title: string
+  description?: string
+  children: ReactNode
+}) {
+  return (
+    <section
+      aria-labelledby={`${id}-title`}
+      className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 md:p-6"
+    >
+      <div>
+        <h2 id={`${id}-title`} className="text-base font-semibold text-slate-900">
+          {title}
+        </h2>
+        {description && <p className="mt-1 text-sm text-slate-500">{description}</p>}
+      </div>
+      {children}
+    </section>
+  )
+}
+
 /**
  * 페이지 추가 (PM-02) — 빈 페이지 · 추천 구성(T-247) · 기존 페이지 복제.
- * 기본 · SEO · 고급 탭(T-268) — SEO · 고급은 비워 두면 사이트 값 (복제는 원본 값)
+ * T-339 (2026-12-17 사용자 요청): 창 대신 전체 화면, 기본 · SEO · 고급 탭 없이 한 화면에.
+ * SEO · 고급은 비워 두면 사이트 값 (복제는 원본 값). 오류가 나면 그 칸으로 옮겨 간다.
  */
-export function AddPageModal({ open, pages, copyFrom, onClose, onCreated }: AddPageModalProps) {
+export function AddPageForm({ pages, copyFrom, onCancel, onCreated }: AddPageFormProps) {
+  const formRef = useRef<HTMLFormElement>(null)
+  const slot = useSaveBarSlot()
+  // 오류가 난 첫 칸으로 — 그리고 나서 보이게
+  const [focusTick, setFocusTick] = useState(0)
+  useEffect(() => {
+    if (!focusTick) return
+    const field = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')
+    field?.scrollIntoView?.({ block: 'center' })
+    field?.focus()
+  }, [focusTick])
   const create = useCreatePage()
   const duplicate = useDuplicatePage()
-  const [title, setTitle] = useState('')
+  // 처음 값 — 복제면 원본 이름 + 복사 (다른 페이지를 고르면 화면이 key 로 새로 그린다)
+  const [title, setTitle] = useState(copyFrom ? `${copyFrom.title} 복사`.slice(0, 30) : '')
   const [key, setKey] = useState('')
   const [parent, setParent] = useState('')
   // 언어 (T-284) — 기본 언어가 아니면 그 언어 홈 아래
@@ -62,13 +97,12 @@ export function AddPageModal({ open, pages, copyFrom, onClose, onCreated }: AddP
   const languageOptions = siteLocales?.enabled
     ? siteLocales.locales.filter((l) => l.is_on).map((l) => ({ code: l.code, label: l.label }))
     : []
-  const [start, setStart] = useState<Start>('blank')
-  const [sourceId, setSourceId] = useState('')
+  const [start, setStart] = useState<Start>(copyFrom ? 'copy' : 'blank')
+  const [sourceId, setSourceId] = useState(copyFrom?.id ?? pages[0]?.id ?? '')
   const [recipeKey, setRecipeKey] = useState('')
-  const recipes = usePageRecipes(open).data ?? []
+  const recipes = usePageRecipes(true).data ?? []
   const recipe = recipes.find((r) => r.key === recipeKey) ?? recipes[0]
   const [errors, setErrors] = useState<{ title?: string; key?: string; canonical?: string }>({})
-  const [tab, setTab] = useState<PageFormTab>('basic')
   const [showInMenu, setShowInMenu] = useState(true)
   const [isPublic, setIsPublic] = useState(false)
   const [seo, setSeo] = useState<PageSeoValues>(EMPTY_SEO)
@@ -80,22 +114,6 @@ export function AddPageModal({ open, pages, copyFrom, onClose, onCreated }: AddP
     : parent || (language !== 'ko' ? language : '')
   const keyProblem = usePageKeyProblem(key, undefined, parentKey)
 
-  useEffect(() => {
-    if (!open) return
-    setTitle(copyFrom ? `${copyFrom.title} 복사`.slice(0, 30) : '')
-    setKey('')
-    setParent('')
-    setStart(copyFrom ? 'copy' : 'blank')
-    setSourceId(copyFrom?.id ?? pages[0]?.id ?? '')
-    setRecipeKey('')
-    setErrors({})
-    setTab('basic')
-    setShowInMenu(true)
-    setIsPublic(false)
-    setSeo(EMPTY_SEO)
-    setAdvanced(EMPTY_ADVANCED)
-  }, [open, copyFrom, pages])
-
   const pending = create.isPending || duplicate.isPending
 
   const submit = () => {
@@ -105,12 +123,8 @@ export function AddPageModal({ open, pages, copyFrom, onClose, onCreated }: AddP
       canonical: canonicalError(advanced.canonical_url),
     }
     setErrors(found)
-    if (found.title || found.key) {
-      setTab('basic')
-      return
-    }
-    if (found.canonical) {
-      setTab('advanced')
+    if (found.title || found.key || found.canonical) {
+      setFocusTick((n) => n + 1)
       return
     }
     // 빈 칸은 보내지 않는다 — 새 페이지는 사이트 값, 복제는 원본 값을 쓴다
@@ -133,10 +147,10 @@ export function AddPageModal({ open, pages, copyFrom, onClose, onCreated }: AddP
         const field = fieldOf(err)
         if (field === 'page_key') {
           setErrors({ key: message })
-          setTab('basic')
+          setFocusTick((n) => n + 1)
         } else if (field === 'canonical_url') {
           setErrors({ canonical: message })
-          setTab('advanced')
+          setFocusTick((n) => n + 1)
         } else toast.error(message)
       },
     }
@@ -158,32 +172,47 @@ export function AddPageModal({ open, pages, copyFrom, onClose, onCreated }: AddP
     }
   }
 
+  const actions = (
+    <div
+      data-testid="save-bar"
+      className={`z-10 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-slate-200 bg-white/95 px-4 py-2.5 backdrop-blur md:px-8 md:py-3 ${
+        slot ? 'shadow-[0_-2px_8px_rgba(15,23,42,0.04)]' : 'sticky bottom-0 -mx-6 md:-mx-8'
+      }`}
+    >
+      <p className="mr-auto min-w-0 text-sm text-slate-500 max-md:basis-full max-md:text-xs">
+        {start === 'copy'
+          ? '섹션과 내용을 복사해 숨김 상태로 만들어요.'
+          : '만들면 바로 그 페이지 편집 화면으로 가요.'}
+      </p>
+      <Button type="button" variant="secondary" onClick={onCancel} className="max-md:flex-1">
+        취소
+      </Button>
+      <Button
+        type="submit"
+        form={FORM_ID}
+        loading={pending}
+        disabled={pending}
+        className="max-md:flex-1"
+      >
+        만들기
+      </Button>
+    </div>
+  )
+
   return (
-    <Modal open={open} onClose={onClose} title="새 페이지 추가" size="md">
+    <>
       <form
-        className="space-y-4"
+        id={FORM_ID}
+        ref={formRef}
+        aria-label="새 페이지 추가"
+        className="max-w-3xl space-y-6"
         noValidate
         onSubmit={(e) => {
           e.preventDefault()
           submit()
         }}
       >
-        <PageFormTabs
-          idPrefix={ID}
-          value={tab}
-          onChange={setTab}
-          errors={{
-            basic: Boolean(errors.title || errors.key),
-            advanced: Boolean(errors.canonical),
-          }}
-        />
-        <div
-          className="space-y-4"
-          id={tabPanelId(ID, 'basic')}
-          role="tabpanel"
-          aria-labelledby={`${ID}-tab-basic`}
-          hidden={tab !== 'basic'}
-        >
+        <FormSection id={`${ID}-basic`} title="기본 정보">
           <Input
             label="페이지 이름"
             required
@@ -207,7 +236,7 @@ export function AddPageModal({ open, pages, copyFrom, onClose, onCreated }: AddP
 
           <fieldset className="space-y-2">
             <legend className="mb-1 text-sm font-medium text-slate-700">시작 방식</legend>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               {(
                 [
                   ['blank', '빈 페이지'],
@@ -302,18 +331,20 @@ export function AddPageModal({ open, pages, copyFrom, onClose, onCreated }: AddP
             </div>
           )}
 
-          <Toggle
-            label="메뉴에 표시"
-            description="끄면 메뉴 기본 목록에서 빠져요."
-            checked={showInMenu}
-            onChange={(e) => setShowInMenu(e.target.checked)}
-          />
-          <Toggle
-            label="바로 공개"
-            description="끄면 숨김으로 만들어져요. 섹션을 채운 뒤 설정에서 공개로 바꿔 주세요."
-            checked={isPublic}
-            onChange={(e) => setIsPublic(e.target.checked)}
-          />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Toggle
+              label="메뉴에 표시"
+              description="끄면 메뉴 기본 목록에서 빠져요."
+              checked={showInMenu}
+              onChange={(e) => setShowInMenu(e.target.checked)}
+            />
+            <Toggle
+              label="바로 공개"
+              description="끄면 숨김으로 만들어져요. 섹션을 채운 뒤 설정에서 공개로 바꿔 주세요."
+              checked={isPublic}
+              onChange={(e) => setIsPublic(e.target.checked)}
+            />
+          </div>
           <PageLanguageField
             id={`${ID}-language`}
             value={language}
@@ -323,32 +354,27 @@ export function AddPageModal({ open, pages, copyFrom, onClose, onCreated }: AddP
               setParent('')
             }}
           />
-        </div>
+        </FormSection>
 
-        <div
-          className="space-y-4"
-          id={tabPanelId(ID, 'seo')}
-          role="tabpanel"
-          aria-labelledby={`${ID}-tab-seo`}
-          hidden={tab !== 'seo'}
-        >
-          <p className="text-sm text-slate-500">
-            {start === 'copy'
+        <FormSection
+          id={`${ID}-seo`}
+          title="검색 노출 (SEO)"
+          description={
+            start === 'copy'
               ? '비워 두면 복제할 페이지의 값을 그대로 써요.'
-              : '비워 두면 사이트 관리 > SEO 설정 값을 써요.'}
-          </p>
+              : '비워 두면 사이트 관리 > SEO 설정 값을 써요.'
+          }
+        >
           <PageSeoFields
             values={seo}
             onChange={(k, v) => setSeo((prev) => ({ ...prev, [k]: v }))}
           />
-        </div>
+        </FormSection>
 
-        <div
-          className="space-y-4"
-          id={tabPanelId(ID, 'advanced')}
-          role="tabpanel"
-          aria-labelledby={`${ID}-tab-advanced`}
-          hidden={tab !== 'advanced'}
+        <FormSection
+          id={`${ID}-advanced`}
+          title="고급"
+          description="대부분 비워 두면 돼요."
         >
           <PageAdvancedFields
             idPrefix={ID}
@@ -359,17 +385,11 @@ export function AddPageModal({ open, pages, copyFrom, onClose, onCreated }: AddP
             }}
             error={errors.canonical}
           />
-        </div>
-
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="secondary" onClick={onClose}>
-            취소
-          </Button>
-          <Button type="submit" loading={pending} disabled={pending}>
-            만들기
-          </Button>
-        </div>
+        </FormSection>
+        {/* 아래 고정 자리가 없으면(단독 화면 · 테스트) 양식 끝에 */}
+        {!slot && actions}
       </form>
-    </Modal>
+      {slot && createPortal(actions, slot)}
+    </>
   )
 }

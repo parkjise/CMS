@@ -9,6 +9,8 @@ import { useFeatureStore } from '@/stores/featureStore'
  */
 export const NAV_FEATURE_MAP: Record<string, string> = {
   '/admin/pages': 'SECTION_EDITOR',
+  // 페이지 추가 하위 메뉴 — 직접 만든 페이지 스위치가 꺼져 있으면 숨긴다 (T-339)
+  '/admin/pages/_new': 'CUSTOM_PAGES',
   '/admin/contents': 'CONTENT_MANAGE',
   '/admin/contents/translations': 'SITE_LANGUAGES',
   '/admin/boards': 'BOARD_MANAGER',

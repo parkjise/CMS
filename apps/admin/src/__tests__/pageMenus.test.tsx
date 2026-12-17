@@ -26,7 +26,7 @@ vi.mock('@/hooks/usePublish', async (importOriginal) => ({
 }))
 vi.mock('@/components/pages/PublishControls', () => ({ PublishControls: () => null }))
 
-import { PageMenuRedirect } from '@/components/pages/PageMenuRedirect'
+import { DesignPickerPage, VersionsPickerPage } from '@/pages/PagePickerPage'
 import { PublishHistoryPage } from '@/pages/PublishHistoryPage'
 
 const Where = () => <p data-testid="where">{useLocation().pathname}</p>
@@ -64,29 +64,41 @@ describe('페이지 관리 하위 메뉴 (T-338)', () => {
     ])
   })
 
-  it('[디자인 편집] · [버전 관리]는 마지막으로 연 페이지로, 없으면 홈으로', () => {
-    const go = (path: string) =>
-      render(
-        <MemoryRouter initialEntries={[path]}>
-          <Routes>
-            <Route path="/admin/pages/_design" element={<PageMenuRedirect suffix="/design" />} />
-            <Route path="/admin/pages/_versions" element={<PageMenuRedirect suffix="/versions" />} />
-            <Route path="*" element={<Where />} />
-          </Routes>
-        </MemoryRouter>
-      )
-    const first = go('/admin/pages/_design')
-    expect(screen.getByTestId('where')).toHaveTextContent('/admin/pages/home/design')
-    first.unmount()
-
+  it('[디자인 편집] · [버전 관리]는 페이지를 고르는 화면 — 아무 페이지나 열 수 있다 (T-339)', async () => {
     rememberLastPage('about')
-    const second = go('/admin/pages/_versions')
-    expect(screen.getByTestId('where')).toHaveTextContent('/admin/pages/about/versions')
-    second.unmount()
+    const user = userEvent.setup()
+    const view = render(
+      <MemoryRouter initialEntries={['/admin/pages/_design']}>
+        <Routes>
+          <Route path="/admin/pages/_design" element={<DesignPickerPage />} />
+          <Route path="*" element={<Where />} />
+        </Routes>
+      </MemoryRouter>
+    )
+    const list = screen.getByRole('list', { name: '디자인 편집할 페이지' })
+    const items = within(list).getAllByRole('link')
+    expect(items.map((a) => a.getAttribute('href'))).toEqual([
+      '/admin/pages/home/design',
+      '/admin/pages/about/design',
+    ])
+    // 마지막으로 연 페이지에 '최근'
+    expect(within(items[1]).getByText('최근')).toBeInTheDocument()
+    await user.type(screen.getByRole('searchbox', { name: '페이지 찾기' }), '회사')
+    expect(within(list).getAllByRole('link')).toHaveLength(1)
+    await user.click(within(list).getByRole('link', { name: /회사 소개/ }))
+    expect(screen.getByTestId('where')).toHaveTextContent('/admin/pages/about/design')
+    view.unmount()
 
-    rememberLastPage('gone')
-    go('/admin/pages/_design')
-    expect(screen.getByTestId('where')).toHaveTextContent('/admin/pages/home/design')
+    render(
+      <MemoryRouter>
+        <VersionsPickerPage />
+      </MemoryRouter>
+    )
+    expect(
+      within(screen.getByRole('list', { name: '버전 관리할 페이지' })).getByRole('link', {
+        name: /홈/,
+      })
+    ).toHaveAttribute('href', '/admin/pages/home/versions')
   })
 
   it('발행 이력 — 페이지를 고르면 그 페이지 이력, 마지막 페이지로 기억', async () => {
