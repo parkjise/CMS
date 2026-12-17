@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import {
   ChevronRight,
-  FileText,
   History,
   LayoutGrid,
   List,
@@ -72,16 +71,11 @@ interface ItemProps {
   to: string
   icon: LucideIcon
   recent: boolean
-  /** 하위 페이지의 상위 이름 — 카드형에서 위치를 보여 준다 */
-  parentTitle?: string
-  action: string
 }
 
 const Badges = ({ page, recent }: { page: Page; recent: boolean }) => (
   <>
-    {recent && (
-      <span className="rounded bg-blue-50 px-1.5 py-0.5 text-xs text-blue-700">최근</span>
-    )}
+    {recent && <span className="rounded bg-blue-50 px-1.5 py-0.5 text-xs text-blue-700">최근</span>}
     <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">
       {PUBLISH_LABEL[page.publish_status]}
     </span>
@@ -105,47 +99,98 @@ const ListItem = ({ page, to, icon: Icon, recent }: ItemProps) => (
   </li>
 )
 
-const CardItem = ({ page, to, icon: Icon, recent, parentTitle, action }: ItemProps) => (
-  <li>
-    <Link
-      to={to}
-      className={`group flex h-full flex-col overflow-hidden rounded-xl border bg-white transition hover:border-blue-300 hover:shadow-md ${
+/** 카드 하나 = 맨 위 페이지 하나, 그 아래 하위 페이지를 카드 안에 (T-344) */
+interface PageGroup {
+  root: Page
+  children: Page[]
+}
+
+/** 트리 순서 목록을 맨 위 페이지별로 묶는다 — 하위의 하위도 같은 카드 안 */
+const groupByRoot = (ordered: Page[]): PageGroup[] => {
+  const keys = new Set(ordered.map((p) => p.page_key))
+  const groups: PageGroup[] = []
+  for (const page of ordered) {
+    const isRoot = !page.parent_key || !keys.has(page.parent_key)
+    if (isRoot || groups.length === 0) groups.push({ root: page, children: [] })
+    else groups[groups.length - 1].children.push(page)
+  }
+  return groups
+}
+
+/** 카드 안 하위 들여쓰기 — 하위의 하위는 한 칸 더 */
+const CHILD_INDENT = ['pl-3', 'pl-3', 'pl-7', 'pl-11'] as const
+
+interface GroupCardProps {
+  group: PageGroup
+  toOf: (page: Page) => string
+  icon: LucideIcon
+  recentKey: string | null
+  action: string
+}
+
+const GroupCard = ({ group, toOf, icon: Icon, recentKey, action }: GroupCardProps) => {
+  const { root, children } = group
+  const recent = root.page_key === recentKey || children.some((c) => c.page_key === recentKey)
+  return (
+    <li
+      className={`flex flex-col rounded-xl border bg-white transition hover:shadow-sm ${
         recent ? 'border-blue-200 ring-1 ring-blue-100' : 'border-slate-200'
       }`}
     >
-      {/* 미리보기 자리 — 공유 이미지가 있으면 그 그림, 없으면 페이지 모양 */}
-      <div className="relative flex aspect-[5/2] items-center justify-center overflow-hidden bg-gradient-to-br from-slate-50 to-slate-100">
-        {page.og_image_url ? (
-          <img
-            src={page.og_image_url}
-            alt=""
-            loading="lazy"
-            className="h-full w-full object-cover transition group-hover:scale-[1.02]"
-          />
-        ) : (
-          <FileText className="h-8 w-8 text-slate-300" aria-hidden />
-        )}
-        <span className="absolute left-2.5 top-2.5 flex gap-1">
-          <Badges page={page} recent={recent} />
+      {/* 맨 위 페이지 — 큰 그림 자리 없이, 아이콘은 오른쪽 위에 작게 (T-344, 2026-12-17 사용자 요청) */}
+      <Link
+        to={toOf(root)}
+        aria-label={`${root.title} ${action}`}
+        className="group flex items-start gap-3 rounded-t-xl p-4 hover:bg-slate-50"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="flex flex-wrap items-center gap-1.5">
+            <span className="truncate font-semibold text-slate-900">{root.title}</span>
+            <Badges page={root} recent={root.page_key === recentKey} />
+          </span>
+          <span className="mt-0.5 block truncate text-xs text-slate-500">
+            {pagePath(root.page_key)} · 섹션 {root.section_count}개 ·{' '}
+            {dayjs(root.updated_at).format('YYYY.MM.DD')}
+          </span>
         </span>
-      </div>
-      <div className="flex flex-1 flex-col gap-1 p-4">
-        {parentTitle && <p className="truncate text-xs text-slate-400">{parentTitle} ›</p>}
-        <p className="truncate font-semibold text-slate-900">{page.title}</p>
-        <p className="truncate text-xs text-slate-500">{pagePath(page.page_key)}</p>
-        <p className="mt-auto flex items-center justify-between pt-3 text-xs text-slate-500">
-          <span>
-            섹션 {page.section_count}개 · {dayjs(page.updated_at).format('YYYY.MM.DD')}
-          </span>
-          <span className="inline-flex items-center gap-1 font-medium text-blue-600 group-hover:underline">
-            <Icon className="h-3.5 w-3.5" aria-hidden />
-            {action}
-          </span>
-        </p>
-      </div>
-    </Link>
-  </li>
-)
+        <span
+          className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-blue-50 text-blue-600 group-hover:bg-blue-100"
+          aria-hidden
+        >
+          <Icon className="h-3.5 w-3.5" />
+        </span>
+      </Link>
+      {children.length > 0 && (
+        <ul
+          aria-label={`${root.title} 하위 페이지`}
+          className="divide-y divide-slate-100 border-t border-slate-100"
+        >
+          {children.map((child) => (
+            <li key={child.id}>
+              <Link
+                to={toOf(child)}
+                aria-label={`${child.title} ${action}`}
+                className={`flex items-center gap-2 py-2 pr-3 text-sm hover:bg-slate-50 ${
+                  CHILD_INDENT[Math.min(child.depth ?? 1, 3)]
+                }`}
+              >
+                <span className="text-slate-300" aria-hidden>
+                  └
+                </span>
+                <span className="min-w-0 flex-1 truncate">
+                  <span className="text-slate-800">{child.title}</span>
+                  <span className="ml-1.5 text-xs text-slate-400">{pagePath(child.page_key)}</span>
+                </span>
+                <Badges page={child} recent={child.page_key === recentKey} />
+                <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-300" aria-hidden />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </li>
+  )
+}
 
 /**
  * 하위 메뉴 [디자인 편집] · [버전 관리] (T-338 → T-339, 2026-12-17 사용자 요청 — 홈으로만 가서
@@ -159,11 +204,14 @@ function PagePicker({ kind }: PagePickerProps) {
   const copy = COPY[kind]
   const recent = lastPageKey()
   const all = treeOrder(data?.pages ?? [])
-  const titleOf = new Map(all.map((p) => [p.page_key, p.title]))
   const q = query.trim().toLowerCase()
-  const pages = all.filter(
-    (p) => !q || p.title.toLowerCase().includes(q) || pagePath(p.page_key).includes(q)
-  )
+  const matches = (p: Page) =>
+    !q || p.title.toLowerCase().includes(q) || pagePath(p.page_key).includes(q)
+  const pages = all.filter(matches)
+  // 카드형 — 맨 위가 맞으면 하위 모두, 아니면 맞는 하위만 (T-344)
+  const groups = groupByRoot(all)
+    .map((g) => (matches(g.root) ? g : { root: g.root, children: g.children.filter(matches) }))
+    .filter((g) => matches(g.root) || g.children.length > 0)
   const choose = (next: PickerView) => {
     setView(next)
     saveView(next)
@@ -173,8 +221,9 @@ function PagePicker({ kind }: PagePickerProps) {
     <div className="space-y-6 p-6 md:p-8">
       <PageTitle title={copy.title} description={copy.description} />
       <div className="space-y-3">
-        <div className="flex items-center gap-2">
-          <label className="relative block min-w-0 flex-1">
+        <div className="flex items-center justify-between gap-2">
+          {/* 검색칸은 절반 폭 (T-344, 2026-12-17 사용자 요청) */}
+          <label className="relative block min-w-0 flex-1 sm:max-w-[50%] sm:flex-none sm:basis-1/2">
             <span className="sr-only">페이지 찾기</span>
             <Search
               className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
@@ -219,35 +268,42 @@ function PagePicker({ kind }: PagePickerProps) {
           <p className="rounded-md border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700">
             페이지 목록을 불러오지 못했어요.
           </p>
-        ) : pages.length === 0 ? (
+        ) : (view === 'card' ? groups.length === 0 : pages.length === 0) ? (
           <p className="rounded-md border border-slate-200 bg-white p-6 text-sm text-slate-500">
             찾는 페이지가 없어요.
           </p>
+        ) : view === 'card' ? (
+          <ul
+            aria-label={`${copy.title}할 페이지`}
+            data-view="card"
+            className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
+          >
+            {groups.map((g) => (
+              <GroupCard
+                key={g.root.id}
+                group={g}
+                toOf={(p) => adminPagePath(p.page_key, copy.suffix)}
+                icon={copy.icon}
+                recentKey={recent}
+                action={copy.action}
+              />
+            ))}
+          </ul>
         ) : (
           <ul
             aria-label={`${copy.title}할 페이지`}
-            data-view={view}
-            className={
-              view === 'card'
-                ? 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4'
-                : 'divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white'
-            }
+            data-view="list"
+            className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white"
           >
-            {pages.map((p) => {
-              const props: ItemProps = {
-                page: p,
-                to: adminPagePath(p.page_key, copy.suffix),
-                icon: copy.icon,
-                recent: p.page_key === recent,
-                parentTitle: p.parent_key ? titleOf.get(p.parent_key) : undefined,
-                action: copy.action,
-              }
-              return view === 'card' ? (
-                <CardItem key={p.id} {...props} />
-              ) : (
-                <ListItem key={p.id} {...props} />
-              )
-            })}
+            {pages.map((p) => (
+              <ListItem
+                key={p.id}
+                page={p}
+                to={adminPagePath(p.page_key, copy.suffix)}
+                icon={copy.icon}
+                recent={p.page_key === recent}
+              />
+            ))}
           </ul>
         )}
       </div>

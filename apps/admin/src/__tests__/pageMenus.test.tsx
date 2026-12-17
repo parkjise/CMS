@@ -12,7 +12,13 @@ const pagesData = {
   limits: { used: 0, limit: 5, can_create: true, reason: null },
   pages: [
     { id: 'p-home', page_key: 'home', title: '홈', publish_status: 'published', is_public: true },
-    { id: 'p-about', page_key: 'about', title: '회사 소개', publish_status: 'changed', is_public: true },
+    {
+      id: 'p-about',
+      page_key: 'about',
+      title: '회사 소개',
+      publish_status: 'changed',
+      is_public: true,
+    },
   ],
 }
 const publications = vi.fn()
@@ -77,15 +83,58 @@ describe('페이지 관리 하위 메뉴 (T-338)', () => {
     const view = renderPicker()
     const listView = screen.getByRole('radio', { name: '목록형' })
     expect(listView).toHaveAttribute('aria-checked', 'true')
-    expect(screen.getByRole('list', { name: '디자인 편집할 페이지' })).toHaveAttribute('data-view', 'list')
+    expect(screen.getByRole('list', { name: '디자인 편집할 페이지' })).toHaveAttribute(
+      'data-view',
+      'list'
+    )
     await user.click(screen.getByRole('radio', { name: '카드형' }))
     const list = screen.getByRole('list', { name: '디자인 편집할 페이지' })
     expect(list).toHaveAttribute('data-view', 'card')
-    expect(within(list).getAllByRole('link')[0]).toHaveTextContent('디자인 편집')
+    // 카드 하나 = 맨 위 페이지 하나 (T-344)
+    expect(within(list).getAllByRole('link', { name: /디자인 편집$/ })).toHaveLength(2)
     view.unmount()
     // 다시 열어도 카드형
     renderPicker()
     expect(screen.getByRole('radio', { name: '카드형' })).toHaveAttribute('aria-checked', 'true')
+  })
+
+  it('카드형은 하위 페이지를 상위 카드 안에 넣는다 — 검색하면 맞는 하위만 (T-344)', async () => {
+    localStorage.setItem('cms-admin-page-picker-view', 'card')
+    const child = {
+      id: 'p-ceo',
+      page_key: 'about-greeting',
+      parent_key: 'about',
+      depth: 1,
+      title: 'CEO 인사말',
+      publish_status: 'published',
+      is_public: true,
+    }
+    pagesData.pages.push(child as (typeof pagesData.pages)[number])
+    try {
+      const user = userEvent.setup()
+      render(
+        <MemoryRouter initialEntries={['/admin/pages/_design']}>
+          <Routes>
+            <Route path="/admin/pages/_design" element={<DesignPickerPage />} />
+          </Routes>
+        </MemoryRouter>
+      )
+      const list = screen.getByRole('list', { name: '디자인 편집할 페이지' })
+      // 카드는 홈 · 회사 소개 두 개, CEO 인사말은 회사 소개 카드 안
+      expect(
+        within(list).getAllByRole('link', { name: /^(홈|회사 소개) 디자인 편집$/ })
+      ).toHaveLength(2)
+      const inner = screen.getByRole('list', { name: '회사 소개 하위 페이지' })
+      expect(within(inner).getByRole('link', { name: 'CEO 인사말 디자인 편집' })).toHaveAttribute(
+        'href',
+        '/admin/pages/about-greeting/design'
+      )
+      await user.type(screen.getByRole('searchbox', { name: '페이지 찾기' }), 'CEO')
+      expect(screen.queryByRole('link', { name: '홈 디자인 편집' })).toBeNull()
+      expect(screen.getByRole('link', { name: 'CEO 인사말 디자인 편집' })).toBeInTheDocument()
+    } finally {
+      pagesData.pages.pop()
+    }
   })
 
   it('[디자인 편집] · [버전 관리]는 페이지를 고르는 화면 — 아무 페이지나 열 수 있다 (T-339)', async () => {
@@ -145,10 +194,9 @@ describe('페이지 관리 하위 메뉴 (T-338)', () => {
       </MemoryRouter>
     )
     expect(screen.getByText(/아직 발행한 적이 없어요/)).toBeInTheDocument()
-    await userEvent.setup().selectOptions(
-      screen.getByRole('combobox', { name: '페이지 고르기' }),
-      'about'
-    )
+    await userEvent
+      .setup()
+      .selectOptions(screen.getByRole('combobox', { name: '페이지 고르기' }), 'about')
     const list = screen.getByRole('region', { name: '회사 소개 발행 이력' })
     expect(within(list).getByText('버전 3 발행')).toBeInTheDocument()
     expect(within(list).getByText(/owner@example.com · 봄 소식/)).toBeInTheDocument()
