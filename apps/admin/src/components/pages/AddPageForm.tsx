@@ -206,7 +206,7 @@ export function AddPageForm({ pages, copyFrom, onCancel, onCreated }: AddPageFor
         id={FORM_ID}
         ref={formRef}
         aria-label="새 페이지 추가"
-        className="grid max-w-6xl gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start"
+        className="grid gap-6 lg:grid-cols-2 lg:items-start"
         noValidate
         onSubmit={(e) => {
           e.preventDefault()
@@ -357,26 +357,27 @@ export function AddPageForm({ pages, copyFrom, onCancel, onCreated }: AddPageFor
           />
         </FormSection>
 
-        {/* 오른쪽 — 검색 노출 · 고급 (T-340, 넓은 화면에서 두 칸) */}
-        <div className="space-y-6">
-          <FormSection
-            id={`${ID}-seo`}
-            title="검색 노출 (SEO)"
-            description={
-              start === 'copy'
-                ? '비워 두면 복제할 페이지의 값을 그대로 써요.'
-                : '비워 두면 사이트 관리 > SEO 설정 값을 써요.'
-            }
-          >
-            <PageSeoFields
-              values={seo}
-              onChange={(k, v) => setSeo((prev) => ({ ...prev, [k]: v }))}
-            />
-          </FormSection>
+        {/* 오른쪽 — 검색 노출, 아래 고급은 두 칸 가로로 한 줄 (T-341, 2026-12-17 사용자: 폭 100% · 5:5) */}
+        <FormSection
+          id={`${ID}-seo`}
+          title="검색 노출 (SEO)"
+          description={
+            start === 'copy'
+              ? '비워 두면 복제할 페이지의 값을 그대로 써요.'
+              : '비워 두면 사이트 관리 > SEO 설정 값을 써요.'
+          }
+        >
+          <PageSeoFields
+            values={seo}
+            onChange={(k, v) => setSeo((prev) => ({ ...prev, [k]: v }))}
+          />
+        </FormSection>
 
+        <div className="lg:col-span-2">
           <FormSection id={`${ID}-advanced`} title="고급" description="대부분 비워 두면 돼요.">
             <PageAdvancedFields
               idPrefix={ID}
+              inline
               values={advanced}
               onChange={(k, v) => {
                 setAdvanced((prev) => ({ ...prev, [k]: v }))

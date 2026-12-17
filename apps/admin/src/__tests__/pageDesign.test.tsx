@@ -379,12 +379,15 @@ describe('디자인 편집기 화면 (T-269, PM-03)', () => {
     const user = userEvent.setup()
     renderAt('/admin/pages/about/design')
     const frame = await canvas()
-    expect(frame.className).toContain('w-full')
+    // PC 는 실제 PC 폭으로 그린 뒤 자리에 맞게 줄인다 (T-341)
+    expect(frame).toHaveAttribute('data-device-width', '1440')
+    expect(frame).toHaveStyle({ width: '1440px' })
+    expect(screen.getByTestId('canvas-zoom')).toHaveTextContent('1440px')
     await user.click(screen.getByRole('radio', { name: '휴대폰' }))
-    expect(frame.className).toContain('w-[390px]')
+    expect(frame).toHaveAttribute('data-device-width', '390')
     expect(screen.getByRole('radio', { name: '휴대폰' })).toHaveAttribute('aria-checked', 'true')
     await user.click(screen.getByRole('radio', { name: '태블릿' }))
-    expect(frame.className).toContain('w-[768px]')
+    expect(frame).toHaveAttribute('data-device-width', '768')
   })
 
   it('트리에서 고르면 속성 패널에 그 섹션 폼, 준비된 캔버스에 선택을 보낸다', async () => {

@@ -9,6 +9,7 @@ import { type DesignMessage, designMessage, parseDesignMessage } from '@/lib/des
 import { fieldLabel } from '@/lib/fieldLabels'
 import { listKeyOf } from '@/lib/fieldPath'
 import { knownSelection } from '@/lib/designTree'
+import { CANVAS_WIDTH, canvasFit } from '@/lib/designCanvas'
 import { buildDesignCanvasUrl, clientOrigin } from '@/lib/previewUrl'
 import { useAuthStore } from '@/stores/authStore'
 import { useDesignStore } from '@/stores/designStore'
@@ -19,8 +20,6 @@ interface CanvasFrameProps {
   sections: DraftSection[]
 }
 
-// 캔버스 폭 — 홈페이지 미리보기 기기 폭(T-246)과 같다
-const WIDTH_CLASS = { pc: 'w-full', tablet: 'w-[768px]', mobile: 'w-[390px]' } as const
 
 // 미리보기 주소가 지났다는 알림이 이어져도 새 주소는 이 간격보다 자주 받지 않는다
 const RETRY_GAP_MS = 5000
@@ -46,6 +45,20 @@ export function CanvasFrame({ pageId, pageTitle, sections }: CanvasFrameProps) {
   const { apply } = useDesignSession(pageId)
 
   const frameRef = useRef<HTMLIFrameElement>(null)
+  // 캔버스 자리 크기 — 실제 기기 폭으로 그리고 자리에 맞게 줄인다 (T-341)
+  const areaRef = useRef<HTMLDivElement>(null)
+  const [area, setArea] = useState({ width: 0, height: 0 })
+  useEffect(() => {
+    const el = areaRef.current
+    if (!el) return
+    const measure = () => setArea({ width: el.clientWidth, height: el.clientHeight })
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+  const fit = canvasFit(area.width, area.height, CANVAS_WIDTH[device])
   const [src, setSrc] = useState<string | null>(null)
   const [failed, setFailed] = useState(false)
   const [ready, setReady] = useState(false)
@@ -147,28 +160,56 @@ export function CanvasFrame({ pageId, pageTitle, sections }: CanvasFrameProps) {
   }, [ready, selection, selectedFrom, post])
 
   return (
-    <div className="flex h-full justify-center overflow-auto bg-slate-100 p-4">
-      {failed ? (
-        <div role="alert" className="m-auto max-w-sm text-center text-sm text-slate-600">
-          <p>화면을 불러오지 못했어요.</p>
-          <button
-            type="button"
-            onClick={() => void load()}
-            className="mt-3 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+    <div className="relative flex h-full flex-col bg-slate-100 p-4">
+      <div ref={areaRef} className="flex min-h-0 flex-1 justify-center overflow-hidden">
+        {failed ? (
+          <div role="alert" className="m-auto max-w-sm text-center text-sm text-slate-600">
+            <p>화면을 불러오지 못했어요.</p>
+            <button
+              type="button"
+              onClick={() => void load()}
+              className="mt-3 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
+              다시 시도
+            </button>
+          </div>
+        ) : src ? (
+          // 줄인 크기만큼 자리를 잡고, 안의 iframe 은 실제 기기 폭으로 그린 뒤 줄인다 — 크기가 재는 값이라 style
+          <div
+            className="shrink-0 overflow-hidden rounded-md border border-slate-200 bg-white shadow-sm"
+            style={{
+              width: fit.width * fit.scale,
+              height: fit.height ? fit.height * fit.scale : '100%',
+            }}
           >
-            다시 시도
-          </button>
-        </div>
-      ) : src ? (
-        <iframe
-          ref={frameRef}
-          key={src}
-          src={src}
-          title={`${pageTitle} 편집 화면`}
-          className={`h-full shrink-0 rounded-md border border-slate-200 bg-white shadow-sm ${WIDTH_CLASS[device]}`}
-        />
-      ) : (
-        <div className="m-auto h-8 w-8 animate-spin rounded-full border-2 border-slate-300 border-t-blue-600" aria-label="불러오는 중" />
+            <iframe
+              ref={frameRef}
+              key={src}
+              src={src}
+              title={`${pageTitle} 편집 화면`}
+              data-device-width={fit.width}
+              className="block origin-top-left bg-white"
+              style={{
+                width: fit.width,
+                height: fit.height || '100%',
+                transform: fit.scale < 1 ? `scale(${fit.scale})` : undefined,
+              }}
+            />
+          </div>
+        ) : (
+          <div
+            className="m-auto h-8 w-8 animate-spin rounded-full border-2 border-slate-300 border-t-blue-600"
+            aria-label="불러오는 중"
+          />
+        )}
+      </div>
+      {src && !failed && (
+        <p
+          className="pointer-events-none absolute bottom-6 right-6 rounded-full bg-slate-900/70 px-2.5 py-1 text-[11px] font-medium text-white"
+          data-testid="canvas-zoom"
+        >
+          {fit.width}px · {Math.round(fit.scale * 100)}%
+        </p>
       )}
     </div>
   )

@@ -123,26 +123,27 @@ export function TemplatesPage() {
           description="홈페이지 디자인을 선택하고 색상·폰트를 조정하세요. 콘텐츠는 그대로 유지됩니다."
         />
         {canEdit && (
-          <div className="flex flex-col items-end gap-1">
-            <Button
-              variant="secondary"
-              disabled={!hasApplied || rollbackMutation.isPending}
-              onClick={handleRollback}
-            >
-              <RotateCcw className="mr-1 h-4 w-4" />
-              {rollbackMutation.isPending ? '롤백 중…' : '이전 템플릿으로 롤백'}
-            </Button>
-            <span className="text-xs text-slate-500">
-              변경 후 7일 이내 롤백 가능
-            </span>
-            <Button
-              variant="secondary"
-              disabled={!hasApplied || resetMutation.isPending}
-              onClick={() => setResetOpen(true)}
-            >
-              <Undo2 className="mr-1 h-4 w-4" />
-              초기화면으로 되돌리기
-            </Button>
+          // 버튼 두 개를 한 줄 · 같은 높이로, 안내 문구는 그 아래 오른쪽 (T-341 — 세로로 쌓여 깨져 보였다)
+          <div className="flex flex-col items-start gap-1.5 sm:items-end">
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="secondary"
+                disabled={!hasApplied || rollbackMutation.isPending}
+                onClick={handleRollback}
+              >
+                <RotateCcw className="mr-1 h-4 w-4" aria-hidden />
+                {rollbackMutation.isPending ? '롤백 중…' : '이전 템플릿으로 롤백'}
+              </Button>
+              <Button
+                variant="secondary"
+                disabled={!hasApplied || resetMutation.isPending}
+                onClick={() => setResetOpen(true)}
+              >
+                <Undo2 className="mr-1 h-4 w-4" aria-hidden />
+                초기화면으로 되돌리기
+              </Button>
+            </div>
+            <span className="text-xs text-slate-500">롤백은 변경 후 7일 이내에 할 수 있어요.</span>
             <ResetTemplateDialog
               open={resetOpen}
               templateName={currentTemplate?.name ?? ''}
