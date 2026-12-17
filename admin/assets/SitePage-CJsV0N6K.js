@@ -1,1 +1,0 @@
-import{j as s}from"./vendor-react-Js38U04e.js";import{P as t}from"./PageTitle-CK5aXf2Q.js";const d=({title:e,summary:o,description:a,children:r})=>s.jsxs("div",{className:"space-y-6 p-6 md:p-8",children:[s.jsx(t,{title:e,description:[o,a].filter(Boolean).join(" ")}),r]}),m="space-y-4 rounded-lg border border-slate-200 bg-white p-5 shadow-sm md:p-6";export{m as S,d as a};
