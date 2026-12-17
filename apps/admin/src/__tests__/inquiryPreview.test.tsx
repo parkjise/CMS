@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { http, HttpResponse } from 'msw'
 import { server } from './server'
-import { InquiryPreviewModal } from '@/components/inquiries/InquiryPreviewModal'
+import { InquiryTable } from '@/components/inquiries/InquiryTable'
 import { InquiryDetailPage } from '@/pages/InquiryDetailPage'
 import { breadcrumbsFor } from '@/components/layout/navigation'
 
@@ -39,37 +39,80 @@ const detail = (overrides: Record<string, unknown> = {}) => ({
 const client = () => new QueryClient({ defaultOptions: { queries: { retry: false } } })
 
 // 문의 미리보기 · 상세 페이지 (T-345, 2026-12-17 사용자 요청)
-describe('문의 미리보기 모달', () => {
-  it('간략 정보만 보여 주고 [상세보기]는 상세 페이지로, 열면 읽음 처리', async () => {
-    let patched: Record<string, unknown> | null = null
+describe('문의 목록 — 이름에 마우스를 올리면 미리보기, 누르면 상세 페이지 (T-346)', () => {
+  const listItem = {
+    id: 'q1',
+    inquiry_type: 'CONSULT',
+    name: '홍길동',
+    phone: '010-1234-5678',
+    email: 'hong@example.com',
+    status: 'PENDING' as const,
+    is_read: false,
+    admin_memo: null,
+    created_at: '2026-12-17T01:00:00Z',
+  }
+  const renderTable = (onSelect = vi.fn()) =>
+    render(
+      <QueryClientProvider client={client()}>
+        <MemoryRouter initialEntries={['/admin/inquiries']}>
+          <Routes>
+            <Route
+              path="/admin/inquiries"
+              element={
+                <InquiryTable
+                  data={{ items: [listItem], total: 1, page: 1, limit: 20 } as never}
+                  isLoading={false}
+                  filters={{ page: 1, limit: 20 }}
+                  onFiltersChange={vi.fn()}
+                  onSelect={onSelect}
+                />
+              }
+            />
+            <Route path="/admin/inquiries/:inquiryId" element={<p>상세 페이지 화면</p>} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>
+    )
+
+  it('마우스를 올리면 간략 정보가 뜨고, 읽음 처리는 하지 않는다 · 떠나면 닫힌다', async () => {
+    const user = userEvent.setup()
+    let patched = false
     server.use(
       http.get(`${BASE}/v1/inquiries/q1`, () =>
         HttpResponse.json({ success: true, data: detail() })
       ),
-      http.patch(`${BASE}/v1/inquiries/q1`, async ({ request }) => {
-        patched = (await request.json()) as Record<string, unknown>
-        return HttpResponse.json({ success: true, data: detail({ is_read: true }) })
+      http.patch(`${BASE}/v1/inquiries/q1`, () => {
+        patched = true
+        return HttpResponse.json({ success: true, data: detail() })
       })
     )
-    render(
-      <QueryClientProvider client={client()}>
-        <MemoryRouter>
-          <InquiryPreviewModal inquiryId="q1" onClose={vi.fn()} />
-        </MemoryRouter>
-      </QueryClientProvider>
+    renderTable()
+    const name = screen.getAllByRole('link', { name: '홍길동' }).at(-1)!
+    await user.hover(name)
+    const card = await screen.findByTestId('inquiry-hover-preview')
+    expect(await within(card).findByText('010-1234-5678')).toBeInTheDocument()
+    expect(within(card).getByText('견적 문의')).toBeInTheDocument()
+    expect(within(card).getByTestId('inquiry-preview-message')).toHaveClass('line-clamp-4')
+    // 처리 칸은 미리보기에 없다
+    expect(within(card).queryByText('내부 메모')).toBeNull()
+    await user.unhover(name)
+    await waitFor(() => expect(screen.queryByTestId('inquiry-hover-preview')).toBeNull())
+    expect(patched).toBe(false)
+  })
+
+  it('이름을 누르면 상세 페이지로', async () => {
+    const user = userEvent.setup()
+    server.use(
+      http.get(`${BASE}/v1/inquiries/q1`, () =>
+        HttpResponse.json({ success: true, data: detail() })
+      )
     )
-    const dialog = await screen.findByRole('dialog', { name: '문의 미리보기' })
-    expect(await within(dialog).findByText('홍길동')).toBeInTheDocument()
-    expect(within(dialog).getByText('010-1234-5678')).toBeInTheDocument()
-    expect(within(dialog).getByTestId('inquiry-preview-message')).toHaveClass('line-clamp-6')
-    // 처리(상태 · 메모 · 저장)는 미리보기에 없다
-    expect(within(dialog).queryByLabelText('상태 변경')).toBeNull()
-    expect(within(dialog).queryByText('내부 메모')).toBeNull()
-    expect(within(dialog).getByRole('link', { name: '상세보기' })).toHaveAttribute(
-      'href',
-      '/admin/inquiries/q1'
-    )
-    await waitFor(() => expect(patched).toEqual({ is_read: true }))
+    const onSelect = vi.fn()
+    renderTable(onSelect)
+    const name = screen.getAllByRole('link', { name: '홍길동' }).at(-1)!
+    expect(name).toHaveAttribute('href', '/admin/inquiries/q1')
+    await user.click(name)
+    expect(await screen.findByText('상세 페이지 화면')).toBeInTheDocument()
   })
 })
 

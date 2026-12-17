@@ -1,4 +1,6 @@
 import { useCanEdit } from '@/hooks/useCanEdit'
+import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router'
 import dayjs from 'dayjs'
 import { ChevronLeft, ChevronRight, Inbox, Mail, MailOpen } from 'lucide-react'
 import { EmptyState } from '@/components/layout/EmptyState'
@@ -10,6 +12,7 @@ import {
   type InquiryStatus,
   useUpdateInquiry,
 } from '@/hooks/useInquiries'
+import { InquiryHoverPreview } from './InquiryHoverPreview'
 import { InquiryMobileCard } from './InquiryMobileCard'
 import { MemberBadge } from './MemberBadge'
 import { STATUS_OPTIONS, TYPE_LABELS } from './StatusBadge'
@@ -33,6 +36,25 @@ export function InquiryTable({
 }: InquiryTableProps) {
   const canEdit = useCanEdit()
   const updateMutation = useUpdateInquiry()
+
+  // 이름에 마우스를 올리면 잠깐 뒤 미리보기 (T-346) — 스크롤하면 닫는다
+  const [hover, setHover] = useState<{ id: string; rect: DOMRect } | null>(null)
+  const timer = useRef<number | undefined>(undefined)
+  const showPreview = (id: string, el: HTMLElement) => {
+    window.clearTimeout(timer.current)
+    timer.current = window.setTimeout(() => setHover({ id, rect: el.getBoundingClientRect() }), 250)
+  }
+  const hidePreview = () => {
+    window.clearTimeout(timer.current)
+    setHover(null)
+  }
+  useEffect(() => {
+    if (!hover) return
+    const close = () => setHover(null)
+    window.addEventListener('scroll', close, true)
+    return () => window.removeEventListener('scroll', close, true)
+  }, [hover])
+  useEffect(() => () => window.clearTimeout(timer.current), [])
 
   const handleStatusChange = (item: InquiryListItem, next: InquiryStatus) => {
     if (item.status === next) return
@@ -146,7 +168,19 @@ export function InquiryTable({
                     )}
                   </td>
                   <td className="px-3 py-3 font-medium text-slate-900">
-                    {item.name}
+                    {/* 마우스를 올리면 미리보기, 누르면 상세 페이지 (T-346) */}
+                    <Link
+                      to={`/admin/inquiries/${item.id}`}
+                      className="hover:text-blue-700 hover:underline focus-visible:underline"
+                      onClick={(e) => e.stopPropagation()}
+                      onMouseEnter={(e) => showPreview(item.id, e.currentTarget)}
+                      onMouseLeave={hidePreview}
+                      onFocus={(e) => showPreview(item.id, e.currentTarget)}
+                      onBlur={hidePreview}
+                      onKeyDown={(e) => e.key === 'Escape' && hidePreview()}
+                    >
+                      {item.name}
+                    </Link>
                     {item.member_id && <MemberBadge />}
                   </td>
                   <td className="px-3 py-3 text-slate-600">
@@ -176,6 +210,7 @@ export function InquiryTable({
           </tbody>
         </table>
       </div>
+      {hover && <InquiryHoverPreview inquiryId={hover.id} anchor={hover.rect} />}
 
       {/* 페이지네이션 */}
       <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-4 py-2.5 text-xs text-slate-500">

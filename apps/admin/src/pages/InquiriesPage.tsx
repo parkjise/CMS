@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router'
 import dayjs from 'dayjs'
 import { Download, RefreshCw } from 'lucide-react'
 import { Button, toast } from '@cms/ui'
-import { InquiryPreviewModal } from '@/components/inquiries/InquiryPreviewModal'
 import { InquiryFilters } from '@/components/inquiries/InquiryFilters'
 import { InquiryStatusTabs } from '@/components/inquiries/InquiryStatusTabs'
 import { InquiryTable } from '@/components/inquiries/InquiryTable'
@@ -17,7 +17,7 @@ const DEFAULT_FILTERS: InquiryFiltersValue = { page: 1, limit: 20 }
 
 export function InquiriesPage() {
   const [filters, setFilters] = useState<InquiryFiltersValue>(DEFAULT_FILTERS)
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const navigate = useNavigate()
 
   const inquiriesQuery = useInquiries(filters)
   // 미처리 건수 별도 조회 (필터와 무관)
@@ -102,11 +102,9 @@ export function InquiriesPage() {
         isLoading={inquiriesQuery.isLoading}
         filters={filters}
         onFiltersChange={setFilters}
-        onSelect={setSelectedId}
+        // 줄을 누르면 상세 페이지 — 미리보기는 이름에 마우스를 올릴 때 (T-346)
+        onSelect={(id) => navigate(`/admin/inquiries/${id}`)}
       />
-
-      {/* 미리보기 모달 — 간략 정보, 전체는 상세 페이지 (T-345) */}
-      <InquiryPreviewModal inquiryId={selectedId} onClose={() => setSelectedId(null)} />
     </div>
   )
 }
