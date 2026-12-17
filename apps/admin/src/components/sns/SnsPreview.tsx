@@ -28,6 +28,8 @@ interface SnsPreviewProps {
   logos: Record<SnsChannelKey, ReactNode>
   /** 지금 템플릿에서 실제로 보이는 곳 — 모르면 null */
   footerPlace: string | null
+  /** 템플릿 푸터가 그리는 채널 — 없으면 모두 (T-336) */
+  footerChannels?: SnsChannelKey[]
 }
 
 /**
@@ -42,13 +44,17 @@ export function SnsPreview({
   position,
   logos,
   footerPlace,
+  footerChannels,
 }: SnsPreviewProps) {
   const [mobile, setMobile] = useState(false)
   const user = useAuthStore((s) => s.user)
   const tenantSlug = useAuthStore((s) => s.tenantSlug)
   const name = user?.tenant_name || tenantSlug || '내 홈페이지'
 
-  const shown = FOOTER_ORDER.filter((k) => isValidSnsUrl(values[k].trim()))
+  const valid = FOOTER_ORDER.filter((k) => isValidSnsUrl(values[k].trim()))
+  // 템플릿 푸터가 그리지 않는 채널은 미리보기에서도 빼고 따로 알린다 (T-336, QA 2026-12-17)
+  const shown = footerChannels ? valid.filter((k) => footerChannels.includes(k)) : valid
+  const hidden = showInFooter ? valid.filter((k) => !shown.includes(k)) : []
   const kakao = values.kakao_url.trim()
   const bubble = showFloating && isValidSnsUrl(kakao)
   const left = position === 'BOTTOM_LEFT'
@@ -146,6 +152,16 @@ export function SnsPreview({
           )}
         </div>
       </div>
+      {hidden.length > 0 && (
+        <p
+          className="mt-3.5 flex items-start gap-1.5 text-[13px] text-[#946018]"
+          data-testid="sns-preview-hidden"
+        >
+          <Info className="mt-0.5 h-4 w-4 flex-none" aria-hidden />
+          지금 템플릿 푸터에는 {hidden.map((k) => SNS_CHANNEL_LABEL[k]).join(', ')}
+          {' '}아이콘이 없어 푸터에는 보이지 않아요.
+        </p>
+      )}
       <p className="mt-3.5 flex items-start gap-1.5 text-[13px] text-[#657389]">
         <Info className="mt-0.5 h-4 w-4 flex-none" aria-hidden />
         {footerPlace

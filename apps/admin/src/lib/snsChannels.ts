@@ -66,6 +66,8 @@ export interface TemplateSnsPlaces {
   floating: string
   /** 좌 · 우 하단을 고를 수 있는지 */
   position: boolean
+  /** 푸터에 그리는 채널 — 템플릿 푸터가 지원하는 것만 (T-336, QA 2026-12-17). 없으면 6개 모두 */
+  footerChannels?: SnsChannelKey[]
 }
 
 /**
@@ -77,16 +79,19 @@ const CODE_TEMPLATE_PLACES: Record<string, TemplateSnsPlaces> = {
     footer: '푸터의 카카오톡 상담 버튼',
     floating: '오른쪽 빠른 메뉴의 카카오톡 상담',
     position: false,
+    footerChannels: ['kakao_url'],
   },
   TPL_LUMA: {
     footer: '푸터 SNS 아이콘',
     floating: '오른쪽 빠른 메뉴의 카톡상담',
     position: false,
+    footerChannels: ['kakao_url', 'blog_url', 'youtube_url', 'instagram_url'],
   },
   TPL_OLIVA: {
     footer: '푸터 SNS 아이콘 (카카오톡 · 인스타그램 · 페이스북 · 유튜브)',
     floating: '화면 하단 카카오톡 상담 버튼',
     position: true,
+    footerChannels: ['kakao_url', 'instagram_url', 'facebook_url', 'youtube_url'],
   },
 }
 
