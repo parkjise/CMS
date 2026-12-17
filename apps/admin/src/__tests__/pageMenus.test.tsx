@@ -64,6 +64,30 @@ describe('페이지 관리 하위 메뉴 (T-338)', () => {
     ])
   })
 
+  it('페이지 고르기는 목록형 · 카드형 — 위쪽 아이콘으로 바꾸고 기억한다 (T-341)', async () => {
+    const user = userEvent.setup()
+    const renderPicker = () =>
+      render(
+        <MemoryRouter initialEntries={['/admin/pages/_design']}>
+          <Routes>
+            <Route path="/admin/pages/_design" element={<DesignPickerPage />} />
+          </Routes>
+        </MemoryRouter>
+      )
+    const view = renderPicker()
+    const listView = screen.getByRole('radio', { name: '목록형' })
+    expect(listView).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('list', { name: '디자인 편집할 페이지' })).toHaveAttribute('data-view', 'list')
+    await user.click(screen.getByRole('radio', { name: '카드형' }))
+    const list = screen.getByRole('list', { name: '디자인 편집할 페이지' })
+    expect(list).toHaveAttribute('data-view', 'card')
+    expect(within(list).getAllByRole('link')[0]).toHaveTextContent('디자인 편집')
+    view.unmount()
+    // 다시 열어도 카드형
+    renderPicker()
+    expect(screen.getByRole('radio', { name: '카드형' })).toHaveAttribute('aria-checked', 'true')
+  })
+
   it('[디자인 편집] · [버전 관리]는 페이지를 고르는 화면 — 아무 페이지나 열 수 있다 (T-339)', async () => {
     rememberLastPage('about')
     const user = userEvent.setup()
