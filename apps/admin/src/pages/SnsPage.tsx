@@ -356,7 +356,12 @@ export function SnsPage() {
                     카카오톡 채널 주소를 입력하면 상담 버튼이 표시됩니다.
                   </p>
                 )}
-                <p className="mt-3.5 text-[13px] text-[#657389]">
+                {places?.always && (
+                  <p className="mt-3.5 text-[13px] text-[#657389]" role="note">
+                    {places.always}
+                  </p>
+                )}
+                <p className={`${places?.always ? 'mt-1' : 'mt-3.5'} text-[13px] text-[#657389]`}>
                   {places
                     ? '오시는 길 · 예약 안내 등 섹션 안의 SNS 링크는 노출 위치와 관계없이 보여요.'
                     : '템플릿에 따라 표시되는 곳이 다를 수 있어요. 저장 후 홈페이지에서 확인해 주세요.'}

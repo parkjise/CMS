@@ -68,6 +68,8 @@ export interface TemplateSnsPlaces {
   position: boolean
   /** 푸터에 그리는 채널 — 템플릿 푸터가 지원하는 것만 (T-336, QA 2026-12-17). 없으면 6개 모두 */
   footerChannels?: SnsChannelKey[]
+  /** 노출 위치와 관계없이 늘 보이는 곳 (T-343 — 루마 빠른 메뉴) */
+  always?: string
 }
 
 /**
@@ -86,6 +88,7 @@ const CODE_TEMPLATE_PLACES: Record<string, TemplateSnsPlaces> = {
     floating: '오른쪽 빠른 메뉴의 카톡상담',
     position: false,
     footerChannels: ['kakao_url', 'blog_url', 'youtube_url', 'instagram_url'],
+    always: '빠른 메뉴의 네이버 · 인스타 · 유튜브 · 블로그 링크는 노출 위치와 관계없이 보여요.',
   },
   TPL_OLIVA: {
     footer: '푸터 SNS 아이콘 (카카오톡 · 인스타그램 · 페이스북 · 유튜브)',
@@ -103,7 +106,7 @@ const THEME_PLACES: TemplateSnsPlaces = {
 
 /** 지금 템플릿의 노출 위치 — 모르면 null (확정해서 보여 주지 않는다) */
 export function templateSnsPlaces(
-  template: { code?: string | null; renderer?: string } | null | undefined,
+  template: { code?: string | null; renderer?: string } | null | undefined
 ): TemplateSnsPlaces | null {
   if (!template) return null
   if (template.renderer === 'code') return CODE_TEMPLATE_PLACES[template.code ?? ''] ?? null

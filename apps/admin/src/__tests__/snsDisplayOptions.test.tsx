@@ -16,7 +16,12 @@ const refetch = vi.fn()
 const limit = vi.fn(() => ({ plan: 'BASIC', channel_limit: 2 }))
 const templates = vi.fn<() => unknown>(() => undefined)
 vi.mock('@/hooks/useSns', () => ({
-  useSnsSettings: () => ({ data: snsData(), isLoading: snsLoading(), isError: snsError(), refetch }),
+  useSnsSettings: () => ({
+    data: snsData(),
+    isLoading: snsLoading(),
+    isError: snsError(),
+    refetch,
+  }),
   useSnsLimit: () => ({ data: limit() }),
   useUpdateSns: () => ({ mutateAsync, isPending: false }),
   useTestSnsUrl: () => ({ mutateAsync: testUrl, isPending: false }),
@@ -93,10 +98,20 @@ describe('SNS 설정', () => {
     renderSns()
     // 채널마다 켜고 끄는 스위치는 없다 — 스위치는 노출 위치 2개뿐
     expect(screen.getAllByRole('switch')).toHaveLength(2)
-    for (const name of ['인스타그램', '페이스북', '유튜브', '네이버 블로그', '네이버 플레이스', '카카오톡 채널']) {
+    for (const name of [
+      '인스타그램',
+      '페이스북',
+      '유튜브',
+      '네이버 블로그',
+      '네이버 플레이스',
+      '카카오톡 채널',
+    ]) {
       expect(screen.getByLabelText(`${name} 주소`)).toHaveValue('')
     }
-    expect(screen.getByLabelText('인스타그램 주소')).toHaveAttribute('placeholder', 'https://www.instagram.com/…')
+    expect(screen.getByLabelText('인스타그램 주소')).toHaveAttribute(
+      'placeholder',
+      'https://www.instagram.com/…'
+    )
     expect(screen.getByText('0 / 2개')).toBeInTheDocument()
   })
 
@@ -118,7 +133,7 @@ describe('SNS 설정', () => {
         show_in_footer: false,
         show_floating: true,
         floating_position: 'BOTTOM_LEFT',
-      }),
+      })
     )
   })
 
@@ -127,7 +142,9 @@ describe('SNS 설정', () => {
     snsData.mockReturnValue(settings({ instagram_url: 'https://www.instagram.com/a' }))
     renderSns()
     await user.type(screen.getByLabelText('유튜브 주소'), 'https://www.youtube.com/@a')
-    expect(screen.getByRole('alert')).toHaveTextContent('BASIC에서는 최대 2개까지 등록할 수 있습니다. 주소 1개를 지워 주세요.')
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'BASIC에서는 최대 2개까지 등록할 수 있습니다. 주소 1개를 지워 주세요.'
+    )
     expect(saveButton()).toBeDisabled()
     await user.click(screen.getByRole('button', { name: '인스타그램 삭제' }))
     expect(screen.queryByRole('alert')).toBeNull()
@@ -152,7 +169,9 @@ describe('SNS 설정', () => {
     snsData.mockReturnValue(settings())
     renderSns()
     await user.click(screen.getByRole('button', { name: '카카오톡 채널 삭제' }))
-    expect(screen.getByText(/저장하면 이 주소를 사용하는 홈페이지 링크가 삭제됩니다/)).toBeInTheDocument()
+    expect(
+      screen.getByText(/저장하면 이 주소를 사용하는 홈페이지 링크가 삭제됩니다/)
+    ).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: '되돌리기' }))
     expect(screen.getByLabelText('카카오톡 채널 주소')).toHaveValue('https://pf.kakao.com/_a')
     expect(saveButton()).toBeDisabled()
@@ -165,7 +184,9 @@ describe('SNS 설정', () => {
     await user.click(within(dialog).getByRole('button', { name: '계속 편집' }))
     expect(mutateAsync).not.toHaveBeenCalled()
     await user.click(saveButton())
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: '삭제 후 저장' }))
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: '삭제 후 저장' })
+    )
     expect(mutateAsync).toHaveBeenCalledWith(expect.objectContaining({ kakao_url: '' }))
   })
 
@@ -206,7 +227,9 @@ describe('SNS 설정', () => {
   it('카카오톡 주소 없이 상담 버튼을 켜 두면 안내', () => {
     snsData.mockReturnValue(settings({ kakao_url: null }))
     renderSns()
-    expect(screen.getByRole('note')).toHaveTextContent('카카오톡 채널 주소를 입력하면 상담 버튼이 표시됩니다.')
+    expect(screen.getByRole('note')).toHaveTextContent(
+      '카카오톡 채널 주소를 입력하면 상담 버튼이 표시됩니다.'
+    )
   })
 
   it('상담 버튼을 끄면 위치 선택이 잠긴다', async () => {
@@ -222,8 +245,14 @@ describe('SNS 설정', () => {
     renderSns()
     expect(screen.getByRole('switch', { name: /푸터에 SNS 아이콘 표시/ })).toBeChecked()
     expect(screen.getByRole('switch', { name: /카카오톡 플로팅 버튼/ })).toBeChecked()
-    expect(screen.getByRole('button', { name: /우측 하단/ })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('button', { name: /좌측 하단/ })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByRole('button', { name: /우측 하단/ })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    )
+    expect(screen.getByRole('button', { name: /좌측 하단/ })).toHaveAttribute(
+      'aria-pressed',
+      'false'
+    )
   })
 
   it('다이나 — 빠른 메뉴 안이라 위치를 고르지 않고, 적용되는 곳을 알려 준다', () => {
@@ -237,6 +266,18 @@ describe('SNS 설정', () => {
     expect(screen.getByText('오른쪽 빠른 메뉴의 카카오톡 상담에 표시합니다.')).toBeInTheDocument()
     expect(screen.queryByRole('group', { name: '버튼 위치' })).toBeNull()
     expect(screen.getByText(/위치를 고를 수 없어요/)).toBeInTheDocument()
+  })
+
+  it('루마 — 빠른 메뉴의 SNS 링크는 늘 보인다고 알려 준다 (T-343)', () => {
+    snsData.mockReturnValue(settings())
+    templates.mockReturnValue({
+      current_template_id: 'l',
+      templates: [{ id: 'l', code: 'TPL_LUMA', renderer: 'code' }],
+    })
+    renderSns()
+    expect(
+      screen.getByText(/빠른 메뉴의 네이버 · 인스타 · 유튜브 · 블로그 링크는/)
+    ).toBeInTheDocument()
   })
 
   it('올리바 — 공통 상담 버튼이라 위치를 고른다', () => {
@@ -290,7 +331,10 @@ describe('SNS 설정', () => {
       snsData.mockReturnValue(settings())
       renderSns()
       await userEvent.setup().click(screen.getByRole('button', { name: '모바일 미리보기' }))
-      expect(screen.getByRole('button', { name: '모바일 미리보기' })).toHaveAttribute('aria-pressed', 'true')
+      expect(screen.getByRole('button', { name: '모바일 미리보기' })).toHaveAttribute(
+        'aria-pressed',
+        'true'
+      )
       expect(screen.getByTestId('sns-preview-site')).toHaveClass('w-[176px]')
     })
   })

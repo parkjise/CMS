@@ -86,3 +86,49 @@ class TestUrlFormat:
             f"{_URL}/test-url", json={"url": "https://"}, headers=auth_headers
         )
         assert resp.status_code == 400
+
+
+@pytest.mark.asyncio
+class TestViewerReadOnly:
+    """T-343 (SNS-08) — 보기 전용은 조회만, 저장 · 연결 테스트는 서버가 막는다"""
+
+    async def _viewer_headers(self, test_user: dict, test_tenant: dict) -> dict:
+        import uuid
+
+        from app.core.security import create_access_token
+
+        await _sql(
+            "UPDATE users SET role = 'TENANT_VIEWER' WHERE id = :i",
+            {"i": test_user["id"]},
+        )
+        token = create_access_token(
+            user_id=uuid.UUID(test_user["id"]),
+            tenant_id=uuid.UUID(test_tenant["id"]),
+            role="TENANT_VIEWER",
+        )
+        return {"Authorization": f"Bearer {token}"}
+
+    async def test_viewer_can_read(
+        self, client: AsyncClient, test_user: dict, test_tenant: dict
+    ):
+        headers = await self._viewer_headers(test_user, test_tenant)
+        resp = await client.get(_URL, headers=headers)
+        assert resp.status_code == 200
+
+    async def test_viewer_cannot_save(
+        self, client: AsyncClient, test_user: dict, test_tenant: dict
+    ):
+        headers = await self._viewer_headers(test_user, test_tenant)
+        resp = await client.put(
+            _URL, headers=headers, json={"instagram_url": "https://instagram.com/x"}
+        )
+        assert resp.status_code == 403
+
+    async def test_viewer_cannot_test_url(
+        self, client: AsyncClient, test_user: dict, test_tenant: dict
+    ):
+        headers = await self._viewer_headers(test_user, test_tenant)
+        resp = await client.post(
+            f"{_URL}/test-url", headers=headers, json={"url": "https://example.com"}
+        )
+        assert resp.status_code == 403
