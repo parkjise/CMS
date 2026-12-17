@@ -88,9 +88,18 @@ const ListItem = ({ page, to, icon: Icon, recent }: ItemProps) => (
       to={to}
       className={`flex items-center gap-3 py-3 pr-4 text-sm hover:bg-slate-50 ${INDENT[Math.min(page.depth ?? 0, 2)]}`}
     >
-      <Icon className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
+      {/* 아이콘은 맨 위 페이지에만 — 하위는 └ 로 (T-344, 2026-12-17 사용자 요청) */}
+      {(page.depth ?? 0) > 0 ? (
+        <span className="w-4 shrink-0 text-center text-slate-300" aria-hidden>
+          └
+        </span>
+      ) : (
+        <Icon className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
+      )}
       <span className="min-w-0 flex-1">
-        <span className="font-medium text-slate-900">{page.title}</span>
+        <span className={(page.depth ?? 0) > 0 ? 'text-slate-800' : 'font-medium text-slate-900'}>
+          {page.title}
+        </span>
         <span className="ml-2 text-xs text-slate-500">{pagePath(page.page_key)}</span>
       </span>
       <Badges page={page} recent={recent} />
@@ -133,15 +142,15 @@ const GroupCard = ({ group, toOf, icon: Icon, recentKey, action }: GroupCardProp
   const recent = root.page_key === recentKey || children.some((c) => c.page_key === recentKey)
   return (
     <li
-      className={`flex flex-col rounded-xl border bg-white transition hover:shadow-sm ${
+      className={`flex h-64 flex-col overflow-hidden rounded-xl border bg-white transition hover:shadow-sm ${
         recent ? 'border-blue-200 ring-1 ring-blue-100' : 'border-slate-200'
       }`}
     >
-      {/* 맨 위 페이지 — 큰 그림 자리 없이, 아이콘은 오른쪽 위에 작게 (T-344, 2026-12-17 사용자 요청) */}
+      {/* 카드 높이는 모두 같게, 하위가 많으면 카드 안에서 스크롤. 맨 위 페이지 — 아이콘은 오른쪽 위에 작게 (T-344, 2026-12-17 사용자 요청) */}
       <Link
         to={toOf(root)}
         aria-label={`${root.title} ${action}`}
-        className="group flex items-start gap-3 rounded-t-xl p-4 hover:bg-slate-50"
+        className="group flex shrink-0 items-start gap-3 p-4 hover:bg-slate-50"
       >
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-1.5">
@@ -163,7 +172,7 @@ const GroupCard = ({ group, toOf, icon: Icon, recentKey, action }: GroupCardProp
       {children.length > 0 && (
         <ul
           aria-label={`${root.title} 하위 페이지`}
-          className="divide-y divide-slate-100 border-t border-slate-100"
+          className="min-h-0 flex-1 divide-y divide-slate-100 overflow-y-auto border-t border-slate-100"
         >
           {children.map((child) => (
             <li key={child.id}>
@@ -276,7 +285,7 @@ function PagePicker({ kind }: PagePickerProps) {
           <ul
             aria-label={`${copy.title}할 페이지`}
             data-view="card"
-            className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
+            className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4"
           >
             {groups.map((g) => (
               <GroupCard

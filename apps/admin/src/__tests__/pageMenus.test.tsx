@@ -125,10 +125,23 @@ describe('페이지 관리 하위 메뉴 (T-338)', () => {
         within(list).getAllByRole('link', { name: /^(홈|회사 소개) 디자인 편집$/ })
       ).toHaveLength(2)
       const inner = screen.getByRole('list', { name: '회사 소개 하위 페이지' })
+      // 카드 높이는 같게, 하위는 카드 안에서 스크롤
+      expect(inner.closest('li')).toHaveClass('h-64')
+      expect(inner).toHaveClass('overflow-y-auto')
       expect(within(inner).getByRole('link', { name: 'CEO 인사말 디자인 편집' })).toHaveAttribute(
         'href',
         '/admin/pages/about-greeting/design'
       )
+      // 목록형 — 아이콘은 맨 위 페이지에만, 하위는 └
+      await user.click(screen.getByRole('radio', { name: '목록형' }))
+      const rows = within(screen.getByRole('list', { name: '디자인 편집할 페이지' })).getAllByRole(
+        'link'
+      )
+      const ceo = rows.find((r) => r.textContent?.includes('CEO 인사말'))!
+      expect(ceo.firstElementChild?.tagName.toLowerCase()).toBe('span')
+      expect(ceo).toHaveTextContent('└')
+      expect(rows[0].firstElementChild?.tagName.toLowerCase()).toBe('svg')
+      await user.click(screen.getByRole('radio', { name: '카드형' }))
       await user.type(screen.getByRole('searchbox', { name: '페이지 찾기' }), 'CEO')
       expect(screen.queryByRole('link', { name: '홈 디자인 편집' })).toBeNull()
       expect(screen.getByRole('link', { name: 'CEO 인사말 디자인 편집' })).toBeInTheDocument()
