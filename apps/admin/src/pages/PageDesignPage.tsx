@@ -1,3 +1,4 @@
+import { rememberLastPage } from '@/lib/pageKey'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { ArrowLeft } from 'lucide-react'
@@ -32,6 +33,8 @@ const paneClass = (active: boolean) => `${active ? 'block' : 'hidden'} min-h-0 l
  */
 export function PageDesignPage() {
   const { pageKey = HOME_PAGE } = useParams<{ pageKey: string }>()
+  // 하위 메뉴 [디자인 편집] · [버전 관리] · [발행 이력]이 이 페이지로 연다 (T-338)
+  useEffect(() => rememberLastPage(pageKey), [pageKey])
   const pages = usePages()
   const page = pages.data?.pages.find((p) => p.page_key === pageKey)
   const draft = usePageDraft(page?.id)

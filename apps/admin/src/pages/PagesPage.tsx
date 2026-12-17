@@ -15,10 +15,10 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import dayjs from 'dayjs'
 import { Link, useNavigate } from 'react-router'
-import { FileText, GripVertical, Lock, Plus, RotateCcw } from 'lucide-react'
+import { FileText, GripVertical, Lock, Paintbrush, Plus, RotateCcw } from 'lucide-react'
 import { Button, Modal, toast } from '@cms/ui'
 import { AddPageModal } from '@/components/pages/AddPageModal'
 import { PageRowMenu } from '@/components/pages/PageRowMenu'
@@ -41,7 +41,7 @@ import {
   useSiteLocales,
 } from '@/hooks/useSiteLocales'
 import { pickErrorMessage } from '@/lib/errorMessages'
-import { adminPagePath, pagePath, treeOrder } from '@/lib/pageKey'
+import { adminPagePath, designPagePath, pagePath, treeOrder } from '@/lib/pageKey'
 import { ACCESS_BADGE } from '@/lib/pageAccess'
 import { PageTitle } from '@/components/layout/PageTitle'
 
@@ -63,8 +63,13 @@ const PUBLISH_BADGE: Record<Page['publish_status'], [string, string] | null> = {
   none: null,
 }
 
+interface PagesPageProps {
+  /** 하위 메뉴 [페이지 추가]로 들어오면 추가 창을 바로 연다 (T-338) */
+  startAdding?: boolean
+}
+
 /** 페이지 관리 (T-238 · T-267, 원본 PM-01) — 페이지 트리 · 검색 · 필터, 휴지통 */
-export function PagesPage() {
+export function PagesPage({ startAdding = false }: PagesPageProps) {
   const navigate = useNavigate()
   const canEdit = useCanEdit()
   const { data, isLoading, isError } = usePages()
@@ -114,6 +119,16 @@ export function PagesPage() {
   const openAdd = (from: Page | null) => {
     setCopyFrom(from)
     setAdding(true)
+  }
+
+  // [페이지 추가] 메뉴 — 만들 수 있으면 창을 열고, 닫으면 목록 주소로 (T-338)
+  const canAdd = Boolean(editable && data?.limits.can_create)
+  useEffect(() => {
+    if (startAdding && canAdd) setAdding(true)
+  }, [startAdding, canAdd])
+  const closeAdd = () => {
+    setAdding(false)
+    if (startAdding) navigate('/admin/pages', { replace: true })
   }
 
   return (
@@ -257,7 +272,7 @@ export function PagesPage() {
           open={adding}
           pages={pages}
           copyFrom={copyFrom}
-          onClose={() => setAdding(false)}
+          onClose={closeAdd}
           onCreated={(page) => {
             setAdding(false)
             navigate(adminPagePath(page.page_key))
@@ -460,6 +475,7 @@ function PageRow({
   onCopy,
   onDelete,
 }: PageRowProps) {
+  const canEditRow = useCanEdit()
   const translate = useCreateTranslation()
   const codes = [...new Set([...Object.keys(versions), ...translatable])].filter(
     (c) => c !== DEFAULT_LOCALE
@@ -593,6 +609,18 @@ function PageRow({
           <Button type="button" size="sm" variant="secondary" onClick={() => onOpen(page)}>
             편집
           </Button>
+          {/* 디자인 편집을 한 번에 (T-338) — [⋯] 메뉴 안에도 그대로 */}
+          {canEditRow && (
+            <Link
+              to={designPagePath(page.page_key)}
+              aria-label={`${page.title} 디자인 편집`}
+              title="디자인 편집"
+              className="inline-flex h-8 items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 max-sm:px-2"
+            >
+              <Paintbrush className="h-3.5 w-3.5" aria-hidden />
+              <span className="max-sm:sr-only">디자인</span>
+            </Link>
+          )}
           <PageRowMenu page={page} canRename={canRename} onCopy={onCopy} onDelete={onDelete} />
         </div>
       </td>

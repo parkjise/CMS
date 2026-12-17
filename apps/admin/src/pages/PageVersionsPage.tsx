@@ -1,3 +1,4 @@
+import { PageSwitcher } from '@/components/pages/PageSwitcher'
 import { useEffect, useState } from 'react'
 import { PUBLISH_LOCKED_MESSAGE, usePermissions } from '@/hooks/usePermissions'
 import { Link, useParams } from 'react-router'
@@ -19,7 +20,7 @@ import {
 import { useSchedules } from '@/hooks/useSchedules'
 import { pickErrorMessage } from '@/lib/errorMessages'
 import { fieldLabel } from '@/lib/fieldLabels'
-import { adminPagePath, pagePath } from '@/lib/pageKey'
+import { adminPagePath, pagePath, rememberLastPage } from '@/lib/pageKey'
 import {
   CHANGE_LABEL,
   defaultPair,
@@ -45,6 +46,8 @@ const refName = (ref: string) => (ref === DRAFT_REF ? '지금 초안' : `버전 
  */
 export function PageVersionsPage() {
   const { pageKey = HOME_PAGE } = useParams<{ pageKey: string }>()
+  // 하위 메뉴 [디자인 편집] · [버전 관리] · [발행 이력]이 이 페이지로 연다 (T-338)
+  useEffect(() => rememberLastPage(pageKey), [pageKey])
   const pages = usePages()
   const page = pages.data?.pages.find((p) => p.page_key === pageKey)
 
@@ -68,6 +71,7 @@ export function PageVersionsPage() {
               {page ? `${page.title} 버전` : '버전'}
             </h1>
             <span className="text-sm text-slate-500">{pagePath(pageKey)}</span>
+            <PageSwitcher pageKey={pageKey} suffix="/versions" className="self-center" />
             {page && (
               <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">
                 {PUBLISH_LABEL[page.publish_status]}

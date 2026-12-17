@@ -1,3 +1,4 @@
+import { PageSwitcher } from '@/components/pages/PageSwitcher'
 import { Link } from 'react-router'
 import { ArrowLeft, Eye, Monitor, Redo2, Smartphone, Tablet, Undo2 } from 'lucide-react'
 import { PublishControls } from '@/components/pages/PublishControls'
@@ -5,7 +6,7 @@ import { toast } from '@cms/ui'
 import { useCanEdit } from '@/hooks/useCanEdit'
 import { type Page, usePreviewPage } from '@/hooks/usePages'
 import { pickErrorMessage } from '@/lib/errorMessages'
-import { adminPagePath, pagePath } from '@/lib/pageKey'
+import { adminPagePath } from '@/lib/pageKey'
 import { buildSectionDraftUrl } from '@/lib/previewUrl'
 import { useAuthStore } from '@/stores/authStore'
 import { type DesignDevice, useDesignStore } from '@/stores/designStore'
@@ -73,8 +74,9 @@ export function DesignToolbar({ page }: DesignToolbarProps) {
         뒤로
       </Link>
       <div className="min-w-0">
-        <h1 className="truncate text-sm font-semibold text-slate-900">{page.title}</h1>
-        <p className="truncate text-xs text-slate-500">{pagePath(page.page_key)}</p>
+        <h1 className="sr-only">{page.title}</h1>
+        {/* 다른 페이지 디자인으로 바로 (T-338) — 저장 안 한 변경이 있으면 나가기 확인이 먼저 */}
+        <PageSwitcher pageKey={page.page_key} suffix="/design" />
       </div>
 
       <div

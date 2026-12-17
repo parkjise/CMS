@@ -353,6 +353,8 @@ describe('디자인 편집기 화면 (T-269, PM-03)', () => {
     const frame = await canvas()
     expect(frame).toHaveAttribute('src', `${CLIENT}/hana/preview?draft=tok1&page=about&design=1`)
     expect(screen.getByRole('heading', { name: '회사 소개' })).toBeInTheDocument()
+    // 다른 페이지 디자인으로 바로 옮기는 선택 칸 (T-338)
+    expect(screen.getByRole('combobox', { name: '페이지 고르기' })).toHaveValue('about')
     expect(screen.getByRole('link', { name: '뒤로' })).toHaveAttribute('href', '/admin/pages/about')
     expect(screen.getByRole('button', { name: '되돌리기' })).toBeDisabled()
     expect(screen.getByRole('button', { name: '다시 실행' })).toBeDisabled()
