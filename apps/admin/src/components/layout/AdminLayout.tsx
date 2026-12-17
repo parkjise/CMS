@@ -79,7 +79,7 @@ export function AdminLayout() {
           ref={contentRef}
           id="main-content"
           tabIndex={-1}
-          className="admin-content min-h-0 flex-1 overflow-y-auto focus:outline-none"
+          className="admin-content relative min-h-0 flex-1 overflow-y-auto focus:outline-none"
         >
           <Outlet />
         </main>

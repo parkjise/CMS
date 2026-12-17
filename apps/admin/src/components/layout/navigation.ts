@@ -158,6 +158,8 @@ export function breadcrumbsFor(pathname: string) {
         if (tail.endsWith('/new')) crumbs.push({ label: '글쓰기' })
         else if (tail.endsWith('/edit')) crumbs.push({ label: '게시글 수정' })
       }
+    } else if (base.to === '/admin/inquiries') {
+      crumbs.push({ label: '문의 상세' })
     } else if (base.to === '/admin/site') {
       const entry = base.children?.find((item) => item.to === pathname)
       if (entry) crumbs.push({ label: entry.label })

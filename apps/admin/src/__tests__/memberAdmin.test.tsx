@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter } from 'react-router'
 import { http, HttpResponse } from 'msw'
 import { server } from './server'
-import { InquiryDetailModal } from '@/components/inquiries/InquiryDetailModal'
+import { InquiryDetail } from '@/components/inquiries/InquiryDetail'
 import { InquiryMobileCard } from '@/components/inquiries/InquiryMobileCard'
 import { DashboardPage } from '@/pages/DashboardPage'
 
@@ -58,7 +58,7 @@ const client = () => new QueryClient({ defaultOptions: { queries: { retry: false
 const renderModal = () =>
   render(
     <QueryClientProvider client={client()}>
-      <InquiryDetailModal inquiryId="q1" onClose={vi.fn()} />
+      <InquiryDetail inquiryId="q1" onDeleted={vi.fn()} />
     </QueryClientProvider>,
   )
 

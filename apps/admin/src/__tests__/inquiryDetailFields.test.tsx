@@ -3,7 +3,7 @@ import { render, screen, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { http, HttpResponse } from 'msw'
 import { server } from './server'
-import { InquiryDetailModal } from '@/components/inquiries/InquiryDetailModal'
+import { InquiryDetail } from '@/components/inquiries/InquiryDetail'
 import { TYPE_LABELS } from '@/components/inquiries/StatusBadge'
 
 /** 문의 상세 — 업종별 추가 정보 (T-051-A) */
@@ -30,7 +30,7 @@ const detail = (overrides: Record<string, unknown> = {}) => ({
 const renderModal = () =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <InquiryDetailModal inquiryId="q1" onClose={vi.fn()} />
+      <InquiryDetail inquiryId="q1" onDeleted={vi.fn()} />
     </QueryClientProvider>,
   )
 
