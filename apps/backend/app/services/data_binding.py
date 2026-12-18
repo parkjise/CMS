@@ -59,18 +59,21 @@ KIND_IMAGE = "image"
 KIND_LINK = "link"
 KIND_FLAG = "flag"  # 예 · 아니오 — 강조 표시 같은 자리만 (T-347)
 FLAG_TRUE = "true"
+KIND_VIDEO = "video"  # 동영상 칸 — 영상 자리에만 (T-348)
 # 자리 종류 → 넣을 수 있는 칸 종류 (주소는 글자 자리에도)
 ACCEPTS: dict[str, frozenset[str]] = {
     KIND_TEXT: frozenset({KIND_TEXT, KIND_LINK}),
     KIND_IMAGE: frozenset({KIND_IMAGE}),
     KIND_LINK: frozenset({KIND_LINK}),
     KIND_FLAG: frozenset({KIND_FLAG}),
+    KIND_VIDEO: frozenset({KIND_VIDEO, KIND_LINK}),
 }
 KIND_LABELS = {
     KIND_TEXT: "글자",
     KIND_IMAGE: "사진",
     KIND_LINK: "링크",
     KIND_FLAG: "예 · 아니오",
+    KIND_VIDEO: "동영상",
 }
 
 LIMIT_MIN = 1
@@ -292,6 +295,94 @@ def partner_shape(
     return {"groups": json.dumps(shaped, ensure_ascii=False)}
 
 
+# ── 다이나 인증 · 실적 · 영상 · 사업장 (T-348) ──
+BADGE_ICON = "ri-award-line"
+VIDEO_MAX = 12
+_YOUTUBE_ID = re.compile(
+    r"^https?://(?:www\.|m\.)?(?:youtube\.com/(?:watch\?(?:\S*&)?v=|shorts/|embed/)"
+    r"|youtu\.be/)([A-Za-z0-9_-]{6,20})"
+)
+# 사업장 줄 — 자리 → 화면 줄 이름. 첫 거점의 주소 · 대표전화 · 주차 안내는
+# 홈페이지 공통 정보가 있으면 그 값으로 (화면 withCommon)
+LOCATION_LINES = (
+    ("address", "주소"),
+    ("phone", "대표전화"),
+    ("transit", "교통"),
+    ("parking", "주차 안내"),
+)
+
+
+def badge_shape(items: list[dict[str, str]], current: dict[str, str]) -> dict[str, str]:
+    """인증 · 특허 — 아이콘은 데이터에 없다: 직접 입력해 둔 같은 이름 배지의 아이콘,
+    없으면 같은 순서 배지의 아이콘, 그것도 없으면 기본."""
+    old = [b for b in _json_list(current.get("badges")) if isinstance(b, dict)]
+    by_title = {str(b.get("title") or ""): b.get("icon_class") for b in old}
+    shaped = []
+    for i, item in enumerate(items):
+        title = (item.get("title") or "").strip()
+        if not title:
+            continue
+        icon = by_title.get(title) or (old[i].get("icon_class") if i < len(old) else "")
+        badge = {"icon_class": icon or BADGE_ICON, "title": title}
+        for key in ("tag", "text", "issuer"):
+            if item.get(key):
+                badge[key] = item[key]
+        shaped.append(badge)
+    return {"badges": json.dumps(shaped, ensure_ascii=False)}
+
+
+def reference_shape(
+    items: list[dict[str, str]], _current: dict[str, str]
+) -> dict[str, str]:
+    """주요 실적 레퍼런스 — 글자 목록 (분야 비중 칸은 직접 입력 그대로)."""
+    refs = [t for t in ((i.get("title") or "").strip() for i in items) if t]
+    return {"references": json.dumps(refs, ensure_ascii=False)}
+
+
+def youtube_id(url: str) -> str:
+    match = _YOUTUBE_ID.match((url or "").strip())
+    return match.group(1) if match else ""
+
+
+def video_shape(
+    items: list[dict[str, str]], _current: dict[str, str]
+) -> dict[str, str]:
+    """영상 목록 — 유튜브 주소에서 영상 번호를 꺼낸다. 블록이 유튜브만 재생하므로
+    다른 주소(비메오 · mp4)는 뺀다. 썸네일은 화면이 유튜브에서 받는다."""
+    shaped = []
+    for item in items:
+        video_id, title = youtube_id(item.get("video_url", "")), item.get("title")
+        if not video_id or not title:
+            continue
+        video = {"video_id": video_id, "title": title}
+        if item.get("duration"):
+            video["duration"] = item["duration"]
+        shaped.append(video)
+    return {"videos": json.dumps(shaped, ensure_ascii=False)}
+
+
+def location_shape(
+    items: list[dict[str, str]], _current: dict[str, str]
+) -> dict[str, str]:
+    """사업장 — 주소 · 전화 · 교통 · 주차 자리를 화면 줄(label · value)로."""
+    shaped = []
+    for item in items:
+        title = (item.get("title") or "").strip()
+        if not title:
+            continue
+        site: dict[str, Any] = {"title": title}
+        for key in ("tag", "description", "kakao_url", "naver_url"):
+            if item.get(key):
+                site[key] = item[key]
+        site["lines"] = [
+            {"label": label, "value": item[key]}
+            for key, label in LOCATION_LINES
+            if item.get(key)
+        ]
+        shaped.append(site)
+    return {"sites": json.dumps(shaped, ensure_ascii=False)}
+
+
 # 샘플에서 빠졌지만 이미 넣은 사업체 블록의 연결을 지키려고 남긴 배치 (T-314)
 LEGACY_CODE_LAYOUTS: frozenset[tuple[str, str, str | None]] = frozenset(
     {
@@ -394,6 +485,58 @@ CODE_WIDGETS: dict[tuple[str, str, str | None], Widget] = {
         (),
         LIMIT_MAX,
         partner_shape,
+    ),
+    # 인증 · 실적 · 영상 · 사업장 (T-348)
+    (DYNA, "CONTENT_BLOCK", "corp-badges"): Widget(
+        "인증 · 특허",
+        (
+            Slot("tag", "꼬리표", KIND_TEXT),
+            Slot("title", "이름", KIND_TEXT, required=True),
+            Slot("text", "설명", KIND_TEXT),
+            Slot("issuer", "발급처", KIND_TEXT),
+        ),
+        "badges",
+        (),
+        12,
+        badge_shape,
+    ),
+    (DYNA, "CONTENT_BLOCK", "corp-mix"): Widget(
+        "주요 실적 레퍼런스",
+        (Slot("title", "실적", KIND_TEXT, required=True),),
+        "references",
+        (),
+        12,
+        reference_shape,
+    ),
+    (DYNA, "VIDEO_PLAYLIST", None): Widget(
+        "영상 목록",
+        (
+            Slot("video_url", "유튜브 주소", KIND_VIDEO, required=True),
+            _TITLE,
+            Slot("duration", "재생 시간", KIND_TEXT),
+        ),
+        "videos",
+        (),
+        VIDEO_MAX,
+        video_shape,
+    ),
+    (DYNA, "CONTENT_BLOCK", "corp-location"): Widget(
+        "사업장",
+        (
+            Slot("tag", "꼬리표", KIND_TEXT),
+            Slot("title", "사업장 이름", KIND_TEXT, required=True),
+            Slot("description", "설명", KIND_TEXT),
+            Slot("address", "주소", KIND_TEXT),
+            Slot("phone", "대표전화", KIND_TEXT),
+            Slot("transit", "교통", KIND_TEXT),
+            Slot("parking", "주차 안내", KIND_TEXT),
+            Slot("kakao_url", "카카오맵 링크", KIND_LINK),
+            Slot("naver_url", "네이버지도 링크", KIND_LINK),
+        ),
+        "sites",
+        (),
+        6,
+        location_shape,
     ),
     (OLIVA, "CONTENT_BLOCK", "menu-showcase"): _DISHES,
     (OLIVA, "CONTENT_BLOCK", "menu-signature"): _DISHES,
@@ -560,7 +703,6 @@ _TEXT_TYPES = frozenset(
 _REASONS = {
     "MULTI_SELECT": "여러 값을 고르는 칸이라 한 자리에 넣을 수 없어요.",
     "RATING": "별점 칸이라 넣을 수 없어요.",
-    "VIDEO": "동영상 칸은 넣을 수 없어요.",
     "FILE": "파일 칸은 넣을 수 없어요.",
     "REFERENCE": "다른 콘텐츠를 고르는 칸이라 넣을 수 없어요.",
     "GROUP": "여러 줄 칸이라 한 자리에 넣을 수 없어요.",
@@ -577,6 +719,8 @@ def custom_field(key: str, label: str, field_type: str) -> SourceField:
         return SourceField(full, label, KIND_IMAGE)
     if field_type == "BOOLEAN":
         return SourceField(full, label, KIND_FLAG)
+    if field_type == "VIDEO":
+        return SourceField(full, label, KIND_VIDEO)
     return SourceField(
         full, label, None, _REASONS.get(field_type, "넣을 수 없는 칸이에요.")
     )

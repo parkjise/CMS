@@ -189,9 +189,10 @@ def _setting(section: PublicSectionResponse, key: str) -> str | None:
 
 class TestRegistry:
     def test_code_blocks_with_template_list_keys(self):
-        # 다이나 기업형 블록 4개 더함, 옛 블록 3개는 이미 넣은 사업체를 위해 남김 (T-314e)
+        # 다이나 기업형 블록 4개 더함, 옛 블록 3개는 이미 넣은 사업체용 (T-314e)
         # 목록 안 목록 블록 2개 — 연혁 · 고객사 (T-347)
-        assert len(data_binding.CODE_WIDGETS) == 20
+        # 인증 · 실적 레퍼런스 · 영상 · 사업장 4개 (T-348)
+        assert len(data_binding.CODE_WIDGETS) == 24
         for (code, stype, layout), widget in data_binding.CODE_WIDGETS.items():
             if (code, stype, layout) in data_binding.LEGACY_CODE_LAYOUTS:
                 continue

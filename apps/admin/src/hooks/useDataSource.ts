@@ -5,7 +5,8 @@ import { api } from '@/lib/api'
 /** 데이터 연결 (T-282, PM-05) — 서버 `/sections/{id}/data-source` 와 같은 모양 */
 
 /** flag: 예 · 아니오 — 강조 표시 같은 자리만 (T-347) */
-export type SlotKind = 'text' | 'image' | 'link' | 'flag'
+/** video: 동영상 칸 — 영상 자리에만 (T-348) */
+export type SlotKind = 'text' | 'image' | 'link' | 'flag' | 'video'
 export type SourceKind = 'content_type' | 'board'
 
 export interface DataSlot {
@@ -93,12 +94,14 @@ export const ACCEPTS: Record<SlotKind, SlotKind[]> = {
   image: ['image'],
   link: ['link'],
   flag: ['flag'],
+  video: ['video', 'link'],
 }
 export const KIND_LABEL: Record<SlotKind, string> = {
   text: '글자',
   image: '사진',
   link: '링크',
   flag: '예 · 아니오',
+  video: '동영상',
 }
 
 /** 그 자리에 그 칸을 넣을 수 없는 까닭 — 넣을 수 있으면 null */
