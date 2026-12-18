@@ -1,7 +1,10 @@
 import io
+import logging
 from uuid import UUID
 
 import boto3
+from botocore.exceptions import BotoCoreError, ClientError
+from fastapi import HTTPException, status
 from PIL import Image, ImageOps, UnidentifiedImageError
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -10,6 +13,13 @@ from app.core.config import settings
 from app.models.file import UploadedFile
 from app.models.tenant import Tenant
 from app.services import template_assets
+
+logger = logging.getLogger(__name__)
+
+MSG_STORAGE_FAILED = (
+    "파일을 저장하지 못했어요. 잠시 뒤 다시 올려 주세요. "
+    "계속되면 고객센터에 알려 주세요."
+)
 
 MAX_FILE_SIZE = 20 * 1024 * 1024  # 20MB
 MAX_DIMENSION = 1920
@@ -116,13 +126,21 @@ def upload_to_storage(
     template_assets.ensure_writable(key)
     client = _get_s3_client()
     extra = {"ContentDisposition": content_disposition} if content_disposition else {}
-    client.put_object(
-        Bucket=settings.minio_bucket_name,
-        Key=key,
-        Body=file_bytes,
-        ContentType=content_type,
-        **extra,
-    )
+    try:
+        client.put_object(
+            Bucket=settings.minio_bucket_name,
+            Key=key,
+            Body=file_bytes,
+            ContentType=content_type,
+            **extra,
+        )
+    except (BotoCoreError, ClientError) as exc:
+        # 저장소 거부 · 응답 없음 — 500 대신 다시 올려 달라는 안내 (T-352, 고객 QA)
+        logger.exception("파일 저장소 업로드 실패: %s", key)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=MSG_STORAGE_FAILED,
+        ) from exc
     return get_cdn_url(key)
 
 

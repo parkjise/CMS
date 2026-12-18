@@ -137,6 +137,29 @@ class TestUploadImage:
         # S3에 저장되었는지 확인
         assert any(key.endswith(".webp") for (_bucket, key) in fake_s3.keys())
 
+    async def test_storage_denied_is_503_with_message(
+        self, client, auth_headers, test_section, monkeypatch
+    ):
+        """저장소가 거부하면 500 대신 다시 올려 달라는 안내 (T-352, 고객 QA)"""
+        from botocore.exceptions import ClientError
+
+        class _Denied:
+            def put_object(self, **_kwargs):
+                raise ClientError(
+                    {"Error": {"Code": "AccessDenied", "Message": "Access Denied."}},
+                    "PutObject",
+                )
+
+        monkeypatch.setattr(image_service, "_get_s3_client", lambda: _Denied())
+        resp = await client.post(
+            "/api/v1/upload/image",
+            files={"file": ("hero.jpg", _make_jpeg(400, 300), "image/jpeg")},
+            data={"context": "hero", "section_id": test_section["id"]},
+            headers=auth_headers,
+        )
+        assert resp.status_code == 503, resp.text
+        assert resp.json()["error"]["message"] == image_service.MSG_STORAGE_FAILED
+
     async def test_upload_records_file_in_db(
         self, client, auth_headers, test_section, test_tenant, fake_s3
     ):
