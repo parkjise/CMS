@@ -123,6 +123,8 @@ class Slot:
     label: str
     kind: str
     required: bool = False
+    # 줄바꿈을 살리는 자리 — 약력처럼 '줄마다 한 항목'인 칸 (T-349)
+    lines: bool = False
 
 
 @dataclass(frozen=True)
@@ -196,6 +198,7 @@ _TITLE = Slot("title", "제목", KIND_TEXT, required=True)
 _LINK = Slot("link_url", "링크", KIND_LINK)
 DYNA = "TPL_DYNA"
 OLIVA = "TPL_OLIVA"
+LUMA = "TPL_LUMA"
 _DISHES = Widget("대표 메뉴", (_PHOTO, _NAME_IT, _NAME, _PRICE, _DESC), "dishes", (), 6)
 
 # ── 목록 안 목록 블록 (T-347) ──
@@ -563,6 +566,74 @@ CODE_WIDGETS: dict[tuple[str, str, str | None], Widget] = {
         "wines",
         (),
         6,
+    ),
+    # 루마 의료진 · 진료 과목 · 문답 (T-349) — 목록 칸 그대로
+    (LUMA, "CONTENT_BLOCK", "doctors"): Widget(
+        "의료진",
+        (
+            _PHOTO,
+            Slot("role", "직책", KIND_TEXT),
+            _NAME,
+            Slot("field", "전문 분야", KIND_TEXT),
+            Slot("career", "약력 (줄마다)", KIND_TEXT, lines=True),
+            Slot("days", "진료 일정", KIND_TEXT),
+        ),
+        "doctors",
+        (),
+        6,
+    ),
+    (LUMA, "CONTENT_BLOCK", "doctor-profiles"): Widget(
+        "의료진 소개",
+        (
+            _PHOTO,
+            Slot("caption", "사진 위 글", KIND_TEXT),
+            Slot("role", "직책", KIND_TEXT),
+            _NAME,
+            Slot("suffix", "호칭", KIND_TEXT),
+            Slot("quote", "인사말", KIND_TEXT, lines=True),
+            _DESC,
+            Slot("career_title", "약력 제목", KIND_TEXT),
+            Slot("career", "약력 (줄마다)", KIND_TEXT, lines=True),
+            Slot("fields", "진료 분야 (쉼표로)", KIND_TEXT),
+        ),
+        "profiles",
+        (),
+        12,
+    ),
+    (LUMA, "CONTENT_BLOCK", "treatments"): Widget(
+        "진료 과목",
+        (
+            _PHOTO,
+            _NAME,
+            Slot("en", "영문 이름", KIND_TEXT),
+            Slot("desc", "설명", KIND_TEXT),
+            Slot("url", "링크", KIND_LINK),
+        ),
+        "treatments",
+        (),
+        8,
+    ),
+    (LUMA, "CONTENT_BLOCK", "faq"): Widget(
+        "자주 묻는 질문",
+        (
+            Slot("category", "분류", KIND_TEXT),
+            Slot("question", "질문", KIND_TEXT, required=True),
+            Slot("answer", "답변", KIND_TEXT, required=True),
+        ),
+        "faqs",
+        (),
+        12,
+    ),
+    (LUMA, "CONTENT_BLOCK", "faq-search"): Widget(
+        "자주 묻는 질문 (검색)",
+        (
+            Slot("category", "분류", KIND_TEXT),
+            Slot("question", "질문", KIND_TEXT, required=True),
+            Slot("answer", "답변", KIND_TEXT, required=True),
+        ),
+        "faqs",
+        (),
+        60,
     ),
     (OLIVA, "CONTENT_BLOCK", "seat-cards"): Widget(
         "자리 소개",
@@ -1120,7 +1191,18 @@ def _date(value: Any) -> str:
     return str(value or "")[:10]
 
 
-def _value(field: SourceField, row: dict[str, Any], board_slug: str | None) -> str:
+def _keep_lines(raw: Any) -> str:
+    """줄마다 빈칸만 정리하고 줄바꿈은 살린다 — 빈 줄은 뺀다."""
+    lines = (" ".join(line.split()) for line in str(raw).splitlines())
+    return "\n".join(line for line in lines if line)[:TEXT_MAX]
+
+
+def _value(
+    field: SourceField,
+    row: dict[str, Any],
+    board_slug: str | None,
+    keep_lines: bool = False,
+) -> str:
     """데이터 한 줄 → 그 칸의 값(글자). 사진 · 링크는 주소."""
     key = field.key
     if key.startswith("field:"):
@@ -1130,7 +1212,13 @@ def _value(field: SourceField, row: dict[str, Any], board_slug: str | None) -> s
             return FLAG_TRUE if value is True or value == FLAG_TRUE else ""
         if isinstance(value, list | dict):
             return body_text(value, TEXT_MAX)
-        return " ".join(str(value).split())[:TEXT_MAX] if value is not None else ""
+        if value is None:
+            return ""
+        if keep_lines:
+            return _keep_lines(value)
+        return " ".join(str(value).split())[:TEXT_MAX]
+    if key == "summary" and keep_lines:
+        return _keep_lines(row.get("summary") or "")
     if key == "published_at":
         return _date(row.get("published_at"))
     if key == "url":
@@ -1225,7 +1313,7 @@ async def resolve(
         for slot in widget.slots:
             field = fields.get(mapping.get(slot.key, ""))
             item[slot.key] = (
-                _value(field, row, board_slug)
+                _value(field, row, board_slug, slot.lines)
                 if field is not None and mismatch_reason(slot, field) is None
                 else ""
             )
