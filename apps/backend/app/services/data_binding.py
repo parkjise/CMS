@@ -123,7 +123,7 @@ class Slot:
     label: str
     kind: str
     required: bool = False
-    # 줄바꿈을 살리는 자리 — 약력처럼 '줄마다 한 항목'인 칸 (T-349)
+    # 줄바꿈을 살리는 자리 — 약력처럼 '줄마다 한 항목'인 칸 (T-349 · T-353)
     lines: bool = False
 
 
@@ -386,6 +386,57 @@ def location_shape(
     return {"sites": json.dumps(shaped, ensure_ascii=False)}
 
 
+# ── 다이나 사진 카드 · 채용 보강 (T-353) ──
+CARD_PAIR_KEYS = ("specs", "story")  # 줄마다 '이름: 값' → [{label, value}]
+_PAIR_SEP = re.compile(r"\s*[:：]\s*")
+
+
+def label_pairs(raw: str) -> list[dict[str, str]]:
+    """줄마다 '이름: 값' — 쌍점이 없는 줄은 이름 없이 값만."""
+    pairs = []
+    for line in (raw or "").splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        parts = _PAIR_SEP.split(line, maxsplit=1)
+        if len(parts) == 2 and parts[0]:
+            pairs.append({"label": parts[0], "value": parts[1]})
+        else:
+            pairs.append({"label": "", "value": line})
+    return pairs
+
+
+def card_shape(items: list[dict[str, str]], _current: dict[str, str]) -> dict[str, str]:
+    """사진 카드 — 빈 칸은 빼고(화면이 없는 칸을 숨긴다), 사양 · 사례는 줄 → 목록."""
+    cards = []
+    for item in items:
+        card: dict[str, Any] = {}
+        for key, value in item.items():
+            if not value:
+                continue
+            card[key] = label_pairs(value) if key in CARD_PAIR_KEYS else value
+        if card.get("title"):
+            cards.append(card)
+    return {"cards": json.dumps(cards, ensure_ascii=False)}
+
+
+def _tags(raw: str) -> list[str]:
+    return [t.strip() for t in re.split(r"[,，\n]", raw or "") if t.strip()]
+
+
+def job_shape(items: list[dict[str, str]], _current: dict[str, str]) -> dict[str, str]:
+    """채용 공고 — 꼬리표는 쉼표 · 줄로 나눈 목록, 빈 칸은 뺀다."""
+    jobs = []
+    for item in items:
+        if not item.get("title"):
+            continue
+        job: dict[str, Any] = {k: v for k, v in item.items() if v and k != "tags"}
+        if _tags(item.get("tags", "")):
+            job["tags"] = _tags(item["tags"])
+        jobs.append(job)
+    return {"jobs": json.dumps(jobs, ensure_ascii=False)}
+
+
 # 샘플에서 빠졌지만 이미 넣은 사업체 블록의 연결을 지키려고 남긴 배치 (T-314)
 LEGACY_CODE_LAYOUTS: frozenset[tuple[str, str, str | None]] = frozenset(
     {
@@ -421,12 +472,28 @@ CODE_WIDGETS: dict[tuple[str, str, str | None], Widget] = {
     # 기업형 회사 블록 (T-314e) — 목록 칸을 그대로 채운다. 위 area-rows ·
     # photo-gallery · criteria-cards 는 샘플에서 빠졌지만 이미 넣은 사업체를 위해
     # 남긴다 (LEGACY_CODE_LAYOUTS)
+    # 제품 사양 · 프로젝트 사례 · 뉴스 날짜까지 (T-353) — 화면은 있는 칸만 그린다
     (DYNA, "CONTENT_BLOCK", "corp-cards"): Widget(
         "사진 카드",
-        (_PHOTO, Slot("tag", "꼬리표", KIND_TEXT), _TITLE, _DESC, _LINK),
+        (
+            _PHOTO,
+            Slot("tag", "꼬리표", KIND_TEXT),
+            _TITLE,
+            _DESC,
+            Slot("status", "상태 (사례)", KIND_TEXT),
+            Slot("specs", "사양 (줄마다 '이름: 값')", KIND_TEXT, lines=True),
+            Slot("story", "사례 (줄마다 '제목: 내용')", KIND_TEXT, lines=True),
+            Slot("meta_left", "아래 왼쪽 (날짜)", KIND_TEXT),
+            Slot("meta_right", "아래 오른쪽 (출처)", KIND_TEXT),
+            Slot("link_label", "버튼 글자", KIND_TEXT),
+            _LINK,
+            Slot("link2_label", "두 번째 버튼 글자", KIND_TEXT),
+            Slot("link2_url", "두 번째 링크", KIND_LINK),
+        ),
         "cards",
         (),
         12,
+        card_shape,
     ),
     (DYNA, "CONTENT_BLOCK", "corp-faq"): Widget(
         "자주 묻는 질문",
@@ -453,13 +520,16 @@ CODE_WIDGETS: dict[tuple[str, str, str | None], Widget] = {
     (DYNA, "CONTENT_BLOCK", "corp-jobs"): Widget(
         "채용 공고",
         (
+            Slot("tags", "꼬리표 (쉼표로)", KIND_TEXT),
             _TITLE,
             Slot("text", "설명", KIND_TEXT),
+            Slot("apply_label", "버튼 글자", KIND_TEXT),
             Slot("apply_url", "지원 링크", KIND_LINK),
         ),
         "jobs",
         (),
         12,
+        job_shape,
     ),
     # 목록 안 목록 (T-347)
     (DYNA, "HISTORY_TIMELINE", None): Widget(
