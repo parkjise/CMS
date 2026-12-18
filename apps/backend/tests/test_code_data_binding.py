@@ -68,6 +68,7 @@ async def _insert_template(code: str) -> str:
 async def templates(contents_on: dict):
     ids = {"oliva": await _insert_template(OLIVA)}
     ids["hospital"] = await _insert_template(HOSPITAL)
+    ids["luma"] = await _insert_template("TPL_LUMA")
     yield ids
     for sql in (
         "DELETE FROM template_change_history WHERE tenant_id = :t",
@@ -192,7 +193,8 @@ class TestRegistry:
         # 다이나 기업형 블록 4개 더함, 옛 블록 3개는 이미 넣은 사업체용 (T-314e)
         # 목록 안 목록 블록 2개 — 연혁 · 고객사 (T-347)
         # 인증 · 실적 레퍼런스 · 영상 · 사업장 4개 (T-348)
-        assert len(data_binding.CODE_WIDGETS) == 24
+        # 루마 의료진 2 · 진료 과목 · 문답 2 (T-349)
+        assert len(data_binding.CODE_WIDGETS) == 29
         for (code, stype, layout), widget in data_binding.CODE_WIDGETS.items():
             if (code, stype, layout) in data_binding.LEGACY_CODE_LAYOUTS:
                 continue
@@ -209,8 +211,10 @@ class TestRegistry:
             items = found[0][widget.setting_key]
             # 자리 key 는 템플릿 목록 칸 그대로 — 화면이 그 칸을 읽는다.
             # 목록 안 목록(T-347)은 묶는 함수가 그 칸 모양을 만든다
+            # 루마 진료 과목 링크(url)는 샘플엔 없고 화면이 page 다음으로 읽는다 (T-349)
             if widget.shape is None:
-                assert {s.key for s in widget.slots} <= set(items[0]), (code, layout)
+                extra = {s.key for s in widget.slots} - set(items[0])
+                assert extra <= {"url"}, (code, layout, extra)
             assert widget.displays == ()
             assert any(s.required for s in widget.slots)
 
