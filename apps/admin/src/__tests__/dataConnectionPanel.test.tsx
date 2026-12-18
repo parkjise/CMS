@@ -264,6 +264,78 @@ describe('코드형 템플릿 블록 (T-310)', () => {
     expect(screen.queryByText('출력 방식')).toBeNull()
   })
 
+  it(
+    '연혁 강조 자리는 예 · 아니오 칸만 · 미리보기는 예/아니오로 (T-347)',
+    { timeout: 15000 },
+    async () => {
+      const history = view({
+        section_type: 'HISTORY_TIMELINE',
+        widget: {
+          label: '연혁',
+          repeat: true,
+          displays: [],
+          max_limit: 60,
+          slots: [
+            { key: 'year', label: '연도', kind: 'text', required: true },
+            { key: 'event', label: '내용', kind: 'text', required: true },
+            { key: 'highlight', label: '강조', kind: 'flag', required: false },
+          ],
+        },
+        sources: [
+          {
+            kind: 'content_type',
+            id: 't1',
+            name: '연혁',
+            is_active: true,
+            fields: [
+              { key: 'title', label: '제목', kind: 'text', reason: null },
+              { key: 'field:year', label: '연도', kind: 'text', reason: null },
+              { key: 'field:highlight', label: '강조', kind: 'flag', reason: null },
+            ],
+            categories: [],
+            sorts: ['order', 'latest', 'title'],
+            suggested_mapping: { year: 'field:year', event: 'title', highlight: 'field:highlight' },
+          },
+        ],
+      })
+      get.mockImplementation((url: string) =>
+        Promise.resolve({ data: { data: url.endsWith('/data-source') ? history : [] } })
+      )
+      post.mockResolvedValue({
+        data: {
+          data: {
+            available: true,
+            items: [
+              { year: '2026', event: '새 홈페이지', highlight: 'true' },
+              { year: '2020', event: '2호점', highlight: '' },
+            ],
+            empty_text: null,
+          },
+        },
+      })
+      const user = userEvent.setup()
+      renderWithQuery(<DataConnectionPanel pageId="p1" section={section('HISTORY_TIMELINE')} />)
+      await user.click(await screen.findByRole('radio', { name: '콘텐츠 연결' }))
+      expect(screen.getByLabelText(/표시 개수 \(최대 60개\)/)).toHaveAttribute('max', '60')
+      const mapping = screen.getByRole('list', { name: '필드 매핑' })
+      expect(within(mapping).getByLabelText('강조')).toHaveValue('field:highlight')
+      const flagInText = within(within(mapping).getByLabelText(/내용/)).getByRole('option', {
+        name: /강조/,
+      })
+      expect(flagInText).toBeDisabled()
+      expect(flagInText).toHaveTextContent('글자 자리에는 예 · 아니오 칸을 넣을 수 없어요.')
+      const textInFlag = within(within(mapping).getByLabelText('강조')).getByRole('option', {
+        name: /^← 제목/,
+      })
+      expect(textInFlag).toBeDisabled()
+
+      await user.click(screen.getByRole('button', { name: '데이터 미리보기' }))
+      const list = await screen.findByRole('region', { name: '데이터 미리보기' })
+      expect(within(list).getByText('예')).toBeInTheDocument()
+      expect(within(list).getByText('아니오')).toBeInTheDocument()
+    }
+  )
+
   it('연결할 수 없는 블록 안내에 코드형 목록 블록도 적는다', async () => {
     get.mockResolvedValue({ data: { data: view({ supported: false, widget: null, sources: [] }) } })
     renderWithQuery(<DataConnectionPanel pageId="p1" section={section('SUB_HERO')} />)
