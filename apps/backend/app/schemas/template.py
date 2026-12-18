@@ -77,3 +77,84 @@ class TemplateSwitchImpact(BaseModel):
     carried_count: int = 0
     # 내 콘텐츠 유지일 때 지금 템플릿에서 고친 메뉴가 옮겨지는지 (T-329)
     menu_carried: bool = False
+
+
+class SwitchSectionDetail(BaseModel):
+    """블록 하나 — 바꾸면 어떻게 되는지 (T-354)"""
+
+    id: uuid.UUID
+    label: str
+    section_type: str
+    # 고객이 고친 칸 수
+    edited_count: int
+    # 콘텐츠 관리 · 게시판에 연결한 블록
+    bound: bool
+    # kept · new_block · sample · common_planned · review
+    result: str
+    reason: str
+
+
+class SwitchPageDetail(BaseModel):
+    page_key: str
+    title: str
+    # kept · common_planned · review
+    result: str
+    reason: str
+    sections: list[SwitchSectionDetail]
+
+
+class SwitchNewPage(BaseModel):
+    page_key: str
+    title: str
+
+
+class SwitchMenuDetail(BaseModel):
+    label: str
+    type: str
+    target: str | None
+    depth: int
+    visible: bool
+    # kept · dropped · new
+    result: str
+    reason: str
+
+
+class SwitchPageFlag(BaseModel):
+    """숨김 · 회원 전용 · 비밀번호 · 검색 제외 · 이동 · 미발행 초안"""
+
+    page_key: str
+    title: str
+    # hidden · members · password · noindex · redirect · draft
+    kind: str
+    # redirect: 옛 주소, draft: changed · unpublished
+    note: str
+    # 새 템플릿에서도 그 페이지가 있는지
+    kept: bool
+
+
+class SwitchSummary(BaseModel):
+    kept: int
+    new_block: int
+    sample: int
+    common_planned: int
+    review: int
+    pages_kept: int
+    pages_common: int
+    pages_new: int
+    menu_kept: int
+    menu_dropped: int
+    menu_new: int
+    # 적용을 막는 문제 수 (주소 충돌)
+    blocking: int
+
+
+class TemplateSwitchDetail(BaseModel):
+    """템플릿 전환 영향 상세 — 저장 없이 계산 (T-354, '내 콘텐츠 유지' 기준)"""
+
+    summary: SwitchSummary
+    menu_saved: bool
+    menu_carried: bool
+    pages: list[SwitchPageDetail]
+    new_pages: list[SwitchNewPage]
+    menu: list[SwitchMenuDetail]
+    flags: list[SwitchPageFlag]

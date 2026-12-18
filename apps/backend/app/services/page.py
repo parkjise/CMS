@@ -416,6 +416,11 @@ async def _publish_states(db: AsyncSession, tenant_id: UUID) -> dict[str, str]:
     return states
 
 
+async def publish_states(db: AsyncSession, tenant_id: UUID) -> dict[str, str]:
+    """페이지마다 발행 상태 — 전환 미리보기의 미발행 초안 (T-354)"""
+    return await _publish_states(db, tenant_id)
+
+
 async def _editor_emails(db: AsyncSession, rows: list[Page]) -> dict[UUID, str]:
     ids = {r.updated_by for r in rows if r.updated_by}
     if not ids:

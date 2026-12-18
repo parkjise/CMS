@@ -10,6 +10,7 @@ import { SampleReminder } from '@/components/dashboard/SampleReminder'
 import { countSampleSettings, sampleKeys } from '@/lib/sampleContent'
 import type { Section } from '@/hooks/useSections'
 import type { TemplateItem } from '@/hooks/useTemplates'
+import { renderWithQuery } from './renderWithQuery'
 
 const codeTemplate: TemplateItem = {
   id: 'tpl-code',
@@ -62,7 +63,7 @@ describe('ApplyConfirmDialog — 콘텐츠 모드 (T-120)', () => {
   it('샘플이 있는 템플릿은 기본 "유지"로 적용한다', async () => {
     const user = userEvent.setup()
     const onConfirm = vi.fn()
-    render(
+    renderWithQuery(
       <ApplyConfirmDialog
         template={codeTemplate}
         isApplying={false}
@@ -79,7 +80,7 @@ describe('ApplyConfirmDialog — 콘텐츠 모드 (T-120)', () => {
   it('"샘플로 교체"를 고르면 경고와 함께 replace_with_sample 로 적용한다', async () => {
     const user = userEvent.setup()
     const onConfirm = vi.fn()
-    render(
+    renderWithQuery(
       <ApplyConfirmDialog
         template={codeTemplate}
         isApplying={false}
@@ -96,7 +97,7 @@ describe('ApplyConfirmDialog — 콘텐츠 모드 (T-120)', () => {
   it('템플릿을 처음 고르는 새 사업체는 "샘플로 교체"를 추천 · 기본 선택 (T-324)', async () => {
     const user = userEvent.setup()
     const onConfirm = vi.fn()
-    render(
+    renderWithQuery(
       <ApplyConfirmDialog
         template={codeTemplate}
         fresh
@@ -114,7 +115,7 @@ describe('ApplyConfirmDialog — 콘텐츠 모드 (T-120)', () => {
   })
 
   it('롤백 안내는 7일 — 변경 이력은 7일 뒤 지워진다 (T-324)', () => {
-    render(
+    renderWithQuery(
       <ApplyConfirmDialog
         template={codeTemplate}
         isApplying={false}
@@ -127,7 +128,7 @@ describe('ApplyConfirmDialog — 콘텐츠 모드 (T-120)', () => {
   })
 
   it('샘플이 없는 템플릿은 선택지를 보여주지 않는다', () => {
-    render(
+    renderWithQuery(
       <ApplyConfirmDialog
         template={{ ...codeTemplate, has_sample_content: false, renderer: 'theme' }}
         isApplying={false}
