@@ -39,6 +39,8 @@ CONTENT_PRESETS: dict[str, dict[str, Any]] = {
                 "min": 1,
                 "max": 12,
             },
+            # 강조 표시 — 코드형 연혁 블록이 굵게 보여 준다 (T-347)
+            {"field_key": "highlight", "label": "강조", "field_type": "BOOLEAN"},
         ],
     },
     "team": {

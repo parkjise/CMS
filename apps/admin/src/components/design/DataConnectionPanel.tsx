@@ -58,7 +58,7 @@ export function DataConnectionPanel({ pageId, section }: DataConnectionPanelProp
       <p className="rounded-lg bg-slate-50 p-4 text-sm leading-relaxed text-slate-600">
         {LINKED_IN_FORM.has(section.section_type)
           ? '이 섹션은 [콘텐츠] 탭에서 보여 줄 콘텐츠 · 게시판을 골라요.'
-          : '이 위젯은 데이터 연결을 쓸 수 없어요. 카드 그리드 · 자주 묻는 질문 · 텍스트 위젯과 코드형 템플릿의 메뉴 · 카드 · 사진 · 문답 같은 목록 블록을 연결할 수 있어요.'}
+          : '이 위젯은 데이터 연결을 쓸 수 없어요. 카드 그리드 · 자주 묻는 질문 · 텍스트 위젯과 코드형 템플릿의 메뉴 · 카드 · 사진 · 문답 · 연혁 · 고객사 같은 목록 블록을 연결할 수 있어요.'}
       </p>
     )
   }
@@ -529,7 +529,13 @@ function PreviewList({
                   <div key={s.key} className="flex gap-2 text-xs">
                     <dt className="w-16 shrink-0 text-slate-400">{s.label}</dt>
                     <dd className="min-w-0 flex-1 truncate text-slate-800">
-                      {item[s.key]?.startsWith('post:') ? '게시글 주소' : item[s.key] || '—'}
+                      {s.kind === 'flag'
+                        ? item[s.key] === 'true'
+                          ? '예'
+                          : '아니오'
+                        : item[s.key]?.startsWith('post:')
+                          ? '게시글 주소'
+                          : item[s.key] || '—'}
                     </dd>
                   </div>
                 ))}

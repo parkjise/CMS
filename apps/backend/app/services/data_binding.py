@@ -20,6 +20,7 @@
 
 import json
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
@@ -56,13 +57,21 @@ SOURCE_BOARD = "board"
 KIND_TEXT = "text"
 KIND_IMAGE = "image"
 KIND_LINK = "link"
+KIND_FLAG = "flag"  # 예 · 아니오 — 강조 표시 같은 자리만 (T-347)
+FLAG_TRUE = "true"
 # 자리 종류 → 넣을 수 있는 칸 종류 (주소는 글자 자리에도)
 ACCEPTS: dict[str, frozenset[str]] = {
     KIND_TEXT: frozenset({KIND_TEXT, KIND_LINK}),
     KIND_IMAGE: frozenset({KIND_IMAGE}),
     KIND_LINK: frozenset({KIND_LINK}),
+    KIND_FLAG: frozenset({KIND_FLAG}),
 }
-KIND_LABELS = {KIND_TEXT: "글자", KIND_IMAGE: "사진", KIND_LINK: "링크"}
+KIND_LABELS = {
+    KIND_TEXT: "글자",
+    KIND_IMAGE: "사진",
+    KIND_LINK: "링크",
+    KIND_FLAG: "예 · 아니오",
+}
 
 LIMIT_MIN = 1
 LIMIT_MAX = content_section.COUNT_MAX
@@ -127,6 +136,14 @@ class Widget:
     displays: tuple[str, ...] = ()
     # 반복 위젯 개수 상한 — 코드형 템플릿 블록은 디자인에 맞는 만큼 (T-309)
     max_limit: int = LIMIT_MAX
+    # 목록 안 목록 블록 (T-347) — 연결 결과(항목마다 한 줄)를 블록 칸 값(JSON 글자)으로
+    # 묶는다. 둘째 인자는 지금 직접 입력 값(아이콘처럼 데이터에 없는 것을 이어 쓴다).
+    # 없으면 setting_key 하나에 항목 목록 그대로
+    shape: Callable[[list[dict[str, str]], dict[str, str]], dict[str, str]] | None = (
+        None
+    )
+    # shape 가 setting_key 말고도 채우는 칸 — 연결 중 잠그는 칸
+    extra_keys: tuple[str, ...] = ()
 
     @property
     def repeat(self) -> bool:
@@ -177,6 +194,104 @@ _LINK = Slot("link_url", "링크", KIND_LINK)
 DYNA = "TPL_DYNA"
 OLIVA = "TPL_OLIVA"
 _DISHES = Widget("대표 메뉴", (_PHOTO, _NAME_IT, _NAME, _PRICE, _DESC), "dishes", (), 6)
+
+# ── 목록 안 목록 블록 (T-347) ──
+HISTORY_MAX = 60  # 연혁은 사건이 많다 — 연도 · 월로 묶어 한 블록
+HISTORY_RANGE_YEARS = 4  # 위쪽 구간 탭 — 가장 이른 해부터 4년씩
+PARTNER_GROUP_OTHER = "기타"
+PARTNER_ICON = "ri-building-line"
+
+
+def _int(raw: str | None) -> int | None:
+    try:
+        return int(float(str(raw or "").replace(",", "").strip()))
+    except ValueError:
+        return None
+
+
+def _json_list(raw: str | None) -> list[Any]:
+    try:
+        value = json.loads(raw or "[]")
+    except ValueError:
+        return []
+    return value if isinstance(value, list) else []
+
+
+def history_shape(
+    items: list[dict[str, str]], _current: dict[str, str]
+) -> dict[str, str]:
+    """연혁 — 항목(사건) 한 줄씩 → 연도(최근부터) · 월(최근부터) · 사건(데이터 순).
+
+    연도 사진은 그 해 첫 사진. 월이 없으면 0(화면은 월 글자 없이). 연도 · 내용이
+    없는 항목은 뺀다. 구간 탭은 가장 이른 해부터 4년씩, 마지막 구간은 가장 최근 해까지.
+    """
+    years: dict[int, dict[str, Any]] = {}
+    for item in items:
+        year, text = _int(item.get("year")), (item.get("event") or "").strip()
+        if year is None or not text:
+            continue
+        entry = years.setdefault(year, {"image_url": "", "months": {}})
+        if not entry["image_url"]:
+            entry["image_url"] = item.get("image_url") or ""
+        month = _int(item.get("month"))
+        month = month if month is not None and 1 <= month <= 12 else 0
+        entry["months"].setdefault(month, []).append(
+            {"text": text, "highlight": item.get("highlight") == FLAG_TRUE}
+        )
+    shaped = []
+    for year in sorted(years, reverse=True):
+        entry = years[year]
+        row: dict[str, Any] = {"year": year}
+        if entry["image_url"]:
+            row["image_url"] = entry["image_url"]
+        row["months"] = [
+            {"month": month, "events": events}
+            for month, events in sorted(entry["months"].items(), reverse=True)
+        ]
+        shaped.append(row)
+    ranges = []
+    if years:
+        start, last = min(years), max(years)
+        while start <= last:
+            end = min(start + HISTORY_RANGE_YEARS - 1, last)
+            ranges.append({"from": start, "to": end})
+            start += HISTORY_RANGE_YEARS
+        ranges.reverse()
+    return {
+        "years": json.dumps(shaped, ensure_ascii=False),
+        "ranges": json.dumps(ranges, ensure_ascii=False),
+    }
+
+
+def partner_shape(
+    items: list[dict[str, str]], current: dict[str, str]
+) -> dict[str, str]:
+    """고객사 · 파트너 — 묶음(카테고리) 처음 나온 순서, 묶음 없으면 '기타'.
+
+    묶음 아이콘은 데이터에 없다 — 직접 입력해 둔 같은 이름 묶음의 아이콘, 없으면 기본.
+    """
+    icons = {
+        str(g.get("title") or ""): g.get("icon_class")
+        for g in _json_list(current.get("groups"))
+        if isinstance(g, dict)
+    }
+    groups: dict[str, list[dict[str, str]]] = {}
+    for item in items:
+        name = (item.get("name") or "").strip()
+        if not name:
+            continue
+        partner = {"name": name}
+        if item.get("logo_url"):
+            partner["logo_url"] = item["logo_url"]
+        title = (item.get("group") or "").strip() or PARTNER_GROUP_OTHER
+        groups.setdefault(title, []).append(partner)
+    shaped = [
+        {"icon_class": icons.get(title) or PARTNER_ICON, "title": title, "partners": p}
+        for title, p in groups.items()
+    ]
+    return {"groups": json.dumps(shaped, ensure_ascii=False)}
+
+
 # 샘플에서 빠졌지만 이미 넣은 사업체 블록의 연결을 지키려고 남긴 배치 (T-314)
 LEGACY_CODE_LAYOUTS: frozenset[tuple[str, str, str | None]] = frozenset(
     {
@@ -251,6 +366,34 @@ CODE_WIDGETS: dict[tuple[str, str, str | None], Widget] = {
         "jobs",
         (),
         12,
+    ),
+    # 목록 안 목록 (T-347)
+    (DYNA, "HISTORY_TIMELINE", None): Widget(
+        "연혁",
+        (
+            Slot("year", "연도", KIND_TEXT, required=True),
+            Slot("month", "월", KIND_TEXT),
+            Slot("event", "내용", KIND_TEXT, required=True),
+            Slot("highlight", "강조", KIND_FLAG),
+            Slot("image_url", "연도 사진", KIND_IMAGE),
+        ),
+        "years",
+        (),
+        HISTORY_MAX,
+        history_shape,
+        ("ranges",),
+    ),
+    (DYNA, "CONTENT_BLOCK", "corp-partners"): Widget(
+        "고객사 · 파트너",
+        (
+            Slot("name", "회사 이름", KIND_TEXT, required=True),
+            Slot("logo_url", "로고", KIND_IMAGE),
+            Slot("group", "묶음", KIND_TEXT),
+        ),
+        "groups",
+        (),
+        LIMIT_MAX,
+        partner_shape,
     ),
     (OLIVA, "CONTENT_BLOCK", "menu-showcase"): _DISHES,
     (OLIVA, "CONTENT_BLOCK", "menu-signature"): _DISHES,
@@ -378,6 +521,10 @@ _DEFAULTS: dict[str, tuple[str, ...]] = {
     "title_it": ("title",),
     "text": ("summary", "body"),
     "alt": ("title",),
+    # 목록 안 목록 (T-347)
+    "event": ("title",),
+    "logo_url": ("thumbnail",),
+    "group": ("category",),
 }
 
 
@@ -398,6 +545,7 @@ _CONTENT_BUILTINS = (
     SourceField("body", "본문", KIND_TEXT),
     SourceField("thumbnail", "대표 사진", KIND_IMAGE),
     SourceField("published_at", "공개일", KIND_TEXT),
+    SourceField("category", "카테고리", KIND_TEXT),
 )
 _BOARD_BUILTINS = (
     SourceField("title", "제목", KIND_TEXT),
@@ -411,7 +559,6 @@ _TEXT_TYPES = frozenset(
 )
 _REASONS = {
     "MULTI_SELECT": "여러 값을 고르는 칸이라 한 자리에 넣을 수 없어요.",
-    "BOOLEAN": "예 · 아니오 칸이라 넣을 수 없어요.",
     "RATING": "별점 칸이라 넣을 수 없어요.",
     "VIDEO": "동영상 칸은 넣을 수 없어요.",
     "FILE": "파일 칸은 넣을 수 없어요.",
@@ -428,6 +575,8 @@ def custom_field(key: str, label: str, field_type: str) -> SourceField:
         return SourceField(full, label, KIND_LINK)
     if field_type == "IMAGE":
         return SourceField(full, label, KIND_IMAGE)
+    if field_type == "BOOLEAN":
+        return SourceField(full, label, KIND_FLAG)
     return SourceField(
         full, label, None, _REASONS.get(field_type, "넣을 수 없는 칸이에요.")
     )
@@ -833,6 +982,8 @@ def _value(field: SourceField, row: dict[str, Any], board_slug: str | None) -> s
     if key.startswith("field:"):
         name = key.removeprefix("field:")
         value = next((f["value"] for f in row["fields"] if f["key"] == name), None)
+        if field.kind == KIND_FLAG:
+            return FLAG_TRUE if value is True or value == FLAG_TRUE else ""
         if isinstance(value, list | dict):
             return body_text(value, TEXT_MAX)
         return " ".join(str(value).split())[:TEXT_MAX] if value is not None else ""
@@ -938,11 +1089,22 @@ async def resolve(
     return result
 
 
+def list_values(
+    widget: Widget, items: list[dict[str, str]], current: dict[str, str]
+) -> dict[str, str]:
+    """반복 위젯의 칸 값(JSON 글자) — 목록 안 목록 블록은 묶어서 (T-347)."""
+    assert widget.setting_key is not None
+    if widget.shape is not None:
+        return widget.shape(items, current)
+    return {widget.setting_key: json.dumps(items, ensure_ascii=False)}
+
+
 def _with_values(
     section: PublicSectionResponse, widget: Widget, items: list[dict[str, str]]
 ) -> PublicSectionResponse:
+    current = {s.field_key: s.field_value or "" for s in section.settings}
     values: dict[str, str] = (
-        {widget.setting_key: json.dumps(items, ensure_ascii=False)}
+        list_values(widget, items, current)
         if widget.setting_key
         else (items[0] if items else {s.key: "" for s in widget.slots})
     )
@@ -951,7 +1113,7 @@ def _with_values(
         PublicSettingItem(
             field_key=key,
             field_value=value,
-            value_type="JSON" if key == widget.setting_key else "STRING",
+            value_type="JSON" if widget.setting_key else "STRING",
         )
         for key, value in values.items()
     ]
@@ -1245,7 +1407,7 @@ def bound_settings(widget: Widget | None) -> set[str]:
     if widget is None:
         return set()
     if widget.setting_key:
-        return {widget.setting_key}
+        return {widget.setting_key, *widget.extra_keys}
     return {s.key for s in widget.slots}
 
 
@@ -1271,12 +1433,19 @@ async def local_copy(
             status_code=status.HTTP_409_CONFLICT, detail=MSG_DETACH_UNAVAILABLE
         )
     if widget.setting_key:
+        current = {
+            row.field_key: row.field_value or ""
+            for row in (
+                await db.execute(
+                    select(SectionSetting).where(
+                        SectionSetting.section_id == section.id
+                    )
+                )
+            ).scalars()
+        }
         return [
-            {
-                "field_key": widget.setting_key,
-                "field_value": json.dumps(items, ensure_ascii=False),
-                "value_type": "JSON",
-            }
+            {"field_key": key, "field_value": value, "value_type": "JSON"}
+            for key, value in list_values(widget, items, current).items()
         ]
     first = items[0] if items else {}
     return [

@@ -125,6 +125,63 @@ describe('dyna 서브 페이지 (T-122)', () => {
     expect(container.querySelector('.history-timeline__current-year')).toHaveTextContent('2026')
   })
 
+  it('연혁: 콘텐츠 연결로 월 없는 사건이 오면 월 글자 없이 (T-347)', () => {
+    const sections = resolvePageSections(dynaManifest, dynaSample, [], 'about-history').map((r) =>
+      r.section.section_type === 'HISTORY_TIMELINE'
+        ? {
+            ...r,
+            section: {
+              ...r.section,
+              bound_keys: ['ranges', 'years'],
+              settings: [
+                ...r.section.settings.filter(
+                  (item) => !['ranges', 'years'].includes(item.field_key)
+                ),
+                {
+                  field_key: 'ranges',
+                  field_value: JSON.stringify([{ from: 2026, to: 2026 }]),
+                  value_type: 'JSON',
+                },
+                {
+                  field_key: 'years',
+                  field_value: JSON.stringify([
+                    {
+                      year: 2026,
+                      months: [
+                        { month: 10, events: [{ text: '새 홈페이지', highlight: true }] },
+                        { month: 0, events: [{ text: '연중 행사', highlight: false }] },
+                      ],
+                    },
+                  ]),
+                  value_type: 'JSON',
+                },
+              ],
+            },
+          }
+        : r
+    )
+    const { container } = render(
+      <DynaTemplate
+        site={site}
+        tenantSlug="demo"
+        pageKey="about-history"
+        sections={sections}
+        siteInfo={resolveSiteInfo(dynaSample, site)}
+        preview={false}
+      />
+    )
+    const months = container.querySelectorAll('.history-timeline__month-label')
+    expect(months).toHaveLength(2)
+    expect(months[0].tagName).toBe('TIME')
+    expect(months[0]).toHaveTextContent('10월')
+    expect(months[1].tagName).toBe('SPAN')
+    expect(months[1]).toHaveTextContent('')
+    expect(screen.getByText('연중 행사')).toBeInTheDocument()
+    expect(container.querySelector('.history-timeline__event--highlight')).toHaveTextContent(
+      '새 홈페이지'
+    )
+  })
+
   it('오시는 길: 거점 카드 2개(주소 · 연락처 · 길찾기) + 지도 (T-314b)', () => {
     const { container } = renderPage('about-location')
     const location = container.querySelector('section.corp-location') as HTMLElement

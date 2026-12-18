@@ -474,6 +474,17 @@ async def public_items(
     refs = await content_schema.public_references(
         db, tenant.id, wanted, include_drafts=include_drafts
     )
+    # 카테고리 이름 — 코드형 블록 묶음(고객사 · 파트너)에 쓴다 (T-347)
+    category_ids = {item.category_id for item in items if item.category_id}
+    category_names: dict[UUID, str] = {}
+    if category_ids:
+        rows = await db.execute(
+            select(ContentCategory.id, ContentCategory.name).where(
+                ContentCategory.id.in_(category_ids),
+                ContentCategory.deleted_at.is_(None),
+            )
+        )
+        category_names = {row.id: row.name for row in rows}
     result = [
         {
             "id": item.id,
@@ -484,12 +495,24 @@ async def public_items(
             "fields": _public_fields(fields, item.data or {}, refs),
             "published_at": item.published_at,
             "is_draft": item.status == STATUS_DRAFT,
+            "category": category_names.get(item.category_id, "")
+            if item.category_id
+            else "",
         }
         for item in items
     ]
     if preview is not None:
         result = _with_preview(result, preview, fields, refs, with_body, limit)
     return result
+
+
+def _snap_category(snap: dict[str, Any], fallback: UUID | None) -> UUID | None:
+    if "category_id" not in snap:
+        return fallback
+    try:
+        return UUID(str(snap["category_id"])) if snap["category_id"] else None
+    except ValueError:
+        return None
 
 
 def _with_preview(
@@ -578,6 +601,8 @@ async def _published(db: AsyncSession, items: list[Any]) -> list[Any]:
                 thumbnail_url=snap.get("thumbnail_url"),
                 published_at=item.published_at,
                 status=item.status,
+                # 공개본의 카테고리 — 코드형 고객사 묶음(T-347)
+                category_id=_snap_category(snap, item.category_id),
             )
         )
     return shown
