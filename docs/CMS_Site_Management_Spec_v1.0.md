@@ -115,6 +115,7 @@
 - **API:** `GET/POST /api/v1/site-settings/popups`, `PUT/DELETE /api/v1/site-settings/popups/{id}`(삭제는 소프트), `PUT /api/v1/site-settings/popups/order {ids}`(지금 목록과 같아야 함, 아니면 400). 쓰기마다 사이트 캐시를 비운다.
 - **DB:** `popups` (tenant_id · title · image_url · link_url · new_window · starts_at · ends_at · display_order · is_active · created_at · updated_at · deleted_at), RLS, 마이그레이션 0081. 사업체 파기 대상(`PURGE_TABLES`), 미사용 파일 정리는 지우지 않은 팝업 사진을 남긴다.
 - **공개 사이트:** `/api/public/site/{slug}` 의 `popups` — 켜져 있고 끝나지 않은 팝업(시작 전 포함). 홈페이지가 브라우저 시각으로 노출 기간을 거른다(사이트 캐시 10분이 시작 시각을 넘겨도 맞게).
+- **링크 주소 (T-350, 고객 QA 2026-12-18):** `/winter` 처럼 사이트 안 주소(`/` 로 시작)는 홈페이지가 이 사이트 주소(`/{slug}/winter`, 고객 도메인이면 그대로)로 바꿔 연다. 이미 `/{slug}` 로 시작하면 그대로, 외부 주소 · `//` · `tel:` 은 그대로. 코드형 · 테마형 팝업 모두 (`lib/popupLink.ts`).
 - **홈페이지(dyna):** 메인 화면에서만, 딤 배경 가운데 팝업. 두 장 이상이면 넘기기(자동 4.5초 · 1 / N). '오늘 하루 보지 않기'(고르면 바로 닫고 24시간, 사업체마다 따로 — localStorage), 닫기 · 배경 · Esc. 열린 동안 본문 스크롤 잠금 · 메인 슬라이드 자동 넘김 · 영상 정지, 닫기 버튼에 초점. 편집 모드에서는 띄우지 않는다.
 - **홈페이지(테마형, T-300 ✅):** 테마형 홈(`/{slug}`)에서도 같은 동작 — 테마 색(`--color-primary`) 아래 막대, 여러 장이면 좌우 화살표 · 1 / N · 자동 4.5초(마우스를 올리거나 움직임 줄이기 설정이면 멈춤). 열고 닫기 · 오늘 하루 · Esc · 편집 모드 처리는 dyna 와 같은 코드(`lib/usePopupDialog.ts`)를 쓴다. 템플릿 미리보기에는 띄우지 않는다.
 
