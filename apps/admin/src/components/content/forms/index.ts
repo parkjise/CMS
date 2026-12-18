@@ -23,6 +23,24 @@ export const SECTION_FORMS: Record<string, SectionFormComponent> = {
   CONTENT_LIST: ContentListForm,
 }
 
-export function getFormForType(sectionType: string): SectionFormComponent {
-  return SECTION_FORMS[sectionType] ?? GenericForm
+/**
+ * 코드형 템플릿(다이나 · 올리바 · 루마)의 같은 종류 섹션이 쓰는 칸 — 이 중 하나라도 있으면
+ * 테마형 전용 폼(intro_text · services_list …)이 아니라 섹션에 실제로 있는 칸을 보여 주는
+ * 기본 폼을 쓴다. 전용 폼은 홈페이지가 읽지 않는 칸에 저장했다 (T-350, 고객 QA 2026-12-18)
+ */
+const CODE_SHAPE_KEYS: Record<string, string[]> = {
+  INTRO: ['eyebrow', 'title', 'description'],
+  SERVICES: ['eyebrow', 'title', 'cards'],
+  MAP: ['eyebrow', 'title', 'directions', 'map_embed_url'],
+}
+
+export function getFormForType(
+  sectionType: string,
+  settings: { field_key: string }[] = []
+): SectionFormComponent {
+  const Form = SECTION_FORMS[sectionType]
+  if (!Form) return GenericForm
+  const codeKeys = CODE_SHAPE_KEYS[sectionType]
+  if (codeKeys && settings.some((s) => codeKeys.includes(s.field_key))) return GenericForm
+  return Form
 }

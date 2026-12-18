@@ -4,7 +4,8 @@ import { api } from '@/lib/api'
 
 /** 데이터 연결 (T-282, PM-05) — 서버 `/sections/{id}/data-source` 와 같은 모양 */
 
-export type SlotKind = 'text' | 'image' | 'link'
+/** flag: 예 · 아니오 — 강조 표시 같은 자리만 (T-347) */
+export type SlotKind = 'text' | 'image' | 'link' | 'flag'
 export type SourceKind = 'content_type' | 'board'
 
 export interface DataSlot {
@@ -91,8 +92,14 @@ export const ACCEPTS: Record<SlotKind, SlotKind[]> = {
   text: ['text', 'link'],
   image: ['image'],
   link: ['link'],
+  flag: ['flag'],
 }
-export const KIND_LABEL: Record<SlotKind, string> = { text: '글자', image: '사진', link: '링크' }
+export const KIND_LABEL: Record<SlotKind, string> = {
+  text: '글자',
+  image: '사진',
+  link: '링크',
+  flag: '예 · 아니오',
+}
 
 /** 그 자리에 그 칸을 넣을 수 없는 까닭 — 넣을 수 있으면 null */
 export function mismatchReason(slot: DataSlot, field: DataSourceField): string | null {

@@ -164,7 +164,7 @@ class TestCreate:
         assert data["type_key"] == "history"
         assert data["name"] == "연혁"
         assert data["preset_key"] == "history"
-        year, month = data["fields"]
+        year, month, highlight = data["fields"]
         assert (year["field_key"], year["field_type"], year["is_required"]) == (
             "year",
             "NUMBER",
@@ -172,6 +172,11 @@ class TestCreate:
         )
         assert year["field_options"] == {"min": 1900, "max": 2100}
         assert month["field_key"] == "month"
+        # 강조 — 코드형 연혁 블록에 연결 (T-347)
+        assert (highlight["field_key"], highlight["field_type"]) == (
+            "highlight",
+            "BOOLEAN",
+        )
         logs = await _sql(
             "SELECT action, after_value->>'type_key' FROM audit_logs"
             " WHERE tenant_id = :t AND target_type = 'content_type'",

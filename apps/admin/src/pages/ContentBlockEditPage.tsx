@@ -100,7 +100,7 @@ export function ContentBlockEditPage() {
     )
   }
 
-  const Form = getFormForType(block.section_type)
+  const Form = getFormForType(block.section_type, block.settings)
   const used = block.usage.length
 
   const submit = async (raw: SettingUpdate[]) => {

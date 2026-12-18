@@ -154,7 +154,7 @@ export function SectionEditorPage() {
   const sectionPage = section.page_key ?? 'home'
   if (sectionPage !== pageKey)
     return <Navigate to={adminPagePath(sectionPage, `/sections/${section.id}`)} replace />
-  const Form = getFormForType(section.section_type)
+  const Form = getFormForType(section.section_type, section.settings)
   const sectionPageRow = pagesQuery.data?.pages.find((p) => p.page_key === sectionPage)
   const samples = sampleKeys(section)
 
