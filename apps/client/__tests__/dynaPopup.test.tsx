@@ -192,3 +192,10 @@ describe('메인 슬라이드와 팝업 (T-299)', () => {
     expect(swipers[0].autoplay.start).toHaveBeenCalled()
   })
 })
+
+describe('MainPopup 사이트 안 링크 (T-350)', () => {
+  it('/winter 처럼 넣은 주소는 이 사이트 주소로', () => {
+    render(<MainPopup tenantSlug="demo" popups={[popup({ title: '겨울 메뉴', link_url: '/winter' })]} />)
+    expect(screen.getByRole('link', { name: '겨울 메뉴' })).toHaveAttribute('href', '/demo/winter')
+  })
+})

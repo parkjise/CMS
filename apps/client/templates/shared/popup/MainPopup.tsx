@@ -5,6 +5,7 @@ import Swiper from 'swiper'
 import { A11y, Autoplay, Pagination } from 'swiper/modules'
 import type { PublicPopup } from '@/lib/publicSite.types'
 import { usePopupDialog } from '@/lib/usePopupDialog'
+import { popupHref } from '@/lib/popupLink'
 import { popupGate } from './popupGate'
 
 export { hiddenKey } from '@/lib/usePopupDialog'
@@ -73,7 +74,7 @@ export function MainPopup({ popups, tenantSlug }: MainPopupProps) {
                       <div className="main-popup__img">
                         {popup.link_url ? (
                           <a
-                            href={popup.link_url}
+                            href={popupHref(tenantSlug, popup.link_url)}
                             {...(popup.new_window
                               ? { target: '_blank', rel: 'noopener noreferrer' }
                               : {})}

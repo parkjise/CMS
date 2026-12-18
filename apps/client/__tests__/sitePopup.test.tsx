@@ -224,3 +224,12 @@ describe('테마형 홈 화면에 팝업 연결 (T-300)', () => {
     expect(screen.getByAltText('연말 휴진 안내')).toBeInTheDocument()
   })
 })
+
+describe('SitePopup 사이트 안 링크 (T-350)', () => {
+  it('/winter 처럼 넣은 주소는 이 사이트 주소로', () => {
+    render(
+      <SitePopup tenantSlug="demo" popups={[popup({ title: '겨울 메뉴', link_url: '/winter' })]} />
+    )
+    expect(screen.getByRole('link', { name: '겨울 메뉴' })).toHaveAttribute('href', '/demo/winter')
+  })
+})

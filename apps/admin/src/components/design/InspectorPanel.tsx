@@ -283,7 +283,7 @@ function SectionContent({ section, field, pageId }: SectionContentProps) {
     return <p className="text-sm text-rose-600">섹션을 불러올 수 없습니다.</p>
   }
 
-  const Form = getFormForType(section.section_type)
+  const Form = getFormForType(section.section_type, section.settings)
   return (
     <div className="space-y-4">
       <div>

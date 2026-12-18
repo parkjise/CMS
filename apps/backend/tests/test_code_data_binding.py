@@ -190,7 +190,8 @@ def _setting(section: PublicSectionResponse, key: str) -> str | None:
 class TestRegistry:
     def test_code_blocks_with_template_list_keys(self):
         # 다이나 기업형 블록 4개 더함, 옛 블록 3개는 이미 넣은 사업체를 위해 남김 (T-314e)
-        assert len(data_binding.CODE_WIDGETS) == 18
+        # 목록 안 목록 블록 2개 — 연혁 · 고객사 (T-347)
+        assert len(data_binding.CODE_WIDGETS) == 20
         for (code, stype, layout), widget in data_binding.CODE_WIDGETS.items():
             if (code, stype, layout) in data_binding.LEGACY_CODE_LAYOUTS:
                 continue
@@ -205,8 +206,10 @@ class TestRegistry:
             ]
             assert found, (code, stype, layout)
             items = found[0][widget.setting_key]
-            # 자리 key 는 템플릿 목록 칸 그대로 — 화면이 그 칸을 읽는다
-            assert {s.key for s in widget.slots} <= set(items[0]), (code, layout)
+            # 자리 key 는 템플릿 목록 칸 그대로 — 화면이 그 칸을 읽는다.
+            # 목록 안 목록(T-347)은 묶는 함수가 그 칸 모양을 만든다
+            if widget.shape is None:
+                assert {s.key for s in widget.slots} <= set(items[0]), (code, layout)
             assert widget.displays == ()
             assert any(s.required for s in widget.slots)
 

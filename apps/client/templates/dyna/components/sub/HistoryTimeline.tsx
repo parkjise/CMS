@@ -142,10 +142,15 @@ export function HistoryTimeline(props: CodeSectionProps) {
               <ol className="history-timeline__months">
                 {y.months.map((m, mi) => (
                   <li className="history-timeline__month" key={m.month}>
-                    <time className="history-timeline__month-label" dateTime={`${y.year}-${pad(m.month)}`}>
-                      {pad(m.month)}
-                      <span className="sr-only">월</span>
-                    </time>
+                    {m.month > 0 ? (
+                      <time className="history-timeline__month-label" dateTime={`${y.year}-${pad(m.month)}`}>
+                        {pad(m.month)}
+                        <span className="sr-only">월</span>
+                      </time>
+                    ) : (
+                      // 월 없는 연혁 (콘텐츠 연결, T-347) — 자리만 두어 줄 맞춤
+                      <span className="history-timeline__month-label" aria-hidden="true" />
+                    )}
                     <ul className="history-timeline__events">
                       {m.events.map((e, ei) => (
                         <TemplateListText
@@ -158,7 +163,7 @@ export function HistoryTimeline(props: CodeSectionProps) {
                           as="li"
                           className={`history-timeline__event${e.highlight ? ' history-timeline__event--highlight' : ''}`}
                           maxLength={200}
-                          label={`${y.year}년 ${m.month}월 ${ei + 1}번 연혁`}
+                          label={`${y.year}년 ${m.month > 0 ? `${m.month}월 ` : ''}${ei + 1}번 연혁`}
                         />
                       ))}
                     </ul>
