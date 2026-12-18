@@ -120,6 +120,37 @@ export function ContentItemEditPage() {
     )
   }
 
+  // 쓸 수 있는 유형이 없으면 빈 선택 목록 대신 유형부터 만들라고 안내 (T-351, 고객 QA 2026-12-18)
+  const activeTypes = types?.types.filter((t) => t.is_active) ?? []
+  if (!itemId && !typeId && types && activeTypes.length === 0) {
+    const hasOff = types.types.length > 0
+    return (
+      <div className="space-y-6 p-6 md:p-8">
+        {back}
+        <h1 className="text-2xl font-bold text-slate-900">콘텐츠 작성</h1>
+        <section
+          aria-label="콘텐츠 유형 안내"
+          className="max-w-xl space-y-3 rounded-xl border border-slate-200 bg-white p-5"
+        >
+          <p className="text-sm font-medium text-slate-900">
+            {hasOff ? '켜 둔 콘텐츠 유형이 없어요.' : '먼저 콘텐츠 유형을 만들어 주세요.'}
+          </p>
+          <p className="text-sm text-slate-600">
+            {hasOff
+              ? '콘텐츠 유형 화면에서 쓸 유형을 켜면 여기서 바로 쓸 수 있어요.'
+              : '메뉴 · 서비스 · 자주 묻는 질문처럼 어떤 콘텐츠를 쓸지 유형을 정하면, 그 칸에 맞춰 콘텐츠를 쓸 수 있어요. 시작용 유형을 고르면 바로 만들어져요.'}
+          </p>
+          <Link
+            to="/admin/contents/types"
+            className="inline-flex h-10 items-center rounded-lg bg-blue-600 px-4 text-sm font-medium text-white hover:bg-blue-700"
+          >
+            {hasOff ? '콘텐츠 유형 켜기' : '첫 콘텐츠 유형 만들기'}
+          </Link>
+        </section>
+      </div>
+    )
+  }
+
   if (!itemId && !typeId) {
     return (
       <div className="space-y-6 p-6 md:p-8">

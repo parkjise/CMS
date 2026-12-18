@@ -18,6 +18,8 @@ interface CustomizePanelProps {
   isSaving: boolean
   /** 현재 적용 템플릿 기준 기본값 (초기화 대상) */
   defaults: CustomizeDefaults
+  /** 이 사업체가 저장한 값 — 있으면 처음 값으로 (T-351, 고객 QA 2026-12-18) */
+  saved?: Partial<Record<keyof CustomizeDefaults, string>>
   onSave: (cssOverrides: Record<string, string>) => void
 }
 
@@ -25,12 +27,15 @@ export function CustomizePanel({
   disabled,
   isSaving,
   defaults,
+  saved = {},
   onSave,
 }: CustomizePanelProps) {
-  const [primary, setPrimary] = useState(defaults.primary)
-  const [accent, setAccent] = useState(defaults.accent)
-  const [fontHeading, setFontHeading] = useState(defaults.font_heading)
-  const [fontBody, setFontBody] = useState(defaults.font_body)
+  const [primary, setPrimary] = useState(saved.primary || defaults.primary)
+  const [accent, setAccent] = useState(saved.accent || defaults.accent)
+  const [fontHeading, setFontHeading] = useState(
+    saved.font_heading || defaults.font_heading,
+  )
+  const [fontBody, setFontBody] = useState(saved.font_body || defaults.font_body)
 
   const canSave =
     !disabled && !isSaving && isValidHex(primary) && isValidHex(accent)
