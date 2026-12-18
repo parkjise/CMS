@@ -15,6 +15,7 @@
 import json
 import logging
 import uuid
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
 from fastapi import HTTPException, status
@@ -273,37 +274,33 @@ async def _ensure_no_page_conflicts(
         )
 
 
-async def apply_template(
+@dataclass
+class _Switched:
+    """템플릿을 바꾸는 DB 변경 결과 — 적용 · 전환 미리보기가 함께 쓴다 (T-354)"""
+
+    override: TenantTemplateOverride
+    first_apply: bool
+    previous_template_id: uuid.UUID | None
+    before_css: dict
+    created_ids: list[uuid.UUID]
+    archived_ids: list[uuid.UUID]
+    unarchived_ids: list[uuid.UUID]
+    filled_count: int
+    carried_count: int
+    content_snapshot: dict | None
+    # 메뉴를 옮겼는가 (T-329)
+    menu_carried: bool
+
+
+async def _switch_changes(
     db: AsyncSession,
     tenant_id: uuid.UUID,
-    template_id: uuid.UUID,
-    user_id: uuid.UUID | None,
-    content_mode: str = CONTENT_KEEP,
-) -> tuple[TenantTemplateOverride, int, int]:
-    """템플릿을 적용한다. (적용 상태, 새로 추가 · 채운 섹션 수, 글을 옮긴 블록 수).
-
-    - 플랜 잠금 템플릿이면 403
-    - 기존 적용 상태가 있으면 롤백용 이력 스냅샷을 남긴다
-    - content_mode=keep(기본): 기존 콘텐츠는 그대로 (기획서 11.1). 새 템플릿에서 홈이
-      비지 않도록 빠진 섹션만 샘플로 채우고, 되돌리면 그 섹션은 정리 (T-055-A)
-    - content_mode=replace_with_sample: 현재 섹션을 숨기고 템플릿 샘플로 교체,
-      교체 전 섹션은 이력의 content_snapshot 으로 롤백 가능 (기획서 11.8)
-    """
-    tenant = await _get_tenant(db, tenant_id)
-    template = await _get_template(db, template_id)
-    if is_locked(tenant.plan_type, template.min_plan):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="현재 플랜에서는 사용할 수 없는 템플릿입니다.",
-        )
-    await _ensure_no_page_conflicts(db, tenant_id, template)
-    replace = content_mode == CONTENT_REPLACE
-    if replace and not _sample_pages(template):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="이 템플릿에는 샘플 콘텐츠가 없습니다.",
-        )
-
+    template: Template,
+    replace: bool,
+) -> _Switched:
+    """섹션 보관 · 되살림 · 샘플 · 글 옮기기 · 메뉴 옮기기. commit 하지 않는다 —
+    적용은 이어서 이력을 남기고 commit, 미리보기는 저장점째 되돌린다 (T-354)."""
+    template_id = template.id
     from app.services import code_layout, template_carry
     from app.services import site_settings as site_service
 
@@ -379,6 +376,77 @@ async def apply_template(
         # 되살린 블록에 옮긴 글 · 옮긴 메뉴 — 되돌리면 바꾸기 전으로
         content_snapshot["setting_values_before"] = values_before
         content_snapshot["menu_items_before"] = menu_before
+
+    return _Switched(
+        override=override,
+        first_apply=first_apply,
+        previous_template_id=previous_template_id,
+        before_css=before_css,
+        created_ids=created_ids,
+        archived_ids=archived_ids,
+        unarchived_ids=unarchived_ids,
+        filled_count=filled_count,
+        carried_count=carried_count,
+        content_snapshot=content_snapshot,
+        menu_carried=menu_before is not None,
+    )
+
+
+async def get_template_or_404(db: AsyncSession, template_id: uuid.UUID) -> Template:
+    return await _get_template(db, template_id)
+
+
+def sample_pages(template: Template) -> dict[str, list[dict]]:
+    return _sample_pages(template)
+
+
+async def switch_changes(
+    db: AsyncSession, tenant_id: uuid.UUID, template: Template
+) -> _Switched:
+    """전환 미리보기용 — '내 콘텐츠 유지' 적용과 같은 변경 (commit 없음, T-354)"""
+    return await _switch_changes(db, tenant_id, template, replace=False)
+
+
+async def apply_template(
+    db: AsyncSession,
+    tenant_id: uuid.UUID,
+    template_id: uuid.UUID,
+    user_id: uuid.UUID | None,
+    content_mode: str = CONTENT_KEEP,
+) -> tuple[TenantTemplateOverride, int, int]:
+    """템플릿을 적용한다. (적용 상태, 새로 추가 · 채운 섹션 수, 글을 옮긴 블록 수).
+
+    - 플랜 잠금 템플릿이면 403
+    - 기존 적용 상태가 있으면 롤백용 이력 스냅샷을 남긴다
+    - content_mode=keep(기본): 기존 콘텐츠는 그대로 (기획서 11.1). 새 템플릿에서 홈이
+      비지 않도록 빠진 섹션만 샘플로 채우고, 되돌리면 그 섹션은 정리 (T-055-A)
+    - content_mode=replace_with_sample: 현재 섹션을 숨기고 템플릿 샘플로 교체,
+      교체 전 섹션은 이력의 content_snapshot 으로 롤백 가능 (기획서 11.8)
+    """
+    tenant = await _get_tenant(db, tenant_id)
+    template = await _get_template(db, template_id)
+    if is_locked(tenant.plan_type, template.min_plan):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="현재 플랜에서는 사용할 수 없는 템플릿입니다.",
+        )
+    await _ensure_no_page_conflicts(db, tenant_id, template)
+    replace = content_mode == CONTENT_REPLACE
+    if replace and not _sample_pages(template):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="이 템플릿에는 샘플 콘텐츠가 없습니다.",
+        )
+
+    sw = await _switch_changes(db, tenant_id, template, replace)
+    override = sw.override
+    first_apply = sw.first_apply
+    previous_template_id = sw.previous_template_id
+    before_css = sw.before_css
+    created_ids = sw.created_ids
+    filled_count = sw.filled_count
+    carried_count = sw.carried_count
+    content_snapshot = sw.content_snapshot
 
     if not first_apply:
         # 직전 상태를 롤백용 이력으로 보존

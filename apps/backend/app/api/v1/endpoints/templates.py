@@ -19,10 +19,12 @@ from app.schemas.template import (
     TemplateListItem,
     TemplateListResponse,
     TemplateResponse,
+    TemplateSwitchDetail,
     TemplateSwitchImpact,
     TenantTemplateOverrideResponse,
 )
 from app.services import template as template_service
+from app.services import template_impact
 
 router = APIRouter(prefix="/templates", tags=["templates"])
 
@@ -94,6 +96,22 @@ async def template_switch_impact(
     """바꾸기 전 확인 창 — 보관 · 되살림 · 처음 구성으로 시작하는 페이지 (T-307)"""
     impact = await template_service.switch_impact(db, tenant_id, template_id)
     return ApiResponse.ok(TemplateSwitchImpact.model_validate(impact))
+
+
+@router.get(
+    "/{template_id}/switch-detail",
+    response_model=ApiResponse[TemplateSwitchDetail],
+    dependencies=[Depends(require_feature("TEMPLATE_SELECT"))],
+)
+async def template_switch_detail(
+    template_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: uuid.UUID = Depends(get_tenant_id),
+):
+    """바꾸기 전 확인 창 펼쳐 보기 — 페이지 · 블록 · 메뉴 · 페이지 설정 (T-354)"""
+    detail = await template_impact.switch_detail(db, tenant_id, template_id)
+    return ApiResponse.ok(TemplateSwitchDetail.model_validate(detail))
 
 
 @router.post(

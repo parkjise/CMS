@@ -48,6 +48,10 @@ HERO_SLIDE_KEYS = {
     "image_url": "image_url",
 }
 
+# 전환 미리보기 — 옮겨지는 곳: 새로 시작하는 페이지의 블록 · 되살린 예전 블록
+CARRIED_NEW = "new"
+CARRIED_RESTORED = "restored"
+
 # (페이지, 블록 종류, 배치) — 같은 자리끼리 짝짓는다
 Slot = tuple[str, str, str]
 
@@ -75,7 +79,7 @@ def _sample_values(item: dict) -> dict[str, object]:
 
 # 원본 블록 하나 — 고객이 고친 칸 {key: (값, 형식)} 과 고친 때 {key: 시각}
 Edited = dict[str, tuple[str, str]]
-Source = tuple[Edited, dict[str, datetime]]
+Source = tuple[Edited, dict[str, datetime], UUID]
 
 
 async def _source_values(
@@ -83,7 +87,7 @@ async def _source_values(
 ) -> dict[Slot, list[Edited]]:
     """옮길 원본 — 자리별로 블록 순서대로, 고객이 고친 칸 {key: (값, 형식)}"""
     collected = await _collect(db, tenant_id, section_ids)
-    return {slot: [edited for edited, _ in items] for slot, items in collected.items()}
+    return {slot: [item[0] for item in items] for slot, items in collected.items()}
 
 
 async def _sections_with_rows(
@@ -139,7 +143,7 @@ async def _collect(
         ]
         edited = {s.field_key: (s.field_value or "", s.value_type) for s in edited_rows}
         stamps = {s.field_key: s.updated_at for s in edited_rows if s.updated_at}
-        result[_section_slot(section, rows)].append((edited, stamps))
+        result[_section_slot(section, rows)].append((edited, stamps, section.id))
     return result
 
 
@@ -234,6 +238,45 @@ async def planned_count(
     return len(plan(sources, samples, pages))
 
 
+async def carried_sources(
+    db: AsyncSession,
+    tenant_id: UUID,
+    source_ids: list[UUID],
+    samples: dict[str, list[dict]],
+    pages: list[str],
+    restored_ids: list[UUID],
+) -> dict[UUID, str]:
+    """전환 미리보기 — 글 · 사진이 옮겨지는 원본 블록 {id: 어디로}.
+    carry_over · carry_into 와 같은 계획(plan · _into_plan)으로 고른다 (T-354)."""
+    collected = await _collect(db, tenant_id, source_ids)
+    ids = {slot: [item[2] for item in items] for slot, items in collected.items()}
+    planned = plan(
+        {slot: [item[0] for item in items] for slot, items in collected.items()},
+        samples,
+        pages,
+    )
+    out: dict[UUID, str] = {}
+    for page_key in pages:
+        seen: dict[Slot, int] = defaultdict(int)
+        for index, item in enumerate(samples.get(page_key) or []):
+            target = _sample_values(item)
+            layout = target.get("layout")
+            slot = _slot(
+                page_key,
+                item.get("section_type") or "",
+                layout if isinstance(layout, str) else None,
+            )
+            nth = seen[slot]
+            seen[slot] += 1
+            if (page_key, index) in planned:
+                out[ids[slot][nth]] = CARRIED_NEW
+    pairs: dict[UUID, UUID] = {}
+    await _into_plan(db, tenant_id, source_ids, restored_ids, pairs)
+    for source_id in pairs.values():
+        out.setdefault(source_id, CARRIED_RESTORED)
+    return out
+
+
 async def carry_over(
     db: AsyncSession,
     tenant_id: UUID,
@@ -317,8 +360,10 @@ async def _into_plan(
     tenant_id: UUID,
     source_ids: list[UUID],
     target_ids: list[UUID],
+    pairs: dict[UUID, UUID] | None = None,
 ) -> dict[UUID, list[tuple[SectionSetting, str, str]]]:
-    """되살린 블록 id → [(바꿀 칸, 값, 형식)]. 바꿀 칸이 있는 블록만"""
+    """되살린 블록 id → [(바꿀 칸, 값, 형식)]. 바꿀 칸이 있는 블록만.
+    pairs 를 주면 {되살린 블록 id: 원본 블록 id} 를 채운다 (전환 미리보기, T-354)"""
     if not source_ids or not target_ids:
         return {}
     sources = await _collect(db, tenant_id, source_ids)
@@ -333,7 +378,7 @@ async def _into_plan(
         candidates = sources.get(slot) or []
         if nth >= len(candidates):
             continue
-        edited, stamps = candidates[nth]
+        edited, stamps, source_id = candidates[nth]
         by_key = {r.field_key: r for r in rows}
         values = _values_for(
             section.section_type,
@@ -350,6 +395,8 @@ async def _into_plan(
                 changes.append((row, value, value_type))
         if changes:
             result[section.id] = changes
+            if pairs is not None:
+                pairs[section.id] = source_id
     return result
 
 

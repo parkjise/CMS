@@ -1,0 +1,368 @@
+"""템플릿 전환 영향 상세 — 저장 없이 계산만 (T-354, 전환 기획서 3장 미리보기).
+
+실제 적용과 어긋나지 않게 적용과 같은 함수(`template._switch_changes` — 보관 ·
+되살림 · 샘플 · 글 옮기기 · 메뉴 옮기기)를 DB 저장점 안에서 돌려 결과를 읽고 되돌린다.
+'내 콘텐츠 유지' 기준이다.
+
+블록마다 결과
+- kept: 그대로 (지금 템플릿 블록이 남거나, 예전에 쓰던 블록을 되살림)
+- new_block: 고친 글 · 사진이 새 템플릿 같은 블록으로 옮겨짐
+- sample: 예시 그대로라 새 템플릿 예시로 바뀜
+- common_planned: 새 템플릿에 같은 블록 · 페이지가 없어 지금은 보관 — 공통 디자인
+  (T-356~T-359) 이 생기면 이어서 보인다
+- review: 확인 필요 — 연결한 콘텐츠 · 주소 충돌처럼 직접 손봐야 하는 것
+"""
+
+import uuid
+from collections import defaultdict
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.page import Page, PageRedirect
+from app.models.section import Section, SectionSetting
+from app.schemas.site import MenuNode
+from app.services import code_layout, template_carry
+from app.services import page as page_service
+from app.services import site_settings as site_service
+from app.services import template as template_service
+
+KEPT = "kept"
+NEW_BLOCK = "new_block"
+SAMPLE = "sample"
+COMMON = "common_planned"
+REVIEW = "review"
+RESULTS = (KEPT, NEW_BLOCK, SAMPLE, COMMON, REVIEW)
+
+# 메뉴 결과
+MENU_KEPT = "kept"
+MENU_DROPPED = "dropped"
+MENU_NEW = "new"
+
+REASON_KEPT = "그대로예요."
+REASON_RESTORED = "예전에 이 템플릿에서 쓰던 블록을 되살려요."
+REASON_RESTORED_CARRIED = "예전에 쓰던 블록을 되살리고 최근에 고친 글 · 사진을 옮겨요."
+REASON_CARRIED = "고친 글 · 사진을 새 템플릿의 같은 블록으로 옮겨요."
+REASON_BOARD = "게시판 글은 그대로예요. 새 템플릿의 게시판 화면으로 보여요."
+REASON_SAMPLE = "예시 그대로라 새 템플릿 예시로 바뀌어요."
+REASON_BOUND = "연결한 콘텐츠는 새 블록에 다시 연결해야 해요."
+REASON_NO_BLOCK = (
+    "새 템플릿에 같은 블록이 없어 지금은 보관돼요. "
+    "공통 디자인이 준비되면 이어서 보여요."
+)
+REASON_NO_PAGE = (
+    "새 템플릿에 없는 페이지라 지금은 보관돼요. "
+    "공통 디자인이 준비되면 같은 주소로 이어서 보여요."
+)
+REASON_CONFLICT = (
+    "직접 만든 페이지와 주소가 같아요. 페이지 관리에서 주소를 바꿔야 적용돼요."
+)
+REASON_MENU_DROPPED = (
+    "새 템플릿에 없는 페이지라 메뉴에서 빠지고, 하위 메뉴는 위로 올라가요."
+)
+REASON_MENU_NEW = "새 템플릿에 있는 메뉴예요."
+
+# 페이지 설정 — 숨김 · 회원 전용 · 비밀번호 · 검색 제외 · 이동 · 미발행 초안
+FLAG_HIDDEN = "hidden"
+FLAG_MEMBERS = "members"
+FLAG_PASSWORD = "password"
+FLAG_NOINDEX = "noindex"
+FLAG_REDIRECT = "redirect"
+FLAG_DRAFT = "draft"
+_ACCESS_FLAGS = {"MEMBERS": FLAG_MEMBERS, "PASSWORD": FLAG_PASSWORD}
+_DRAFT_STATES = ("changed", "unpublished")
+
+
+def _walk(nodes: list[MenuNode], depth: int = 0) -> list[tuple[MenuNode, int]]:
+    out: list[tuple[MenuNode, int]] = []
+    for node in nodes:
+        out.append((node, depth))
+        out.extend(_walk(node.children, depth + 1))
+    return out
+
+
+def _node_key(node: MenuNode) -> tuple[str, str | None]:
+    """같은 메뉴인가 — 페이지 · 게시판은 가리키는 곳, 묶음 · 외부 링크는 id"""
+    if node.type in ("page", "board"):
+        return (node.type, node.target)
+    return ("id", node.id)
+
+
+def _menu_rows(before: list[MenuNode], after: list[MenuNode]) -> list[dict[str, Any]]:
+    after_keys = {_node_key(n): n for n, _ in _walk(after)}
+    before_keys = {_node_key(n) for n, _ in _walk(before)}
+    rows: list[dict[str, Any]] = []
+    for node, depth in _walk(before):
+        moved = after_keys.get(_node_key(node))
+        rows.append(
+            {
+                "label": node.label,
+                "type": node.type,
+                "target": node.target,
+                "depth": depth,
+                "visible": node.visible,
+                "result": MENU_KEPT if moved else MENU_DROPPED,
+                "reason": "" if moved else REASON_MENU_DROPPED,
+            }
+        )
+    for node, depth in _walk(after):
+        if _node_key(node) in before_keys:
+            continue
+        rows.append(
+            {
+                "label": node.label,
+                "type": node.type,
+                "target": node.target,
+                "depth": depth,
+                "visible": node.visible,
+                "result": MENU_NEW,
+                "reason": REASON_MENU_NEW,
+            }
+        )
+    return rows
+
+
+async def _live_sections(db: AsyncSession, tenant_id: uuid.UUID) -> list[Section]:
+    rows = await db.execute(
+        select(Section)
+        .where(Section.tenant_id == tenant_id, Section.deleted_at.is_(None))
+        .order_by(Section.page_key, Section.display_order, Section.created_at)
+    )
+    return list(rows.scalars())
+
+
+async def _edited_counts(
+    db: AsyncSession, tenant_id: uuid.UUID, section_ids: list[uuid.UUID]
+) -> dict[uuid.UUID, int]:
+    """블록마다 고객이 고친 칸 수 (예시 그대로가 아니고 비어 있지 않은 칸)"""
+    if not section_ids:
+        return {}
+    rows = await db.execute(
+        select(SectionSetting.section_id, SectionSetting.field_value).where(
+            SectionSetting.tenant_id == tenant_id,
+            SectionSetting.section_id.in_(section_ids),
+            SectionSetting.is_sample.is_(False),
+        )
+    )
+    counts: dict[uuid.UUID, int] = defaultdict(int)
+    for section_id, value in rows:
+        if (value or "").strip():
+            counts[section_id] += 1
+    return counts
+
+
+def _plain(section: Section, edited: dict[uuid.UUID, int]) -> dict[str, Any]:
+    """저장점을 되돌리면 ORM 객체가 만료돼 — 먼저 값으로 옮겨 둔다"""
+    return {
+        "id": section.id,
+        "page_key": section.page_key,
+        "label": section.label,
+        "section_type": section.section_type,
+        "edited_count": edited.get(section.id, 0),
+        "bound": bool(section.data_source),
+    }
+
+
+def _classify(
+    row: dict[str, Any],
+    archived: bool,
+    carried: dict[uuid.UUID, str],
+    after_pages: set[str],
+) -> tuple[str, str]:
+    if not archived:
+        return KEPT, REASON_KEPT
+    if row["section_type"] == "BOARD":
+        return KEPT, REASON_BOARD
+    if row["bound"]:
+        return REVIEW, REASON_BOUND
+    where = carried.get(row["id"])
+    if where == template_carry.CARRIED_NEW:
+        return NEW_BLOCK, REASON_CARRIED
+    if where == template_carry.CARRIED_RESTORED:
+        return NEW_BLOCK, REASON_RESTORED_CARRIED
+    if row["edited_count"] == 0:
+        return SAMPLE, REASON_SAMPLE
+    if row["page_key"] not in after_pages:
+        return COMMON, REASON_NO_PAGE
+    return COMMON, REASON_NO_BLOCK
+
+
+async def _page_flags(
+    db: AsyncSession, tenant_id: uuid.UUID, page_keys: set[str]
+) -> list[tuple[str, str, str]]:
+    """[(페이지, 설정, 덧붙임)] — 숨김 · 회원 전용 · 검색 제외 · 이동 · 미발행 초안"""
+    flags: list[tuple[str, str, str]] = []
+    pages = (
+        await db.execute(
+            select(Page).where(Page.tenant_id == tenant_id, Page.deleted_at.is_(None))
+        )
+    ).scalars()
+    for page in pages:
+        if not page.is_public:
+            flags.append((page.page_key, FLAG_HIDDEN, ""))
+        if page.access_level in _ACCESS_FLAGS:
+            flags.append((page.page_key, _ACCESS_FLAGS[page.access_level], ""))
+        if page.noindex:
+            flags.append((page.page_key, FLAG_NOINDEX, ""))
+    redirects = (
+        await db.execute(
+            select(PageRedirect).where(PageRedirect.tenant_id == tenant_id)
+        )
+    ).scalars()
+    for redirect in redirects:
+        flags.append((redirect.to_key, FLAG_REDIRECT, f"/{redirect.from_key}"))
+    states = await page_service.publish_states(db, tenant_id)
+    for key, state in states.items():
+        if state in _DRAFT_STATES and key in page_keys:
+            flags.append((key, FLAG_DRAFT, state))
+    return flags
+
+
+async def switch_detail(
+    db: AsyncSession, tenant_id: uuid.UUID, template_id: uuid.UUID
+) -> dict[str, Any]:
+    """바꾸면 생기는 일 — 페이지 · 블록 · 메뉴 · 페이지 설정마다 결과와 이유"""
+    template = await template_service.get_template_or_404(db, template_id)
+    code = code_layout.owner_code(template)
+    renderer, template_code = template.renderer, template.code
+    samples = template_service.sample_pages(template)
+
+    # ── 바꾸기 전 ──
+    menu_before = await site_service.get_menu(db, tenant_id)
+    live = await _live_sections(db, tenant_id)
+    restored = await code_layout.archived_sections(db, tenant_id, code)
+    edited = await _edited_counts(
+        db, tenant_id, [s.id for s in live] + [s.id for s in restored]
+    )
+    titles = {p.key: p.label for p in menu_before.pages}
+    titles |= {
+        p.page_key: p.title
+        for p in (
+            await db.execute(
+                select(Page).where(
+                    Page.tenant_id == tenant_id, Page.deleted_at.is_(None)
+                )
+            )
+        ).scalars()
+    }
+    live_rows = [_plain(s, edited) for s in live]
+    restored_rows = [_plain(s, edited) for s in restored]
+    before_pages = {row["page_key"] for row in live_rows}
+    conflicts: list[tuple[str, str]] = []
+    if renderer == "code" and template_code:
+        from app.data.template_samples import template_pages
+
+        keys = {p["key"] for p in template_pages(template_code)}
+        conflicts = [
+            (p.page_key, p.title)
+            for p in await page_service.template_conflicts(db, tenant_id, keys)
+        ]
+    carried: dict[uuid.UUID, str] = {}
+    if renderer == "code":
+        foreign = await code_layout.foreign_sections(db, tenant_id, code)
+        kept = await code_layout.own_pages(db, tenant_id, code)
+        kept |= {s.page_key for s in restored}
+        fresh = [k for k in samples if k not in kept]
+        carried = await template_carry.carried_sources(
+            db,
+            tenant_id,
+            [s.id for s in foreign],
+            samples,
+            fresh,
+            [s.id for s in restored],
+        )
+
+    # ── 적용과 같은 함수로 바꿔 보고 되돌린다 ──
+    savepoint = await db.begin_nested()
+    try:
+        switched = await template_service.switch_changes(db, tenant_id, template)
+        archived = set(switched.archived_ids)
+        menu_after = await site_service.get_menu(db, tenant_id)
+        after_live = await _live_sections(db, tenant_id)
+        after_pages = {s.page_key for s in after_live}
+        created_pages = {
+            s.page_key for s in after_live if s.id in set(switched.created_ids)
+        }
+    finally:
+        await savepoint.rollback()
+    titles_after = {p.key: p.label for p in menu_after.pages}
+
+    # ── 페이지 · 블록 ──
+    by_page: dict[str, list[dict]] = defaultdict(list)
+    for row in live_rows:
+        result, reason = _classify(row, row["id"] in archived, carried, after_pages)
+        by_page[row["page_key"]].append({**row, "result": result, "reason": reason})
+    for row in restored_rows:
+        by_page[row["page_key"]].append(
+            {**row, "result": KEPT, "reason": REASON_RESTORED}
+        )
+    conflict_keys = {key for key, _ in conflicts}
+    pages: list[dict[str, Any]] = []
+    for page_key in sorted(by_page, key=lambda k: (k != "home", k)):
+        if page_key in conflict_keys:
+            page_result, page_reason = REVIEW, REASON_CONFLICT
+        elif page_key in after_pages:
+            page_result, page_reason = KEPT, REASON_KEPT
+        else:
+            page_result, page_reason = COMMON, REASON_NO_PAGE
+        pages.append(
+            {
+                "page_key": page_key,
+                "title": titles.get(page_key) or titles_after.get(page_key) or page_key,
+                "result": page_result,
+                "reason": page_reason,
+                "sections": by_page[page_key],
+            }
+        )
+    for key, title in conflicts:
+        if key not in by_page:
+            pages.append(
+                {
+                    "page_key": key,
+                    "title": title,
+                    "result": REVIEW,
+                    "reason": REASON_CONFLICT,
+                    "sections": [],
+                }
+            )
+    new_pages = [
+        {"page_key": k, "title": titles_after.get(k) or k}
+        for k in sorted(created_pages - before_pages)
+    ]
+
+    # ── 페이지 설정 ──
+    flags = [
+        {
+            "page_key": key,
+            "title": titles.get(key) or titles_after.get(key) or key,
+            "kind": kind,
+            "note": note,
+            "kept": key in after_pages,
+        }
+        for key, kind, note in await _page_flags(db, tenant_id, before_pages)
+    ]
+
+    menu = _menu_rows(menu_before.nodes, menu_after.nodes)
+    sections = [row for page in pages for row in page["sections"]]
+    return {
+        "summary": {
+            **{
+                result: sum(1 for row in sections if row["result"] == result)
+                for result in RESULTS
+            },
+            "pages_kept": sum(1 for p in pages if p["result"] == KEPT),
+            "pages_common": sum(1 for p in pages if p["result"] == COMMON),
+            "pages_new": len(new_pages),
+            "menu_kept": sum(1 for m in menu if m["result"] == MENU_KEPT),
+            "menu_dropped": sum(1 for m in menu if m["result"] == MENU_DROPPED),
+            "menu_new": sum(1 for m in menu if m["result"] == MENU_NEW),
+            "blocking": len(conflicts),
+        },
+        "menu_saved": menu_before.saved,
+        "menu_carried": switched.menu_carried,
+        "pages": pages,
+        "new_pages": new_pages,
+        "menu": menu,
+        "flags": flags,
+    }
