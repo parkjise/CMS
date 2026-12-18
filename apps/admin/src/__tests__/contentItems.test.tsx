@@ -413,6 +413,25 @@ describe('ContentItemEditPage', () => {
     expect(await screen.findByLabelText('제목')).toBeInTheDocument()
   })
 
+  it('유형이 하나도 없으면 첫 유형 만들기로 안내한다 (T-351)', async () => {
+    types = { ...types, types: [] }
+    renderAt('/admin/contents/new')
+    const guide = await screen.findByRole('region', { name: '콘텐츠 유형 안내' })
+    expect(guide).toHaveTextContent('먼저 콘텐츠 유형을 만들어 주세요.')
+    expect(within(guide).getByRole('link', { name: '첫 콘텐츠 유형 만들기' })).toHaveAttribute(
+      'href',
+      '/admin/contents/types'
+    )
+    expect(screen.queryByLabelText('유형 고르기')).toBeNull()
+  })
+
+  it('켠 유형이 없으면 유형 켜기로 안내한다 (T-351)', async () => {
+    types = { ...types, types: [{ ...TEAM, is_active: false }] }
+    renderAt('/admin/contents/new')
+    const guide = await screen.findByRole('region', { name: '콘텐츠 유형 안내' })
+    expect(within(guide).getByRole('link', { name: '콘텐츠 유형 켜기' })).toBeInTheDocument()
+  })
+
   it('끈 유형은 작성할 유형 목록에 없다 (T-277)', async () => {
     types = { ...types, types: [TEAM, { ...TEAM, id: 'type-off', name: '꺼진 유형', is_active: false }] }
     renderAt('/admin/contents/new')

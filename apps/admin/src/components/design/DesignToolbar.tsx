@@ -131,14 +131,14 @@ export function DesignToolbar({ page }: DesignToolbarProps) {
             type="button"
             onClick={openPreview}
             disabled={preview.isPending}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
           >
             <Eye className="h-4 w-4" aria-hidden />
             미리보기
           </button>
         )}
         {/* 발행 (T-275) — 기다리던 변경을 먼저 저장하고 발행 */}
-        <PublishControls page={page} beforePublish={flush} size="sm" />
+        <PublishControls page={page} beforePublish={flush} size="sm" collapseOnMobile />
       </div>
     </header>
   )

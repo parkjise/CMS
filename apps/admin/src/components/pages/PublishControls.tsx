@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ScheduleButton } from '@/components/contents/ScheduleButton'
 import { RequestReviewButton } from '@/components/contents/ReviewBar'
 import { PUBLISH_LOCKED_MESSAGE, usePermissions } from '@/hooks/usePermissions'
 import { Link } from 'react-router'
-import { GitCompare, History, Send } from 'lucide-react'
+import { GitCompare, History, MoreHorizontal, Send } from 'lucide-react'
 import { Button, Modal, toast } from '@cms/ui'
 import { useCanEdit } from '@/hooks/useCanEdit'
 import type { Page } from '@/hooks/usePages'
@@ -21,12 +21,17 @@ interface PublishControlsProps {
   size?: 'sm' | 'md'
   /** [버전] 링크 — 버전 화면 안에서는 끈다 */
   showVersions?: boolean
+  /**
+   * 좁은 화면(640px 미만)에서 [발행 이력] · [버전] · [예약 발행] · [검토 요청]을 [더 보기] 메뉴로 —
+   * 디자인 편집기 툴바에서 글자가 한 자씩 꺾이던 것 (T-351, 고객 QA 2026-12-18)
+   */
+  collapseOnMobile?: boolean
 }
 
 // md 는 공통 Button(md, h-10)과 같은 높이 — [예약 발행] · [검토 요청]이 그 버튼이라 줄이 맞게 (T-342)
 const BTN = {
-  sm: 'h-8 px-3',
-  md: 'h-10 px-4',
+  sm: 'h-8 px-3 whitespace-nowrap',
+  md: 'h-10 px-4 whitespace-nowrap',
 }
 
 /**
@@ -39,6 +44,7 @@ export function PublishControls({
   beforePublish,
   size = 'md',
   showVersions = true,
+  collapseOnMobile = false,
 }: PublishControlsProps) {
   const canEdit = useCanEdit()
   // 승인 흐름(T-286)이면 발행은 발행자 · 관리자만
@@ -46,8 +52,26 @@ export function PublishControls({
   const flow = usePublishFlow(page, beforePublish)
   const [historyOpen, setHistoryOpen] = useState(false)
   const pending = needsPublish(page.publish_status)
+  const [moreOpen, setMoreOpen] = useState(false)
+  const moreRef = useRef<HTMLDivElement>(null)
 
-  return (
+  useEffect(() => {
+    if (!moreOpen) return
+    const onDown = (e: MouseEvent) => {
+      if (!moreRef.current?.contains(e.target as Node)) setMoreOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMoreOpen(false)
+    }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [moreOpen])
+
+  const secondary = (
     <>
       <button
         type="button"
@@ -76,6 +100,35 @@ export function PublishControls({
       {/* 예약 발행 (T-288) */}
       {canEdit && canPublish && (
         <ScheduleButton kind="page" targetKey={page.page_key} size={size} />
+      )}
+    </>
+  )
+
+  return (
+    <>
+      {collapseOnMobile ? (
+        <div ref={moreRef} className="relative sm:contents">
+          <button
+            type="button"
+            onClick={() => setMoreOpen((open) => !open)}
+            aria-expanded={moreOpen}
+            aria-controls={`publish-more-${page.id}`}
+            className={`inline-flex ${BTN[size]} items-center gap-1.5 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 sm:hidden`}
+          >
+            <MoreHorizontal className="h-4 w-4" aria-hidden />더 보기
+          </button>
+          <div
+            id={`publish-more-${page.id}`}
+            onClick={() => setMoreOpen(false)}
+            className={`${
+              moreOpen ? 'flex' : 'hidden'
+            } absolute right-0 top-full z-30 mt-1 w-40 flex-col items-stretch gap-1 rounded-lg border border-slate-200 bg-white p-1.5 shadow-lg sm:contents`}
+          >
+            {secondary}
+          </div>
+        </div>
+      ) : (
+        secondary
       )}
       {canEdit && canPublish && (
         <button

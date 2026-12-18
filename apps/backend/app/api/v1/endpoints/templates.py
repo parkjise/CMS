@@ -35,6 +35,7 @@ async def list_templates(
     tenant_id: uuid.UUID = Depends(get_tenant_id),
 ):
     items, current_id = await template_service.list_templates(db, tenant_id, industry)
+    override = await template_service.get_current_override(db, tenant_id)
     templates = [
         TemplateListItem(
             **TemplateResponse.model_validate(t).model_dump(),
@@ -43,7 +44,15 @@ async def list_templates(
         for t, locked in items
     ]
     return ApiResponse.ok(
-        TemplateListResponse(templates=templates, current_template_id=current_id)
+        TemplateListResponse(
+            templates=templates,
+            current_template_id=current_id,
+            current_css_overrides={
+                str(k): str(v) for k, v in ((override.css_overrides or {}).items())
+            }
+            if override
+            else {},
+        )
     )
 
 
