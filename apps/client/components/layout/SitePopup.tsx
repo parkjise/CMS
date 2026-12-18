@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { PublicPopup } from '@/lib/publicSite.types'
 import { usePopupDialog } from '@/lib/usePopupDialog'
+import { popupHref } from '@/lib/popupLink'
 
 const AUTOPLAY_MS = 4500
 
@@ -76,7 +77,7 @@ export function SitePopup({ popups, tenantSlug }: SitePopupProps) {
                 >
                   {popup.link_url ? (
                     <a
-                      href={popup.link_url}
+                      href={popupHref(tenantSlug, popup.link_url)}
                       {...(popup.new_window
                         ? { target: '_blank', rel: 'noopener noreferrer' }
                         : {})}
