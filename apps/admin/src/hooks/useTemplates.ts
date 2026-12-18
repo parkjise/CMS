@@ -140,6 +140,83 @@ export function useSwitchImpact(templateId: string | null) {
   })
 }
 
+/** 전환 영향 상세 결과 (T-354) */
+export type SwitchResult = 'kept' | 'new_block' | 'sample' | 'common_planned' | 'review'
+
+export interface SwitchSectionDetail {
+  id: string
+  label: string
+  section_type: string
+  edited_count: number
+  bound: boolean
+  result: SwitchResult
+  reason: string
+}
+
+export interface SwitchPageDetail {
+  page_key: string
+  title: string
+  result: SwitchResult
+  reason: string
+  sections: SwitchSectionDetail[]
+}
+
+export interface SwitchMenuDetail {
+  label: string
+  type: string
+  target: string | null
+  depth: number
+  visible: boolean
+  result: 'kept' | 'dropped' | 'new'
+  reason: string
+}
+
+export interface SwitchPageFlag {
+  page_key: string
+  title: string
+  kind: 'hidden' | 'members' | 'password' | 'noindex' | 'redirect' | 'draft'
+  note: string
+  kept: boolean
+}
+
+/** 템플릿을 바꾸면 생기는 일 상세 — 저장 없이 계산, '내 콘텐츠 유지' 기준 (T-354) */
+export interface TemplateSwitchDetail {
+  summary: {
+    kept: number
+    new_block: number
+    sample: number
+    common_planned: number
+    review: number
+    pages_kept: number
+    pages_common: number
+    pages_new: number
+    menu_kept: number
+    menu_dropped: number
+    menu_new: number
+    blocking: number
+  }
+  menu_saved: boolean
+  menu_carried: boolean
+  pages: SwitchPageDetail[]
+  new_pages: { page_key: string; title: string }[]
+  menu: SwitchMenuDetail[]
+  flags: SwitchPageFlag[]
+}
+
+export function useSwitchDetail(templateId: string | null, enabled: boolean) {
+  return useQuery({
+    queryKey: ['templates', 'switch-detail', templateId],
+    queryFn: async (): Promise<TemplateSwitchDetail> => {
+      const { data } = await api.get(`/v1/templates/${templateId}/switch-detail`)
+      return data.data
+    },
+    enabled: Boolean(templateId) && enabled,
+    staleTime: 0,
+    meta: { suppressGlobalError: true },
+    retry: false,
+  })
+}
+
 export function useRollbackTemplate() {
   const invalidate = useInvalidateTemplates()
   const queryClient = useQueryClient()

@@ -5,6 +5,7 @@ import { TemplateCard } from '@/components/templates/TemplateCard'
 import { IndustryFilterTabs } from '@/components/templates/IndustryFilterTabs'
 import { ApplyConfirmDialog } from '@/components/templates/ApplyConfirmDialog'
 import { sellableTemplates, type TemplateItem } from '@/hooks/useTemplates'
+import { renderWithQuery } from './renderWithQuery'
 
 const baseTemplate: TemplateItem = {
   id: 'tpl-1',
@@ -96,7 +97,7 @@ describe('ApplyConfirmDialog', () => {
   it('콘텐츠 유지 안내를 보여주고 확인 시 onConfirm을 호출한다', async () => {
     const user = userEvent.setup()
     const onConfirm = vi.fn()
-    render(
+    renderWithQuery(
       <ApplyConfirmDialog
         template={baseTemplate}
         isApplying={false}
@@ -112,7 +113,7 @@ describe('ApplyConfirmDialog', () => {
   })
 
   it('template이 null이면 다이얼로그를 렌더링하지 않는다', () => {
-    render(
+    renderWithQuery(
       <ApplyConfirmDialog
         template={null}
         isApplying={false}
@@ -155,7 +156,7 @@ describe('적용 확인 — 템플릿별 구성 보관 안내 (T-308, 기획서 
   const code: TemplateItem = { ...baseTemplate, renderer: 'code', has_sample_content: true }
 
   it('보관 · 되살림 · 처음 구성 페이지 수를 알린다', () => {
-    render(
+    renderWithQuery(
       <ApplyConfirmDialog
         template={code}
         impact={{ archived_count: 12, restored_count: 30, fresh_page_count: 2 }}
@@ -173,7 +174,7 @@ describe('적용 확인 — 템플릿별 구성 보관 안내 (T-308, 기획서 
   })
 
   it('고친 글이 옮겨지는 블록 수를 알린다 (T-327)', () => {
-    render(
+    renderWithQuery(
       <ApplyConfirmDialog
         template={code}
         impact={{ archived_count: 12, restored_count: 0, fresh_page_count: 22, carried_count: 3 }}
@@ -186,7 +187,7 @@ describe('적용 확인 — 템플릿별 구성 보관 안내 (T-308, 기획서 
   })
 
   it('보관할 블록이 없으면 예전 안내 그대로', () => {
-    render(
+    renderWithQuery(
       <ApplyConfirmDialog
         template={code}
         impact={{ archived_count: 0, restored_count: 0, fresh_page_count: 0 }}

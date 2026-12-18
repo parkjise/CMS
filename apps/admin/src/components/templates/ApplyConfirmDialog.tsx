@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Button, Modal } from '@cms/ui'
 import type { ContentMode, TemplateItem, TemplateSwitchImpact } from '@/hooks/useTemplates'
+import { SwitchDetailPanel } from './SwitchDetailPanel'
 
 interface ApplyConfirmDialogProps {
   template: TemplateItem | null
@@ -19,6 +20,7 @@ interface ApplyConfirmDialogProps {
  * - 샘플이 있는 템플릿: '샘플로 교체' 선택 가능 → 경고 문구 + 버튼 문구 변경
  * - 템플릿별 구성 보관 (T-308, 11.12): 보관되는 블록 · 되살아나는 구성 · 처음 구성으로
  *   시작하는 페이지 수를 알린다
+ * - 바뀌는 내용 자세히 보기 (T-354): 페이지 · 블록 · 메뉴 · 페이지 설정마다 결과와 이유
  */
 export function ApplyConfirmDialog({
   template,
@@ -46,7 +48,7 @@ export function ApplyConfirmDialog({
       open={template !== null}
       onClose={onClose}
       title="이 템플릿을 적용할까요?"
-      size="sm"
+      size={isCode && !fresh ? 'lg' : 'sm'}
     >
       <div className="space-y-4">
         <p className="text-sm text-slate-700">
@@ -156,6 +158,11 @@ export function ApplyConfirmDialog({
             )}
             <li>· 적용 후 7일 안에는 이전 상태로 롤백할 수 있습니다.</li>
           </ul>
+        )}
+
+        {/* 바뀌는 내용 펼쳐 보기 (T-354) — 지킬 내용이 있는 코드형 전환만 */}
+        {isCode && !replace && !fresh && template && (
+          <SwitchDetailPanel key={template.id} templateId={template.id} />
         )}
 
         <div className="flex justify-end gap-2 pt-1">
