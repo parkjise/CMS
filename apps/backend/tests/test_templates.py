@@ -291,6 +291,19 @@ class TestCustomizeTemplate:
         css = r2.json()["data"]["css_overrides"]
         assert css["primary"] == "#abcdef"
         assert css["font_body"] == "Pretendard"
+        # 목록에도 저장한 값 — 꾸미기 창을 다시 열면 이 값으로 (T-351)
+        listed = await client.get("/api/v1/templates", headers=auth_headers)
+        assert listed.json()["data"]["current_css_overrides"] == {
+            "primary": "#abcdef",
+            "font_body": "Pretendard",
+        }
+
+    async def test_list_without_template_has_no_overrides(
+        self, client: AsyncClient, auth_headers, templates_fixture
+    ):
+        listed = await client.get("/api/v1/templates", headers=auth_headers)
+        assert listed.status_code == 200
+        assert listed.json()["data"]["current_css_overrides"] == {}
 
 
 # ───────────────────────── 공개 미리보기 ─────────────────────────

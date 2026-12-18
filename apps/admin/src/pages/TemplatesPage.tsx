@@ -209,13 +209,15 @@ export function TemplatesPage() {
         </div>
       )}
 
-      {/* 커스터마이징 패널 (현재 템플릿 변경 시 기본값으로 리셋되도록 key 부여) */}
+      {/* 커스터마이징 패널 — 템플릿이 바뀌거나 저장한 값을 읽어 오면 그 값으로 다시 연다
+          (목록을 받기 전에 열리면 기본값으로 굳던 것, T-351) */}
       {canEdit && (
         <CustomizePanel
-          key={currentId ?? 'none'}
+          key={`${currentId ?? 'none'}:${JSON.stringify(data?.current_css_overrides ?? {})}`}
           disabled={!hasApplied}
           isSaving={customizeMutation.isPending}
           defaults={customizeDefaults}
+          saved={data?.current_css_overrides}
           onSave={handleCustomize}
         />
       )}

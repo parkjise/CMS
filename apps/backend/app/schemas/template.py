@@ -34,6 +34,8 @@ class TemplateListItem(TemplateResponse):
 class TemplateListResponse(BaseModel):
     templates: list[TemplateListItem]
     current_template_id: uuid.UUID | None
+    # 지금 템플릿에 저장한 색 · 글꼴 — 꾸미기 창을 다시 열 때 이 값으로 (T-351)
+    current_css_overrides: dict[str, str] = {}
 
 
 class TemplateApplyRequest(BaseModel):

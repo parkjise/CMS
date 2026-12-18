@@ -107,6 +107,39 @@ describe('CustomizePanel (T-059)', () => {
     expect(primaryHex.value).toBe(DEFAULTS.primary)
   })
 
+  it('저장한 값이 있으면 그 값으로 열고, 초기화는 템플릿 기본값으로 (T-351)', async () => {
+    const user = userEvent.setup()
+    const onSave = vi.fn()
+    render(
+      <CustomizePanel
+        disabled={false}
+        isSaving={false}
+        defaults={DEFAULTS}
+        saved={{
+          primary: '#763D29',
+          accent: '#BF753D',
+          font_heading: 'Noto Serif KR',
+          font_body: 'Noto Sans KR',
+        }}
+        onSave={onSave}
+      />,
+    )
+    const primaryHex = screen.getByLabelText(
+      '주요 색상 16진수 값',
+    ) as HTMLInputElement
+    expect(primaryHex.value).toBe('#763D29')
+    expect(screen.getByLabelText('제목 폰트')).toHaveValue('Noto Serif KR')
+    await user.click(screen.getByRole('button', { name: /커스터마이징 저장/ }))
+    expect(onSave).toHaveBeenCalledWith({
+      primary: '#763D29',
+      accent: '#BF753D',
+      font_heading: 'Noto Serif KR',
+      font_body: 'Noto Sans KR',
+    })
+    await user.click(screen.getByText('기본값으로 초기화'))
+    expect(primaryHex.value).toBe(DEFAULTS.primary)
+  })
+
   it('disabled면 안내 문구를 표시한다', () => {
     render(
       <CustomizePanel

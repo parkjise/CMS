@@ -200,4 +200,29 @@ describe('발행 버튼', () => {
     )
     expect(await screen.findByTitle('저장한 초안을 홈페이지에 공개해요')).toBeInTheDocument()
   })
+
+  it('좁은 화면용 [더 보기] — 보조 버튼을 메뉴로 묶고 [발행]은 밖에 (T-351)', async () => {
+    const user = userEvent.setup()
+    useAuthStore.setState({ user: { id: 'u-admin', role: 'TENANT_ADMIN' } } as never)
+    get.mockResolvedValue({ data: { data: approval() } })
+    renderWithQuery(
+      <MemoryRouter>
+        <PublishControls page={page} size="sm" collapseOnMobile />
+      </MemoryRouter>
+    )
+    const more = await screen.findByRole('button', { name: '더 보기' })
+    const menu = document.getElementById('publish-more-p1') as HTMLElement
+    expect(more).toHaveAttribute('aria-expanded', 'false')
+    expect(menu).toHaveClass('hidden', 'sm:contents')
+    expect(within(menu).getByRole('button', { name: '발행 이력' })).toBeInTheDocument()
+    expect(within(menu).getByRole('link', { name: '버전' })).toBeInTheDocument()
+    expect(within(menu).queryByTitle('저장한 초안을 홈페이지에 공개해요')).toBeNull()
+    expect(await screen.findByTitle('저장한 초안을 홈페이지에 공개해요')).toBeInTheDocument()
+
+    await user.click(more)
+    expect(more).toHaveAttribute('aria-expanded', 'true')
+    expect(menu).toHaveClass('flex')
+    await user.keyboard('{Escape}')
+    expect(more).toHaveAttribute('aria-expanded', 'false')
+  })
 })

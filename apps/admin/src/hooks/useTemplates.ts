@@ -28,6 +28,8 @@ export type ContentMode = 'keep' | 'replace_with_sample'
 export interface TemplateList {
   templates: TemplateItem[]
   current_template_id: string | null
+  /** 지금 템플릿에 저장한 색 · 글꼴 — 꾸미기 창을 다시 열 때 이 값으로 (T-351) */
+  current_css_overrides?: Record<string, string>
 }
 
 export interface TemplateOverride {
