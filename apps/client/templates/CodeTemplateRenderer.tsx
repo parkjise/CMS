@@ -6,6 +6,7 @@ import type { PublicSite } from '@/lib/publicSite.types'
 import type { SitePolicy } from '@/lib/sitePolicy'
 import type { CodeTemplateEntry, LockedPage, MemberRoute } from './shared/contracts'
 import { resolvePageSections, resolveSiteInfo } from './shared/resolveSections'
+import { commonStyleCss, commonStyleOf } from './shared/common/commonStyle'
 import { sampleSiteInfo, sampleSiteView } from './shared/sampleSite'
 import { CodeSectionControls } from '@/components/edit/CodeSectionControls'
 import { codeSectionControls } from '@/lib/codeSectionControls'
@@ -88,6 +89,13 @@ export async function CodeTemplateRenderer({
 
   return (
     <div data-template={entry.manifest.key} data-template-version={entry.manifest.version}>
+      {/* 공통 블록 변수 (T-356) — 템플릿 토큰 뒤에 와서 고객이 바꾼 색도 따른다 */}
+      <style
+        data-common-style={entry.manifest.key}
+        dangerouslySetInnerHTML={{
+          __html: commonStyleCss(entry.manifest.key, commonStyleOf(entry.manifest)),
+        }}
+      />
       {overrideBody && (
         <style
           dangerouslySetInnerHTML={{

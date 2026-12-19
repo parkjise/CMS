@@ -380,7 +380,9 @@ describe('CodeTemplateRenderer (T-118)', () => {
     const root = container.querySelector('[data-template="test-code"]')
     expect(root).not.toBeNull()
     expect(root).toHaveAttribute('data-template-version', '1.0.0')
-    expect(container.querySelector('style')?.textContent).toContain('--color-primary: #ff0000')
+    expect(container.querySelector('style:not([data-common-style])')?.textContent).toContain('--color-primary: #ff0000')
+    // 공통 블록 변수 (T-356)
+    expect(container.querySelector('style[data-common-style]')?.textContent).toContain('--cb-primary')
     expect(screen.getByText('brand:데모 상호')).toBeInTheDocument()
     expect(screen.getAllByRole('listitem')).toHaveLength(3)
   })
@@ -480,7 +482,7 @@ describe('CodeTemplateRenderer (T-118)', () => {
       preview: true,
     })
     const { container } = render(ui)
-    expect(container.querySelector('style')).toBeNull()
+    expect(container.querySelector('style:not([data-common-style])')).toBeNull()
   })
 })
 

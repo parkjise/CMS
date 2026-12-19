@@ -1,0 +1,212 @@
+// 공통 블록 (T-356) — 템플릿 SCSS 와 섞지 않고 `--cb-*` 변수만 쓴다 (shared/common/commonStyle.ts).
+// 템플릿 루트([data-template]) 아래에서만 — 다른 화면에 새지 않게.
+@use '../styles/breakpoints' as *;
+
+[data-template] {
+  .cb {
+    background: var(--cb-background);
+    color: var(--cb-text);
+    font-family: var(--cb-font-body);
+    padding-block: var(--cb-section-space);
+    padding-inline: 20px;
+    // 긴 한글은 단어 단위로, 너무 긴 낱말 · 주소는 칸 안에서 끊는다
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+
+    @media (max-width: $bp-md) {
+      padding-block: var(--cb-section-space-mobile);
+    }
+
+    // 사진 · 표 · 영상이 작은 화면에서 가로로 넘치지 않게
+    img,
+    video,
+    iframe,
+    table {
+      max-width: 100%;
+    }
+
+    img {
+      height: auto;
+    }
+
+    table {
+      display: block;
+      overflow-x: auto;
+    }
+
+    a:focus-visible,
+    button:focus-visible {
+      outline: 3px solid var(--cb-primary);
+      outline-offset: 3px;
+    }
+  }
+
+  .cb + .cb {
+    padding-top: 0;
+  }
+
+  .cb-inner {
+    max-width: var(--cb-content-width);
+    margin-inline: auto;
+  }
+
+  .cb-heading {
+    text-align: var(--cb-heading-align);
+    margin-bottom: 24px;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  .cb--align-center .cb-heading,
+  .cb--align-center .cb-buttons {
+    text-align: center;
+    justify-content: center;
+  }
+
+  .cb--align-left .cb-heading,
+  .cb--align-left .cb-buttons {
+    text-align: left;
+    justify-content: flex-start;
+  }
+
+  .cb-eyebrow {
+    color: var(--cb-primary);
+    font-size: 0.875rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    margin: 0 0 8px;
+  }
+
+  .cb-title {
+    font-family: var(--cb-font-heading);
+    font-weight: 600;
+    font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.5rem);
+    line-height: 1.3;
+    margin: 0;
+  }
+
+  .cb-subtitle {
+    color: var(--cb-text-muted);
+    font-size: 1.125rem;
+    line-height: 1.7;
+    margin: 12px 0 0;
+  }
+
+  .cb-prose,
+  .cb-body {
+    max-width: 760px;
+  }
+
+  .cb-prose {
+    margin-inline: auto;
+  }
+
+  .cb-body {
+    font-size: 1rem;
+    line-height: 1.8;
+
+    a {
+      color: var(--cb-primary);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    img {
+      border-radius: var(--cb-radius);
+    }
+  }
+
+  .cb-media {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 48px;
+    align-items: center;
+
+    &--reverse .cb-media__figure {
+      order: 2;
+    }
+
+    @media (max-width: $bp-md) {
+      grid-template-columns: 1fr;
+      gap: 24px;
+
+      &--reverse .cb-media__figure {
+        order: 0;
+      }
+    }
+  }
+
+  .cb-media__figure {
+    margin: 0;
+    min-width: 0;
+  }
+
+  .cb-media__image {
+    display: block;
+    width: 100%;
+    border-radius: var(--cb-radius);
+  }
+
+  .cb-media__text {
+    min-width: 0;
+
+    // 사진 옆 글은 본문 · 버튼과 같이 왼쪽부터
+    .cb-heading {
+      text-align: left;
+    }
+
+    .cb-body {
+      max-width: none;
+    }
+  }
+
+  .cb-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 28px;
+  }
+
+  .cb--button .cb-buttons {
+    margin-top: 0;
+    justify-content: center;
+  }
+
+  .cb-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 0 24px;
+    border: 1px solid var(--cb-primary);
+    border-radius: var(--cb-button-radius);
+    font-weight: var(--cb-button-weight);
+    text-decoration: none;
+    transition: opacity 0.2s ease;
+
+    &:hover {
+      opacity: 0.88;
+    }
+
+    &--primary {
+      background: var(--cb-primary);
+      color: var(--cb-on-primary);
+    }
+
+    &--secondary {
+      background: transparent;
+      color: var(--cb-primary);
+    }
+  }
+
+  .cb-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}

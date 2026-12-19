@@ -114,6 +114,38 @@ export interface TemplateManifest {
   sections: SectionType[]
   /** theme.ts KEY_MAP 짧은 키 기준 기본 토큰 */
   css_variables: Record<string, string>
+  /** 공통 블록 스타일 (T-356) — 빠진 값은 CMS 기본 (templates/shared/common/commonStyle.ts) */
+  common_style?: Partial<CommonStyle>
+}
+
+/**
+ * 공통 블록 스타일 선언 (T-356, 전환 기획서 4.3) — 템플릿 전용 블록이 없는 콘텐츠를
+ * 그 템플릿 느낌으로 그리는 공통 블록이 쓰는 값. 색은 템플릿 토큰(--color-*)을 먼저 따르고
+ * 여기 값은 대비 검사 · 대체 값이다.
+ */
+export interface CommonStyle {
+  /** 본문 최대 폭 (예: '1200px') */
+  content_width: string
+  font_heading: string
+  font_body: string
+  heading_align: 'left' | 'center'
+  background: string
+  surface: string
+  text: string
+  text_muted: string
+  primary: string
+  on_primary: string
+  border: string
+  /** 섹션 위아래 여백 — PC · 휴대폰 */
+  section_space: string
+  section_space_mobile: string
+  /** 사진 · 카드 모서리 */
+  radius: string
+  /** 버튼 모서리 · 글자 굵기 */
+  button_radius: string
+  button_weight: string
+  /** 화면 폭별 열 수 — PC · 태블릿 · 휴대폰 */
+  columns: [number, number, number]
 }
 
 export interface TemplateApplyRequest {
