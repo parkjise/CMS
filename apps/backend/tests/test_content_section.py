@@ -9,6 +9,7 @@ from httpx import AsyncClient
 from app.core.redis import get_redis
 from app.services import content_section, section_draft, site_cache
 from app.services import content_type as type_service
+from app.services import feature as feature_service
 from tests.test_content_types import _disable, _enable, _sql
 
 CONTENTS = "/api/v1/contents"
@@ -84,14 +85,16 @@ class TestAddable:
     async def test_only_when_switch_on(
         self, client: AsyncClient, auth_headers: dict, test_tenant: dict
     ):
+        # 테스트 사업체는 FREE — 콘텐츠 관리 꺼짐
+        limits = (await client.get(f"{SECTIONS}/limits", headers=auth_headers)).json()
+        kinds = [t["section_type"] for t in limits["data"]["addable_types"]]
+        assert "CONTENT_LIST" not in kinds
+        # STANDARD 는 정한 값이 없어도 켜짐 (T-366)
         await _sql(
             "UPDATE tenants SET plan_type = 'STANDARD' WHERE id = :t",
             {"t": test_tenant["id"]},
         )
-        limits = (await client.get(f"{SECTIONS}/limits", headers=auth_headers)).json()
-        kinds = [t["section_type"] for t in limits["data"]["addable_types"]]
-        assert "CONTENT_LIST" not in kinds
-        await _enable(test_tenant["id"])
+        await feature_service.invalidate_cache(test_tenant["id"])
         limits = (await client.get(f"{SECTIONS}/limits", headers=auth_headers)).json()
         assert {"section_type": "CONTENT_LIST", "label": "콘텐츠 연결"} in [
             {"section_type": t["section_type"], "label": t["label"]}
@@ -253,7 +256,12 @@ class TestPublic:
         assert await code(_public("no-such-site", t["id"])) == "NOT_FOUND"
         await client.delete(f"{CONTENTS}/types/{t['id']}", headers=auth_headers)
         assert await code(_public(slug, t["id"])) == "CONTENT_TYPE_MISSING"
-        await _disable(contents_on["id"])
+        # 슈퍼 어드민이 끈 사업체 (STANDARD 라도 꺼짐 — T-366)
+        await _sql(
+            "UPDATE tenant_features SET is_enabled = false WHERE tenant_id = :t",
+            {"t": contents_on["id"]},
+        )
+        await feature_service.invalidate_cache(contents_on["id"])
         assert await code(_public(slug, t["id"])) == "CONTENT_FEATURE_OFF"
 
     async def test_preview_token_includes_drafts(
