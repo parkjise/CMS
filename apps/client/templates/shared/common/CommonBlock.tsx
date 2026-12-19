@@ -1,10 +1,9 @@
 import type { ReactNode } from 'react'
-import type { BodyNode } from '@cms/types'
-import { getBoolean, getJson, getString } from '@/lib/sectionSettings'
+import { getString } from '@/lib/sectionSettings'
 import type { CodeSectionProps } from '../contracts'
-import { RichBody } from '../RichBody'
 import { TemplateImage } from '../TemplateImage'
-import { TemplateText } from '../TemplateText'
+import { Body, Buttons, Heading, alignClass } from './CommonParts'
+import { CommonCards, CommonFaq, CommonGallery, CommonList, CommonTimeline } from './CommonList'
 import { type CommonLayout, isCommonLayout } from './layouts'
 import './common.scss'
 
@@ -17,82 +16,8 @@ import './common.scss'
  * - common-richtext: 제목 · 서식 본문(글 본문과 같은 노드 JSON — RichBody)
  * - common-media: 사진 · 대체 텍스트 · 제목 · 본문 · 사진 위치 · 버튼
  * - common-button: 주 버튼 · 보조 버튼
+ * - common-cards · list · gallery · timeline · faq: 반복 블록 (T-357, CommonList.tsx)
  */
-const SAFE_LINK = /^(https?:\/\/|mailto:|tel:|\/(?!\/)|#)/i
-
-interface LinkProps {
-  label: string
-  url: string
-  newWindow: boolean
-  variant: 'primary' | 'secondary'
-}
-
-const CommonLink = ({ label, url, newWindow, variant }: LinkProps) => {
-  if (!label || !SAFE_LINK.test(url)) return null
-  return (
-    <a
-      className={`cb-button cb-button--${variant}`}
-      href={url}
-      {...(newWindow ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-    >
-      {label}
-      {newWindow && <span className="cb-sr-only"> (새 창)</span>}
-    </a>
-  )
-}
-
-const buttonsOf = (props: CodeSectionProps) => {
-  const s = props.section.settings
-  return [
-    {
-      label: getString(s, 'button_label'),
-      url: getString(s, 'button_url'),
-      newWindow: getBoolean(s, 'button_new_window'),
-      variant: 'primary' as const,
-    },
-    {
-      label: getString(s, 'secondary_label'),
-      url: getString(s, 'secondary_url'),
-      newWindow: getBoolean(s, 'secondary_new_window'),
-      variant: 'secondary' as const,
-    },
-  ].filter((b) => b.label && SAFE_LINK.test(b.url))
-}
-
-const Buttons = (props: CodeSectionProps) => {
-  const buttons = buttonsOf(props)
-  if (buttons.length === 0) return null
-  return (
-    <div className="cb-buttons">
-      {buttons.map((b) => (
-        <CommonLink key={b.variant} {...b} />
-      ))}
-    </div>
-  )
-}
-
-const alignClass = (props: CodeSectionProps): string => {
-  const align = getString(props.section.settings, 'align')
-  return align === 'center' || align === 'left' ? ` cb--align-${align}` : ''
-}
-
-const Heading = (props: CodeSectionProps) => (
-  <header className="cb-heading">
-    <TemplateText section={props.section} editable={props.editable} field="eyebrow" as="p" className="cb-eyebrow" maxLength={40} />
-    <TemplateText section={props.section} editable={props.editable} field="title" as="h2" className="cb-title" maxLength={120} multiline />
-    <TemplateText section={props.section} editable={props.editable} field="subtitle" as="p" className="cb-subtitle" maxLength={300} multiline />
-  </header>
-)
-
-const Body = ({ section }: CodeSectionProps) => {
-  const nodes = getJson<BodyNode[]>(section.settings, 'body', [])
-  return Array.isArray(nodes) && nodes.length > 0 ? (
-    <div className="cb-body">
-      <RichBody nodes={nodes} />
-    </div>
-  ) : null
-}
-
 const Media = (props: CodeSectionProps) => {
   const s = props.section.settings
   const reverse = getString(s, 'image_side') === 'right'
@@ -128,6 +53,11 @@ const RENDER: Record<CommonLayout, (props: CodeSectionProps) => ReactNode> = {
   ),
   'common-media': (props) => <Media {...props} />,
   'common-button': (props) => <Buttons {...props} />,
+  'common-cards': (props) => <CommonCards {...props} />,
+  'common-list': (props) => <CommonList {...props} />,
+  'common-gallery': (props) => <CommonGallery {...props} />,
+  'common-timeline': (props) => <CommonTimeline {...props} />,
+  'common-faq': (props) => <CommonFaq {...props} />,
 }
 
 export const CommonBlock = (props: CodeSectionProps) => {

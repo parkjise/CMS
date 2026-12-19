@@ -792,6 +792,75 @@ CODE_WIDGET_KINDS: dict[tuple[str, str, str | None], str] = {
     (OLIVA, "CONTENT_BLOCK", "story-moments"): KIND_SCENES,
     (OLIVA, "CONTENT_BLOCK", "visit-faq"): KIND_FAQ,
 }
+# 공통 블록 (T-357, 전환 기획서 4.3) — 어느 코드형 템플릿에서든 같은 위젯. 배치 이름은
+# section_manage.COMMON_LAYOUTS · 홈페이지 templates/shared/common/layouts.ts 와 같다.
+# 템플릿 블록처럼 디자인에 맞춘 상한을 두지 않고 연결 최대치까지 —
+# 직접 넣은 항목은 자르지 않는다.
+# 자리 이름은 지금 위젯과 같게 둬 다시 잇기(T-355)가 그대로 통한다
+KIND_LIST = "list"
+COMMON_WIDGETS: dict[str, Widget] = {
+    "common-cards": Widget(
+        "공통 카드",
+        (
+            _PHOTO,
+            Slot("image_alt", "사진 설명", KIND_TEXT),
+            Slot("tag", "꼬리표", KIND_TEXT),
+            _TITLE,
+            _DESC,
+            Slot("link_label", "링크 글자", KIND_TEXT),
+            _LINK,
+        ),
+        "items",
+    ),
+    "common-list": Widget(
+        "공통 목록",
+        (_TITLE, _DESC, Slot("link_label", "링크 글자", KIND_TEXT), _LINK),
+        "items",
+    ),
+    "common-gallery": Widget(
+        "공통 갤러리",
+        (
+            Slot("image_url", "사진", KIND_IMAGE, required=True),
+            Slot("alt", "사진 설명", KIND_TEXT),
+            Slot("caption", "사진 아래 글", KIND_TEXT),
+        ),
+        "photos",
+    ),
+    "common-timeline": Widget(
+        "공통 타임라인",
+        (
+            Slot("year", "연도", KIND_TEXT, required=True),
+            Slot("month", "월", KIND_TEXT),
+            Slot("event", "내용", KIND_TEXT, required=True),
+            Slot("highlight", "강조", KIND_FLAG),
+        ),
+        "events",
+    ),
+    "common-faq": Widget(
+        "공통 문답",
+        (
+            Slot("question", "질문", KIND_TEXT, required=True),
+            Slot("answer", "답변", KIND_TEXT, required=True),
+        ),
+        "faqs",
+    ),
+}
+COMMON_WIDGET_KINDS: dict[str, str] = {
+    "common-cards": KIND_CARDS,
+    "common-list": KIND_LIST,
+    "common-gallery": KIND_GALLERY,
+    "common-timeline": KIND_HISTORY,
+    "common-faq": KIND_FAQ,
+}
+COMMON_TEMPLATE = "COMMON"
+
+
+def _common_layout(section_type: str, layout: str | None) -> str | None:
+    if section_type == "CONTENT_BLOCK" and layout in COMMON_WIDGETS:
+        return layout
+    return None
+
+
 # 이름이 다른 같은 성격 자리 — 연결을 다시 이을 때 짝 (T-355)
 SLOT_ALIASES: tuple[frozenset[str], ...] = (
     frozenset({"title", "name", "name_it", "title_it"}),
@@ -806,6 +875,10 @@ def widget_key(
 ) -> tuple[str, str, str | None] | None:
     if not template_code:
         return None
+    common = _common_layout(section_type, layout)
+    if common:
+        # 공통 블록 (T-357) — 템플릿과 상관없이 한 벌
+        return (COMMON_TEMPLATE, section_type, common)
     return (
         template_code,
         section_type,
@@ -817,6 +890,8 @@ def widget_kind(
     section_type: str, template_code: str | None, layout: str | None
 ) -> str | None:
     key = widget_key(section_type, template_code, layout)
+    if key and key[0] == COMMON_TEMPLATE:
+        return COMMON_WIDGET_KINDS.get(key[2] or "")
     return CODE_WIDGET_KINDS.get(key) if key else None
 
 
@@ -824,6 +899,9 @@ def widget_for(
     section_type: str, template_code: str | None, layout: str | None
 ) -> Widget | None:
     """그 섹션의 위젯 — 코드형 템플릿 섹션은 템플릿 + 종류 + 배치로, 아니면 종류로."""
+    common = _common_layout(section_type, layout)
+    if template_code and common:
+        return COMMON_WIDGETS[common]
     if template_code:
         return CODE_WIDGETS.get(
             (

@@ -223,6 +223,12 @@ COMMON_LAYOUTS: tuple[str, ...] = (
     "common-richtext",
     "common-media",
     "common-button",
+    # 반복 블록 (T-357)
+    "common-cards",
+    "common-list",
+    "common-gallery",
+    "common-timeline",
+    "common-faq",
 )
 
 
@@ -237,6 +243,11 @@ LAYOUT_LABELS: dict[str, str] = {
     "common-richtext": "서식 본문",
     "common-media": "사진과 글",
     "common-button": "버튼",
+    "common-cards": "카드",
+    "common-list": "목록",
+    "common-gallery": "갤러리",
+    "common-timeline": "타임라인",
+    "common-faq": "자주 묻는 질문",
     "page-intro": "소개 문구",
     "media-row": "사진 + 글",
     "strength-list": "강점 목록",
