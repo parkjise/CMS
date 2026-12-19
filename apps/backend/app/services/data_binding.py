@@ -820,6 +820,11 @@ CODE_WIDGET_KINDS: dict[tuple[str, str, str | None], str] = {
 # 직접 넣은 항목은 자르지 않는다.
 # 자리 이름은 지금 위젯과 같게 둬 다시 잇기(T-355)가 그대로 통한다
 KIND_LIST = "list"
+KIND_TABLE = "table"  # 표 · 가격 비교표 — 행마다 (T-358)
+KIND_ORG = "org"  # 조직도 부서 (T-358)
+
+# 공통 표 칸 — 열은 6개까지, 첫 칸은 줄 머리 (T-358)
+TABLE_COLUMNS = 6
 COMMON_WIDGETS: dict[str, Widget] = {
     "common-cards": Widget(
         "공통 카드",
@@ -872,6 +877,32 @@ COMMON_WIDGETS: dict[str, Widget] = {
             Slot("signer", "이름", KIND_TEXT),
         ),
     ),
+    # 표 · 조직도 · 직원 소개 (T-358) — 행 · 계층을 그대로 그리는 반복 블록
+    "common-table": Widget(
+        "공통 표",
+        tuple(
+            Slot(f"c{i}", f"{i}번 칸", KIND_TEXT, required=i == 1)
+            for i in range(1, TABLE_COLUMNS + 1)
+        ),
+        "rows",
+    ),
+    "common-org": Widget(
+        "공통 조직도 부서",
+        (_TITLE, Slot("text", "설명", KIND_TEXT)),
+        "branches",
+    ),
+    "common-team": Widget(
+        "공통 직원 소개",
+        (
+            _PHOTO,
+            Slot("image_alt", "사진 설명", KIND_TEXT),
+            Slot("role", "직책", KIND_TEXT),
+            _NAME,
+            Slot("field", "전문 분야", KIND_TEXT),
+            _DESC,
+        ),
+        "members",
+    ),
     "common-faq": Widget(
         "공통 문답",
         (
@@ -888,6 +919,9 @@ COMMON_WIDGET_KINDS: dict[str, str] = {
     "common-timeline": KIND_HISTORY,
     "common-faq": KIND_FAQ,
     "common-media": KIND_GREETING,
+    "common-table": KIND_TABLE,
+    "common-org": KIND_ORG,
+    "common-team": KIND_TEAM,
 }
 COMMON_TEMPLATE = "COMMON"
 

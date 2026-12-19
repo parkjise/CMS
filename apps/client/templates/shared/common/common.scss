@@ -295,6 +295,8 @@
 
   .cb-list {
     display: grid;
+    // 긴 글이 템플릿 글자 규칙에 따라 칸을 넓히지 않게 — 한 칸 너비 고정 (T-358 검수에서 찾음)
+    grid-template-columns: minmax(0, 1fr);
     gap: 0;
     list-style: none;
     margin: 0 auto;
@@ -304,6 +306,7 @@
   }
 
   .cb-list__item {
+    min-width: 0;
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -486,5 +489,393 @@
     font-weight: 700;
     font-family: var(--cb-font-heading);
     font-size: 1.125rem;
+  }
+}
+
+// 표 · 지도 · 문의 폼 · 조직도 · 직원 소개 (T-358)
+[data-template] {
+  .cb a:focus-visible,
+  .cb button:focus-visible,
+  .cb-table-wrap:focus-visible,
+  .cb-form__control:focus-visible,
+  .cb-form__check input:focus-visible {
+    outline: 3px solid var(--cb-primary);
+    outline-offset: 2px;
+  }
+
+  // 표 — 행 · 열 그대로, 넘치면 표 안에서만 가로로
+  .cb-table-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--cb-border);
+    border-radius: var(--cb-radius);
+  }
+
+  // .cb table(서식 본문 표)의 block 을 되돌린다 — 이 표는 감싼 칸이 가로로 민다
+  .cb .cb-table {
+    display: table;
+    width: 100%;
+    max-width: none;
+    min-width: 560px;
+    border-collapse: collapse;
+    background: var(--cb-surface);
+    font-size: 0.9375rem;
+    line-height: 1.6;
+
+    th,
+    td {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--cb-border);
+      text-align: left;
+      vertical-align: top;
+      white-space: pre-line;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+
+    thead th {
+      background: var(--cb-primary);
+      color: var(--cb-on-primary);
+      font-weight: 700;
+    }
+
+    tbody th {
+      font-weight: 600;
+      color: var(--cb-text);
+    }
+
+    tbody tr:last-child th,
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    tr.is-highlight th,
+    tr.is-highlight td {
+      background: var(--cb-background);
+      color: var(--cb-primary);
+      font-weight: 700;
+    }
+  }
+
+  .cb-table__caption {
+    caption-side: bottom;
+    padding: 10px 16px;
+    color: var(--cb-text-muted);
+    font-size: 0.8125rem;
+    text-align: left;
+  }
+
+  // 지도
+  .cb-map {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 32px;
+    align-items: start;
+
+    @media (max-width: $bp-md) {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 20px;
+    }
+  }
+
+  .cb-map__frame {
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border: 1px solid var(--cb-border);
+    border-radius: var(--cb-radius);
+
+    iframe {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+  }
+
+  .cb-map__empty {
+    margin: 0;
+    padding: 32px 20px;
+    border: 1px dashed var(--cb-border);
+    border-radius: var(--cb-radius);
+    color: var(--cb-text-muted);
+    text-align: center;
+  }
+
+  .cb-map__info {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .cb-map__address {
+    font-family: var(--cb-font-heading);
+    font-size: 1.125rem;
+    font-style: normal;
+    font-weight: 600;
+    word-break: keep-all;
+  }
+
+  .cb-map__phone {
+    color: var(--cb-primary);
+    font-weight: 700;
+  }
+
+  .cb-map__desc {
+    margin: 0;
+    color: var(--cb-text-muted);
+    line-height: 1.7;
+  }
+
+  .cb-map__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin: 0;
+
+    .cb-item-link {
+      margin-top: 0;
+    }
+  }
+
+  // 문의 폼
+  .cb-form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 32px;
+    background: var(--cb-surface);
+    border: 1px solid var(--cb-border);
+    border-radius: var(--cb-radius);
+
+    @media (max-width: $bp-md) {
+      padding: 20px;
+    }
+  }
+
+  .cb-form__note {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 20px;
+    border: 1px dashed var(--cb-border);
+    border-radius: var(--cb-radius);
+    color: var(--cb-text-muted);
+  }
+
+  .cb-form__row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+
+    @media (max-width: $bp-md) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .cb-form__group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .cb-form__label {
+    font-weight: 600;
+  }
+
+  .cb-form__required {
+    color: var(--cb-primary);
+  }
+
+  .cb-form__control {
+    width: 100%;
+    min-height: 48px;
+    padding: 10px 14px;
+    border: 1px solid var(--cb-border);
+    border-radius: var(--cb-radius);
+    background: var(--cb-background);
+    color: var(--cb-text);
+    font: inherit;
+  }
+
+  .cb-form__textarea {
+    min-height: 160px;
+    resize: vertical;
+  }
+
+  .cb-form__privacy {
+    max-height: 120px;
+    overflow-y: auto;
+    margin: 0 0 10px;
+    padding: 12px;
+    background: var(--cb-background);
+    border-radius: var(--cb-radius);
+    color: var(--cb-text-muted);
+    font-size: 0.8125rem;
+    line-height: 1.6;
+  }
+
+  .cb-form__check {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+
+    input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--cb-primary);
+    }
+  }
+
+  .cb-form__submit {
+    align-self: flex-start;
+    cursor: pointer;
+
+    &:disabled {
+      cursor: wait;
+      opacity: 0.6;
+    }
+  }
+
+  .cb-form__status {
+    min-height: 1.5em;
+    margin: 0;
+    color: var(--cb-text-muted);
+
+    &.is-ok {
+      color: var(--cb-primary);
+      font-weight: 600;
+    }
+  }
+
+  // 조직도 — 맨 위 칸 → 선 → 부서 칸
+  .cb-org,
+  .cb-org__branches {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .cb-org__root {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .cb-org__node {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    padding: 20px;
+    background: var(--cb-surface);
+    border: 1px solid var(--cb-border);
+    border-radius: var(--cb-radius);
+    text-align: center;
+
+    &.is-highlight {
+      border-color: var(--cb-primary);
+    }
+  }
+
+  .cb-org__node--root {
+    min-width: min(320px, 100%);
+    background: var(--cb-primary);
+    border-color: var(--cb-primary);
+    color: var(--cb-on-primary);
+
+    .cb-org__label,
+    .cb-org__text {
+      color: inherit;
+      opacity: 0.85;
+    }
+  }
+
+  .cb-org__branches {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    width: 100%;
+    margin-top: 40px;
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: -40px;
+      left: 50%;
+      width: 2px;
+      height: 24px;
+      background: var(--cb-border);
+    }
+  }
+
+  .cb-org__label {
+    color: var(--cb-primary);
+    font-size: 0.8125rem;
+    font-weight: 700;
+  }
+
+  .cb-org__title {
+    margin: 0;
+    font-family: var(--cb-font-heading);
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
+
+  .cb-org__text {
+    margin: 0;
+    color: var(--cb-text-muted);
+    font-size: 0.9375rem;
+    line-height: 1.6;
+  }
+
+  // 직원 소개
+  .cb-team__member {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .cb-team__photo {
+    margin-bottom: 10px;
+    overflow: hidden;
+    border-radius: var(--cb-radius);
+
+    img,
+    .cb-team__image {
+      display: block;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      object-fit: cover;
+    }
+  }
+
+  .cb-team__role,
+  .cb-team__field {
+    margin: 0;
+    color: var(--cb-primary);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .cb-team__field {
+    color: var(--cb-text-muted);
+    font-weight: 400;
+  }
+
+  .cb-team__name {
+    margin: 0;
+    font-family: var(--cb-font-heading);
+    font-size: 1.25rem;
+  }
+
+  .cb-team__desc {
+    margin: 4px 0 0;
+    color: var(--cb-text-muted);
+    line-height: 1.7;
   }
 }

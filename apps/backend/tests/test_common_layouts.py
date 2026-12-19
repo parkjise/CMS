@@ -1,4 +1,7 @@
-"""T-356 · T-357 공통 블록 — 홈페이지 layouts.ts 와 같은 목록 · 이름 · 콘텐츠 연결."""
+"""T-356 · T-357 · T-358 공통 블록.
+
+홈페이지 layouts.ts 와 같은 목록 · 이름 · 콘텐츠 연결.
+"""
 
 import json
 import re
@@ -55,6 +58,10 @@ REPEAT_LAYOUTS = (
     "common-gallery",
     "common-timeline",
     "common-faq",
+    # 표 · 조직도 부서 · 직원 소개 (T-358) — 지도 · 문의 폼은 연결 대상이 아니다
+    "common-table",
+    "common-org",
+    "common-team",
 )
 
 
@@ -87,6 +94,31 @@ class TestCommonWidgets:
             )
             is None
         )
+
+    def test_table_org_team_shapes(self):
+        """T-358 — 표는 6열(첫 칸 필수), 직원 소개는 루마 의료진과 같은 종류"""
+        table = data_binding.COMMON_WIDGETS["common-table"]
+        assert [s.key for s in table.slots] == [f"c{i}" for i in range(1, 7)]
+        assert [s.key for s in table.slots if s.required] == ["c1"]
+        assert table.setting_key == "rows"
+        assert data_binding.COMMON_WIDGETS["common-org"].setting_key == "branches"
+        kind = data_binding.widget_kind
+        assert kind("CONTENT_BLOCK", data_binding.DYNA, "common-team") == kind(
+            "CONTENT_BLOCK", data_binding.LUMA, "doctors"
+        )
+        team = data_binding.COMMON_WIDGETS["common-team"]
+        luma = data_binding.CODE_WIDGETS[
+            (data_binding.LUMA, "CONTENT_BLOCK", "doctors")
+        ]
+        assert {s.key for s in team.slots if s.required} == {
+            s.key for s in luma.slots if s.required
+        }
+        for layout in ("common-map", "common-form"):
+            assert layout not in data_binding.COMMON_WIDGETS
+            assert (
+                data_binding.widget_for("CONTENT_BLOCK", data_binding.DYNA, layout)
+                is None
+            )
 
     def test_slot_names_match_template_widgets(self):
         """다시 잇기(T-355)가 통하게 — 같은 종류 템플릿 위젯과 필수 자리가 같다"""
@@ -135,3 +167,34 @@ async def test_common_faq_takes_all_items_past_template_limit(  # noqa: F811
     public = await _public(tid)
     faqs = json.loads(_setting(public[sid], "faqs") or "[]")
     assert [f["question"] for f in faqs] == [f"질문 {i}" for i in range(24)]
+
+
+@pytest.mark.asyncio
+async def test_common_table_rows_from_content(  # noqa: F811
+    client: AsyncClient,
+    auth_headers: dict,
+    contents_on: dict,  # noqa: F811
+    templates,  # noqa: F811
+):
+    """공통 표 (T-358) — 콘텐츠 항목마다 한 행, 순서 그대로, 칸은 c1 · c2"""
+    tid = contents_on["id"]
+    await _apply(client, auth_headers, templates["hospital"])
+    t, _items = await _faq_type(client, auth_headers, 3)
+    sid = await _block(tid, "faq", "CONTENT_BLOCK", "corp-faq")
+    await _sql(
+        "UPDATE section_settings SET field_value = 'common-table'"
+        " WHERE section_id = :s AND field_key = 'layout'",
+        {"s": sid},
+    )
+    body = {
+        "mode": "content",
+        "source": {"kind": "content_type", "id": t["id"]},
+        "sort": "order",
+        "limit": 24,
+        "mapping": {"c1": "title", "c2": "summary"},
+    }
+    resp = await _put(client, auth_headers, sid, body)
+    assert resp.status_code == 200, resp.text
+    rows = json.loads(_setting((await _public(tid))[sid], "rows") or "[]")
+    assert [r["c1"] for r in rows] == [f"질문 {i}" for i in range(3)]
+    assert all(r["c2"] for r in rows)
