@@ -46,7 +46,11 @@ REASON_RESTORED_CARRIED = "예전에 쓰던 블록을 되살리고 최근에 고
 REASON_CARRIED = "고친 글 · 사진을 새 템플릿의 같은 블록으로 옮겨요."
 REASON_BOARD = "게시판 글은 그대로예요. 새 템플릿의 게시판 화면으로 보여요."
 REASON_SAMPLE = "예시 그대로라 새 템플릿 예시로 바뀌어요."
-REASON_BOUND = "연결한 콘텐츠는 새 블록에 다시 연결해야 해요."
+REASON_BOUND = (
+    "새 템플릿에 같은 종류 블록이 없어 연결한 콘텐츠를 다시 이을 곳이 없어요. "
+    "지금은 보관돼요."
+)
+REASON_RELINKED = "연결한 콘텐츠를 새 템플릿의 같은 종류 블록에 다시 이어요."
 REASON_NO_BLOCK = (
     "새 템플릿에 같은 블록이 없어 지금은 보관돼요. "
     "공통 디자인이 준비되면 이어서 보여요."
@@ -169,11 +173,14 @@ def _classify(
     archived: bool,
     carried: dict[uuid.UUID, str],
     after_pages: set[str],
+    relinked: set[uuid.UUID],
 ) -> tuple[str, str]:
     if not archived:
         return KEPT, REASON_KEPT
     if row["section_type"] == "BOARD":
         return KEPT, REASON_BOARD
+    if row["id"] in relinked:
+        return NEW_BLOCK, REASON_RELINKED
     if row["bound"]:
         return REVIEW, REASON_BOUND
     where = carried.get(row["id"])
@@ -278,6 +285,7 @@ async def switch_detail(
     try:
         switched = await template_service.switch_changes(db, tenant_id, template)
         archived = set(switched.archived_ids)
+        relinked = set(switched.relinked)
         menu_after = await site_service.get_menu(db, tenant_id)
         after_live = await _live_sections(db, tenant_id)
         after_pages = {s.page_key for s in after_live}
@@ -291,7 +299,9 @@ async def switch_detail(
     # ── 페이지 · 블록 ──
     by_page: dict[str, list[dict]] = defaultdict(list)
     for row in live_rows:
-        result, reason = _classify(row, row["id"] in archived, carried, after_pages)
+        result, reason = _classify(
+            row, row["id"] in archived, carried, after_pages, relinked
+        )
         by_page[row["page_key"]].append({**row, "result": result, "reason": reason})
     for row in restored_rows:
         by_page[row["page_key"]].append(

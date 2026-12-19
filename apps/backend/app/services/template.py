@@ -290,6 +290,8 @@ class _Switched:
     content_snapshot: dict | None
     # 메뉴를 옮겼는가 (T-329)
     menu_carried: bool
+    # 연결을 다시 이은 블록 {원본 블록 id: 이은 블록 id} (T-355)
+    relinked: dict[uuid.UUID, uuid.UUID]
 
 
 async def _switch_changes(
@@ -308,6 +310,8 @@ async def _switch_changes(
     from_scope = await site_service.current_scope(db, tenant_id)
     content_snapshot: dict | None = None
     values_before: list[dict] = []
+    links_before: list[dict] = []
+    relinked: dict[uuid.UUID, uuid.UUID] = {}
     created_ids: list[uuid.UUID] = []
     filled_count = 0
     carried_count = 0
@@ -340,6 +344,12 @@ async def _switch_changes(
         # 예전에 쓰던 구성으로 돌아가도 방금 템플릿에서 더 나중에 고친 글을 (T-329)
         carried_count += await template_carry.carry_into(
             db, tenant_id, archived_ids, unarchived_ids, values_before
+        )
+        # 연결한 콘텐츠는 새 템플릿의 같은 종류 블록에 다시 잇는다 (T-355)
+        from app.services import template_relink
+
+        relinked = await template_relink.relink(
+            db, tenant_id, archived_ids, created_ids + unarchived_ids, links_before
         )
     else:
         # 테마형: 홈에 보일 섹션이 없는 종류만 시작 문구로 (T-055-A)
@@ -376,6 +386,10 @@ async def _switch_changes(
         # 되살린 블록에 옮긴 글 · 옮긴 메뉴 — 되돌리면 바꾸기 전으로
         content_snapshot["setting_values_before"] = values_before
         content_snapshot["menu_items_before"] = menu_before
+    if links_before:
+        content_snapshot = content_snapshot or {}
+        # 되살린 블록에 이은 연결 — 되돌리면 바꾸기 전 연결로 (T-355)
+        content_snapshot["data_source_before"] = links_before
 
     return _Switched(
         override=override,
@@ -389,6 +403,7 @@ async def _switch_changes(
         carried_count=carried_count,
         content_snapshot=content_snapshot,
         menu_carried=menu_before is not None,
+        relinked=relinked,
     )
 
 
@@ -602,6 +617,10 @@ async def rollback_template(
         from app.services import site_settings as site_service
 
         await site_service.restore_menu(db, snapshot["menu_items_before"])
+    if snapshot.get("data_source_before"):
+        from app.services import template_relink
+
+        await template_relink.restore(db, tenant_id, snapshot["data_source_before"])
 
     await db.delete(history_row)
     first_apply = bool(snapshot.get("first_apply"))
