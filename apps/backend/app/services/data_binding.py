@@ -743,6 +743,82 @@ CODE_WIDGETS: dict[tuple[str, str, str | None], Widget] = {
 }
 LAYOUT_KEY = "layout"
 
+# 블록이 담는 콘텐츠 종류 — 템플릿을 바꿀 때 같은 종류 블록에 연결을 다시 잇는 기준
+# (T-355, 전환 기획서 4.1). 종류가 같아도 사진 카드처럼 범용인 것은 같은 페이지끼리만
+KIND_FAQ = "faq"
+KIND_CARDS = "cards"
+KIND_GALLERY = "gallery"
+KIND_TEAM = "team"
+KIND_MENU = "menu"
+KIND_SCENES = "scenes"
+KIND_HISTORY = "history"
+KIND_PARTNERS = "partners"
+KIND_BADGES = "badges"
+KIND_REFERENCES = "references"
+KIND_VIDEOS = "videos"
+KIND_LOCATIONS = "locations"
+KIND_DOWNLOADS = "downloads"
+KIND_JOBS = "jobs"
+# 같은 페이지끼리만 잇는 종류 — 소식 게시판 카드가 진료 과목으로 가지 않게
+SAME_PAGE_KINDS = frozenset({KIND_CARDS, KIND_GALLERY, KIND_SCENES})
+CODE_WIDGET_KINDS: dict[tuple[str, str, str | None], str] = {
+    (DYNA, "SERVICES", None): KIND_CARDS,
+    (DYNA, "CONTENT_BLOCK", "area-rows"): KIND_CARDS,
+    (DYNA, "CONTENT_BLOCK", "photo-gallery"): KIND_GALLERY,
+    (DYNA, "CONTENT_BLOCK", "criteria-cards"): KIND_CARDS,
+    (DYNA, "CONTENT_BLOCK", "corp-cards"): KIND_CARDS,
+    (DYNA, "CONTENT_BLOCK", "corp-faq"): KIND_FAQ,
+    (DYNA, "CONTENT_BLOCK", "corp-downloads"): KIND_DOWNLOADS,
+    (DYNA, "CONTENT_BLOCK", "corp-jobs"): KIND_JOBS,
+    (DYNA, "HISTORY_TIMELINE", None): KIND_HISTORY,
+    (DYNA, "CONTENT_BLOCK", "corp-partners"): KIND_PARTNERS,
+    (DYNA, "CONTENT_BLOCK", "corp-badges"): KIND_BADGES,
+    (DYNA, "CONTENT_BLOCK", "corp-mix"): KIND_REFERENCES,
+    (DYNA, "VIDEO_PLAYLIST", None): KIND_VIDEOS,
+    (DYNA, "CONTENT_BLOCK", "corp-location"): KIND_LOCATIONS,
+    (OLIVA, "CONTENT_BLOCK", "menu-showcase"): KIND_MENU,
+    (OLIVA, "CONTENT_BLOCK", "menu-signature"): KIND_MENU,
+    (OLIVA, "CONTENT_BLOCK", "menu-carte"): KIND_MENU,
+    (OLIVA, "CONTENT_BLOCK", "drink-list"): KIND_MENU,
+    (OLIVA, "CONTENT_BLOCK", "wine-selection"): KIND_MENU,
+    (LUMA, "CONTENT_BLOCK", "doctors"): KIND_TEAM,
+    (LUMA, "CONTENT_BLOCK", "doctor-profiles"): KIND_TEAM,
+    (LUMA, "CONTENT_BLOCK", "treatments"): KIND_CARDS,
+    (LUMA, "CONTENT_BLOCK", "faq"): KIND_FAQ,
+    (LUMA, "CONTENT_BLOCK", "faq-search"): KIND_FAQ,
+    (OLIVA, "CONTENT_BLOCK", "seat-cards"): KIND_CARDS,
+    (OLIVA, "CONTENT_BLOCK", "light-time"): KIND_SCENES,
+    (OLIVA, "CONTENT_BLOCK", "photo-collection"): KIND_GALLERY,
+    (OLIVA, "CONTENT_BLOCK", "story-moments"): KIND_SCENES,
+    (OLIVA, "CONTENT_BLOCK", "visit-faq"): KIND_FAQ,
+}
+# 이름이 다른 같은 성격 자리 — 연결을 다시 이을 때 짝 (T-355)
+SLOT_ALIASES: tuple[frozenset[str], ...] = (
+    frozenset({"title", "name", "name_it", "title_it"}),
+    frozenset({"description", "desc", "text"}),
+    frozenset({"link_url", "url", "apply_url"}),
+    frozenset({"tag", "category", "group", "eyebrow"}),
+)
+
+
+def widget_key(
+    section_type: str, template_code: str | None, layout: str | None
+) -> tuple[str, str, str | None] | None:
+    if not template_code:
+        return None
+    return (
+        template_code,
+        section_type,
+        layout if section_type == "CONTENT_BLOCK" else None,
+    )
+
+
+def widget_kind(
+    section_type: str, template_code: str | None, layout: str | None
+) -> str | None:
+    key = widget_key(section_type, template_code, layout)
+    return CODE_WIDGET_KINDS.get(key) if key else None
+
 
 def widget_for(
     section_type: str, template_code: str | None, layout: str | None
