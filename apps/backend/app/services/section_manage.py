@@ -215,8 +215,28 @@ async def _is_custom_page(db: AsyncSession, tenant_id: UUID, page_key: str) -> b
     return found.scalar() is not None
 
 
+# 공통 블록 (T-356, 전환 기획서 4.3) — 어느 코드형 템플릿에서든 그 템플릿 스타일로.
+# 홈페이지 templates/shared/common/layouts.ts 와 같게 둔다. 템플릿 전용 블록이 없는
+# 콘텐츠를 담는 자리라 템플릿을 바꿔도 남길 대상 (보관 · 변환은 T-359)
+COMMON_LAYOUTS: tuple[str, ...] = (
+    "common-heading",
+    "common-richtext",
+    "common-media",
+    "common-button",
+)
+
+
+def is_common_layout(layout: str | None) -> bool:
+    return layout in COMMON_LAYOUTS
+
+
 # 사진+글 배치 이름 — 샘플 섹션 이름(브랜드 이야기 · 약속 …)은 내용이라 겹치고 낯설다
 LAYOUT_LABELS: dict[str, str] = {
+    # 공통 블록 (T-356)
+    "common-heading": "제목",
+    "common-richtext": "서식 본문",
+    "common-media": "사진과 글",
+    "common-button": "버튼",
     "page-intro": "소개 문구",
     "media-row": "사진 + 글",
     "strength-list": "강점 목록",

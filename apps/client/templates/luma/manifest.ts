@@ -309,6 +309,8 @@ export const lumaManifest: TemplateManifest = {
     'CONTENT_LIST',
     'BOARD_LATEST',
   ],
+  // 공통 블록 (T-356) — 색 · 글꼴 · 모서리는 css_variables 를 따른다
+  common_style: { content_width: '1200px', heading_align: 'center', section_space: '104px' },
   css_variables: {
     primary: '#493c75',
     primary_hover: '#1f1a33',

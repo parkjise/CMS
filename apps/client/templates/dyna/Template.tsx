@@ -4,6 +4,7 @@ import { snsShown } from '../shared/snsDisplay'
 // 한글 글꼴 Pretendard — 글자 범위별로 나눈 파일이라 화면에 쓴 글자 묶음만 받는다 (T-314a)
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css'
 import './styles/index.scss'
+import { CommonBlock } from '../shared/common/CommonBlock'
 
 
 import { Fragment, type ReactNode } from 'react'
@@ -348,7 +349,8 @@ export default function DynaTemplate({
       case 'corp-inquiry':
         return <CorpInquiry {...props} business={siteInfo} />
       default:
-        return null
+        // 공통 블록 (T-356) — 어느 템플릿에서든 그 템플릿 스타일로
+        return <CommonBlock {...props} />
     }
   }
 

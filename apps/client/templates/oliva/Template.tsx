@@ -1,6 +1,7 @@
 // 아이콘 — 공용 축소본 (공용 화면이 쓴다, T-302)
 import '../shared/styles/remixicon-subset.css'
 import './styles/index.scss'
+import { CommonBlock } from '../shared/common/CommonBlock'
 import { snsShown } from '../shared/snsDisplay'
 
 import { Fragment, type ReactNode } from 'react'
@@ -227,7 +228,8 @@ export default function OlivaTemplate({
       case 'reservation-cta':
         return <ReservationCta {...props} reservationHref={reservationHref} hrefFor={hrefFor} phone={siteInfo.phone} />
       default:
-        return null
+        // 공통 블록 (T-356) — 어느 템플릿에서든 그 템플릿 스타일로
+        return <CommonBlock {...props} />
     }
   }
 

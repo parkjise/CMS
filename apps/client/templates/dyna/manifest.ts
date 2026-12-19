@@ -115,6 +115,8 @@ export const dynaManifest: TemplateManifest = {
     'CONTENT_LIST',
     'BOARD_LATEST',
   ],
+  // 공통 블록 (T-356) — 색 · 글꼴 · 모서리는 css_variables 를 따른다
+  common_style: { content_width: '1200px', heading_align: 'left', section_space: '100px' },
   css_variables: {
     primary: '#0064ff',
     primary_hover: '#0052cc',

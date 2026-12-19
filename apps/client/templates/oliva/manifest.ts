@@ -88,6 +88,14 @@ export const olivaManifest: TemplateManifest = {
     'CONTENT_LIST',
     'BOARD_LATEST',
   ],
+  // 공통 블록 (T-356) — 색 · 글꼴 · 모서리는 css_variables 를 따른다
+  common_style: {
+    content_width: '1280px',
+    heading_align: 'center',
+    section_space: '120px',
+    section_space_mobile: '64px',
+    button_weight: '500',
+  },
   css_variables: {
     primary: '#303c2b',
     primary_hover: '#242d20',
