@@ -957,7 +957,9 @@ class TestPageSections:
             ("SUB_HERO", None, "상단"),
             ("CONTENT_BLOCK", "media-row", "사진 + 글"),
             # 연결 섹션은 어느 페이지에나 (T-262) — 콘텐츠 연결은 스위치가 켜졌을 때만
+            # (STANDARD 는 기본 켜짐 — T-366)
             ("BOARD_LATEST", None, "게시판 연결"),
+            ("CONTENT_LIST", None, "콘텐츠 연결"),
         ]
         resp = await self._add(
             client,
@@ -986,6 +988,7 @@ class TestPageSections:
         assert [t["section_type"] for t in about["addable_types"]] == [
             "CONTENT_BLOCK",
             "BOARD_LATEST",
+            "CONTENT_LIST",
         ]
         resp = await self._add(
             client, auth_headers, section_type="SUB_HERO", page_key="about"

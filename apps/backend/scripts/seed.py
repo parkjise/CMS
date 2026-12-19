@@ -339,9 +339,9 @@ FEATURES = [
     # 페이지 직접 추가 (페이지 관리 기획서, T-237) — 처음엔 꺼 둔다
     {"key": "CUSTOM_PAGES", "name": "페이지 직접 추가", "category": "CONTENT",
      "menu_position": 15, "default_enabled": False},
-    # 콘텐츠 관리 (콘텐츠 관리 기획서, T-253) — 처음엔 꺼 둔다
+    # 콘텐츠 관리 (콘텐츠 관리 기획서, T-253) — STANDARD 이상은 처음부터 켜짐 (T-366)
     {"key": "CONTENT_MANAGE", "name": "콘텐츠 관리", "category": "CONTENT",
-     "menu_position": 16, "default_enabled": False},
+     "menu_position": 16, "default_enabled": True, "required_plan": "STANDARD"},
     # 다국어 페이지 (T-284, CM-08) — 처음엔 꺼 둔다
     {"key": "SITE_LANGUAGES", "name": "다국어 페이지", "category": "CONTENT",
      "menu_position": 17, "default_enabled": False},
