@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { getString } from '@/lib/sectionSettings'
 import type { CodeSectionProps } from '../contracts'
 import { TemplateImage } from '../TemplateImage'
-import { Body, Buttons, Heading, alignClass } from './CommonParts'
+import { Body, Buttons, Byline, Heading, alignClass } from './CommonParts'
 import { CommonCards, CommonFaq, CommonGallery, CommonList, CommonTimeline } from './CommonList'
 import { type CommonLayout, isCommonLayout } from './layouts'
 import './common.scss'
@@ -37,6 +37,7 @@ const Media = (props: CodeSectionProps) => {
       <div className="cb-media__text">
         <Heading {...props} />
         <Body {...props} />
+        <Byline {...props} />
         <Buttons {...props} />
       </div>
     </div>

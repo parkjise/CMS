@@ -470,4 +470,21 @@
     margin: 0;
     padding: 0 0 20px;
   }
+
+  // 서명 줄 (T-367)
+  .cb-byline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px;
+    margin: 24px 0 0;
+    color: var(--cb-text-muted);
+  }
+
+  .cb-byline__name {
+    color: var(--cb-text);
+    font-weight: 700;
+    font-family: var(--cb-font-heading);
+    font-size: 1.125rem;
+  }
 }

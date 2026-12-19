@@ -125,6 +125,8 @@ class Slot:
     required: bool = False
     # 줄바꿈을 살리는 자리 — 약력처럼 '줄마다 한 항목'인 칸 (T-349 · T-353)
     lines: bool = False
+    # 문단을 살리는 자리 — 문단 사이를 빈 줄로 (인사말 본문, T-367)
+    paras: bool = False
 
 
 @dataclass(frozen=True)
@@ -149,6 +151,8 @@ class Widget:
     )
     # shape 가 setting_key 말고도 채우는 칸 — 연결 중 잠그는 칸
     extra_keys: tuple[str, ...] = ()
+    # [지금 내용으로 콘텐츠 만들고 연결] — 이 시작용 유형으로 만든다 (T-367)
+    starter_preset: str | None = None
 
     @property
     def repeat(self) -> bool:
@@ -473,6 +477,22 @@ CODE_WIDGETS: dict[tuple[str, str, str | None], Widget] = {
     # photo-gallery · criteria-cards 는 샘플에서 빠졌지만 이미 넣은 사업체를 위해
     # 남긴다 (LEGACY_CODE_LAYOUTS)
     # 제품 사양 · 프로젝트 사례 · 뉴스 날짜까지 (T-353) — 화면은 있는 칸만 그린다
+    # 대표 인사말 (T-367) — 콘텐츠 한 개를 블록 칸에 그대로
+    (DYNA, "CONTENT_BLOCK", "corp-greeting"): Widget(
+        "대표 인사말",
+        (
+            Slot("image_url", "대표 사진", KIND_IMAGE),
+            Slot("image_caption", "사진 위 작은 글", KIND_TEXT),
+            Slot("image_name", "사진 위 이름", KIND_TEXT),
+            Slot("kicker", "작은 제목", KIND_TEXT),
+            _TITLE,
+            Slot("body", "본문", KIND_TEXT, paras=True),
+            Slot("company", "회사명", KIND_TEXT),
+            Slot("signer", "대표 이름", KIND_TEXT),
+            Slot("signature", "서명 글자", KIND_TEXT),
+        ),
+        starter_preset="greeting",
+    ),
     (DYNA, "CONTENT_BLOCK", "corp-cards"): Widget(
         "사진 카드",
         (
@@ -759,6 +779,7 @@ KIND_VIDEOS = "videos"
 KIND_LOCATIONS = "locations"
 KIND_DOWNLOADS = "downloads"
 KIND_JOBS = "jobs"
+KIND_GREETING = "greeting"  # 대표 인사말 — 한 항목 (T-367)
 # 같은 페이지끼리만 잇는 종류 — 소식 게시판 카드가 진료 과목으로 가지 않게
 SAME_PAGE_KINDS = frozenset({KIND_CARDS, KIND_GALLERY, KIND_SCENES})
 CODE_WIDGET_KINDS: dict[tuple[str, str, str | None], str] = {
@@ -768,6 +789,7 @@ CODE_WIDGET_KINDS: dict[tuple[str, str, str | None], str] = {
     (DYNA, "CONTENT_BLOCK", "criteria-cards"): KIND_CARDS,
     (DYNA, "CONTENT_BLOCK", "corp-cards"): KIND_CARDS,
     (DYNA, "CONTENT_BLOCK", "corp-faq"): KIND_FAQ,
+    (DYNA, "CONTENT_BLOCK", "corp-greeting"): KIND_GREETING,
     (DYNA, "CONTENT_BLOCK", "corp-downloads"): KIND_DOWNLOADS,
     (DYNA, "CONTENT_BLOCK", "corp-jobs"): KIND_JOBS,
     (DYNA, "HISTORY_TIMELINE", None): KIND_HISTORY,
@@ -836,6 +858,20 @@ COMMON_WIDGETS: dict[str, Widget] = {
         ),
         "events",
     ),
+    # 사진과 글 — 한 항목 (T-367). 인사말처럼 한 번 나오는 글을 어느 템플릿에서든
+    "common-media": Widget(
+        "공통 사진과 글",
+        (
+            _PHOTO,
+            Slot("image_alt", "사진 설명", KIND_TEXT),
+            Slot("eyebrow", "작은 제목", KIND_TEXT),
+            _TITLE,
+            Slot("subtitle", "부제목", KIND_TEXT),
+            Slot("body", "본문", KIND_TEXT, paras=True),
+            Slot("company", "회사명", KIND_TEXT),
+            Slot("signer", "이름", KIND_TEXT),
+        ),
+    ),
     "common-faq": Widget(
         "공통 문답",
         (
@@ -851,6 +887,7 @@ COMMON_WIDGET_KINDS: dict[str, str] = {
     "common-gallery": KIND_GALLERY,
     "common-timeline": KIND_HISTORY,
     "common-faq": KIND_FAQ,
+    "common-media": KIND_GREETING,
 }
 COMMON_TEMPLATE = "COMMON"
 
@@ -866,7 +903,7 @@ SLOT_ALIASES: tuple[frozenset[str], ...] = (
     frozenset({"title", "name", "name_it", "title_it"}),
     frozenset({"description", "desc", "text"}),
     frozenset({"link_url", "url", "apply_url"}),
-    frozenset({"tag", "category", "group", "eyebrow"}),
+    frozenset({"tag", "category", "group", "eyebrow", "kicker"}),
 )
 
 
@@ -1421,14 +1458,32 @@ def _keep_lines(raw: Any) -> str:
     return "\n".join(line for line in lines if line)[:TEXT_MAX]
 
 
+def _paragraphs(raw: Any) -> str:
+    """문단을 빈 줄로 나눈 글자 — 본문 노드는 맨 위 노드마다, 글자는 줄마다 (T-367)."""
+    if isinstance(raw, list):
+        parts = [body_text(node, TEXT_MAX) for node in raw]
+    else:
+        parts = [" ".join(line.split()) for line in str(raw or "").splitlines()]
+    return "\n\n".join(p for p in parts if p)[:TEXT_MAX]
+
+
 def _value(
     field: SourceField,
     row: dict[str, Any],
     board_slug: str | None,
     keep_lines: bool = False,
+    paras: bool = False,
 ) -> str:
     """데이터 한 줄 → 그 칸의 값(글자). 사진 · 링크는 주소."""
     key = field.key
+    if paras and field.kind == KIND_TEXT:
+        if key.startswith("field:"):
+            name = key.removeprefix("field:")
+            raw = next((f["value"] for f in row["fields"] if f["key"] == name), None)
+        else:
+            raw = row.get(key)
+        if raw is not None and key not in ("title", "published_at", "category"):
+            return _paragraphs(raw)
     if key.startswith("field:"):
         name = key.removeprefix("field:")
         value = next((f["value"] for f in row["fields"] if f["key"] == name), None)
@@ -1537,7 +1592,7 @@ async def resolve(
         for slot in widget.slots:
             field = fields.get(mapping.get(slot.key, ""))
             item[slot.key] = (
-                _value(field, row, board_slug, slot.lines)
+                _value(field, row, board_slug, slot.lines, slot.paras)
                 if field is not None and mismatch_reason(slot, field) is None
                 else ""
             )
@@ -1620,6 +1675,7 @@ def widget_view(widget: Widget | None) -> dict | None:
         "repeat": widget.repeat,
         "displays": list(widget.displays),
         "max_limit": widget.max_limit,
+        "starter": widget.starter_preset is not None,
         "slots": [
             {"key": s.key, "label": s.label, "kind": s.kind, "required": s.required}
             for s in widget.slots

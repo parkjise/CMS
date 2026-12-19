@@ -71,11 +71,42 @@ export const Heading = (props: CodeSectionProps) => (
   </header>
 )
 
+/**
+ * 본문 — 서식 글(노드 JSON)이면 RichBody, 콘텐츠 연결로 받은 글자면 빈 줄마다 문단 (T-367).
+ */
 export const Body = ({ section }: CodeSectionProps) => {
-  const nodes = getJson<BodyNode[]>(section.settings, 'body', [])
-  return Array.isArray(nodes) && nodes.length > 0 ? (
+  const nodes = getJson<BodyNode[] | null>(section.settings, 'body', null)
+  if (Array.isArray(nodes)) {
+    return nodes.length > 0 ? (
+      <div className="cb-body">
+        <RichBody nodes={nodes} />
+      </div>
+    ) : null
+  }
+  const paras = getString(section.settings, 'body')
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+  return paras.length > 0 ? (
     <div className="cb-body">
-      <RichBody nodes={nodes} />
+      {paras.map((p, i) => (
+        <p className="cb-pre-line" key={i}>
+          {p}
+        </p>
+      ))}
     </div>
   ) : null
+}
+
+/** 서명 줄 — 회사명 · 이름 (인사말을 공통 '사진과 글'로 옮길 때, T-367) */
+export const Byline = ({ section, editable }: CodeSectionProps) => {
+  const company = getString(section.settings, 'company')
+  const signer = getString(section.settings, 'signer')
+  if (!company && !signer) return null
+  return (
+    <p className="cb-byline">
+      <TemplateText section={section} editable={editable} field="company" as="span" className="cb-byline__company" maxLength={40} />
+      <TemplateText section={section} editable={editable} field="signer" as="span" className="cb-byline__name" maxLength={30} />
+    </p>
+  )
 }

@@ -7,6 +7,7 @@ import type { DataSourceView } from '@/hooks/useDataSource'
 import type { DraftSection } from '@/hooks/usePageDraft'
 import { useAuthStore } from '@/stores/authStore'
 import { useDesignStore } from '@/stores/designStore'
+import { useFeatureStore } from '@/stores/featureStore'
 
 // 데이터 연결 탭 (T-282, PM-05) — 직접/연결 전환 · 필드 매핑 · 데이터 미리보기 · 적용
 
@@ -340,5 +341,66 @@ describe('코드형 템플릿 블록 (T-310)', () => {
     get.mockResolvedValue({ data: { data: view({ supported: false, widget: null, sources: [] }) } })
     renderWithQuery(<DataConnectionPanel pageId="p1" section={section('SUB_HERO')} />)
     expect(await screen.findByText(/코드형 템플릿의 메뉴 · 카드 · 사진 · 문답/)).toBeInTheDocument()
+  })
+})
+
+describe('대표 인사말 — 지금 내용으로 콘텐츠 만들고 연결 (T-367)', () => {
+  const greeting = (over: Partial<DataSourceView> = {}) =>
+    view({
+      section_type: 'CONTENT_BLOCK',
+      widget: {
+        label: '대표 인사말',
+        repeat: false,
+        starter: true,
+        slots: [{ key: 'title', label: '제목', kind: 'text', required: true }],
+      },
+      ...over,
+    })
+
+  const serve = (data: DataSourceView) =>
+    get.mockImplementation((url: string) =>
+      Promise.resolve({ data: { data: url.endsWith('/data-source') ? data : [] } })
+    )
+
+  it('누르면 콘텐츠를 만들고 연결 상태로 바뀐다', async () => {
+    useFeatureStore.setState({ loaded: true, flags: { CONTENT_MANAGE: true } } as never)
+    serve(greeting())
+    post.mockResolvedValue({
+      data: {
+        data: greeting({
+          data_source: {
+            mode: 'content',
+            source: { kind: 'content_type', id: 't1' },
+            mapping: { title: 'title' },
+          },
+        }),
+      },
+    })
+    const user = userEvent.setup()
+    renderWithQuery(<DataConnectionPanel pageId="p1" section={section('CONTENT_BLOCK')} />)
+    await user.click(await screen.findByRole('button', { name: '지금 내용으로 콘텐츠 만들고 연결' }))
+    await waitFor(() => expect(post).toHaveBeenCalledWith('/v1/sections/s1/data-source/from-section'))
+    expect(toastSuccess).toHaveBeenCalledWith(
+      '지금 내용으로 콘텐츠를 만들고 연결했어요. 이제 콘텐츠 관리에서 고치면 돼요.'
+    )
+    expect(await screen.findByRole('radio', { name: '콘텐츠 연결' })).toBeChecked()
+    expect(screen.queryByRole('button', { name: '지금 내용으로 콘텐츠 만들고 연결' })).toBeNull()
+  })
+
+  it('콘텐츠 관리가 꺼져 있거나 이미 연결된 블록 · 목록 블록에는 없다', async () => {
+    useFeatureStore.setState({ loaded: true, flags: { CONTENT_MANAGE: false } } as never)
+    serve(greeting())
+    const { unmount } = renderWithQuery(
+      <DataConnectionPanel pageId="p1" section={section('CONTENT_BLOCK')} />
+    )
+    expect(await screen.findByRole('radio', { name: '직접 입력' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '지금 내용으로 콘텐츠 만들고 연결' })).toBeNull()
+    unmount()
+
+    useFeatureStore.setState({ loaded: true, flags: { CONTENT_MANAGE: true } } as never)
+    serve(view())
+    renderWithQuery(<DataConnectionPanel pageId="p1" section={section()} />)
+    expect(await screen.findByRole('radio', { name: '직접 입력' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '지금 내용으로 콘텐츠 만들고 연결' })).toBeNull()
   })
 })

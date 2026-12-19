@@ -17,9 +17,11 @@ import {
   useDetachDataSource,
   usePreviewDataSource,
   useSaveDataSource,
+  useStarterContent,
 } from '@/hooks/useDataSource'
 import { type DraftSection, pageDraftKey } from '@/hooks/usePageDraft'
 import { pickErrorMessage } from '@/lib/errorMessages'
+import { useFeatureOn } from '@/lib/navItems'
 import { useDesignStore } from '@/stores/designStore'
 
 const SORT_LABELS: Record<string, string> = {
@@ -85,6 +87,8 @@ function ConnectionForm({ pageId, view }: { pageId: string; view: DataSourceView
   const queryClient = useQueryClient()
   const reloadCanvas = useDesignStore((s) => s.reloadCanvas)
   const save = useSaveDataSource(view.section_id)
+  const starter = useStarterContent(view.section_id)
+  const contentsOn = useFeatureOn('CONTENT_MANAGE')
   const detach = useDetachDataSource(view.section_id)
   const [confirmDetach, setConfirmDetach] = useState(false)
   const savedConnected = view.data_source?.mode === 'content'
@@ -132,6 +136,18 @@ function ConnectionForm({ pageId, view }: { pageId: string; view: DataSourceView
       onError: (err) => toast.error(pickErrorMessage(err, '연결을 저장하지 못했어요.')),
     })
 
+  // [지금 내용으로 콘텐츠 만들고 연결] (T-367) — 고객이 누를 때만
+  const runStarter = () =>
+    starter.mutate(undefined, {
+      onSuccess: async (next) => {
+        setValue(initialValue(next))
+        toast.success('지금 내용으로 콘텐츠를 만들고 연결했어요. 이제 콘텐츠 관리에서 고치면 돼요.')
+        await queryClient.invalidateQueries({ queryKey: pageDraftKey(pageId) })
+        reloadCanvas()
+      },
+      onError: (err) => toast.error(pickErrorMessage(err, '콘텐츠를 만들지 못했어요.')),
+    })
+
   const runDetach = () =>
     detach.mutate(undefined, {
       onSuccess: async () => {
@@ -151,6 +167,23 @@ function ConnectionForm({ pageId, view }: { pageId: string; view: DataSourceView
           공통 블록 &lsquo;{view.block_name}&rsquo;에 이어진 섹션이에요. 연결은 이 위젯에만
           적용돼요.
         </p>
+      )}
+      {widget.starter && !savedConnected && canEdit && contentsOn && (
+        <div className="rounded-lg border border-violet-200 bg-violet-50 p-3" role="note">
+          <p className="text-violet-900">
+            이 블록 내용을 콘텐츠 관리로 옮겨 두면, 템플릿을 바꿔도 같은 내용이 새 디자인에 이어져요.
+          </p>
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            className="mt-2"
+            onClick={runStarter}
+            disabled={starter.isPending}
+          >
+            지금 내용으로 콘텐츠 만들고 연결
+          </Button>
+        </div>
       )}
       <fieldset disabled={!canEdit}>
         <legend className="mb-2 font-medium text-slate-800">데이터 입력 방식</legend>

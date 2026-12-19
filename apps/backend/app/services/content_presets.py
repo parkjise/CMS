@@ -1,4 +1,4 @@
-"""시작용 콘텐츠 유형 5개 (T-253, 콘텐츠 관리 기획서 CM-03).
+"""시작용 콘텐츠 유형 (T-253, 콘텐츠 관리 기획서 CM-03 — 대표 인사말은 T-367).
 
 기본 칸(제목 · 요약 · 본문 · 대표 사진 · 카테고리 · 태그)은 모든 유형에 있으므로
 여기에는 유형마다 더하는 칸만 둔다. 칸 모양은 ContentFieldInput 과 같다.
@@ -61,6 +61,27 @@ CONTENT_PRESETS: dict[str, dict[str, Any]] = {
         "description": "대표 사진에 로고를 넣어 줄지어 보여 줍니다.",
         "fields": [
             {"field_key": "link", "label": "홈페이지 링크", "field_type": "URL"},
+        ],
+    },
+    # 대표 인사말 (T-367) — 보통 하나만 만들어 두고 고쳐 쓴다.
+    # 제목 · 본문 · 대표 사진은 기본 칸
+    "greeting": {
+        "name": "대표 인사말",
+        "description": (
+            "한 개만 만들어 두고 고쳐 씁니다."
+            " 대표 사진 · 제목 · 본문과 서명을 넣습니다."
+        ),
+        "fields": [
+            {"field_key": "kicker", "label": "작은 제목", "field_type": "TEXT"},
+            {
+                "field_key": "image_caption",
+                "label": "사진 위 작은 글",
+                "field_type": "TEXT",
+            },
+            {"field_key": "image_name", "label": "사진 위 이름", "field_type": "TEXT"},
+            {"field_key": "company", "label": "회사명", "field_type": "TEXT"},
+            {"field_key": "signer", "label": "대표 이름", "field_type": "TEXT"},
+            {"field_key": "signature", "label": "서명 글자", "field_type": "TEXT"},
         ],
     },
 }

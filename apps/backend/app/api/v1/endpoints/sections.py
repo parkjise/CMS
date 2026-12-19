@@ -34,6 +34,7 @@ from app.schemas.section import (
 from app.schemas.section_style import SectionStyleUpdate
 from app.services import (
     content_block,
+    content_starter,
     data_binding,
     section_draft,
     section_manage,
@@ -247,6 +248,31 @@ async def update_data_source(
     """
     section = await data_binding.get_section(db, tenant_id, section_id)
     await data_binding.save(db, tenant_id, section, body.data_source)
+    await site_cache.purge_site(db, tenant_id)
+    return ApiResponse.ok(
+        DataSourceView.model_validate(await data_binding.view(db, tenant_id, section))
+    )
+
+
+@router.post(
+    "/{section_id}/data-source/from-section",
+    response_model=ApiResponse[DataSourceView],
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_feature("CONTENT_MANAGE"))],
+)
+async def create_content_from_section(
+    section_id: UUID,
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """[지금 내용으로 콘텐츠 만들고 연결] (T-367) — 대표 인사말처럼 한 번 나오는 블록.
+
+    지금 블록 값으로 시작용 유형 콘텐츠를 하나 만들고(공개) 이 블록을 연결한다.
+    한 항목 블록이 아니면 400, 이미 연결돼 있으면 409, 유형 한도 422.
+    """
+    await content_starter.create_from_section(db, current_user, tenant_id, section_id)
+    section = await data_binding.get_section(db, tenant_id, section_id)
     await site_cache.purge_site(db, tenant_id)
     return ApiResponse.ok(
         DataSourceView.model_validate(await data_binding.view(db, tenant_id, section))
