@@ -22,6 +22,9 @@ class DataWidget(BaseModel):
     displays: list[str] = []
     # 반복 위젯 개수 상한 — 코드형 템플릿 블록은 블록마다 (T-309)
     max_limit: int = 24
+    # [지금 내용으로 콘텐츠 만들고 연결] 을 보일지 —
+    # 시작용 유형이 있는 한 항목 블록 (T-367)
+    starter: bool = False
     slots: list[DataSlot]
 
 

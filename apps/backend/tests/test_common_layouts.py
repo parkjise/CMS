@@ -60,8 +60,11 @@ REPEAT_LAYOUTS = (
 
 class TestCommonWidgets:
     def test_every_repeat_layout_has_widget_and_kind(self):
-        assert set(data_binding.COMMON_WIDGETS) == set(REPEAT_LAYOUTS)
-        assert set(data_binding.COMMON_WIDGET_KINDS) == set(REPEAT_LAYOUTS)
+        # 사진과 글은 한 항목 위젯 (T-367)
+        widgets = set(REPEAT_LAYOUTS) | {"common-media"}
+        assert set(data_binding.COMMON_WIDGETS) == widgets
+        assert set(data_binding.COMMON_WIDGET_KINDS) == widgets
+        assert not data_binding.COMMON_WIDGETS["common-media"].repeat
         for layout in REPEAT_LAYOUTS:
             assert layout in section_manage.COMMON_LAYOUTS
             widget = data_binding.COMMON_WIDGETS[layout]

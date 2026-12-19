@@ -74,6 +74,8 @@ export interface DataSourceView {
     displays?: DataDisplay[]
     /** 반복 위젯 개수 상한 — 코드형 템플릿 블록은 블록마다 (T-309) */
     max_limit?: number
+    /** [지금 내용으로 콘텐츠 만들고 연결] — 대표 인사말처럼 한 번 나오는 블록 (T-367) */
+    starter?: boolean
     slots: DataSlot[]
   } | null
   data_source: DataSourceValue | null
@@ -122,6 +124,18 @@ export function useDataSource(sectionId: string) {
       const { data } = await api.get(`/v1/sections/${sectionId}/data-source`)
       return data.data
     },
+  })
+}
+
+/** 지금 블록 값으로 시작용 콘텐츠를 만들고 이 블록을 연결 (T-367) */
+export function useStarterContent(sectionId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (): Promise<DataSourceView> => {
+      const { data } = await api.post(`/v1/sections/${sectionId}/data-source/from-section`)
+      return data.data
+    },
+    onSuccess: (view) => queryClient.setQueryData(key(sectionId), view),
   })
 }
 

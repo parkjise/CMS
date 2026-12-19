@@ -108,6 +108,19 @@ describe('공통 블록 (T-356)', () => {
     expect(button.textContent).toContain('(새 창)')
   })
 
+  it('사진과 글 — 콘텐츠 연결로 받은 글자 본문은 빈 줄마다 문단, 회사명 · 이름 서명 줄 (T-367)', () => {
+    const { container } = draw({
+      layout: 'common-media',
+      title: '대표 인사말',
+      body: '첫 문단입니다.\n\n둘째 문단\n이어지는 줄',
+      company: '다이나 주식회사',
+      signer: '홍길동',
+    })
+    const paragraphs = [...container.querySelectorAll('.cb-body p')].map((p) => p.textContent)
+    expect(paragraphs).toEqual(['첫 문단입니다.', '둘째 문단\n이어지는 줄'])
+    expect(container.querySelector('.cb-byline')?.textContent).toBe('다이나 주식회사홍길동')
+  })
+
   it('버튼 블록 — 안전한 주소만, 키보드로 갈 수 있는 링크', () => {
     draw({
       layout: 'common-button',

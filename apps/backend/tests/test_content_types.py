@@ -112,6 +112,7 @@ class TestAccess:
             "history",
             "team",
             "partner",
+            "greeting",
         ]
         resp = await _create(client, auth_headers, preset_key="faq")
         assert resp.status_code == 403

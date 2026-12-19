@@ -194,7 +194,8 @@ class TestRegistry:
         # 목록 안 목록 블록 2개 — 연혁 · 고객사 (T-347)
         # 인증 · 실적 레퍼런스 · 영상 · 사업장 4개 (T-348)
         # 루마 의료진 2 · 진료 과목 · 문답 2 (T-349)
-        assert len(data_binding.CODE_WIDGETS) == 29
+        # 다이나 대표 인사말 — 한 항목 (T-367)
+        assert len(data_binding.CODE_WIDGETS) == 30
         for (code, stype, layout), widget in data_binding.CODE_WIDGETS.items():
             if (code, stype, layout) in data_binding.LEGACY_CODE_LAYOUTS:
                 continue
@@ -208,6 +209,11 @@ class TestRegistry:
                 == layout
             ]
             assert found, (code, stype, layout)
+            if not widget.repeat:
+                # 한 항목 블록 — 자리 key 가 블록 칸 그대로 (T-367)
+                assert {s.key for s in widget.slots} <= set(found[0]), layout
+                assert any(s.required for s in widget.slots)
+                continue
             items = found[0][widget.setting_key]
             # 자리 key 는 템플릿 목록 칸 그대로 — 화면이 그 칸을 읽는다.
             # 목록 안 목록(T-347)은 묶는 함수가 그 칸 모양을 만든다
