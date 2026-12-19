@@ -4,6 +4,8 @@ import type { CodeSectionProps } from '../contracts'
 import { TemplateImage } from '../TemplateImage'
 import { Body, Buttons, Byline, Heading, alignClass } from './CommonParts'
 import { CommonCards, CommonFaq, CommonGallery, CommonList, CommonTimeline } from './CommonList'
+import { CommonForm } from './CommonForm'
+import { CommonMap, CommonOrg, CommonTable, CommonTeam } from './CommonMore'
 import { type CommonLayout, isCommonLayout } from './layouts'
 import './common.scss'
 
@@ -17,6 +19,7 @@ import './common.scss'
  * - common-media: 사진 · 대체 텍스트 · 제목 · 본문 · 사진 위치 · 버튼
  * - common-button: 주 버튼 · 보조 버튼
  * - common-cards · list · gallery · timeline · faq: 반복 블록 (T-357, CommonList.tsx)
+ * - common-table · map · form · org · team: 표 · 지도 · 문의 폼 · 조직도 · 직원 소개 (T-358, CommonMore.tsx)
  */
 const Media = (props: CodeSectionProps) => {
   const s = props.section.settings
@@ -59,6 +62,11 @@ const RENDER: Record<CommonLayout, (props: CodeSectionProps) => ReactNode> = {
   'common-gallery': (props) => <CommonGallery {...props} />,
   'common-timeline': (props) => <CommonTimeline {...props} />,
   'common-faq': (props) => <CommonFaq {...props} />,
+  'common-table': (props) => <CommonTable {...props} />,
+  'common-map': (props) => <CommonMap {...props} />,
+  'common-form': (props) => <CommonForm {...props} />,
+  'common-org': (props) => <CommonOrg {...props} />,
+  'common-team': (props) => <CommonTeam {...props} />,
 }
 
 export const CommonBlock = (props: CodeSectionProps) => {

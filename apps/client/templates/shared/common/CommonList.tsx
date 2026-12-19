@@ -10,19 +10,19 @@ import { Heading, SAFE_LINK } from './CommonParts'
  * (백엔드 data_binding.COMMON_WIDGETS) — 연결한 목록도 같은 모양으로 그린다.
  */
 
-interface Item {
+export interface Item {
   id?: string
   [key: string]: unknown
 }
 
-const str = (item: Item, key: string): string => {
+export const str = (item: Item, key: string): string => {
   const value = item[key]
   return typeof value === 'string' ? value : typeof value === 'number' ? String(value) : ''
 }
 
-const isTrue = (item: Item, key: string): boolean => item[key] === true || item[key] === 'true'
+export const isTrue = (item: Item, key: string): boolean => item[key] === true || item[key] === 'true'
 
-const keyOf = (item: Item, index: number): string => (item.id ? `id-${item.id}` : `i-${index}`)
+export const keyOf = (item: Item, index: number): string => (item.id ? `id-${item.id}` : `i-${index}`)
 
 /** 항목 링크 — 안전한 주소만, 새 창이면 안내 · noopener */
 const ItemLink = ({ item, fallback }: { item: Item; fallback: string }) => {

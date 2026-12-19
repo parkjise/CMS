@@ -229,6 +229,12 @@ COMMON_LAYOUTS: tuple[str, ...] = (
     "common-gallery",
     "common-timeline",
     "common-faq",
+    # 표 · 지도 · 문의 폼 · 조직도 · 직원 소개 (T-358)
+    "common-table",
+    "common-map",
+    "common-form",
+    "common-org",
+    "common-team",
 )
 
 
@@ -248,6 +254,11 @@ LAYOUT_LABELS: dict[str, str] = {
     "common-gallery": "갤러리",
     "common-timeline": "타임라인",
     "common-faq": "자주 묻는 질문",
+    "common-table": "표",
+    "common-map": "지도",
+    "common-form": "문의 폼",
+    "common-org": "조직도",
+    "common-team": "직원 소개",
     "page-intro": "소개 문구",
     "media-row": "사진 + 글",
     "strength-list": "강점 목록",

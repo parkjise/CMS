@@ -13,6 +13,12 @@ export const COMMON_LAYOUTS = [
   'common-gallery',
   'common-timeline',
   'common-faq',
+  // 표 · 지도 · 문의 폼 · 조직도 · 직원 소개 (T-358)
+  'common-table',
+  'common-map',
+  'common-form',
+  'common-org',
+  'common-team',
 ] as const
 
 export type CommonLayout = (typeof COMMON_LAYOUTS)[number]

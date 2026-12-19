@@ -23,8 +23,9 @@ const RESERVED_PAGES = new Set(['preview', 'login', 'sitemap.xml'])
 // 방문자 회원 화면 — 모든 테넌트 공통 라우트 app/[tenant_slug]/member (T-113).
 // 회원 기능(SITE_MEMBER)이 꺼진 테넌트는 여기서 404 (페이지는 스트리밍이라 상태 코드를 못 바꿈, T-115)
 const MEMBER_PAGE = 'member'
-// 테넌트가 아닌 최상위 경로 — /member/social/callback (T-110 소셜 공용 콜백)
-const RESERVED_ROOTS = new Set(['member'])
+// 테넌트가 아닌 최상위 경로 — /member/social/callback (T-110 소셜 공용 콜백) ·
+// /template-review/common (공통 블록 검수 화면, T-358)
+const RESERVED_ROOTS = new Set(['member', 'template-review'])
 
 interface SiteRoute {
   /** 코드형 템플릿 코드 (테마형이면 null) */
