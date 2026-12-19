@@ -57,8 +57,9 @@ const BODY = JSON.stringify([
 ])
 
 describe('공통 블록 (T-356)', () => {
-  it('배치 이름은 common- 4종이고 그 밖은 그리지 않는다', () => {
-    expect(COMMON_LAYOUTS).toEqual(['common-heading', 'common-richtext', 'common-media', 'common-button'])
+  it('배치 이름은 common- 으로 시작하고 그 밖은 그리지 않는다', () => {
+    expect(COMMON_LAYOUTS.slice(0, 4)).toEqual(['common-heading', 'common-richtext', 'common-media', 'common-button'])
+    expect(COMMON_LAYOUTS.every((l) => l.startsWith('common-'))).toBe(true)
     expect(isCommonLayout('corp-cards')).toBe(false)
     const { container } = draw({ layout: 'corp-cards', title: '전용 블록' })
     expect(container.innerHTML).toBe('')

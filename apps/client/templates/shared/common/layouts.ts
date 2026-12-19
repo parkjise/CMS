@@ -2,7 +2,18 @@
  * 공통 블록 배치 (T-356) — `CONTENT_BLOCK` 의 layout 이 `common-` 으로 시작하면 어느 템플릿에서든
  * 공통 블록으로 그린다. 백엔드 `section_manage.COMMON_LAYOUTS` 와 같게 둔다.
  */
-export const COMMON_LAYOUTS = ['common-heading', 'common-richtext', 'common-media', 'common-button'] as const
+export const COMMON_LAYOUTS = [
+  'common-heading',
+  'common-richtext',
+  'common-media',
+  'common-button',
+  // 반복 블록 (T-357)
+  'common-cards',
+  'common-list',
+  'common-gallery',
+  'common-timeline',
+  'common-faq',
+] as const
 
 export type CommonLayout = (typeof COMMON_LAYOUTS)[number]
 

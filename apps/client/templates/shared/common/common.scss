@@ -210,3 +210,264 @@
     white-space: nowrap;
   }
 }
+
+// 반복 블록 (T-357) — 카드 · 목록 · 갤러리 · 타임라인 · 문답
+[data-template] {
+  .cb-pre-line {
+    white-space: pre-line;
+  }
+
+  .cb-grid {
+    display: grid;
+    grid-template-columns: repeat(var(--cb-columns), minmax(0, 1fr));
+    gap: 24px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+
+    @media (max-width: 1024px) {
+      grid-template-columns: repeat(var(--cb-columns-tablet), minmax(0, 1fr));
+    }
+
+    @media (max-width: $bp-md) {
+      grid-template-columns: repeat(var(--cb-columns-mobile), minmax(0, 1fr));
+    }
+  }
+
+  .cb-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+    background: var(--cb-surface);
+    border: 1px solid var(--cb-border);
+    border-radius: var(--cb-radius);
+  }
+
+  .cb-card__media img,
+  .cb-card__image {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+  }
+
+  .cb-card__text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 8px;
+    padding: 20px;
+  }
+
+  .cb-card__tag {
+    color: var(--cb-primary);
+    font-size: 0.8125rem;
+    font-weight: 700;
+  }
+
+  .cb-card__title,
+  .cb-list__title {
+    font-family: var(--cb-font-heading);
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.4;
+    margin: 0;
+  }
+
+  .cb-card__desc,
+  .cb-list__desc {
+    color: var(--cb-text-muted);
+    line-height: 1.7;
+    margin: 0;
+    white-space: pre-line;
+  }
+
+  .cb-item-link {
+    align-self: flex-start;
+    margin-top: auto;
+    padding-top: 4px;
+    color: var(--cb-primary);
+    font-weight: var(--cb-button-weight);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .cb-list {
+    display: grid;
+    gap: 0;
+    list-style: none;
+    margin: 0 auto;
+    max-width: 860px;
+    padding: 0;
+    counter-reset: cb-list;
+  }
+
+  .cb-list__item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 20px 0 20px 28px;
+    position: relative;
+    border-bottom: 1px solid var(--cb-border);
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: 30px;
+      left: 4px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--cb-primary);
+    }
+
+    .cb-item-link {
+      margin-top: 4px;
+    }
+  }
+
+  .cb-list--numbered .cb-list__item {
+    padding-left: 44px;
+    counter-increment: cb-list;
+
+    &::before {
+      content: counter(cb-list);
+      top: 20px;
+      left: 0;
+      width: 30px;
+      height: 30px;
+      display: grid;
+      place-items: center;
+      color: var(--cb-on-primary);
+      font-size: 0.875rem;
+      font-weight: 700;
+    }
+  }
+
+  // 갤러리 — 원본 비율 그대로 (자르지 않는다)
+  .cb-gallery {
+    align-items: start;
+  }
+
+  .cb-gallery__item {
+    margin: 0;
+  }
+
+  .cb-gallery__image {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: var(--cb-radius);
+  }
+
+  .cb-gallery__caption {
+    color: var(--cb-text-muted);
+    font-size: 0.875rem;
+    margin-top: 8px;
+  }
+
+  .cb-timeline {
+    list-style: none;
+    margin: 0 auto;
+    max-width: 860px;
+    padding: 0 0 0 24px;
+    border-left: 2px solid var(--cb-border);
+  }
+
+  .cb-timeline__item {
+    position: relative;
+    padding: 0 0 32px 24px;
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: 6px;
+      left: -32px;
+      width: 12px;
+      height: 12px;
+      border: 2px solid var(--cb-primary);
+      border-radius: 50%;
+      background: var(--cb-background);
+    }
+
+    &.is-highlight::before {
+      background: var(--cb-primary);
+    }
+
+    &:last-child {
+      padding-bottom: 0;
+    }
+  }
+
+  .cb-timeline__date {
+    display: flex;
+    gap: 8px;
+    margin: 0 0 6px;
+    color: var(--cb-primary);
+    font-family: var(--cb-font-heading);
+    font-weight: 700;
+  }
+
+  .cb-timeline__year {
+    font-size: 1.25rem;
+  }
+
+  .cb-timeline__event {
+    line-height: 1.7;
+    margin: 0;
+    white-space: pre-line;
+  }
+
+  .cb-faq {
+    margin: 0 auto;
+    max-width: 860px;
+    border-top: 1px solid var(--cb-border);
+  }
+
+  .cb-faq__item {
+    border-bottom: 1px solid var(--cb-border);
+  }
+
+  .cb-faq__question {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 0;
+    min-height: 48px;
+    padding: 18px 0;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &::after {
+      content: '+';
+      flex: none;
+      color: var(--cb-primary);
+      font-size: 1.5rem;
+      line-height: 1;
+    }
+
+    &:focus-visible {
+      outline: 3px solid var(--cb-primary);
+      outline-offset: 2px;
+    }
+  }
+
+  details[open] > .cb-faq__question::after,
+  .cb-faq__item.is-open > .cb-faq__question::after {
+    content: '−';
+  }
+
+  .cb-faq__answer {
+    color: var(--cb-text-muted);
+    line-height: 1.8;
+    margin: 0;
+    padding: 0 0 20px;
+  }
+}
