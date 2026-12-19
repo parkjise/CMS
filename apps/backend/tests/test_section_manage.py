@@ -12,7 +12,7 @@ from sqlalchemy import text
 
 from app.core.security import create_access_token
 from tests.conftest import _TestSession  # type: ignore
-from tests.test_content_types import _disable, _enable
+from tests.test_content_types import _disable, _enable, _switch_off
 
 _URL = "/api/v1/sections"
 
@@ -144,6 +144,8 @@ class TestLimits:
             "CONTACT",
             "MAP",
             "BOARD_LATEST",
+            # STANDARD 는 콘텐츠 관리가 기본 켜짐 (T-366)
+            "CONTENT_LIST",
             # 새 위젯 (T-273)
             "TEXT",
             "CARD_GRID",
@@ -169,6 +171,7 @@ class TestLimits:
     ):
         """코드형 기본 페이지 — 정해진 구성 그대로, 연결 섹션만 더하고 지운다 (T-262)"""
         await _set_plan(test_tenant["id"], "PREMIUM")
+        await _switch_off(test_tenant["id"])
         data = (await client.get(f"{_URL}/limits", headers=auth_headers)).json()["data"]
         assert data["can_add"] is True
         assert data["can_delete"] is True
@@ -288,6 +291,8 @@ class TestCreate:
     ):
         """코드형 기본 페이지에 템플릿 섹션은 더할 수 없다 — 연결 섹션만 (T-262)"""
         await _set_plan(test_tenant["id"], "PREMIUM")
+        # 콘텐츠 관리를 끈 사업체 — 콘텐츠 연결도 막힌다
+        await _switch_off(test_tenant["id"])
         resp = await client.post(
             _URL, headers=auth_headers, json={"section_type": "INTRO"}
         )

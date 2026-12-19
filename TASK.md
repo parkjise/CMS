@@ -5986,7 +5986,7 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
 
 - [x] 마이그레이션 0087 — `features.CONTENT_MANAGE` 를 `default_enabled = true` · `required_plan = 'STANDARD'` (되돌리면 꺼짐 · 요금제 없음), `scripts/seed.py` 같게
 - [x] 판정은 지금 규칙 그대로(`feature.default_enabled` · `effective_enabled`) — 슈퍼 어드민이 정한 값이 없으면 STANDARD · PREMIUM 켜짐, FREE · BASIC 꺼짐, 요금제를 바꾸면 따라감, 슈퍼 어드민이 끈 값은 그대로
-- **테스트:** backend `test_content_manage_default` 9 (기능 값 · 요금제별 4 · 슈퍼 어드민 끔 · 올리고 내리기 · 로그인 · 판정 함수), 기존 `test_content_section` 2개를 새 규칙으로. 테스트 DB 0087 올리기 · 내리기 · 다시 올리기
+- **테스트:** backend `test_content_manage_default` 9 (기능 값 · 요금제별 4 · 슈퍼 어드민 끔 · 올리고 내리기 · 로그인 · 판정 함수), 기존 테스트 6개(`test_content_section` 2 · `test_section_manage` 3 · `test_pages` 1)를 새 규칙으로 — 꺼진 경우는 `_switch_off`(슈퍼 어드민이 끔)로. 테스트 DB 0087 올리기 · 내리기 · 다시 올리기
 - **머지 뒤 할 일:** 개발 DB `alembic upgrade head` (Redis 기능 캐시 5분)
 
 ### T-367: 대표 인사말을 콘텐츠 관리로

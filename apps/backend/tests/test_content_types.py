@@ -31,7 +31,21 @@ async def _enable(tenant_id: str) -> None:
         "INSERT INTO tenant_features (id, tenant_id, feature_id, is_enabled,"
         " enabled_at, created_at, updated_at) SELECT gen_random_uuid(), :t, id,"
         " true, now(), now(), now() FROM features WHERE key = 'CONTENT_MANAGE'"
-        " ON CONFLICT ON CONSTRAINT uq_tenant_features_pair DO NOTHING",
+        " ON CONFLICT ON CONSTRAINT uq_tenant_features_pair"
+        " DO UPDATE SET is_enabled = true",
+        {"t": tenant_id},
+    )
+    await feature_service.invalidate_cache(tenant_id)
+
+
+async def _switch_off(tenant_id: str) -> None:
+    """슈퍼 어드민이 끈 사업체 — STANDARD 이상은 기본 켜짐이라 (T-366)"""
+    await _sql(
+        "INSERT INTO tenant_features (id, tenant_id, feature_id, is_enabled,"
+        " created_at, updated_at) SELECT gen_random_uuid(), :t, id, false, now(),"
+        " now() FROM features WHERE key = 'CONTENT_MANAGE'"
+        " ON CONFLICT ON CONSTRAINT uq_tenant_features_pair"
+        " DO UPDATE SET is_enabled = false",
         {"t": tenant_id},
     )
     await feature_service.invalidate_cache(tenant_id)
