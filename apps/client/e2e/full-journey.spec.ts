@@ -876,7 +876,7 @@ test.describe('T-078 전체 통합 시나리오', () => {
       const saved = page.waitForResponse(
         (r) => r.url().includes(`/v1/sections/${intro.id}`) && r.request().method() === 'PATCH',
       )
-      await page.getByRole('button', { name: /저장/ }).click()
+      await page.getByRole('button', { name: '변경사항 저장' }).click()
       expect((await saved).ok()).toBeTruthy()
 
       // 메인 배너 휴대폰용 배경 (업로드는 단위 테스트 — 여기선 주소로)
@@ -1009,7 +1009,7 @@ test.describe('T-078 전체 통합 시나리오', () => {
       const saved = page.waitForResponse(
         (r) => r.url().includes(`/v1/sections/${slider.id}`) && r.request().method() === 'PATCH',
       )
-      await page.getByRole('button', { name: /저장/ }).click()
+      await page.getByRole('button', { name: '변경사항 저장' }).click()
       expect((await saved).ok()).toBeTruthy()
       await publishSections(request, token, [slider.id])
 
