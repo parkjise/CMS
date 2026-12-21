@@ -388,8 +388,10 @@ export default function LumaTemplate({
           </>
         ) : (
           <>
-            {/* 직접 만든 페이지는 이름만 있는 상단 (T-239) */}
-            {customPage && <PageTitle eyebrow="PAGE" title={customPage.title} />}
+            {/* 직접 만든 · 공통 페이지에 상단이 없으면 이름만 있는 상단 (T-239 · T-359) */}
+            {customPage && !sections.some(({ section }) => section.section_type === 'SUB_HERO') && (
+              <PageTitle eyebrow="PAGE" title={customPage.title} />
+            )}
             {sections.map(({ section, editable }) => (
               <Fragment key={section.id}>
                 {isMobileHidden(section) && <MobileHideMarker />}
