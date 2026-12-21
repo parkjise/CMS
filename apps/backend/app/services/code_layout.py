@@ -30,6 +30,11 @@ UNDELETABLE_TYPES = frozenset({"SUB_HERO", "BOARD", "RESERVATION"})
 NOT_ADDABLE_TYPES = UNDELETABLE_TYPES | {"NOTICE_LATEST"}
 # 데이터를 연결한 블록 표시 — data_binding.MODE_CONTENT (가져오면 순환 import)
 _MODE_CONTENT = "content"
+# 공통 블록 (T-359) — 어느 코드형 템플릿에서나 그 템플릿 스타일로 그리는 블록의
+# template_code. 템플릿을 바꿔도 보관하지 않는다. 공통 배치는 이름이 'common-' 으로
+# 시작한다 (section_manage.COMMON_LAYOUTS — 가져오면 순환 import, 테스트가 맞춘다)
+COMMON_CODE = "COMMON"
+COMMON_PREFIX = "common-"
 
 
 def owner_code(template: Template | None) -> str | None:
@@ -50,13 +55,29 @@ async def current_code(db: AsyncSession, tenant_id: UUID) -> str | None:
 
 
 def drawable(section_type: str, section_code_: str | None, code: str | None) -> bool:
-    """지금 템플릿(code)이 그리는 섹션 — 연결 섹션은 늘, 나머지는 같은 템플릿 것만"""
-    return section_type in LINKED_TYPES or section_code_ == code
+    """지금 템플릿(code)이 그리는 섹션 — 연결 섹션은 늘, 공통 블록은 코드형이면 늘
+    (T-359), 나머지는 같은 템플릿 것만"""
+    if section_type in LINKED_TYPES:
+        return True
+    if section_code_ == COMMON_CODE:
+        return code is not None
+    return section_code_ == code
 
 
-def section_code(section_type: str, code: str | None) -> str | None:
-    """새로 만드는 섹션의 template_code — 연결 섹션은 늘 None"""
-    return None if section_type in LINKED_TYPES else code
+def is_common_layout(section_type: str, layout: str | None) -> bool:
+    return section_type == "CONTENT_BLOCK" and (layout or "").startswith(COMMON_PREFIX)
+
+
+def section_code(
+    section_type: str, code: str | None, layout: str | None = None
+) -> str | None:
+    """새로 만드는 섹션의 template_code — 연결 섹션은 늘 None, 코드형 템플릿의 공통
+    블록은 COMMON (T-359)"""
+    if section_type in LINKED_TYPES:
+        return None
+    if code is not None and is_common_layout(section_type, layout):
+        return COMMON_CODE
+    return code
 
 
 def _sample_pages(template: Template) -> dict[str, list[dict]]:
@@ -73,10 +94,12 @@ def _bucket(code: str | None) -> ColumnElement[bool]:
 
 
 def _foreign(code: str | None) -> ColumnElement[bool]:
-    return (
-        Section.template_code.is_not(None)
-        if code is None
-        else Section.template_code.is_distinct_from(code)
+    """그 템플릿이 그리지 않는 섹션 — 코드형이면 공통 블록은 빼고 (T-359). 테마형은
+    공통 블록을 그리지 않아 함께 보관한다"""
+    if code is None:
+        return Section.template_code.is_not(None)
+    return Section.template_code.is_distinct_from(code) & (
+        Section.template_code.is_distinct_from(COMMON_CODE)
     )
 
 
@@ -121,6 +144,29 @@ async def own_pages(db: AsyncSession, tenant_id: UUID, code: str | None) -> set[
         )
     )
     return set(rows.scalars().all())
+
+
+async def adopt_common(db: AsyncSession, tenant_id: UUID) -> int:
+    """템플릿 코드로 만든 공통 블록(T-356~T-358)을 COMMON 으로 — 템플릿을 바꿔도
+    남게 (T-359). 바꾼 블록 수, commit 은 부른 쪽에서"""
+    rows = await db.execute(
+        select(Section)
+        .join(SectionSetting, SectionSetting.section_id == Section.id)
+        .where(
+            Section.tenant_id == tenant_id,
+            Section.deleted_at.is_(None),
+            Section.section_type == "CONTENT_BLOCK",
+            Section.template_code.is_not(None),
+            Section.template_code != COMMON_CODE,
+            SectionSetting.field_key == "layout",
+            SectionSetting.field_value.startswith(COMMON_PREFIX),
+        )
+    )
+    found = list(rows.scalars().unique())
+    for section in found:
+        section.template_code = COMMON_CODE
+    await db.flush()
+    return len(found)
 
 
 async def archive_foreign(
@@ -227,7 +273,9 @@ def _new_section(
         display_order=order,
         is_active=True,
         page_key=page_key,
-        template_code=section_code(item["section_type"], code),
+        template_code=section_code(
+            item["section_type"], code, (item.get("settings") or {}).get("layout")
+        ),
         created_at=now,
         updated_at=now,
     )

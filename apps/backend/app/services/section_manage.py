@@ -656,7 +656,11 @@ async def add_starter_section(
             display_order=display_order,
             is_active=True,
             page_key=page_key,
-            template_code=code_layout.section_code(section_type, template_code),
+            template_code=code_layout.section_code(
+                section_type,
+                template_code,
+                (settings or {}).get("layout"),
+            ),
             created_at=now,
             updated_at=now,
         )

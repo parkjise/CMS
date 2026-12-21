@@ -97,7 +97,7 @@ class SwitchSectionDetail(BaseModel):
 class SwitchPageDetail(BaseModel):
     page_key: str
     title: str
-    # kept · common_planned · review
+    # kept · common_planned(같은 주소의 공통 페이지) · excluded(제외 후보) · review
     result: str
     reason: str
     sections: list[SwitchSectionDetail]
@@ -140,12 +140,27 @@ class SwitchSummary(BaseModel):
     review: int
     pages_kept: int
     pages_common: int
+    # 예시 그대로라 빠지는 페이지 — 제외 후보 (T-359)
+    pages_excluded: int = 0
     pages_new: int
     menu_kept: int
     menu_dropped: int
     menu_new: int
-    # 적용을 막는 문제 수 (주소 충돌)
+    # 적용을 막는 문제 수 (주소 충돌 · 공통 블록으로 못 바꾸는 블록)
     blocking: int
+
+
+class SwitchBlockedSection(BaseModel):
+    """공통 블록으로 보여 줄 수 없어 적용을 막는 블록 (T-359)"""
+
+    section_id: uuid.UUID
+    page_key: str
+    label: str
+    section_type: str
+    # 문제가 된 칸 이름 (동영상 칸 등) — 기능 블록이면 빈 목록
+    fields: list[str]
+    # values(재현할 수 없는 칸) · function(새 템플릿에 없는 기능)
+    reason: str
 
 
 class TemplateSwitchDetail(BaseModel):
@@ -158,3 +173,6 @@ class TemplateSwitchDetail(BaseModel):
     new_pages: list[SwitchNewPage]
     menu: list[SwitchMenuDetail]
     flags: list[SwitchPageFlag]
+    blocked: list[SwitchBlockedSection] = []
+    # 예시 그대로라 빠지는 페이지 — 제외 후보 (T-359)
+    excluded_pages: list[SwitchNewPage] = []

@@ -598,7 +598,9 @@ async def restore_layout(
             section = Section(
                 id=sid,
                 tenant_id=tenant_id,
-                template_code=code_layout.section_code(item["section_type"], code),
+                template_code=code_layout.section_code(
+                    item["section_type"], code, _layout_value(item)
+                ),
             )
             db.add(section)
         else:
@@ -643,6 +645,18 @@ async def restore_layout(
     # 섹션 관계(settings)에 남은 옛 칸을 다시 읽게
     for section in rows.values():
         db.expire(section)
+
+
+def _layout_value(item: dict) -> str | None:
+    """버전 속 섹션의 배치 — 공통 블록이면 COMMON 으로 만든다 (T-359)"""
+    return next(
+        (
+            s.get("field_value")
+            for s in item.get("settings") or []
+            if s.get("field_key") == "layout"
+        ),
+        None,
+    )
 
 
 async def rollback_page(

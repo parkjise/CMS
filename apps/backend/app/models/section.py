@@ -64,6 +64,16 @@ class Section(Base, TimestampMixin, SoftDeleteMixin):
         nullable=True,
     )
 
+    # 템플릿 전환 때 이 블록을 만든 원본 블록 (T-359) — 공통 블록으로 바꾼 사본 ·
+    # 새 템플릿 블록으로 옮긴 사본. 원래 템플릿으로 돌아가면 이 값으로 사본을 찾는다
+    source_section_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey(
+            "sections.id", name="fk_sections_source_section", ondelete="SET NULL"
+        ),
+        nullable=True,
+    )
+
     tenant: Mapped["Tenant"] = relationship(
         "Tenant", back_populates="sections", lazy="noload"
     )

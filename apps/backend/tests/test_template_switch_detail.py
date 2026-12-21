@@ -141,14 +141,19 @@ class TestSwitchDetail:
 
         detail = await _detail(client, auth_headers, b)
         pages = {p["page_key"]: p for p in detail["pages"]}
+        # 새 템플릿에 없는 페이지는 같은 주소의 공통 페이지로 (T-359)
         assert pages["story"]["result"] == "common_planned"
+        assert "공통 페이지" in pages["story"]["reason"]
         rows = _rows(detail)
-        assert rows[story["id"]]["result"] == "common_planned"
-        assert "없는 페이지" in rows[story["id"]]["reason"]
+        # 상단 제목 띠는 새 템플릿에도 있어 그 템플릿 블록으로
+        assert rows[story["id"]]["result"] == "new_block"
+        assert "같은 기능 블록" in rows[story["id"]]["reason"]
         assert rows[only_a["id"]]["result"] == "common_planned"
-        assert "같은 블록이 없어" in rows[only_a["id"]]["reason"]
+        assert "공통 블록으로" in rows[only_a["id"]]["reason"]
+        # 연결을 다시 잇지 못한 블록은 확인 필요
         assert rows[intro["id"]]["result"] == "review"
         assert rows[intro["id"]]["bound"] is True
+        assert "다시 잇지 못해요" in rows[intro["id"]]["reason"]
         # 고치지 않은 블록은 새 템플릿 예시로
         sub_untouched = [
             r for r in rows.values() if r["edited_count"] == 0 and not r["bound"]
@@ -162,7 +167,8 @@ class TestSwitchDetail:
         assert {("story", "hidden"), ("story", "noindex"), ("story", "redirect")} <= (
             flags
         )
-        assert all(not f["kept"] for f in detail["flags"] if f["page_key"] == "story")
+        # 페이지가 남아 숨김 · 검색 제외 · 이동도 그대로 (T-359)
+        assert all(f["kept"] for f in detail["flags"] if f["page_key"] == "story")
         summary = detail["summary"]
         assert summary["review"] == 1
         assert summary["pages_new"] == 1
