@@ -222,6 +222,38 @@ async def relink(
     return linked
 
 
+async def live_links(
+    db: AsyncSession, tenant_id: uuid.UUID
+) -> set[tuple[str, tuple[str, str]]]:
+    """지금 보이는 블록의 연결 (종류, 원본) — 같은 목록을 두 번 남기지 않게 (T-359)"""
+    rows = await db.execute(
+        select(Section).where(
+            Section.tenant_id == tenant_id,
+            Section.deleted_at.is_(None),
+            Section.data_source.is_not(None),
+        )
+    )
+    connected = [s for s in rows.scalars() if data_binding.is_connected(s.data_source)]
+    layouts = await _layouts(db, tenant_id, [s.id for s in connected])
+    return {
+        (block.kind, _source_key(s.data_source))
+        for s in connected
+        if (block := _block(s, layouts)).kind
+    }
+
+
+async def link_of(
+    db: AsyncSession, tenant_id: uuid.UUID, section: Section
+) -> tuple[str, tuple[str, str]] | None:
+    """그 블록의 연결 (종류, 원본) — 연결하지 않았거나 종류가 없으면 None"""
+    if not data_binding.is_connected(section.data_source):
+        return None
+    block = _block(section, await _layouts(db, tenant_id, [section.id]))
+    if block.kind is None:
+        return None
+    return (block.kind, _source_key(section.data_source))
+
+
 async def restore(db: AsyncSession, tenant_id: uuid.UUID, before: list[dict]) -> None:
     """relink 전 연결로 (롤백). commit 은 부른 쪽에서."""
     ids = [uuid.UUID(item["id"]) for item in before]

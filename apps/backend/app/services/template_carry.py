@@ -277,6 +277,31 @@ async def carried_sources(
     return out
 
 
+def _planned_sources(
+    samples: dict[str, list[dict]],
+    pages: list[str],
+    ids: dict[Slot, list[UUID]],
+) -> dict[tuple[str, int], UUID]:
+    """(페이지, 샘플 블록 순번) → 짝지은 원본 블록 id — plan 과 같은 짝짓기"""
+    out: dict[tuple[str, int], UUID] = {}
+    for page_key in pages:
+        seen: dict[Slot, int] = defaultdict(int)
+        for index, item in enumerate(samples.get(page_key) or []):
+            target = _sample_values(item)
+            layout = target.get("layout")
+            slot = _slot(
+                page_key,
+                item.get("section_type") or "",
+                layout if isinstance(layout, str) else None,
+            )
+            nth = seen[slot]
+            seen[slot] += 1
+            candidates = ids.get(slot) or []
+            if nth < len(candidates):
+                out[(page_key, index)] = candidates[nth]
+    return out
+
+
 async def carry_over(
     db: AsyncSession,
     tenant_id: UUID,
@@ -285,8 +310,16 @@ async def carry_over(
     pages: list[str],
     created_ids: list[UUID],
 ) -> int:
-    """새로 만든 샘플 블록에 옮긴다 — 옮긴 블록 수. commit 은 부른 쪽에서."""
-    sources = await _source_values(db, tenant_id, source_ids)
+    """새로 만든 샘플 블록에 옮긴다 — 옮긴 블록 수. commit 은 부른 쪽에서.
+
+    옮긴 블록에는 원본 블록 id 를 남긴다 — 원래 템플릿으로 돌아가면 원본이 되살아나
+    이 블록을 공통 블록으로 다시 남기지 않는다 (T-359)
+    """
+    collected = await _collect(db, tenant_id, source_ids)
+    sources = {slot: [item[0] for item in items] for slot, items in collected.items()}
+    source_ids_by_slot = {
+        slot: [item[2] for item in items] for slot, items in collected.items()
+    }
     planned = plan(sources, samples, pages)
     if not planned or not created_ids:
         return 0
@@ -302,13 +335,16 @@ async def carry_over(
         .scalars()
         .all()
     )
-    by_slot = {(s.page_key, s.display_order): s.id for s in created}
+    by_slot = {(s.page_key, s.display_order): s for s in created}
+    origins = _planned_sources(samples, pages, source_ids_by_slot)
     now = datetime.now(UTC)
     carried = 0
     for (page_key, index), values in planned.items():
-        section_id = by_slot.get((page_key, index))
-        if section_id is None:
+        target = by_slot.get((page_key, index))
+        if target is None:
             continue
+        section_id = target.id
+        target.source_section_id = origins.get((page_key, index))
         rows = (
             (
                 await db.execute(

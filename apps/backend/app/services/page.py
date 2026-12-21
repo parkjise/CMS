@@ -49,6 +49,13 @@ HOME_PAGE = "home"
 HOME_TITLE = "홈"
 ORIGIN_TEMPLATE = "TEMPLATE"
 ORIGIN_CUSTOM = "CUSTOM"
+# 공통 페이지 (T-359) — 이전 템플릿에만 있던 페이지를 같은 주소로 남긴 것. 새 템플릿
+# 헤더 · 푸터 + 공통 블록 본문. 직접 만든 페이지 한도 · 스위치와 상관없다
+ORIGIN_COMMON = "COMMON"
+# 휴지통에 가는 페이지 — 템플릿 기본 페이지는 지울 수 없다
+TRASHABLE_ORIGINS = (ORIGIN_CUSTOM, ORIGIN_COMMON)
+# 주소 · 상위를 바꿀 수 없는 페이지 — 공통 페이지는 같은 주소를 지킨다 (T-359)
+FIXED_KEY_ORIGINS = (ORIGIN_TEMPLATE, ORIGIN_COMMON)
 
 # 직접 만든 페이지 수 — None 은 제한 없음. FREE · BASIC 은 섹션 '고정' 요금제라 0
 # (빈 페이지를 채울 수 없다, 기획서 PART C 4번)
@@ -359,7 +366,7 @@ async def key_problem(
         conditions.append(Page.id != exclude)
     row = (await db.execute(select(Page).where(*conditions).limit(1))).scalar()
     if row is not None:
-        trashed = row.origin == ORIGIN_CUSTOM and row.deleted_at is not None
+        trashed = row.origin in TRASHABLE_ORIGINS and row.deleted_at is not None
         return (MSG_KEY_TRASH if trashed else MSG_KEY_TAKEN), False
     return None
 
@@ -506,7 +513,9 @@ async def list_pages(db: AsyncSession, tenant_id: UUID) -> dict:
     counts = await _section_counts(db, tenant_id)
     live = [r for r in rows if r.deleted_at is None]
     live.sort(key=lambda r: r.page_key != HOME_PAGE)  # 홈 먼저, 나머지는 순서대로
-    trash = [r for r in rows if r.deleted_at is not None and r.origin == ORIGIN_CUSTOM]
+    trash = [
+        r for r in rows if r.deleted_at is not None and r.origin in TRASHABLE_ORIGINS
+    ]
     states = await _publish_states(db, tenant_id)
     emails = await _editor_emails(db, rows)
     boards = await page_access.board_page_keys(db, tenant_id)
@@ -1092,7 +1101,7 @@ async def update_page(
 ) -> dict:
     """page_key 는 slug — 상위 · slug 가 바뀌면 전체 경로와 하위 페이지까지 옮긴다."""
     page = await _get(db, tenant_id, page_id)
-    is_template = page.origin == ORIGIN_TEMPLATE
+    is_template = page.origin in FIXED_KEY_ORIGINS
     new_slug = (
         data.page_key if data.page_key not in (None, slug_of(page.page_key)) else None
     )
@@ -1300,7 +1309,7 @@ async def restore_page(
 ) -> dict:
     """같이 휴지통에 간 하위 페이지 · 섹션도 함께 — 상위가 휴지통이면 상위부터."""
     page = await _get(db, tenant_id, page_id, include_deleted=True)
-    if page.deleted_at is None or page.origin != ORIGIN_CUSTOM:
+    if page.deleted_at is None or page.origin not in TRASHABLE_ORIGINS:
         raise _not_found()
     if page.page_key in {p["key"] for p in await current_template_pages(db, tenant_id)}:
         raise _conflict(MSG_KEY_TEMPLATE)
@@ -1379,6 +1388,8 @@ async def public_pages(
             return row.locale in shown_locales and shown
         if row.origin == ORIGIN_TEMPLATE:
             return True
+        if row.origin == ORIGIN_COMMON:
+            return shown  # 공통 페이지 (T-359) — 스위치와 상관없이
         return custom_on and row.origin == ORIGIN_CUSTOM and shown
 
     return [row for row in rows if visible(row)]
@@ -1448,7 +1459,7 @@ async def purge_expired(db: AsyncSession) -> int:
         (
             await db.execute(
                 select(Page).where(
-                    Page.origin == ORIGIN_CUSTOM,
+                    Page.origin.in_(TRASHABLE_ORIGINS),
                     Page.deleted_at.is_not(None),
                     Page.deleted_at < cutoff,
                 )

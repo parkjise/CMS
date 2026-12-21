@@ -180,6 +180,36 @@ async def _custom_page_options(
     ]
 
 
+async def _common_page_options(
+    db: AsyncSession, tenant_id: UUID
+) -> list[MenuPageOption]:
+    """공통 페이지 (T-359) — 이전 템플릿에만 있던 페이지를 같은 주소로 남긴 것.
+    직접 만든 페이지처럼 숨기면 빠지고, 스위치와는 상관없다"""
+    rows = (
+        await db.execute(
+            select(Page)
+            .where(
+                Page.tenant_id == tenant_id,
+                Page.origin == "COMMON",
+                Page.is_public.is_(True),
+                Page.deleted_at.is_(None),
+                Page.locale == "ko",
+            )
+            .order_by(Page.display_order, Page.created_at)
+        )
+    ).scalars()
+    return [
+        MenuPageOption(
+            key=p.page_key,
+            label=p.title,
+            parent=p.parent_key,
+            custom=True,
+            in_menu=p.show_in_menu,
+        )
+        for p in rows
+    ]
+
+
 async def _hidden_template_pages(db: AsyncSession, tenant_id: UUID) -> set[str]:
     """숨긴 템플릿 기본 페이지 (T-239) — 메뉴 후보 · 홈페이지 메뉴에서 빠진다"""
     rows = await db.execute(
@@ -218,7 +248,9 @@ async def _menu_context(db: AsyncSession, tenant_id: UUID) -> _MenuContext:
             for p in menu
             if p["key"] not in hidden
         ]
-        pages += _with_parents(pages, await _custom_page_options(db, tenant_id))
+        extra = await _common_page_options(db, tenant_id)
+        extra += await _custom_page_options(db, tenant_id)
+        pages += _with_parents(pages, extra)
         # 코드형 기본 게시판(공지 등)은 템플릿 페이지가 따로 있다
         boards = [b for b in boards if b.system_key is None]
         return _MenuContext("code", f"code:{code}", pages, boards, public_boards)

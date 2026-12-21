@@ -8,9 +8,13 @@
 - kept: 그대로 (지금 템플릿 블록이 남거나, 예전에 쓰던 블록을 되살림)
 - new_block: 고친 글 · 사진이 새 템플릿 같은 블록으로 옮겨짐
 - sample: 예시 그대로라 새 템플릿 예시로 바뀜
-- common_planned: 새 템플릿에 같은 블록 · 페이지가 없어 지금은 보관 — 공통 디자인
-  (T-356~T-359) 이 생기면 이어서 보인다
-- review: 확인 필요 — 연결한 콘텐츠 · 주소 충돌처럼 직접 손봐야 하는 것
+- common_planned: 새 템플릿에 같은 블록 · 페이지가 없어 공통 블록 · 공통 페이지로
+  이어서 보인다 (T-359)
+- review: 확인 필요 — 연결한 콘텐츠 · 주소 충돌 · 공통 블록으로 보여 줄 수 없는 칸처럼
+  직접 손봐야 하는 것 (공통 블록으로 못 바꾸는 블록은 적용을 막는다)
+
+페이지마다 결과 — kept · common_planned(같은 주소의 공통 페이지) · excluded(예시
+그대로라 빠지는 '제외 후보') · review
 """
 
 import uuid
@@ -23,7 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.page import Page, PageRedirect
 from app.models.section import Section, SectionSetting
 from app.schemas.site import MenuNode
-from app.services import code_layout, template_carry
+from app.services import code_layout, template_carry, template_keep
 from app.services import page as page_service
 from app.services import site_settings as site_service
 from app.services import template as template_service
@@ -34,6 +38,8 @@ SAMPLE = "sample"
 COMMON = "common_planned"
 REVIEW = "review"
 RESULTS = (KEPT, NEW_BLOCK, SAMPLE, COMMON, REVIEW)
+# 페이지 — 예시 그대로라 빠지는 페이지 (T-359 제외 후보)
+EXCLUDED = "excluded"
 
 # 메뉴 결과
 MENU_KEPT = "kept"
@@ -51,19 +57,36 @@ REASON_BOUND = (
     "지금은 보관돼요."
 )
 REASON_RELINKED = "연결한 콘텐츠를 새 템플릿의 같은 종류 블록에 다시 이어요."
-REASON_NO_BLOCK = (
-    "새 템플릿에 같은 블록이 없어 지금은 보관돼요. "
-    "공통 디자인이 준비되면 이어서 보여요."
+REASON_NO_BLOCK = "새 템플릿에 같은 블록이 없어 지금 내용은 보관돼요."
+REASON_NO_PAGE = "새 템플릿에 없는 페이지라 지금 내용은 보관돼요."
+# 공통 블록 · 공통 페이지 (T-359)
+REASON_CONVERTED = "새 템플릿에 같은 블록이 없어 공통 블록으로 바꿔 보여요."
+REASON_ADOPTED = "새 템플릿의 같은 기능 블록으로 옮겨요."
+REASON_BOUND_COMMON = (
+    "공통 블록으로 바꿔 보여 주지만 연결한 콘텐츠는 다시 잇지 못해요. "
+    "적용한 뒤 연결을 다시 골라 주세요."
 )
-REASON_NO_PAGE = (
-    "새 템플릿에 없는 페이지라 지금은 보관돼요. "
-    "공통 디자인이 준비되면 같은 주소로 이어서 보여요."
+REASON_BLOCKED_VALUES = (
+    "공통 블록으로 보여 줄 수 없는 칸(동영상 등)에 넣은 내용이 있어요. "
+    "그 칸을 비우거나 블록을 지워야 적용돼요."
+)
+REASON_BLOCKED_FUNCTION = (
+    "새 템플릿에 이 기능 블록이 없어요. 블록을 지우거나 예시로 되돌려야 적용돼요."
+)
+REASON_COMMON_PAGE = (
+    "새 템플릿에 없는 페이지라 같은 주소의 공통 페이지로 남겨요. "
+    "메뉴 이름 · 순서 · 숨김은 그대로예요."
+)
+REASON_EXCLUDED = (
+    "새 템플릿에 없고 예시 그대로인 페이지라 빠져요. "
+    "남기려면 내용을 고친 뒤 적용해 주세요."
 )
 REASON_CONFLICT = (
     "직접 만든 페이지와 주소가 같아요. 페이지 관리에서 주소를 바꿔야 적용돼요."
 )
 REASON_MENU_DROPPED = (
-    "새 템플릿에 없는 페이지라 메뉴에서 빠지고, 하위 메뉴는 위로 올라가요."
+    "새 템플릿에 없고 예시 그대로인 페이지라 메뉴에서 빠지고, 하위 메뉴는 위로 "
+    "올라가요."
 )
 REASON_MENU_NEW = "새 템플릿에 있는 메뉴예요."
 
@@ -174,9 +197,26 @@ def _classify(
     carried: dict[uuid.UUID, str],
     after_pages: set[str],
     relinked: set[uuid.UUID],
+    kept: template_keep.Kept | None = None,
 ) -> tuple[str, str]:
     if not archived:
         return KEPT, REASON_KEPT
+    if kept is not None:
+        blocked = next(
+            (b for b in kept.blocked if b["section_id"] == str(row["id"])), None
+        )
+        if blocked is not None:
+            return REVIEW, (
+                REASON_BLOCKED_FUNCTION
+                if blocked["reason"] == template_keep.BLOCK_FUNCTION
+                else REASON_BLOCKED_VALUES
+            )
+        if row["id"] in kept.adopted:
+            return NEW_BLOCK, REASON_ADOPTED
+        if row["id"] in kept.converted and row["id"] not in relinked:
+            if row["bound"] and row["id"] not in kept.relinked:
+                return REVIEW, REASON_BOUND_COMMON
+            return COMMON, REASON_CONVERTED
     if row["section_type"] == "BOARD":
         return KEPT, REASON_BOARD
     if row["id"] in relinked:
@@ -286,6 +326,7 @@ async def switch_detail(
         switched = await template_service.switch_changes(db, tenant_id, template)
         archived = set(switched.archived_ids)
         relinked = set(switched.relinked)
+        keep_result = switched.kept
         menu_after = await site_service.get_menu(db, tenant_id)
         after_live = await _live_sections(db, tenant_id)
         after_pages = {s.page_key for s in after_live}
@@ -300,7 +341,7 @@ async def switch_detail(
     by_page: dict[str, list[dict]] = defaultdict(list)
     for row in live_rows:
         result, reason = _classify(
-            row, row["id"] in archived, carried, after_pages, relinked
+            row, row["id"] in archived, carried, after_pages, relinked, keep_result
         )
         by_page[row["page_key"]].append({**row, "result": result, "reason": reason})
     for row in restored_rows:
@@ -308,10 +349,16 @@ async def switch_detail(
             {**row, "result": KEPT, "reason": REASON_RESTORED}
         )
     conflict_keys = {key for key, _ in conflicts}
+    common_pages = set(keep_result.kept_pages)
+    excluded_pages = {p["page_key"] for p in keep_result.excluded_pages}
     pages: list[dict[str, Any]] = []
     for page_key in sorted(by_page, key=lambda k: (k != "home", k)):
         if page_key in conflict_keys:
             page_result, page_reason = REVIEW, REASON_CONFLICT
+        elif page_key in common_pages:
+            page_result, page_reason = COMMON, REASON_COMMON_PAGE
+        elif page_key in excluded_pages:
+            page_result, page_reason = EXCLUDED, REASON_EXCLUDED
         elif page_key in after_pages:
             page_result, page_reason = KEPT, REASON_KEPT
         else:
@@ -363,16 +410,20 @@ async def switch_detail(
             },
             "pages_kept": sum(1 for p in pages if p["result"] == KEPT),
             "pages_common": sum(1 for p in pages if p["result"] == COMMON),
+            "pages_excluded": sum(1 for p in pages if p["result"] == EXCLUDED),
             "pages_new": len(new_pages),
             "menu_kept": sum(1 for m in menu if m["result"] == MENU_KEPT),
             "menu_dropped": sum(1 for m in menu if m["result"] == MENU_DROPPED),
             "menu_new": sum(1 for m in menu if m["result"] == MENU_NEW),
-            "blocking": len(conflicts),
+            "blocking": len(conflicts) + len(keep_result.blocked),
         },
         "menu_saved": menu_before.saved,
         "menu_carried": switched.menu_carried,
         "pages": pages,
         "new_pages": new_pages,
+        # 공통 블록으로 보여 줄 수 없어 적용을 막는 블록 (T-359)
+        "blocked": keep_result.blocked,
+        "excluded_pages": keep_result.excluded_pages,
         "menu": menu,
         "flags": flags,
     }

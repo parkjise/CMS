@@ -37,7 +37,7 @@ from app.schemas.public_site import (
     PublicTemplateResponse,
     PublicTenantResponse,
 )
-from app.services import page_version, site_cache
+from app.services import page_version, site_cache, template_keep
 from app.services.template_assets import resolve_sample_value
 from app.services.theme_content import ensure_theme_sections
 
@@ -128,6 +128,20 @@ AUTO_MEMO_TEMPLATE = "템플릿 바꾸기 — 자동 발행"
 async def _purge_site_cache(db: AsyncSession, tenant_id: uuid.UUID) -> None:
     """공개 사이트/섹션 캐시 무효화 (best-effort) — Redis + 홈페이지 (T-066-A)."""
     await site_cache.purge_site(db, tenant_id)
+
+
+MSG_TRANSITION_BLOCKED = (
+    "새 템플릿에서 그대로 보여 줄 수 없는 블록이 있어요: {names}. "
+    "전환 영향에서 확인한 뒤 블록 내용을 바꾸거나 지우고 적용해 주세요."
+)
+BLOCKED_NAMES_MAX = 3
+
+
+def _blocked_names(blocked: list[dict]) -> str:
+    names = [f"'{b['label']}'(/{b['page_key']})" for b in blocked]
+    more = len(names) - BLOCKED_NAMES_MAX
+    shown = ", ".join(names[:BLOCKED_NAMES_MAX])
+    return f"{shown} 외 {more}개" if more > 0 else shown
 
 
 CONTENT_KEEP = "keep"
@@ -292,6 +306,8 @@ class _Switched:
     menu_carried: bool
     # 연결을 다시 이은 블록 {원본 블록 id: 이은 블록 id} (T-355)
     relinked: dict[uuid.UUID, uuid.UUID]
+    # 새 템플릿에 없는 페이지 · 블록을 남긴 결과 (T-359)
+    kept: "template_keep.Kept"
 
 
 async def _switch_changes(
@@ -308,6 +324,9 @@ async def _switch_changes(
 
     # 고친 메뉴를 옮기려고 바꾸기 전 템플릿의 메뉴 칸 (T-329)
     from_scope = await site_service.current_scope(db, tenant_id)
+    # 바꾸기 전 템플릿 — 그 템플릿에만 있던 페이지 이름 · 상위 (T-359)
+    from_code = await code_layout.current_code(db, tenant_id)
+    kept = template_keep.Kept()
     content_snapshot: dict | None = None
     values_before: list[dict] = []
     links_before: list[dict] = []
@@ -318,6 +337,9 @@ async def _switch_changes(
     # 템플릿별 구성 보관 (T-307, 11.12) — 새 템플릿이 그리지 않는 섹션은 보관하고,
     # 그 템플릿을 쓰던 때 보관한 섹션은 되살린다 (샘플로 교체면 되살리지 않는다)
     code = code_layout.owner_code(template)
+    if code is not None and not replace:
+        # 템플릿 코드로 만든 공통 블록도 어느 템플릿에서나 남게 (T-359)
+        await code_layout.adopt_common(db, tenant_id)
     archived_ids = await code_layout.archive_foreign(db, tenant_id, code)
     unarchived_ids = (
         [] if replace else await code_layout.restore_archived(db, tenant_id, code)
@@ -332,6 +354,15 @@ async def _switch_changes(
         # 콘텐츠 유지: 그 템플릿 섹션이 하나도 없는 페이지만 샘플 구성으로
         fresh_pages = await code_layout.empty_sample_pages(db, tenant_id, template)
         created_ids = await code_layout.copy_pages(db, tenant_id, template, fresh_pages)
+        # 글을 옮기는 원본 — 옮기기 전에 (짝 없는 고객 블록만 공통 블록으로, T-359)
+        carried = await template_carry.carried_sources(
+            db,
+            tenant_id,
+            archived_ids,
+            _sample_pages(template),
+            fresh_pages,
+            unarchived_ids,
+        )
         # 지금 템플릿에서 고친 같은 종류 블록의 글 · 이미지를 옮긴다 (T-327)
         carried_count = await template_carry.carry_over(
             db,
@@ -351,17 +382,40 @@ async def _switch_changes(
         relinked = await template_relink.relink(
             db, tenant_id, archived_ids, created_ids + unarchived_ids, links_before
         )
+        # 새로 만든 블록에 이은 연결은 원본 블록에서 온 것 — 돌아가면 원본이 보인다
+        await template_keep.mark_sources(db, tenant_id, relinked, created_ids)
+        # 새 템플릿에 없는 페이지 · 블록은 공통 페이지 · 공통 블록으로 (T-359)
+        kept = await template_keep.keep(
+            db,
+            tenant_id,
+            template,
+            from_code,
+            archived_ids,
+            unarchived_ids,
+            carried,
+            relinked,
+            values_before,
+        )
+        created_ids = created_ids + kept.created_ids
     else:
         # 테마형: 홈에 보일 섹션이 없는 종류만 시작 문구로 (T-055-A)
         created_ids, filled_count = await ensure_theme_sections(db, tenant_id, template)
     if created_ids or archived_ids or unarchived_ids or hidden_ids:
         # 되돌리면: 만든 섹션은 정리, 숨긴 섹션은 복원, 보관 · 되살림은 반대로
+        # (돌아가며 보관한 공통 블록 사본도 되살린다, T-359)
         content_snapshot = {
             "restored_section_ids": [str(i) for i in hidden_ids],
             "created_section_ids": [str(i) for i in created_ids],
-            "archived_section_ids": [str(i) for i in archived_ids],
+            "archived_section_ids": [
+                str(i) for i in archived_ids + kept.archived_copy_ids
+            ],
             "unarchived_section_ids": [str(i) for i in unarchived_ids],
         }
+    if kept.pages_before or kept.created_page_ids:
+        # 공통 페이지로 바꾼 페이지 · 새로 만든 공통 페이지 — 되돌리면 전으로 (T-359)
+        content_snapshot = content_snapshot or {}
+        content_snapshot["pages_before"] = kept.pages_before
+        content_snapshot["created_page_ids"] = [str(i) for i in kept.created_page_ids]
 
     override = await get_current_override(db, tenant_id)
     first_apply = override is None
@@ -404,6 +458,7 @@ async def _switch_changes(
         content_snapshot=content_snapshot,
         menu_carried=menu_before is not None,
         relinked=relinked,
+        kept=kept,
     )
 
 
@@ -454,6 +509,19 @@ async def apply_template(
         )
 
     sw = await _switch_changes(db, tenant_id, template, replace)
+    if sw.kept.blocked:
+        # 새 템플릿에서 재현할 수 없는 고객 블록 — 원본을 지키려고 적용 안 함 (T-359)
+        await db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={
+                "code": "CONFLICT",
+                "message": MSG_TRANSITION_BLOCKED.format(
+                    names=_blocked_names(sw.kept.blocked)
+                ),
+                "details": sw.kept.blocked,
+            },
+        )
     override = sw.override
     first_apply = sw.first_apply
     previous_template_id = sw.previous_template_id
@@ -621,6 +689,13 @@ async def rollback_template(
         from app.services import template_relink
 
         await template_relink.restore(db, tenant_id, snapshot["data_source_before"])
+    if snapshot.get("pages_before") or snapshot.get("created_page_ids"):
+        await template_keep.restore_pages(
+            db,
+            tenant_id,
+            snapshot.get("pages_before") or [],
+            [uuid.UUID(i) for i in snapshot.get("created_page_ids") or []],
+        )
 
     await db.delete(history_row)
     first_apply = bool(snapshot.get("first_apply"))
