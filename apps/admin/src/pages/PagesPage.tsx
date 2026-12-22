@@ -51,7 +51,7 @@ import { ACCESS_BADGE } from '@/lib/pageAccess'
 import { PageTitle } from '@/components/layout/PageTitle'
 
 type Tab = 'pages' | 'trash'
-type OriginFilter = 'all' | 'TEMPLATE' | 'CUSTOM'
+type OriginFilter = 'all' | 'TEMPLATE' | 'CUSTOM' | 'COMMON'
 type StatusFilter = 'all' | 'public' | 'hidden' | 'changed'
 
 const SELECT =
@@ -216,6 +216,7 @@ export function PagesPage() {
               <option value="all">전체 구분</option>
               <option value="TEMPLATE">기본 페이지</option>
               <option value="CUSTOM">직접 만든 페이지</option>
+              <option value="COMMON">공통 페이지</option>
             </select>
             <select
               aria-label="공개 상태"
@@ -403,7 +404,7 @@ function PageList({
                   canRename={canRename}
                   onOpen={onOpen}
                   onCopy={onCopy}
-                  onDelete={page.origin === 'CUSTOM' ? onDelete : undefined}
+                  onDelete={page.origin === 'TEMPLATE' ? undefined : onDelete}
                 />
               ))}
             </tbody>
@@ -439,6 +440,17 @@ interface PageRowProps {
 }
 
 const BADGE = 'inline-block rounded px-1.5 py-0.5 text-[11px]'
+
+// 구분 표시 — 공통 페이지는 템플릿을 바꿀 때 이전 템플릿에서 같은 주소로 남긴 페이지 (T-359)
+const ORIGIN_BADGE: Record<Page['origin'], { label: string; className: string; title?: string }> = {
+  TEMPLATE: { label: '기본', className: 'bg-slate-100 text-slate-600' },
+  CUSTOM: { label: '직접', className: 'bg-blue-50 text-blue-700' },
+  COMMON: {
+    label: '공통',
+    className: 'bg-violet-50 text-violet-700',
+    title: '템플릿을 바꿀 때 이전 템플릿에서 같은 주소로 남긴 페이지예요.',
+  },
+}
 
 function PageRow({
   page,
@@ -492,7 +504,7 @@ function PageRow({
             </Link>
             <p className="mt-0.5 text-xs text-slate-500">
               섹션 {page.section_count}개
-              {page.origin === 'CUSTOM' && (page.show_in_menu ? ' · 메뉴 표시' : ' · 메뉴에 없음')}
+              {page.origin !== 'TEMPLATE' && (page.show_in_menu ? ' · 메뉴 표시' : ' · 메뉴에 없음')}
             </p>
             {codes.length > 0 && (
               <ul className="mt-1.5 flex flex-wrap gap-1.5" aria-label={`${page.title} 언어 버전`}>
@@ -549,11 +561,10 @@ function PageRow({
       </td>
       <td className="px-3 py-3">
         <span
-          className={`${BADGE} ${
-            page.origin === 'CUSTOM' ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-600'
-          }`}
+          className={`${BADGE} ${ORIGIN_BADGE[page.origin].className}`}
+          title={ORIGIN_BADGE[page.origin].title}
         >
-          {page.origin === 'CUSTOM' ? '직접' : '기본'}
+          {ORIGIN_BADGE[page.origin].label}
         </span>
       </td>
       <td className="px-3 py-3">

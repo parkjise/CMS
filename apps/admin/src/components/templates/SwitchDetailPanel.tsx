@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { fieldLabel } from '@/lib/fieldLabels'
 import { type SwitchPageFlag, type SwitchResult, useSwitchDetail } from '@/hooks/useTemplates'
 
 interface SwitchDetailPanelProps {
@@ -9,8 +10,9 @@ const RESULT_LABEL: Record<SwitchResult, string> = {
   kept: '그대로',
   new_block: '새 템플릿 블록',
   sample: '예시 교체',
-  common_planned: '공통 디자인 예정',
+  common_planned: '공통 블록',
   review: '확인 필요',
+  excluded: '제외 후보',
 }
 
 const RESULT_TONE: Record<SwitchResult, string> = {
@@ -19,7 +21,11 @@ const RESULT_TONE: Record<SwitchResult, string> = {
   sample: 'bg-slate-100 text-slate-500',
   common_planned: 'bg-amber-50 text-amber-700',
   review: 'bg-rose-50 text-rose-700',
+  excluded: 'bg-slate-100 text-slate-500',
 }
+
+// 페이지 결과는 블록과 다르게 부른다 — 공통 페이지는 같은 주소로 남는다 (T-359)
+const PAGE_LABEL: Partial<Record<SwitchResult, string>> = { common_planned: '공통 페이지' }
 
 // 하위 메뉴 들여쓰기 (메뉴는 3단계까지)
 const DEPTH_PAD = ['', 'pl-3', 'pl-6']
@@ -35,11 +41,16 @@ const FLAG_LABEL: Record<SwitchPageFlag['kind'], string> = {
   draft: '미발행 변경',
 }
 
-const Badge = ({ result }: { result: SwitchResult }) => (
+const Badge = ({ result, page = false }: { result: SwitchResult; page?: boolean }) => (
   <span className={`shrink-0 rounded px-1.5 py-0.5 text-xs ${RESULT_TONE[result]}`}>
-    {RESULT_LABEL[result]}
+    {(page && PAGE_LABEL[result]) || RESULT_LABEL[result]}
   </span>
 )
+
+const BLOCKED_REASON = {
+  values: '공통 블록으로 보여 줄 수 없는 내용이 있어요',
+  function: '새 템플릿에 없는 기능이에요',
+} as const
 
 /**
  * 템플릿 적용 확인 창 — 바꾸면 생기는 일 펼쳐 보기 (T-354, 전환 기획서 3장)
@@ -74,6 +85,10 @@ export const SwitchDetailPanel = ({ templateId }: SwitchDetailPanelProps) => {
   const { summary } = data
   const blocks =
     summary.kept + summary.new_block + summary.sample + summary.common_planned + summary.review
+  const blocked = data.blocked ?? []
+  const excluded = data.excluded_pages ?? []
+  // 주소가 겹치는 문제 — 막힌 블록을 뺀 나머지
+  const conflicts = Math.max(0, summary.blocking - blocked.length)
   const changedPages = data.pages.filter(
     (p) =>
       p.result !== 'kept' || p.sections.some((s) => s.result !== 'kept' && s.result !== 'sample')
@@ -87,20 +102,42 @@ export const SwitchDetailPanel = ({ templateId }: SwitchDetailPanelProps) => {
           {summary.menu_dropped > 0 && ` · ${summary.menu_dropped}개 빠짐`}
           {summary.menu_new > 0 && ` · 새 메뉴 ${summary.menu_new}개`}
           {' · '}페이지 {summary.pages_kept}개 유지
-          {summary.pages_common > 0 && ` · ${summary.pages_common}개 보관`}
+          {summary.pages_common > 0 && ` · 공통 페이지 ${summary.pages_common}개`}
+          {(summary.pages_excluded ?? 0) > 0 && ` · 제외 후보 ${summary.pages_excluded}개`}
           {summary.pages_new > 0 && ` · 새 페이지 ${summary.pages_new}개`}
         </p>
         <p className="mt-1">
           블록 {blocks}개 중 그대로 {summary.kept} · 새 템플릿 블록 {summary.new_block} · 예시 교체{' '}
-          {summary.sample} · 공통 디자인 예정 {summary.common_planned} · 확인 필요 {summary.review}
+          {summary.sample} · 공통 블록 {summary.common_planned} · 확인 필요 {summary.review}
         </p>
       </div>
 
-      {summary.blocking > 0 && (
+      {conflicts > 0 && (
         <p role="alert" className="rounded-lg bg-rose-50 p-3 text-rose-700">
           직접 만든 페이지와 주소가 겹쳐 지금은 적용할 수 없어요. 페이지 관리에서 주소를 바꿔
           주세요.
         </p>
+      )}
+
+      {blocked.length > 0 && (
+        <div role="alert" className="rounded-lg bg-rose-50 p-3 text-rose-700">
+          <p>
+            새 템플릿에서 그대로 보여 줄 수 없는 블록이 있어 지금은 적용할 수 없어요. 내용을
+            옮기거나 블록을 지운 뒤 다시 시도해 주세요.
+          </p>
+          <ul className="mt-2 space-y-1">
+            {blocked.map((b) => (
+              <li key={b.section_id}>
+                <span className="font-medium">{b.label}</span>{' '}
+                <span className="text-rose-600">/{b.page_key}</span>
+                <span className="block text-xs">
+                  {BLOCKED_REASON[b.reason]}
+                  {b.fields.length > 0 && ` — ${b.fields.map((f) => fieldLabel(f)).join(', ')}`}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
 
       <details className="rounded-lg border border-slate-200 p-3" open={changedPages.length > 0}>
@@ -114,7 +151,7 @@ export const SwitchDetailPanel = ({ templateId }: SwitchDetailPanelProps) => {
                 <span className="font-medium text-slate-800">
                   {page.title} <span className="text-slate-400">/{page.page_key}</span>
                 </span>
-                <Badge result={page.result} />
+                <Badge result={page.result} page />
               </div>
               {page.result !== 'kept' && <p className="text-xs text-slate-500">{page.reason}</p>}
               <ul className="mt-1 space-y-1 border-l border-slate-100 pl-3">
@@ -136,6 +173,11 @@ export const SwitchDetailPanel = ({ templateId }: SwitchDetailPanelProps) => {
         {data.new_pages.length > 0 && (
           <p className="mt-2 text-xs text-slate-500">
             새 템플릿 예시로 시작하는 페이지: {data.new_pages.map((p) => p.title).join(', ')}
+          </p>
+        )}
+        {excluded.length > 0 && (
+          <p className="mt-2 text-xs text-slate-500">
+            예시 그대로라 빠지는 페이지(제외 후보): {excluded.map((p) => p.title).join(', ')}
           </p>
         )}
       </details>
@@ -188,7 +230,7 @@ export const SwitchDetailPanel = ({ templateId }: SwitchDetailPanelProps) => {
                   {flag.kind === 'redirect' && ` (${flag.note})`}
                 </span>
                 <span className="shrink-0 text-xs text-slate-500">
-                  {flag.kept ? '그대로 유지' : '페이지가 보관돼요'}
+                  {flag.kept ? '그대로 유지' : '페이지가 빠져요'}
                 </span>
               </li>
             ))}

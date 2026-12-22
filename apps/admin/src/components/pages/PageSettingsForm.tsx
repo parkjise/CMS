@@ -107,6 +107,7 @@ export function PageSettingsForm({ page, pages, memberEnabled = false }: PageSet
   }, [page])
 
   const isCustom = page.origin === 'CUSTOM'
+  const isCommon = page.origin === 'COMMON'
   const isHome = page.page_key === HOME_PAGE
   const input = useMemo(() => changedInput(base, values), [base, values])
   const dirty = Object.keys(input).length > 0
@@ -191,6 +192,11 @@ export function PageSettingsForm({ page, pages, memberEnabled = false }: PageSet
             error={keyError}
             helperText="바꾸면 이전 주소로 들어온 방문자를 새 주소로 보내요."
           />
+        ) : isCommon ? (
+          <p className="text-sm text-slate-500">
+            템플릿을 바꿀 때 이전 템플릿에서 남긴 공통 페이지라, 메뉴가 이어지도록 주소(/
+            {page.page_key})와 상위 페이지는 그대로 둬요.
+          </p>
         ) : (
           <p className="text-sm text-slate-500">
             템플릿 기본 페이지라 주소({isHome ? '/' : `/${page.page_key}`})와 상위 페이지는 바꿀 수
@@ -250,7 +256,7 @@ export function PageSettingsForm({ page, pages, memberEnabled = false }: PageSet
             setAccessServerError(undefined)
           }}
         />
-        {isCustom && (
+        {(isCustom || isCommon) && (
           <div>
             <Toggle
               label="메뉴에 표시"

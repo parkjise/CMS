@@ -490,3 +490,66 @@ class TestKeepPages:
         )
         assert rows[0]["code"] == "TPL_DYNA"
         assert any(str(s["id"]) == video for s in await _live(tid, "home"))
+
+
+class TestCommonPageEditing:
+    """공통 페이지 블록 넣기 · 지우기 (T-359c)"""
+
+    async def _common_page(self, client: AsyncClient, headers, tid, templates) -> None:
+        await _apply(client, headers, templates["hospital"])
+        await _pages_api(client, headers)
+        history = await _block(tid, "about-history", "HISTORY_TIMELINE", None)
+        await _setting_sql(history, "title", "고친 연혁", "STRING")
+        await _apply(client, headers, templates["luma"])
+        assert (await _page(tid, "about-history"))["origin"] == "COMMON"
+
+    async def test_limits_offer_common_blocks_and_add(
+        self, client: AsyncClient, auth_headers, contents_on, templates
+    ):
+        tid = contents_on["id"]
+        await self._common_page(client, auth_headers, tid, templates)
+        resp = await client.get(
+            "/api/v1/sections/limits?page_key=about-history", headers=auth_headers
+        )
+        assert resp.status_code == 200, resp.text
+        limits = resp.json()["data"]
+        variants = {
+            t["variant"]
+            for t in limits["addable_types"]
+            if t["section_type"] == "CONTENT_BLOCK"
+        }
+        # 공통 블록 14종 — 새 템플릿 전용 블록은 아직 고르지 않는다 (T-362)
+        assert variants == set(section_manage.COMMON_LAYOUTS)
+        assert limits["deletable_types"] is None
+        assert limits["can_reset"] is False
+
+        resp = await client.post(
+            "/api/v1/sections",
+            json={
+                "section_type": "CONTENT_BLOCK",
+                "variant": "common-faq",
+                "page_key": "about-history",
+            },
+            headers=auth_headers,
+        )
+        assert resp.status_code == 201, resp.text
+        new_id = resp.json()["data"]["id"]
+        live = await _live(tid, "about-history")
+        added = next(s for s in live if str(s["id"]) == new_id)
+        assert added["template_code"] == code_layout.COMMON_CODE
+        assert added["layout"] == "common-faq"
+        faqs = json.loads((await _values(new_id))["faqs"])
+        assert len(faqs) == 2 and faqs[0]["question"]
+
+        # 옮긴 상단 제목 띠도 지울 수 있다 (기본 페이지와 달리)
+        sub = next(s for s in live if s["section_type"] == "SUB_HERO")
+        resp = await client.delete(
+            f"/api/v1/sections/{sub['id']}", headers=auth_headers
+        )
+        assert resp.status_code == 200, resp.text
+
+    def test_every_common_layout_has_starter(self):
+        assert set(section_manage.COMMON_STARTERS) == set(section_manage.COMMON_LAYOUTS)
+        kinds = section_manage.common_kinds()
+        assert all(k["settings"]["layout"] == k["variant"] for k in kinds)
+        assert all(k["label"] != k["variant"] for k in kinds)

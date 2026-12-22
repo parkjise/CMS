@@ -982,3 +982,47 @@ describe('페이지 접근 권한 (T-305, PM-02)', () => {
     expect(within(rows[1]).getByText('회원만')).toBeInTheDocument()
   })
 })
+
+describe('공통 페이지 (T-359c)', () => {
+  const HISTORY = page('about-history', {
+    title: '연혁',
+    origin: 'COMMON',
+    parent_key: 'about',
+    section_count: 2,
+    depth: 1,
+  })
+
+  it('구분은 공통 — 메뉴 표시 여부 · 필터 · 휴지통으로 보내기', async () => {
+    list = listOf({ pages: [HOME, HISTORY] })
+    const user = userEvent.setup()
+    renderAt('/admin/pages')
+    const rows = await pageRows()
+    expect(within(rows[1]).getByText('공통')).toBeInTheDocument()
+    expect(within(rows[1]).getByText(/메뉴 표시/)).toBeInTheDocument()
+    await user.selectOptions(screen.getByRole('combobox', { name: '구분' }), 'COMMON')
+    expect(await pageRows()).toHaveLength(1)
+    expect(
+      within(await openMenu('연혁')).getByRole('menuitem', { name: '휴지통으로' })
+    ).toBeInTheDocument()
+  })
+
+  it('설정 — 주소 · 상위는 고정 안내, 메뉴에 표시는 바꿀 수 있다', async () => {
+    list = listOf({ pages: [HOME, HISTORY] })
+    const user = userEvent.setup()
+    renderAt('/admin/pages/about-history?tab=settings')
+    expect(await screen.findByText(/이전 템플릿에서 남긴 공통 페이지/)).toBeInTheDocument()
+    expect(screen.queryByLabelText(/^주소/)).toBeNull()
+    expect(screen.queryByLabelText('상위 페이지')).toBeNull()
+    await user.click(screen.getByRole('checkbox', { name: /메뉴에 표시/ }))
+    await user.click(screen.getByRole('button', { name: '변경사항 저장' }))
+    await waitFor(() =>
+      expect(requests).toEqual([
+        {
+          method: 'PATCH',
+          url: '/api/v1/pages/id-about-history',
+          body: { show_in_menu: false },
+        },
+      ])
+    )
+  })
+})
