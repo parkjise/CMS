@@ -1,5 +1,6 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import { browserApiBase } from './apiBase'
+import { guardPreviewSends } from './previewGuard'
 
 const BASE_URL = browserApiBase()
 
@@ -8,6 +9,8 @@ export const publicApi = axios.create({
   baseURL: `${BASE_URL}/public`,
   headers: { 'Content-Type': 'application/json' },
 })
+// 미리보기에서는 문의 · 예약 · 결제 등을 보내지 않는다 (T-361)
+guardPreviewSends(publicApi)
 
 // 인증 API 클라이언트 — Access Token(메모리) + Refresh Token(HttpOnly 쿠키)
 // 백엔드는 Authorization: Bearer 만 받으므로 토큰을 붙이고, 401 이면 쿠키로 한 번 갱신 후 재시도

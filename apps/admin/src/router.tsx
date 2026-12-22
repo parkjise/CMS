@@ -96,6 +96,10 @@ const GeoPage = lazyPage(() => import('@/pages/GeoPage'), 'GeoPage')
 const PoliciesPage = lazyPage(() => import('@/pages/PoliciesPage'), 'PoliciesPage')
 const PopupsPage = lazyPage(() => import('@/pages/PopupsPage'), 'PopupsPage')
 const TemplatesPage = lazyPage(() => import('@/pages/TemplatesPage'), 'TemplatesPage')
+const TransitionPreviewPage = lazyPage(
+  () => import('@/pages/TransitionPreviewPage'),
+  'TransitionPreviewPage',
+)
 const BillingPage = lazyPage(() => import('@/pages/BillingPage'), 'BillingPage')
 const TeamPage = lazyPage(() => import('@/pages/TeamPage'), 'TeamPage')
 const ReviewsPage = lazyPage(() => import('@/pages/ReviewsPage'), 'ReviewsPage')
@@ -146,6 +150,7 @@ const ROUTE_PAGES: [RegExp, LazyPage][] = [
   [/^\/admin\/site\/aeo\/?$/, AeoPage],
   [/^\/admin\/site\/geo\/?$/, GeoPage],
   [/^\/admin\/templates\/?$/, TemplatesPage],
+  [/^\/admin\/templates\/[^/]+\/transition\/?$/, TransitionPreviewPage],
   [/^\/admin\/reports\/?$/, ReportsPage],
   [/^\/admin\/analytics\/?$/, AnalyticsPage],
   [/^\/admin\/billing\/?$/, BillingPage],
@@ -367,6 +372,11 @@ export const router = createBrowserRouter([
           {
             path: '/admin/templates',
             element: withFeature('TEMPLATE_SELECT', <TemplatesPage />),
+          },
+          // 템플릿 전환안 미리보기 (T-361)
+          {
+            path: '/admin/templates/:templateId/transition',
+            element: withFeature('TEMPLATE_SELECT', <TransitionPreviewPage />),
           },
           {
             path: '/admin/reports',

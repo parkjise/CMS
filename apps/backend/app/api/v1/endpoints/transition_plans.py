@@ -12,12 +12,14 @@ from app.core.deps import (
     require_feature,
 )
 from app.models.template import TemplateTransitionPlan
+from app.models.tenant import Tenant
 from app.models.user import User
 from app.schemas.common import ApiResponse
 from app.schemas.template import (
     TemplateSwitchDetail,
     TransitionPlanChanged,
     TransitionPlanResponse,
+    TransitionPreviewResponse,
 )
 from app.services import transition_plan as plan_service
 
@@ -60,3 +62,29 @@ async def get_transition_plan(
     """전환안 — 그 사이 원본이 바뀌었으면 다시 계산하고 바뀐 것을 알려 준다"""
     plan = await plan_service.get_plan(db, tenant_id, plan_id)
     return ApiResponse.ok(await plan_response(db, tenant_id, plan))
+
+
+@router.post(
+    "/{plan_id}/preview",
+    response_model=ApiResponse[TransitionPreviewResponse],
+    dependencies=[Depends(require_feature("TEMPLATE_SELECT"))],
+)
+async def create_transition_preview(
+    plan_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: uuid.UUID = Depends(get_tenant_id),
+):
+    """내 홈페이지로 미리보기 — 전환안대로 바꾼 홈페이지를 10분 여는 주소 (T-361)"""
+    token, plan = await plan_service.create_preview(db, tenant_id, plan_id)
+    tenant = await db.get(Tenant, tenant_id)
+    return ApiResponse.ok(
+        TransitionPreviewResponse(
+            token=token,
+            preview_url=plan_service.preview_link(
+                tenant.slug if tenant else "", token, plan.version
+            ),
+            expires_in=plan_service.PREVIEW_TTL_SECONDS,
+            version=plan.version,
+        )
+    )

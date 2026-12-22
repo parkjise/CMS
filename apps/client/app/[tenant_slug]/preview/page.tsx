@@ -1,6 +1,11 @@
 import type { ReactNode } from 'react'
 import { notFound } from 'next/navigation'
-import { fetchPublicSite, fetchSectionDraft, fetchTemplatePreview } from '@/lib/publicSite'
+import {
+  fetchPublicSite,
+  fetchSectionDraft,
+  fetchTemplatePreview,
+  fetchTransitionPreview,
+} from '@/lib/publicSite'
 import { type PublicPage, type PublicSite, routePages, withPreviewPage } from '@/lib/publicSite.types'
 import { boardPageKey } from '@/lib/publicPosts'
 import { buildCssVarBody } from '@/lib/theme'
@@ -33,6 +38,10 @@ type PreviewQuery = {
   device?: string
   /** 디자인 편집기 캔버스 (T-269) — 관리자 편집기 iframe 안, 배너 · 기기 전환 없이 선택 테두리 */
   design?: string
+  /** 템플릿 전환안 미리보기 토큰 (T-361) — 관리자 전환안 화면 iframe 안 */
+  plan?: string
+  /** 전환안 버전 — 배너에 보인다 */
+  v?: string
 }
 
 // 미리보기는 검색엔진 색인 대상이 아니다.
@@ -48,6 +57,10 @@ export default async function TemplatePreviewPage({ params, searchParams }: Prop
   if (query.design === '1' && query.draft) {
     return await previewContent(tenant_slug, query)
   }
+  // 전환안 미리보기 — PC · 모바일 · 비교는 관리자 화면이 iframe 폭으로 정한다 (T-361)
+  if (query.plan) {
+    return await previewContent(tenant_slug, query)
+  }
   const device = previewDevice(query.device)
   if (device !== 'pc') {
     return <PreviewDeviceFrame device={device} query={query} />
@@ -61,7 +74,19 @@ export default async function TemplatePreviewPage({ params, searchParams }: Prop
 }
 
 async function previewContent(tenant_slug: string, query: PreviewQuery) {
-  const { tpl, draft, content, page, id, q, p, c, design } = query
+  const { tpl, draft, content, page, id, q, p, c, design, plan, v } = query
+  if (plan) {
+    return (
+      <TransitionPreview
+        tenantSlug={tenant_slug}
+        token={plan}
+        version={v}
+        pageKey={page}
+        detailId={id}
+        query={{ q, p, c }}
+      />
+    )
+  }
 
   // 저장 전 미리보기 (T-206) — 관리자 섹션 편집의 [미리보기]
   if (draft) {
@@ -140,6 +165,73 @@ async function previewContent(tenant_slug: string, query: PreviewQuery) {
       cssVarBody={buildCssVarBody(site.template?.css_variables)}
       banner={<PreviewBanner templateName={site.template?.name} hiddenCount={hiddenInThemeCount(site.sections)} />}
     />
+  )
+}
+
+interface TransitionProps {
+  tenantSlug: string
+  token: string
+  version?: string
+  pageKey?: string
+  detailId?: string
+  query: { q?: string; p?: string; c?: string }
+}
+
+/**
+ * 템플릿 전환안 미리보기 (T-361) — 전환안대로 바꾼 내 홈페이지. 토큰은 10분.
+ * 새 템플릿 예시 페이지는 '추가 가능한 메뉴'라 고르기 전까지 비공개다.
+ */
+async function TransitionPreview({ tenantSlug, token, version, pageKey, detailId, query }: TransitionProps) {
+  const site = await fetchTransitionPreview(tenantSlug, token)
+  const banner = <PreviewBanner transition={{ version }} />
+  const codeTemplate = site?.template?.code ? findCodeTemplate(site.template.code) : undefined
+  if (!site || !codeTemplate) {
+    return (
+      <>
+        {banner}
+        <section className="px-6 py-24 text-center">
+          <p className="text-base text-slate-600">
+            미리보기 시간이 지났거나 전환안이 바뀌었어요. 관리자 화면에서 [다시 불러오기]를 눌러 주세요.
+          </p>
+        </section>
+      </>
+    )
+  }
+  const key = pageKey ?? 'home'
+  const own = routePages(site).find((pg) => pg.page_key === key)
+  const board = site.boards?.find((b) => boardPageKey(b.slug) === key)
+  const unpicked = site.pages?.some((pg) => pg.page_key === key && !pg.is_public && pg.origin === 'TEMPLATE')
+  if (unpicked) {
+    return (
+      <>
+        {banner}
+        <section className="px-6 py-24 text-center">
+          <p className="text-base text-slate-600">
+            새 템플릿의 예시 페이지예요. 메뉴에 추가하기로 고르기 전까지는 공개되지 않아요.
+          </p>
+        </section>
+      </>
+    )
+  }
+  if (!board && !own && !codeTemplate.manifest.pages.some((pg) => pg.key === key)) {
+    notFound()
+  }
+  return (
+    <>
+      {banner}
+      <CodeTemplateRenderer
+        entry={codeTemplate}
+        site={site}
+        tenantSlug={tenantSlug}
+        pageKey={key}
+        preview
+        contentSource="tenant"
+        previewQuery={`plan=${encodeURIComponent(token)}${version ? `&v=${encodeURIComponent(version)}` : ''}`}
+        detailId={detailId}
+        query={query}
+        board={board}
+      />
+    </>
   )
 }
 
