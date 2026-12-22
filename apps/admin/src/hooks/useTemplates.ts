@@ -140,8 +140,14 @@ export function useSwitchImpact(templateId: string | null) {
   })
 }
 
-/** 전환 영향 상세 결과 (T-354) */
-export type SwitchResult = 'kept' | 'new_block' | 'sample' | 'common_planned' | 'review'
+/** 전환 영향 상세 결과 (T-354) — excluded 는 페이지만: 예시 그대로라 빠지는 제외 후보 (T-359) */
+export type SwitchResult =
+  | 'kept'
+  | 'new_block'
+  | 'sample'
+  | 'common_planned'
+  | 'review'
+  | 'excluded'
 
 export interface SwitchSectionDetail {
   id: string
@@ -189,6 +195,8 @@ export interface TemplateSwitchDetail {
     review: number
     pages_kept: number
     pages_common: number
+    /** 예시 그대로라 빠지는 페이지 (T-359) — 예전 응답에는 없다 */
+    pages_excluded?: number
     pages_new: number
     menu_kept: number
     menu_dropped: number
@@ -201,6 +209,21 @@ export interface TemplateSwitchDetail {
   new_pages: { page_key: string; title: string }[]
   menu: SwitchMenuDetail[]
   flags: SwitchPageFlag[]
+  /** 공통 블록으로 보여 줄 수 없어 적용을 막는 블록 (T-359) */
+  blocked?: SwitchBlockedSection[]
+  /** 예시 그대로라 빠지는 페이지 — 제외 후보 (T-359) */
+  excluded_pages?: { page_key: string; title: string }[]
+}
+
+export interface SwitchBlockedSection {
+  section_id: string
+  page_key: string
+  label: string
+  section_type: string
+  /** 문제가 된 칸 (동영상 칸 등) — 기능 블록이면 빈 목록 */
+  fields: string[]
+  /** values: 재현할 수 없는 칸 · function: 새 템플릿에 없는 기능 */
+  reason: 'values' | 'function'
 }
 
 export function useSwitchDetail(templateId: string | null, enabled: boolean) {

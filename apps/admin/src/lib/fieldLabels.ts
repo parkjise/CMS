@@ -147,6 +147,12 @@ const LABELS: Record<string, string> = {
   steps: '예약 단계',
   tag: '꼬리표',
   faqs: '질문 · 답변',
+  // 공통 블록 (T-357 · T-358 — 관리자에서 넣기는 T-359c)
+  events: '연혁 항목',
+  event: '내용',
+  members: '직원',
+  image_side: '사진 위치',
+  numbered: '번호 붙이기',
   link_page: '글자 링크 페이지',
   guide_title: '안내 제목',
   guide_text: '안내 글',

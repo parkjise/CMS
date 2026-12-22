@@ -15,6 +15,7 @@ import json
 import uuid
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import func, select, update
@@ -240,6 +241,127 @@ COMMON_LAYOUTS: tuple[str, ...] = (
 
 def is_common_layout(layout: str | None) -> bool:
     return layout in COMMON_LAYOUTS
+
+
+async def _is_common_page(db: AsyncSession, tenant_id: UUID, page_key: str) -> bool:
+    """공통 페이지 (T-359) — 이전 템플릿에서 같은 주소로 남긴 페이지 (스위치 무관)"""
+    found = await db.execute(
+        select(Page.id).where(
+            Page.tenant_id == tenant_id,
+            Page.page_key == page_key,
+            Page.origin == "COMMON",
+            Page.deleted_at.is_(None),
+        )
+    )
+    return found.scalar() is not None
+
+
+# 공통 블록 처음 값 (T-359c) — 어느 템플릿에서나 같은 글. 사진은 고객이 넣는다.
+# 목록은 항목 두세 개로 [항목 추가]가 같은 모양을 따라가게
+_STARTER_BODY = [
+    {
+        "type": "paragraph",
+        "content": [{"type": "text", "text": "여기에 내용을 적어 주세요."}],
+    }
+]
+COMMON_STARTERS: dict[str, dict[str, Any]] = {
+    "common-heading": {
+        "eyebrow": "TITLE",
+        "title": "제목을 입력하세요",
+        "subtitle": "",
+    },
+    "common-richtext": {"title": "", "body": _STARTER_BODY},
+    "common-media": {
+        "title": "제목을 입력하세요",
+        "image_url": "",
+        "image_alt": "",
+        "body": "여기에 내용을 적어 주세요.",
+        "image_side": "right",
+    },
+    "common-button": {"button_label": "자세히 보기", "button_url": "/"},
+    "common-cards": {
+        "title": "카드",
+        "items": [
+            {
+                "title": f"카드 {n}",
+                "description": "설명을 적어 주세요.",
+                "image_url": "",
+            }
+            for n in (1, 2, 3)
+        ],
+    },
+    "common-list": {
+        "title": "목록",
+        "items": [
+            {"title": f"항목 {n}", "description": "설명을 적어 주세요.", "link_url": ""}
+            for n in (1, 2, 3)
+        ],
+    },
+    "common-gallery": {
+        "title": "갤러리",
+        "photos": [{"image_url": "", "alt": "", "caption": ""} for _ in range(3)],
+    },
+    "common-timeline": {
+        "title": "연혁",
+        "events": [
+            {"year": "2026", "month": "", "event": "주요 일을 적어 주세요."},
+            {"year": "2025", "month": "", "event": "주요 일을 적어 주세요."},
+        ],
+    },
+    "common-faq": {
+        "title": "자주 묻는 질문",
+        "faqs": [
+            {"question": f"질문 {n}을 적어 주세요.", "answer": "답변을 적어 주세요."}
+            for n in (1, 2)
+        ],
+    },
+    "common-table": {
+        "title": "표",
+        "columns": [{"label": "항목"}, {"label": "내용"}],
+        "rows": [
+            {"c1": "항목 1", "c2": "내용을 적어 주세요."},
+            {"c1": "항목 2", "c2": "내용을 적어 주세요."},
+        ],
+    },
+    "common-map": {
+        "title": "오시는 길",
+        "address": "",
+        "phone": "",
+        "description": "",
+        "map_embed_url": "",
+    },
+    "common-form": {
+        "title": "문의하기",
+        "types": ["일반 문의", "기타"],
+        "submit_label": "문의 보내기",
+    },
+    "common-org": {
+        "title": "조직도",
+        "root_label": "CEO",
+        "root_title": "대표",
+        "branches": [{"title": "부서 1"}, {"title": "부서 2"}],
+    },
+    "common-team": {
+        "title": "직원 소개",
+        "members": [
+            {"role": "직책", "name": f"이름 {n}", "description": "", "image_url": ""}
+            for n in (1, 2)
+        ],
+    },
+}
+
+
+def common_kinds() -> list[dict]:
+    """공통 페이지에 넣을 수 있는 공통 블록 (T-359c) — 배치마다 하나"""
+    return [
+        {
+            "section_type": "CONTENT_BLOCK",
+            "variant": layout,
+            "label": LAYOUT_LABELS.get(layout, layout),
+            "settings": {"layout": layout, **COMMON_STARTERS[layout]},
+        }
+        for layout in COMMON_LAYOUTS
+    ]
 
 
 # 사진+글 배치 이름 — 샘플 섹션 이름(브랜드 이야기 · 약속 …)은 내용이라 겹치고 낯설다
@@ -513,6 +635,13 @@ async def get_limits(
     plan = await _plan_type(db, tenant_id)
     code = await _code_template(db, tenant_id)
     custom = page_key != HOME_PAGE and await _is_custom_page(db, tenant_id, page_key)
+    # 공통 페이지 (T-359c) — 공통 블록 + 연결 섹션 (새 템플릿 전용 블록은 T-362)
+    common = (
+        code is not None
+        and page_key != HOME_PAGE
+        and not custom
+        and await _is_common_page(db, tenant_id, page_key)
+    )
     if page_key != HOME_PAGE and not custom and code is None:
         raise PageNotFoundError(page_key)
     count = await _page_count(db, tenant_id, page_key)
@@ -525,7 +654,16 @@ async def get_limits(
         if t != "CONTENT_LIST" or contents_on
     ]
     deletable: list[str] | None = None
-    if code is not None and not custom:
+    if common:
+        types = [
+            {
+                "section_type": k["section_type"],
+                "label": k["label"],
+                "variant": k["variant"],
+            }
+            for k in common_kinds()
+        ] + linked
+    elif code is not None and not custom:
         # 코드형 기본 페이지 — 그 템플릿 블록 + 연결 섹션을 더하고 지운다 (T-307)
         types = [
             {
@@ -552,7 +690,7 @@ async def get_limits(
             if (t != "GALLERY" or gallery_on) and (t != "CONTENT_LIST" or contents_on)
         ]
 
-    can_reset = code is not None and not custom
+    can_reset = code is not None and not custom and not common
     if plan in FIXED_PLANS or plan not in SECTION_LIMITS:
         return SectionLimits(plan, count, limit, False, False, PLAN_FIXED_MESSAGE)
     if limit is not None and count >= limit:
@@ -721,7 +859,7 @@ async def add_section(
     if code is not None and section_type not in LINKED_SECTION_TYPES:
         settings = next(
             k["settings"]
-            for k in code_home_kinds(code) + code_page_kinds(code)
+            for k in code_home_kinds(code) + code_page_kinds(code) + common_kinds()
             if k["section_type"] == section_type and k["variant"] == variant
         )
     section_id = await add_starter_section(
