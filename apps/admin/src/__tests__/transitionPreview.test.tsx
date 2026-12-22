@@ -57,6 +57,7 @@ const plan = (over: Partial<TransitionPlan> = {}): TransitionPlan => ({
   detail,
   validation: { blocking: 0 },
   changed: { sections: ['s1', 's2'], pages: [], menu: false, template: false, design: false },
+  manual_choices: {},
   ...over,
 })
 

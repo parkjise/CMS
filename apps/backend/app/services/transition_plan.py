@@ -127,11 +127,38 @@ def _diff(old: dict[str, str], new: dict[str, str]) -> list[str]:
     return sorted(k for k in old.keys() | new.keys() if old.get(k) != new.get(k))
 
 
+# 직접 고른 배치 (T-362) — manual_choices 모양
+# {"layouts": {원본 블록 id: 공통 목록}, "orders": {페이지: [블록 id]},
+#  "add_pages": [새 예시 페이지]}
+CHOICE_LAYOUTS = "layouts"
+CHOICE_ORDERS = "orders"
+CHOICE_ADD_PAGES = "add_pages"
+# 위치를 바꿀 수 있는 블록 — 내 블록이 그대로 남거나 공통 블록으로 바뀌는 것
+MOVABLE = (template_impact.KEPT, template_impact.COMMON)
+
+ERR_STALE_VERSION = (
+    "그 사이 다른 관리자가 바꿔 전환안을 다시 계산했어요. "
+    "최신 내용으로 다시 골라 주세요."
+)
+ERR_BAD_LAYOUT = "고를 수 없는 디자인이에요."
+ERR_BAD_ORDER = "같은 페이지의 블록만 순서를 바꿀 수 있어요."
+ERR_BAD_PAGE = "추가할 수 있는 메뉴가 아니에요."
+
+
+def _layouts(choices: dict | None) -> dict[str, str]:
+    return dict((choices or {}).get(CHOICE_LAYOUTS) or {})
+
+
 async def _compute(
-    db: AsyncSession, tenant_id: uuid.UUID, template: Template
+    db: AsyncSession,
+    tenant_id: uuid.UUID,
+    template: Template,
+    choices: dict | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """(배치 결과, 검증 내역) — 전환 상세와 같은 계산 (저장점에서 바꿔 보고 되돌림)"""
-    detail = await template_impact.switch_detail(db, tenant_id, template.id)
+    detail = await template_impact.switch_detail(
+        db, tenant_id, template.id, _layouts(choices) or None
+    )
     result = TemplateSwitchDetail.model_validate(detail).model_dump(mode="json")
     validation = {
         "blocking": result["summary"]["blocking"],
@@ -236,19 +263,19 @@ async def get_plan(
         return plan
 
     old = plan.source_versions or {}
-    result, validation = await _compute(db, tenant_id, template)
-    live = set(versions["sections"])
+    result, validation = await _compute(db, tenant_id, template, plan.manual_choices)
+    choices, dropped = clean_choices(plan.manual_choices or {}, result)
     plan.changed = {
         "sections": _diff(old.get("sections", {}), versions["sections"]),
         "pages": _diff(old.get("pages", {}), versions["pages"]),
         "menu": old.get("menu", "") != versions["menu"],
         "template": old.get("template", "") != versions["template"],
         "design": plan.design_version != design_version,
+        # 더는 고를 수 없게 된 선택 — 다시 골라 달라고 알린다 (T-362)
+        "dropped": dropped,
     }
-    # 직접 고른 배치는 남아 있는 블록 것만 유지
-    plan.manual_choices = {
-        k: v for k, v in (plan.manual_choices or {}).items() if k in live
-    }
+    # 직접 고른 배치는 남아 있는 블록 · 아직 고를 수 있는 것만 유지
+    plan.manual_choices = choices
     plan.result = result
     plan.validation = validation
     plan.source_version = source_version
@@ -266,6 +293,175 @@ async def preview_url(db: AsyncSession, tenant_id: uuid.UUID, plan: Any) -> str:
     slug = tenant.slug if tenant else ""
     base = settings.client_base_url.rstrip("/")
     return f"{base}/{slug}/preview?tpl={plan.template_id}&content=mine&plan={plan.id}"
+
+
+# ── 블록별 다른 디자인 · 위치 · 새 메뉴 고르기 (T-362) ────────────────────
+
+
+def _rows(result: dict) -> dict[str, tuple[str, dict]]:
+    """{블록 id: (페이지, 행)}"""
+    return {
+        str(row["id"]): (page["page_key"], row)
+        for page in result.get("pages", [])
+        for row in page.get("sections", [])
+    }
+
+
+def _movable(result: dict) -> dict[str, list[str]]:
+    """페이지마다 위치를 바꿀 수 있는 블록 (지금 순서)"""
+    out: dict[str, list[str]] = {}
+    for page in result.get("pages", []):
+        ids = [str(r["id"]) for r in page["sections"] if r["result"] in MOVABLE]
+        if len(ids) > 1:
+            out[page["page_key"]] = ids
+    return out
+
+
+def _new_pages(result: dict) -> set[str]:
+    return {p["page_key"] for p in result.get("new_pages", [])}
+
+
+def clean_choices(choices: dict, result: dict) -> tuple[dict, list[str]]:
+    """다시 계산한 결과에 맞지 않는 선택은 뺀다 — (남은 선택, 뺀 블록 · 페이지)"""
+    rows = _rows(result)
+    movable = _movable(result)
+    dropped: list[str] = []
+    layouts: dict[str, str] = {}
+    for section_id, layout in _layouts(choices).items():
+        design = rows.get(section_id, ("", {}))[1].get("design")
+        if design and layout in design["candidates"]:
+            layouts[section_id] = layout
+        else:
+            dropped.append(section_id)
+    orders: dict[str, list[str]] = {}
+    for page_key, ids in (choices.get(CHOICE_ORDERS) or {}).items():
+        if sorted(ids) == sorted(movable.get(page_key, [])):
+            orders[page_key] = list(ids)
+        else:
+            dropped.append(page_key)
+    pages = _new_pages(result)
+    added = [k for k in choices.get(CHOICE_ADD_PAGES) or [] if k in pages]
+    dropped += [k for k in choices.get(CHOICE_ADD_PAGES) or [] if k not in pages]
+    cleaned: dict[str, Any] = {}
+    if layouts:
+        cleaned[CHOICE_LAYOUTS] = layouts
+    if orders:
+        cleaned[CHOICE_ORDERS] = orders
+    if added:
+        cleaned[CHOICE_ADD_PAGES] = added
+    return cleaned, dropped
+
+
+def _bad(detail: str) -> HTTPException:
+    return HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=detail)
+
+
+def merge_choices(
+    choices: dict,
+    result: dict,
+    layouts: dict[str, str | None] | None,
+    orders: dict[str, list[str]] | None,
+    add_pages: list[str] | None,
+) -> dict:
+    """요청한 선택을 검사해 합친다 — 고를 수 없는 것은 400"""
+    rows = _rows(result)
+    movable = _movable(result)
+    merged_layouts = _layouts(choices)
+    for section_id, layout in (layouts or {}).items():
+        design = rows.get(section_id, ("", {}))[1].get("design")
+        if not design:
+            raise _bad(ERR_BAD_LAYOUT)
+        if layout is None or layout == design["default"]:
+            # 기본 배치로 복원
+            merged_layouts.pop(section_id, None)
+        elif layout in design["candidates"]:
+            merged_layouts[section_id] = layout
+        else:
+            raise _bad(ERR_BAD_LAYOUT)
+    merged_orders = dict(choices.get(CHOICE_ORDERS) or {})
+    for page_key, ids in (orders or {}).items():
+        now = movable.get(page_key)
+        if not now or sorted(ids) != sorted(now) or len(ids) != len(set(ids)):
+            raise _bad(ERR_BAD_ORDER)
+        if list(ids) == now:
+            # 기본 순서로 복원
+            merged_orders.pop(page_key, None)
+        else:
+            merged_orders[page_key] = list(ids)
+    added = list(choices.get(CHOICE_ADD_PAGES) or [])
+    if add_pages is not None:
+        if not set(add_pages) <= _new_pages(result):
+            raise _bad(ERR_BAD_PAGE)
+        added = sorted(set(add_pages))
+    merged: dict[str, Any] = {}
+    if merged_layouts:
+        merged[CHOICE_LAYOUTS] = merged_layouts
+    if merged_orders:
+        merged[CHOICE_ORDERS] = merged_orders
+    if added:
+        merged[CHOICE_ADD_PAGES] = added
+    return merged
+
+
+async def update_plan(
+    db: AsyncSession,
+    tenant_id: uuid.UUID,
+    plan_id: uuid.UUID,
+    version: int,
+    layouts: dict[str, str | None] | None = None,
+    orders: dict[str, list[str]] | None = None,
+    add_pages: list[str] | None = None,
+) -> TemplateTransitionPlan:
+    """블록별 디자인 · 위치 · 새 메뉴를 고른다 — 다시 검증하고 전환안 버전을 올린다.
+
+    검토 중이 아니면 409, 보낸 버전이 지금 버전과 다르면(그 사이 다시 계산) 409.
+    직접 고른 디자인은 잠겨 AI 다시 추천(T-364)에서 빠진다.
+    """
+    plan = await get_plan(db, tenant_id, plan_id)
+    if plan_status(plan) != PLAN_DRAFT:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=ERR_NOT_PREVIEWABLE
+        )
+    if version != plan.version:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=ERR_STALE_VERSION
+        )
+    choices = merge_choices(
+        plan.manual_choices or {}, plan.result, layouts, orders, add_pages
+    )
+    template = await _code_template(db, plan.template_id)
+    result, validation = await _compute(db, tenant_id, template, choices)
+    plan.manual_choices = choices
+    plan.result = result
+    plan.validation = validation
+    # 내가 고른 것은 '다른 관리자가 바꾼 것'이 아니다
+    plan.changed = {}
+    plan.version += 1
+    await db.commit()
+    await db.refresh(plan)
+    return plan
+
+
+async def _apply_orders(
+    db: AsyncSession, orders: dict[str, list[str]], converted: dict[uuid.UUID, list]
+) -> None:
+    """고른 순서대로 — 내 블록끼리 자리만 바꾼다 (예시 블록 자리는 그대로)"""
+    for ids in orders.values():
+        groups: list[list[uuid.UUID]] = []
+        for raw in ids:
+            source = uuid.UUID(raw)
+            groups.append(list(converted.get(source) or [source]))
+        flat = [i for group in groups for i in group]
+        rows = {
+            s.id: s
+            for s in (
+                await db.execute(select(Section).where(Section.id.in_(flat)))
+            ).scalars()
+        }
+        slots = sorted(rows[i].display_order for i in flat if i in rows)
+        for section_id, slot in zip([i for i in flat if i in rows], slots, strict=True):
+            rows[section_id].display_order = slot
+    await db.flush()
 
 
 # ── 내 홈페이지로 미리보기 (T-361) ────────────────────────────────────────
@@ -393,7 +589,13 @@ async def preview_site(
     )
     savepoint = await db.begin_nested()
     try:
-        switched = await template_service.switch_changes(db, tenant_id, template)
+        choices = plan.manual_choices or {}
+        switched = await template_service.switch_changes(
+            db, tenant_id, template, _layouts(choices) or None
+        )
+        await _apply_orders(
+            db, choices.get(CHOICE_ORDERS) or {}, switched.kept.converted
+        )
         created = set(switched.created_ids)
         new_pages = {
             key
@@ -410,4 +612,5 @@ async def preview_site(
         site = PublicSiteResponse.model_validate((await build()).model_dump())
     finally:
         await savepoint.rollback()
-    return hide_new_pages(site, new_pages)
+    # 추가하기로 고른 예시 페이지만 보인다 (T-362)
+    return hide_new_pages(site, new_pages - set(choices.get(CHOICE_ADD_PAGES) or []))

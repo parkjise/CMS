@@ -315,6 +315,7 @@ async def _switch_changes(
     tenant_id: uuid.UUID,
     template: Template,
     replace: bool,
+    layouts: dict[str, str] | None = None,
 ) -> _Switched:
     """섹션 보관 · 되살림 · 샘플 · 글 옮기기 · 메뉴 옮기기. commit 하지 않는다 —
     적용은 이어서 이력을 남기고 commit, 미리보기는 저장점째 되돌린다 (T-354)."""
@@ -395,6 +396,7 @@ async def _switch_changes(
             carried,
             relinked,
             values_before,
+            layouts=layouts,
         )
         created_ids = created_ids + kept.created_ids
     else:
@@ -471,10 +473,18 @@ def sample_pages(template: Template) -> dict[str, list[dict]]:
 
 
 async def switch_changes(
-    db: AsyncSession, tenant_id: uuid.UUID, template: Template
+    db: AsyncSession,
+    tenant_id: uuid.UUID,
+    template: Template,
+    layouts: dict[str, str] | None = None,
 ) -> _Switched:
-    """전환 미리보기용 — '내 콘텐츠 유지' 적용과 같은 변경 (commit 없음, T-354)"""
-    return await _switch_changes(db, tenant_id, template, replace=False)
+    """전환 미리보기용 — '내 콘텐츠 유지' 적용과 같은 변경 (commit 없음, T-354).
+
+    layouts: 전환안에서 고른 블록별 디자인 (T-362)
+    """
+    return await _switch_changes(
+        db, tenant_id, template, replace=False, layouts=layouts
+    )
 
 
 async def apply_template(
