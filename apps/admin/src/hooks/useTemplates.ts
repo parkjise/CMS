@@ -170,6 +170,16 @@ export interface SwitchDesign {
   layout: string
   /** 직접 골라 잠근 블록 — AI 다시 추천에서 빠진다 */
   locked: boolean
+  /** AI 가 추천해 쓰고 있는 디자인 (T-364) — 직접 고르면 사라진다 */
+  ai?: SwitchDesignAi | null
+}
+
+/** AI 배치 추천 — 서버가 후보 · 사유를 검사한 것 (T-364) */
+export interface SwitchDesignAi {
+  layout: string
+  reason: string
+  /** 사유를 풀어 쓴 문구 */
+  message: string
 }
 
 export interface SwitchPageDetail {
