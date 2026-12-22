@@ -246,6 +246,31 @@ class TestApplyPlan:
         assert rb.status_code == 409
         assert await _current_template(tid) == templates["hospital"]
 
+    async def test_deleted_page_does_not_block(
+        self, client: AsyncClient, auth_headers, contents_on, templates
+    ):
+        """지운 페이지는 발행 기록만 남는다 — 초안으로 보고 막지 않는다"""
+        tid = contents_on["id"]
+        await _prepare(client, auth_headers, tid, templates)
+        # 직접 만들어 발행했다가 지운 페이지 — 페이지 행은 지움, 발행 기록만 남는다
+        await _sql(
+            "INSERT INTO pages (tenant_id, page_key, title, origin, deleted_at)"
+            " VALUES (:t, 'to-delete', '지운 페이지', 'CUSTOM', now())",
+            {"t": tid},
+        )
+        await _sql(
+            "WITH v AS (INSERT INTO page_versions (tenant_id, page_key, version,"
+            " layout, source) VALUES (:t, 'to-delete', 1,"
+            " CAST('[{\"id\": \"x\"}]' AS jsonb), 'PUBLISH') RETURNING id)"
+            " INSERT INTO page_publications (tenant_id, page_key, version_id, status)"
+            " SELECT :t, 'to-delete', id, 'PUBLISHED' FROM v",
+            {"t": tid},
+        )
+
+        plan = await _plan(client, auth_headers, templates["luma"])
+        resp = await _apply_plan(client, auth_headers, plan)
+        assert resp.status_code == 200, resp.text
+
     async def test_failure_keeps_site(
         self, client: AsyncClient, auth_headers, contents_on, templates, monkeypatch
     ):

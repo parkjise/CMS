@@ -158,9 +158,19 @@ class PublishPlan:
 
 
 async def publish_plan(db: AsyncSession, tenant_id: uuid.UUID) -> PublishPlan:
+    from app.models.page import Page
     from app.services import page as page_service
 
     states = await page_service.publish_states(db, tenant_id)
+    # 지운 페이지는 마지막 발행 기록만 남아 '수정 있음'처럼 보인다 — 막지 않는다
+    rows = (
+        await db.execute(
+            select(Page.page_key, Page.deleted_at).where(Page.tenant_id == tenant_id)
+        )
+    ).all()
+    live = {key for key, deleted in rows if deleted is None}
+    gone = {key for key, deleted in rows if deleted is not None} - live
+    states = {k: v for k, v in states.items() if k not in gone}
     return PublishPlan(
         drafts=sorted(k for k, v in states.items() if v == STATE_CHANGED),
         unpublished={k for k, v in states.items() if v == STATE_UNPUBLISHED},
