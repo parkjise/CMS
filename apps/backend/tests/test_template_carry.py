@@ -13,6 +13,7 @@ import pytest
 from httpx import AsyncClient
 
 from app.services.template_carry import plan
+from tests.publish_helper import publish_all
 from tests.test_code_layout import _sql
 from tests.test_templates_code import _cleanup, _insert_template, _sections
 
@@ -115,6 +116,7 @@ async def two_code_templates(test_tenant: dict):
 
 
 async def _apply(client: AsyncClient, headers: dict, template_id: str, mode: str):
+    await publish_all(client, headers)
     resp = await client.post(
         "/api/v1/templates/apply",
         json={"template_id": template_id, "content_mode": mode},
@@ -239,6 +241,7 @@ class TestCarryOver:
         assert _settings(intro)["description"] == "A 소개 설명"
 
         # 되돌리면 (B 로) A 블록 글도 원래대로 — 보관 중인 칸을 직접 본다
+        await publish_all(client, auth_headers)
         resp = await client.post("/api/v1/templates/rollback", headers=auth_headers)
         assert resp.status_code == 200
         rows = await _sql(
@@ -283,6 +286,7 @@ class TestCarryOver:
         await _edit(client, auth_headers, a_intro, title="우리 가게 소개")
         await _apply(client, auth_headers, two_code_templates["b"], "keep")
 
+        await publish_all(client, auth_headers)
         resp = await client.post("/api/v1/templates/rollback", headers=auth_headers)
         assert resp.status_code == 200
         sections = await _sections(client, auth_headers)

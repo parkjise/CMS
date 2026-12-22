@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link, useInRouterContext } from 'react-router'
 import { Button, Modal } from '@cms/ui'
 import type { ContentMode, TemplateItem, TemplateSwitchImpact } from '@/hooks/useTemplates'
 import { SwitchDetailPanel } from './SwitchDetailPanel'
@@ -21,6 +22,8 @@ interface ApplyConfirmDialogProps {
  * - 템플릿별 구성 보관 (T-308, 11.12): 보관되는 블록 · 되살아나는 구성 · 처음 구성으로
  *   시작하는 페이지 수를 알린다
  * - 바뀌는 내용 자세히 보기 (T-354): 페이지 · 블록 · 메뉴 · 페이지 설정마다 결과와 이유
+ * - 내 콘텐츠를 지키는 코드형 전환은 [미리보기에서 확인하고 적용]이 먼저 (T-363) —
+ *   [적용하기]도 서버에서 같은 검사(막힌 블록 · 주소 충돌 · 발행 안 한 수정)를 거친다
  */
 export function ApplyConfirmDialog({
   template,
@@ -42,6 +45,9 @@ export function ApplyConfirmDialog({
   }, [template?.id, recommended])
 
   const replace = canReplace && mode === 'replace_with_sample'
+  const inRouter = useInRouterContext()
+  // 내 콘텐츠를 지키는 코드형 전환 — 미리보기에서 확인하고 적용하기를 먼저 권한다
+  const reviewFirst = isCode && !replace && !fresh && Boolean(template) && inRouter
 
   return (
     <Modal
@@ -169,8 +175,16 @@ export function ApplyConfirmDialog({
           <Button variant="ghost" onClick={onClose} disabled={isApplying}>
             취소
           </Button>
+          {reviewFirst && template && (
+            <Link
+              to={`/admin/templates/${template.id}/transition`}
+              className="inline-flex items-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+            >
+              미리보기에서 확인하고 적용
+            </Link>
+          )}
           <Button
-            variant={replace ? 'danger' : 'primary'}
+            variant={replace ? 'danger' : reviewFirst ? 'secondary' : 'primary'}
             onClick={() => onConfirm(replace ? 'replace_with_sample' : 'keep')}
             disabled={isApplying}
           >

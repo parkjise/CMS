@@ -130,11 +130,102 @@ async def _purge_site_cache(db: AsyncSession, tenant_id: uuid.UUID) -> None:
     await site_cache.purge_site(db, tenant_id)
 
 
+purge_site_cache = _purge_site_cache
+
+
 MSG_TRANSITION_BLOCKED = (
     "새 템플릿에서 그대로 보여 줄 수 없는 블록이 있어요: {names}. "
     "전환 영향에서 확인한 뒤 블록 내용을 바꾸거나 지우고 적용해 주세요."
 )
 BLOCKED_NAMES_MAX = 3
+
+# 발행 안 한 수정이 있으면 바꾸지 않는다 (T-363, 2026-12-22 사용자 결정) —
+# 템플릿을 바꾸면 페이지를 발행하므로 초안이 함께 공개되지 않게
+MSG_DRAFTS = (
+    "발행 안 한 수정이 있는 페이지가 있어요: {names}. "
+    "페이지 관리에서 먼저 발행하거나 되돌린 뒤 다시 해 주세요."
+)
+STATE_CHANGED = "changed"
+STATE_UNPUBLISHED = "unpublished"
+
+
+@dataclass
+class PublishPlan:
+    """바꾸기 전 발행 상태 — (발행 안 한 수정이 있는 페이지, 일부러 내린 페이지)"""
+
+    drafts: list[str]
+    unpublished: set[str]
+
+
+async def publish_plan(db: AsyncSession, tenant_id: uuid.UUID) -> PublishPlan:
+    from app.services import page as page_service
+
+    states = await page_service.publish_states(db, tenant_id)
+    return PublishPlan(
+        drafts=sorted(k for k, v in states.items() if v == STATE_CHANGED),
+        unpublished={k for k, v in states.items() if v == STATE_UNPUBLISHED},
+    )
+
+
+async def _page_titles(
+    db: AsyncSession, tenant_id: uuid.UUID, keys: list[str]
+) -> list[str]:
+    from app.models.page import Page
+
+    rows = {
+        key: title
+        for key, title in (
+            await db.execute(
+                select(Page.page_key, Page.title).where(
+                    Page.tenant_id == tenant_id, Page.page_key.in_(keys)
+                )
+            )
+        ).all()
+    }
+    return [rows.get(k) or k for k in keys]
+
+
+async def ensure_no_drafts(
+    db: AsyncSession, tenant_id: uuid.UUID, plan: PublishPlan
+) -> None:
+    """발행 안 한 수정이 있으면 409 — 어느 페이지인지 알려 준다 (T-363)"""
+    if not plan.drafts:
+        return
+    titles = await _page_titles(db, tenant_id, plan.drafts)
+    shown = ", ".join(titles[:BLOCKED_NAMES_MAX])
+    if len(titles) > BLOCKED_NAMES_MAX:
+        shown += f" 외 {len(titles) - BLOCKED_NAMES_MAX}개"
+    raise HTTPException(
+        status_code=status.HTTP_409_CONFLICT,
+        detail={
+            "code": "CONFLICT",
+            "message": MSG_DRAFTS.format(names=shown),
+            "details": [
+                {"page_key": k, "title": t, "reason": "draft"}
+                for k, t in zip(plan.drafts, titles, strict=True)
+            ],
+        },
+    )
+
+
+async def publish_after_switch(
+    tenant_id: uuid.UUID,
+    plan: PublishPlan,
+    user_id: uuid.UUID | None,
+    skip: set[str] | None = None,
+) -> None:
+    """바꾼 뒤 발행 — 일부러 내린 페이지 · 고르지 않은 예시 페이지는 빼고 (T-363).
+
+    초안은 바꾸기 전에 막았으므로 함께 공개되는 수정은 없다.
+    """
+    async with page_version.AsyncSessionLocal() as session:
+        await set_rls_context(session, tenant_id)
+        live = await page_version.live_layouts(session, tenant_id)
+        latest = await page_version.latest_versions(session, tenant_id)
+    keys = sorted((set(live) | set(latest)) - plan.unpublished - (skip or set()))
+    await page_version.publish_isolated(
+        tenant_id, keys, author_id=user_id, memo=AUTO_MEMO_TEMPLATE
+    )
 
 
 def _blocked_names(blocked: list[dict]) -> str:
@@ -487,24 +578,28 @@ async def switch_changes(
     )
 
 
-async def apply_template(
+@dataclass
+class Applied:
+    """적용 결과 — commit 전 (T-363)"""
+
+    switched: _Switched
+    history: TemplateChangeHistory | None
+    publish: PublishPlan
+
+
+async def apply_changes(
     db: AsyncSession,
     tenant_id: uuid.UUID,
-    template_id: uuid.UUID,
+    template: Template,
     user_id: uuid.UUID | None,
     content_mode: str = CONTENT_KEEP,
-) -> tuple[TenantTemplateOverride, int, int]:
-    """템플릿을 적용한다. (적용 상태, 새로 추가 · 채운 섹션 수, 글을 옮긴 블록 수).
+    layouts: dict[str, str] | None = None,
+) -> Applied:
+    """템플릿을 바꾸는 검사 · DB 변경 · 되돌리기 이력 — commit 은 부른 쪽에서.
 
-    - 플랜 잠금 템플릿이면 403
-    - 기존 적용 상태가 있으면 롤백용 이력 스냅샷을 남긴다
-    - content_mode=keep(기본): 기존 콘텐츠는 그대로 (기획서 11.1). 새 템플릿에서 홈이
-      비지 않도록 빠진 섹션만 샘플로 채우고, 되돌리면 그 섹션은 정리 (T-055-A)
-    - content_mode=replace_with_sample: 현재 섹션을 숨기고 템플릿 샘플로 교체,
-      교체 전 섹션은 이력의 content_snapshot 으로 롤백 가능 (기획서 11.8)
+    기존 적용 API 와 전환안 적용(T-363)이 함께 쓴다 — 검사를 건너뛸 수 없게.
     """
     tenant = await _get_tenant(db, tenant_id)
-    template = await _get_template(db, template_id)
     if is_locked(tenant.plan_type, template.min_plan):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -517,8 +612,10 @@ async def apply_template(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="이 템플릿에는 샘플 콘텐츠가 없습니다.",
         )
+    publish = await publish_plan(db, tenant_id)
+    await ensure_no_drafts(db, tenant_id, publish)
 
-    sw = await _switch_changes(db, tenant_id, template, replace)
+    sw = await _switch_changes(db, tenant_id, template, replace, layouts)
     if sw.kept.blocked:
         # 새 템플릿에서 재현할 수 없는 고객 블록 — 원본을 지키려고 적용 안 함 (T-359)
         await db.rollback()
@@ -532,51 +629,64 @@ async def apply_template(
                 "details": sw.kept.blocked,
             },
         )
-    override = sw.override
-    first_apply = sw.first_apply
-    previous_template_id = sw.previous_template_id
-    before_css = sw.before_css
-    created_ids = sw.created_ids
-    filled_count = sw.filled_count
-    carried_count = sw.carried_count
+    history: TemplateChangeHistory | None = None
     content_snapshot = sw.content_snapshot
-
-    if not first_apply:
+    if not sw.first_apply:
         # 직전 상태를 롤백용 이력으로 보존
-        db.add(
-            TemplateChangeHistory(
-                tenant_id=tenant_id,
-                template_id=previous_template_id,
-                changed_by=user_id,
-                before_css=before_css,
-                after_css={},
-                content_snapshot=content_snapshot,
-            )
+        history = TemplateChangeHistory(
+            tenant_id=tenant_id,
+            template_id=sw.previous_template_id,
+            changed_by=user_id,
+            before_css=sw.before_css,
+            after_css={},
+            content_snapshot=content_snapshot,
         )
     elif content_snapshot is not None:
         # 첫 적용이라 되돌릴 템플릿은 없지만, 교체 전 콘텐츠는 복원하게 남긴다.
         # 되돌리면 템플릿 선택도 함께 지운다 — 템플릿만 남으면 처음 콘텐츠를 못 그려
         # 홈이 빈다 (T-326)
         content_snapshot["first_apply"] = True
-        db.add(
-            TemplateChangeHistory(
-                tenant_id=tenant_id,
-                template_id=template_id,
-                changed_by=user_id,
-                before_css={},
-                after_css={},
-                content_snapshot=content_snapshot,
-            )
+        history = TemplateChangeHistory(
+            tenant_id=tenant_id,
+            template_id=template.id,
+            changed_by=user_id,
+            before_css={},
+            after_css={},
+            content_snapshot=content_snapshot,
         )
+    if history is not None:
+        db.add(history)
+        await db.flush()
+    return Applied(switched=sw, history=history, publish=publish)
 
+
+async def apply_template(
+    db: AsyncSession,
+    tenant_id: uuid.UUID,
+    template_id: uuid.UUID,
+    user_id: uuid.UUID | None,
+    content_mode: str = CONTENT_KEEP,
+) -> tuple[TenantTemplateOverride, int, int]:
+    """템플릿을 적용한다. (적용 상태, 새로 추가 · 채운 섹션 수, 글을 옮긴 블록 수).
+
+    - 플랜 잠금 템플릿이면 403
+    - 발행 안 한 수정이 있으면 409 (T-363)
+    - 기존 적용 상태가 있으면 롤백용 이력 스냅샷을 남긴다
+    - content_mode=keep(기본): 기존 콘텐츠는 그대로 (기획서 11.1). 새 템플릿에서 홈이
+      비지 않도록 빠진 섹션만 샘플로 채우고, 되돌리면 그 섹션은 정리 (T-055-A)
+    - content_mode=replace_with_sample: 현재 섹션을 숨기고 템플릿 샘플로 교체,
+      교체 전 섹션은 이력의 content_snapshot 으로 롤백 가능 (기획서 11.8)
+    """
+    template = await _get_template(db, template_id)
+    applied = await apply_changes(db, tenant_id, template, user_id, content_mode)
+    sw = applied.switched
+    override = sw.override
     await db.commit()
     await db.refresh(override)
-    # 템플릿을 바꾸면 모든 페이지를 바로 발행 — 옛 섹션에 머물지 않게 (T-275)
-    await page_version.publish_isolated(
-        tenant_id, author_id=user_id, memo=AUTO_MEMO_TEMPLATE
-    )
+    # 템플릿을 바꾸면 페이지를 바로 발행 — 옛 섹션에 머물지 않게 (T-275)
+    await publish_after_switch(tenant_id, applied.publish, user_id)
     await _purge_site_cache(db, tenant_id)
-    return override, len(created_ids) + filled_count, carried_count
+    return override, len(sw.created_ids) + sw.filled_count, sw.carried_count
 
 
 async def switch_impact(
@@ -658,6 +768,10 @@ async def rollback_template(
             detail="초기화한 지 7일이 지나 되돌릴 수 없어요.",
         )
 
+    # 되돌려도 발행 안 한 수정이 함께 공개되지 않게 — 적용과 같은 검사 (T-363)
+    publish = await publish_plan(db, tenant_id)
+    await ensure_no_drafts(db, tenant_id, publish)
+
     override.template_id = history_row.template_id
     override.css_overrides = dict(history_row.before_css or {})
 
@@ -713,8 +827,8 @@ async def rollback_template(
         await db.delete(override)
 
     await db.commit()
-    # 되돌린 템플릿도 바로 발행 (T-275)
-    await page_version.publish_isolated(tenant_id, memo=AUTO_MEMO_TEMPLATE)
+    # 되돌린 템플릿도 바로 발행 (T-275) — 일부러 내린 페이지는 빼고 (T-363)
+    await publish_after_switch(tenant_id, publish, None)
     await _purge_site_cache(db, tenant_id)
     if first_apply:
         return None

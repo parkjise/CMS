@@ -19,6 +19,7 @@ from httpx import AsyncClient
 from app.services import code_layout, section_manage
 from app.services import template_convert as rules
 from app.services.template_convert import Value
+from tests.publish_helper import publish_all
 from tests.test_code_data_binding import (
     _apply,
     _block,
@@ -390,6 +391,7 @@ class TestKeepPages:
         await _apply(client, auth_headers, templates["luma"])
         assert (await _page(tid, "about-history"))["origin"] == "COMMON"
 
+        await publish_all(client, auth_headers)
         resp = await client.post("/api/v1/templates/rollback", headers=auth_headers)
         assert resp.status_code == 200, resp.text
         assert (await _page(tid, "about-history"))["origin"] == "TEMPLATE"
@@ -474,6 +476,7 @@ class TestKeepPages:
         assert detail["blocked"][0]["fields"] == ["videos"]
         assert detail["summary"]["blocking"] == 1
 
+        await publish_all(client, auth_headers)
         resp = await client.post(
             "/api/v1/templates/apply",
             json={"template_id": templates["luma"]},

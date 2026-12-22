@@ -185,11 +185,14 @@ test.describe('T-078 전체 통합 시나리오', () => {
     }
     // 테마형끼리만 바꾼다 — 코드형으로 남으면 뒤 시나리오(섹션 추가 등)가 깨진다
     const themes = templates.filter((t) => !t.locked && (t.renderer ?? 'theme') === 'theme')
-    const apply = (templateId: string) =>
-      request.post(`${BACKEND_URL}/api/v1/templates/apply`, {
+    // 바꾸기는 발행 안 한 수정이 있으면 막힌다 (T-363) — 먼저 발행
+    const apply = async (templateId: string) => {
+      await publishAllPages(request, token)
+      return request.post(`${BACKEND_URL}/api/v1/templates/apply`, {
         headers: authHeader(token),
         data: { template_id: templateId, content_mode: 'keep' },
       })
+    }
 
     // 처음 적용이면 되돌릴 이력이 없다 — 테마형 하나를 먼저 적용해 기준을 만든다
     let base = current_template_id
@@ -209,6 +212,8 @@ test.describe('T-078 전체 통합 시나리오', () => {
       expect(settingValue(after, 'main_title')).toBe(titleBefore)
     } finally {
       // 원래 템플릿으로 되돌린다 — 실패하면 뒤 시나리오가 다른 템플릿에서 돌게 되므로 확인
+      // 바꾸기 · 되돌리기는 발행 안 한 수정이 있으면 막힌다 (T-363) — 먼저 발행
+      await publishAllPages(request, token)
       const rollback = await request.post(`${BACKEND_URL}/api/v1/templates/rollback`, {
         headers: authHeader(token),
       })
@@ -457,6 +462,8 @@ test.describe('T-078 전체 통합 시나리오', () => {
 
     const before = await sectionIds()
     // 코드형 적용(내용 유지) — 그 템플릿에만 있는 섹션(메인 슬라이드 · 하위 페이지)이 샘플로 추가된다
+    // 바꾸기 · 되돌리기는 발행 안 한 수정이 있으면 막힌다 (T-363) — 먼저 발행
+    await publishAllPages(request, token)
     const applied = await request.post(`${BACKEND_URL}/api/v1/templates/apply`, {
       headers,
       data: { template_id: code!.id, content_mode: 'keep' },
@@ -474,6 +481,8 @@ test.describe('T-078 전체 통합 시나리오', () => {
       expect(await menu.count()).toBeLessThan(added.length + before.size)
     } finally {
       // 원래 템플릿으로 되돌리고, 적용하며 추가된 섹션을 지운다
+      // 바꾸기 · 되돌리기는 발행 안 한 수정이 있으면 막힌다 (T-363) — 먼저 발행
+      await publishAllPages(request, token)
       const rollback = await request.post(`${BACKEND_URL}/api/v1/templates/rollback`, { headers })
       expect(rollback.ok(), await rollback.text()).toBeTruthy()
       for (const id of added) {
@@ -508,12 +517,18 @@ test.describe('T-078 전체 통합 시나리오', () => {
     )
     expect(code && theme, '코드형 · 테마형 템플릿이 필요 — 시드 확인').toBeTruthy()
     const before = await homeIds()
-    const apply = (id: string, mode: string) =>
-      request.post(`${BACKEND_URL}/api/v1/templates/apply`, {
+    // 바꾸기 · 되돌리기는 발행 안 한 수정이 있으면 막힌다 (T-363) — 먼저 발행
+    const apply = async (id: string, mode: string) => {
+      await publishAllPages(request, token)
+      return request.post(`${BACKEND_URL}/api/v1/templates/apply`, {
         headers,
         data: { template_id: id, content_mode: mode },
       })
-    const rollback = () => request.post(`${BACKEND_URL}/api/v1/templates/rollback`, { headers })
+    }
+    const rollback = async () => {
+      await publishAllPages(request, token)
+      return request.post(`${BACKEND_URL}/api/v1/templates/rollback`, { headers })
+    }
 
     // 사장님 상황 재현: 코드형 샘플로 교체 → 테마형(내용 유지)으로 변경
     expect((await apply(code!.id, 'replace_with_sample')).ok()).toBeTruthy()
@@ -553,6 +568,10 @@ test.describe('T-078 전체 통합 시나리오', () => {
       .data as { templates: Array<{ id: string; locked: boolean; renderer?: string }> }
     const code = list.templates.find((t) => t.renderer === 'code' && !t.locked)
     expect(code, '코드형 템플릿이 필요 — 시드 확인').toBeTruthy()
+
+    // 바꾸기 · 되돌리기는 발행 안 한 수정이 있으면 막힌다 (T-363) — 먼저 발행
+
+    await publishAllPages(request, token)
 
     const applied = await request.post(`${BACKEND_URL}/api/v1/templates/apply`, {
       headers,
@@ -597,6 +616,8 @@ test.describe('T-078 전체 통합 시나리오', () => {
       ).toHaveText(text)
       await visitor.close()
     } finally {
+      // 바꾸기 · 되돌리기는 발행 안 한 수정이 있으면 막힌다 (T-363) — 먼저 발행
+      await publishAllPages(request, token)
       const rb = await request.post(`${BACKEND_URL}/api/v1/templates/rollback`, { headers })
       expect(rb.ok(), await rb.text()).toBeTruthy()
       await page.evaluate(() => localStorage.removeItem('cms-edit-draft')).catch(() => {})
@@ -678,6 +699,8 @@ test.describe('T-078 전체 통합 시나리오', () => {
     const name = (await card.getByRole('listitem').first().locator('p').first().textContent())!
       .replace(/^1\.\s*/, '')
       .trim()
+    // 바꾸기는 발행 안 한 수정이 있으면 막힌다 (T-363) — 먼저 발행
+    await publishAllPages(request, token)
     await card.getByRole('listitem').first().getByRole('button', { name: '적용' }).click()
     const applied = page.waitForResponse((r) => r.url().includes('/v1/templates/apply'))
     await page.getByRole('dialog').getByRole('button', { name: /적용/ }).last().click()
@@ -685,6 +708,8 @@ test.describe('T-078 전체 통합 시나리오', () => {
     await expect(page.getByText(`'${name}' 템플릿을 적용했습니다`, { exact: false })).toBeVisible()
 
     // 원래 템플릿으로 되돌린다
+    // 바꾸기 · 되돌리기는 발행 안 한 수정이 있으면 막힌다 (T-363) — 먼저 발행
+    await publishAllPages(request, token)
     const rb = await request.post(`${BACKEND_URL}/api/v1/templates/rollback`, {
       headers: authHeader(token),
     })
@@ -984,6 +1009,8 @@ test.describe('T-078 전체 통합 시나리오', () => {
       .data as { templates: Array<{ id: string; locked: boolean; renderer?: string }> }
     const code = list.templates.find((t) => t.renderer === 'code' && !t.locked)
     expect(code, '코드형 템플릿이 필요 — 시드 확인').toBeTruthy()
+    // 바꾸기 · 되돌리기는 발행 안 한 수정이 있으면 막힌다 (T-363) — 먼저 발행
+    await publishAllPages(request, token)
     const applied = await request.post(`${BACKEND_URL}/api/v1/templates/apply`, {
       headers,
       data: { template_id: code!.id, content_mode: 'replace_with_sample' },
@@ -1016,6 +1043,8 @@ test.describe('T-078 전체 통합 시나리오', () => {
       await visitWhileSwitching(page, `${CLIENT_URL}/${slug}`, page.locator('.hero-slider'))
       await expect(page.locator('.hero-slider')).toContainText('E2E 두 번째 슬라이드')
     } finally {
+      // 바꾸기 · 되돌리기는 발행 안 한 수정이 있으면 막힌다 (T-363) — 먼저 발행
+      await publishAllPages(request, token)
       const rb = await request.post(`${BACKEND_URL}/api/v1/templates/rollback`, { headers })
       expect(rb.ok(), await rb.text()).toBeTruthy()
       await visitWhileSwitching(
@@ -1044,6 +1073,8 @@ test.describe('T-078 전체 통합 시나리오', () => {
     const originalSite = Object.fromEntries(
       (['address', 'address_detail', 'parking'] as const).map((f) => [f, siteBefore?.[f] ?? '']),
     )
+    // 바꾸기 · 되돌리기는 발행 안 한 수정이 있으면 막힌다 (T-363) — 먼저 발행
+    await publishAllPages(request, token)
     const applied = await request.post(`${BACKEND_URL}/api/v1/templates/apply`, {
       headers,
       data: { template_id: code!.id, content_mode: 'replace_with_sample' },
@@ -1261,6 +1292,8 @@ test.describe('T-078 전체 통합 시나리오', () => {
     } finally {
       const restored = await request.put(siteSettingsUrl, { headers, data: originalSite })
       expect(restored.ok(), await restored.text()).toBeTruthy()
+      // 바꾸기 · 되돌리기는 발행 안 한 수정이 있으면 막힌다 (T-363) — 먼저 발행
+      await publishAllPages(request, token)
       const rb = await request.post(`${BACKEND_URL}/api/v1/templates/rollback`, { headers })
       expect(rb.ok(), await rb.text()).toBeTruthy()
       await page.evaluate(() => localStorage.removeItem('cms-edit-draft')).catch(() => {})

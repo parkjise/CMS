@@ -332,7 +332,21 @@ async def _return_copies(
             continue
         source_rows = {r.field_key: r for r in rows.get(source_id, [])}
         source_fields = _fields(list(source_rows.values()))
-        blocks = convert_rules.convert(source.section_type, source_fields).blocks
+        conversion = convert_rules.convert(source.section_type, source_fields)
+        blocks = conversion.blocks
+        # 전환안에서 다른 디자인을 골라 만든 사본이면 그 디자인으로 맞춰 본다 (T-363)
+        choice = conversion.choice
+        if choice is not None:
+            index = next(i for i, b in enumerate(blocks) if b is choice)
+            chosen = (
+                _fields(rows.get(group[index].id, [])).get(convert_rules.LAYOUT)
+                if index < len(group)
+                else None
+            )
+            if chosen is not None and chosen.value in choice.candidates:
+                blocks = convert_rules.convert(
+                    source.section_type, source_fields, chosen.value
+                ).blocks
         changed = False
         for copy, block in zip(group, blocks, strict=False):
             copy_fields = _fields(rows.get(copy.id, []))
@@ -438,6 +452,13 @@ async def keep(
     fields = {s.id: _fields(rows.get(s.id, [])) for s in sources}
     # 원래 템플릿으로 돌아가며 되살린 원본에서 나온 블록 — 원본이 다시 보인다
     derived = {s.id for s in sources if s.source_section_id in restored}
+    # 이 템플릿에 예전에 옮겨 둔 사본이 되살아났다 — 다시 옮기면 그 사본은 보관 (T-363,
+    # A → B → A 를 반복해도 같은 블록이 두 번 보이지 않게)
+    revived = {
+        s.source_section_id: s.id
+        for s in await _sections(db, tenant_id, list(restored))
+        if s.source_section_id is not None and s.template_code == code
+    }
     by_page: dict[str, list[Section]] = defaultdict(list)
     for section in sources:
         by_page[section.page_key].append(section)
@@ -561,6 +582,10 @@ async def keep(
             kept,
             chosen.get(str(section.id)),
         )
+        if made and section.id in kept.adopted and section.id in revived:
+            await code_layout.set_archived(
+                db, tenant_id, [revived[section.id]], archived=True
+            )
         if made:
             kept.converted[section.id] = [c.id for c in made]
             kept.created_ids += [c.id for c in made]

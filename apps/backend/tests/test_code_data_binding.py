@@ -22,6 +22,7 @@ from app.models.tenant import Tenant
 from app.schemas.public_site import PublicSectionResponse
 from app.services import data_binding, site_cache
 from tests.conftest import _TestSession  # type: ignore
+from tests.publish_helper import publish_all
 from tests.test_content_history import _item
 from tests.test_content_types import _URL, _sql, contents_on  # noqa: F401 (픽스처)
 
@@ -80,6 +81,7 @@ async def templates(contents_on: dict):
 
 
 async def _apply(client: AsyncClient, headers: dict, template_id: str) -> None:
+    await publish_all(client, headers)
     resp = await client.post(
         "/api/v1/templates/apply", json={"template_id": template_id}, headers=headers
     )
