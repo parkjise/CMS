@@ -51,6 +51,8 @@ test.describe('템플릿 전환안 미리보기 (T-361)', () => {
     const before = new Set(await sectionIds())
     let applied = false
     try {
+      // 바꾸기 · 되돌리기는 발행 안 한 수정이 있으면 막힌다 (T-363) — 먼저 발행
+      await publishAllPages(request, token)
       const res = await request.post(`${BACKEND_URL}/api/v1/templates/apply`, {
         headers,
         data: { template_id: dyna!.id, content_mode: 'keep' },
@@ -107,6 +109,8 @@ test.describe('템플릿 전환안 미리보기 (T-361)', () => {
       )
     } finally {
       if (applied) {
+        // 바꾸기 · 되돌리기는 발행 안 한 수정이 있으면 막힌다 (T-363) — 먼저 발행
+        await publishAllPages(request, token)
         const rb = await request.post(`${BACKEND_URL}/api/v1/templates/rollback`, { headers })
         expect(rb.ok(), await rb.text()).toBeTruthy()
       }

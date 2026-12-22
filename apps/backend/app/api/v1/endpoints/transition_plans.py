@@ -17,6 +17,7 @@ from app.models.user import User
 from app.schemas.common import ApiResponse
 from app.schemas.template import (
     TemplateSwitchDetail,
+    TransitionPlanApply,
     TransitionPlanChanged,
     TransitionPlanResponse,
     TransitionPlanUpdate,
@@ -46,6 +47,7 @@ async def plan_response(
         manual_choices=plan.manual_choices or {},
         validation=plan.validation or {},
         changed=TransitionPlanChanged.model_validate(plan.changed or {}),
+        applied_at=plan.applied_at,
     )
 
 
@@ -86,6 +88,25 @@ async def update_transition_plan(
         layouts=body.layouts,
         orders=body.orders,
         add_pages=body.add_pages,
+    )
+    return ApiResponse.ok(await plan_response(db, tenant_id, plan))
+
+
+@router.post(
+    "/{plan_id}/apply",
+    response_model=ApiResponse[TransitionPlanResponse],
+    dependencies=[Depends(require_feature("TEMPLATE_SELECT"))],
+)
+async def apply_transition_plan(
+    plan_id: uuid.UUID,
+    body: TransitionPlanApply,
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: uuid.UUID = Depends(get_tenant_id),
+):
+    """검토한 전환안 적용 — 버전이 다르면 409 + 바뀐 것, 같은 키면 앞 결과 (T-363)"""
+    plan = await plan_service.apply_plan(
+        db, tenant_id, plan_id, body.version, body.idempotency_key, current_user.id
     )
     return ApiResponse.ok(await plan_response(db, tenant_id, plan))
 

@@ -32,6 +32,7 @@ from app.models.page import Page
 from app.models.section import Section, SectionSetting
 from app.models.site import SiteSetting
 from app.models.template import (
+    PLAN_APPLIED,
     PLAN_DRAFT,
     PLAN_STALE,
     Template,
@@ -41,8 +42,8 @@ from app.models.tenant import Tenant
 from app.schemas.public_site import PublicPageResponse, PublicSiteResponse
 from app.schemas.site import PublicMenuNode
 from app.schemas.template import TemplateSwitchDetail
+from app.services import code_layout, template_impact
 from app.services import template as template_service
-from app.services import template_impact
 
 PLAN_TTL = timedelta(hours=24)
 # 만료 뒤 이만큼 지나면 실제로 지운다 (2026-12-22 사용자 승인)
@@ -190,6 +191,12 @@ async def create_plan(
     template = await _code_template(db, template_id)
     source_version, versions = await _fingerprint(db, tenant_id)
     result, validation = await _compute(db, tenant_id, template)
+    # 예전에 이 템플릿에서 직접 고른 디자인을 되살린다 (T-363, 기획서 6.1 A → B → A)
+    choices: dict[str, Any] = {}
+    previous = await _previous_layouts(db, tenant_id, result)
+    if previous:
+        choices = {CHOICE_LAYOUTS: previous}
+        result, validation = await _compute(db, tenant_id, template, choices)
     override = await template_service.get_current_override(db, tenant_id)
 
     await db.execute(
@@ -212,7 +219,7 @@ async def create_plan(
         design_version=_design_version(template),
         source_versions=versions,
         result=result,
-        manual_choices={},
+        manual_choices=choices,
         validation=validation,
         changed={},
         expires_at=datetime.now(UTC) + PLAN_TTL,
@@ -221,6 +228,43 @@ async def create_plan(
     await db.commit()
     await db.refresh(plan)
     return plan
+
+
+async def _previous_layouts(
+    db: AsyncSession, tenant_id: uuid.UUID, result: dict
+) -> dict[str, str]:
+    """블록마다 가장 최근 공통 사본의 디자인 — 기본값이 아니고 아직 고를 수 있을 때만.
+
+    사본은 원래 템플릿으로 돌아가면 보관되므로 지운(보관한) 사본까지 본다.
+    """
+    designs = {
+        str(row["id"]): row["design"]
+        for page in result.get("pages", [])
+        for row in page.get("sections", [])
+        if row.get("design")
+    }
+    if not designs:
+        return {}
+    rows = (
+        await db.execute(
+            select(Section.source_section_id, SectionSetting.field_value)
+            .join(SectionSetting, SectionSetting.section_id == Section.id)
+            .where(
+                Section.tenant_id == tenant_id,
+                Section.source_section_id.in_([uuid.UUID(i) for i in designs]),
+                Section.template_code == code_layout.COMMON_CODE,
+                SectionSetting.field_key == "layout",
+            )
+            .order_by(Section.updated_at.desc())
+        )
+    ).all()
+    # 블록마다 후보 디자인인 가장 최근 사본 하나 (제목 · 본문 사본은 건너뛴다)
+    found: dict[str, str] = {}
+    for source_id, layout in rows:
+        key = str(source_id)
+        if key not in found and layout in designs[key]["candidates"]:
+            found[key] = layout
+    return {k: v for k, v in found.items() if v != designs[k]["default"]}
 
 
 async def _get(
@@ -614,3 +658,124 @@ async def preview_site(
         await savepoint.rollback()
     # 추가하기로 고른 예시 페이지만 보인다 (T-362)
     return hide_new_pages(site, new_pages - set(choices.get(CHOICE_ADD_PAGES) or []))
+
+
+# ── 적용 (T-363, 전환 기획서 6.3) ───────────────────────────────────────────
+
+ERR_APPLIED = (
+    "이미 적용한 전환안이에요. 다른 디자인으로 바꾸려면 전환안을 새로 만들어 주세요."
+)
+ERR_BLOCKING = "새 템플릿에서 그대로 보여 줄 수 없는 블록이 있어 적용할 수 없어요."
+
+
+def _conflict(message: str, details: list[dict] | None = None) -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_409_CONFLICT,
+        detail={"code": "CONFLICT", "message": message, "details": details or []},
+    )
+
+
+async def _place_new_pages(
+    db: AsyncSession, tenant_id: uuid.UUID, keys: set[str], hidden: set[str]
+) -> None:
+    """새 예시 페이지 행을 만든다 — 고르지 않은 것(hidden)은 비공개 · 메뉴 밖
+    (나중에 페이지 관리에서 켤 수 있다)"""
+    if not keys:
+        return
+    from app.services import page as page_service
+
+    rows = {
+        row.page_key: row
+        for row in (
+            await db.execute(
+                select(Page).where(Page.tenant_id == tenant_id, Page.page_key.in_(keys))
+            )
+        ).scalars()
+    }
+    wanted = await page_service.current_template_pages(db, tenant_id)
+    for order, page in enumerate(wanted):
+        if page["key"] not in keys:
+            continue
+        row = rows.get(page["key"])
+        if row is None:
+            row = Page(
+                tenant_id=tenant_id,
+                page_key=page["key"],
+                title=page["title"][:30],
+                origin=page_service.ORIGIN_TEMPLATE,
+                parent_key=page.get("parent"),
+                display_order=order,
+                is_public=True,
+                show_in_menu=True,
+            )
+            db.add(row)
+        row.deleted_at = None
+        if page["key"] in hidden:
+            row.is_public = False
+            row.show_in_menu = False
+    await db.flush()
+
+
+async def apply_plan(
+    db: AsyncSession,
+    tenant_id: uuid.UUID,
+    plan_id: uuid.UUID,
+    version: int,
+    key: str,
+    user_id: uuid.UUID | None,
+) -> TemplateTransitionPlan:
+    """검토한 전환안 그대로 적용한다 — 한 트랜잭션, 같은 키로 다시 보내면 앞 결과.
+
+    - 검토 중이 아니거나 만료 · 다시 계산돼 버전이 다르면 409 (+ 바뀐 것)
+    - 막는 블록 · 발행 안 한 수정 · 주소 충돌이면 409
+    - 고른 디자인 · 순서 · 메뉴 그대로, 고르지 않은 예시 페이지는 비공개 · 메뉴 밖
+    """
+    plan = await _get(db, tenant_id, plan_id)
+    if plan.status == PLAN_APPLIED:
+        if plan.apply_key == key:
+            return plan
+        raise _conflict(ERR_APPLIED)
+    plan = await get_plan(db, tenant_id, plan_id)
+    if plan_status(plan) != PLAN_DRAFT:
+        raise _conflict(ERR_NOT_PREVIEWABLE)
+    if version != plan.version:
+        raise _conflict(ERR_STALE_VERSION, [plan.changed or {}])
+    if (plan.validation or {}).get("blocking"):
+        raise _conflict(ERR_BLOCKING, (plan.validation or {}).get("blocked") or [])
+
+    # 같은 전환안을 동시에 적용하지 않게 — 행을 잠그고 다시 본다
+    plan = (
+        await db.execute(
+            select(TemplateTransitionPlan)
+            .where(TemplateTransitionPlan.id == plan_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+    ).scalar_one()
+    if plan.status == PLAN_APPLIED:
+        if plan.apply_key == key:
+            return plan
+        raise _conflict(ERR_APPLIED)
+
+    template = await _code_template(db, plan.template_id)
+    choices = plan.manual_choices or {}
+    applied = await template_service.apply_changes(
+        db, tenant_id, template, user_id, layouts=_layouts(choices) or None
+    )
+    await _apply_orders(
+        db, choices.get(CHOICE_ORDERS) or {}, applied.switched.kept.converted
+    )
+    new_pages = _new_pages(plan.result)
+    hidden = new_pages - set(choices.get(CHOICE_ADD_PAGES) or [])
+    await _place_new_pages(db, tenant_id, new_pages, hidden)
+    plan.status = PLAN_APPLIED
+    plan.apply_key = key
+    plan.applied_at = datetime.now(UTC)
+    plan.history_id = applied.history.id if applied.history is not None else None
+    await db.commit()
+    await db.refresh(plan)
+    await template_service.publish_after_switch(
+        tenant_id, applied.publish, user_id, skip=hidden
+    )
+    await template_service.purge_site_cache(db, tenant_id)
+    return plan

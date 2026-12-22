@@ -28,6 +28,8 @@ export interface TransitionPlan {
   }
   /** 직접 고른 배치 (T-362) */
   manual_choices: TransitionChoices
+  /** 적용한 시각 (T-363) */
+  applied_at?: string | null
 }
 
 /** 직접 고른 배치 — 블록별 디자인 · 페이지별 내 블록 순서 · 추가할 예시 페이지 */
@@ -91,6 +93,33 @@ export function useUpdateTransitionPlan(planId: string | undefined) {
       return data.data
     },
     onSuccess: (plan) => queryClient.setQueryData(planKey(plan.id), plan),
+    onError: (error) => {
+      if (isAxiosError(error) && error.response?.status === 409) {
+        void queryClient.invalidateQueries({ queryKey: planKey(planId) })
+      }
+    },
+    meta: { useGlobalError: false },
+  })
+}
+
+/** 검토한 전환안 적용 (T-363) — 버전이 낡았거나 발행 안 한 수정이 있으면 409 */
+export function useApplyTransitionPlan(planId: string | undefined) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (body: {
+      version: number
+      idempotency_key: string
+    }): Promise<TransitionPlan> => {
+      const { data } = await api.post(`/v1/transition-plans/${planId}/apply`, body)
+      return data.data
+    },
+    onSuccess: (plan) => {
+      queryClient.setQueryData(planKey(plan.id), plan)
+      // 템플릿 목록 · 지금 템플릿 · 섹션 · 페이지가 바뀌었다
+      void queryClient.invalidateQueries({ queryKey: ['templates'] })
+      void queryClient.invalidateQueries({ queryKey: ['sections'] })
+      void queryClient.invalidateQueries({ queryKey: ['pages'] })
+    },
     onError: (error) => {
       if (isAxiosError(error) && error.response?.status === 409) {
         void queryClient.invalidateQueries({ queryKey: planKey(planId) })

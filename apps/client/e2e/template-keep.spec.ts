@@ -61,6 +61,8 @@ test.describe('템플릿 전환 — 없는 페이지 · 카드 8장 (T-359d)', (
     const luma = list.templates.find((t) => t.code === 'TPL_LUMA' && !t.locked)
     expect(dyna && luma, '다이나 · 루마 템플릿이 필요 — 시드 확인').toBeTruthy()
     const apply = async (id: string) => {
+      // 바꾸기 · 되돌리기는 발행 안 한 수정이 있으면 막힌다 (T-363) — 먼저 발행
+      await publishAllPages(request, token)
       const res = await request.post(`${BACKEND_URL}/api/v1/templates/apply`, {
         headers,
         data: { template_id: id, content_mode: 'keep' },
@@ -122,6 +124,8 @@ test.describe('템플릿 전환 — 없는 페이지 · 카드 8장 (T-359d)', (
     } finally {
       // 루마 → 다이나 → 원래 템플릿, 적용하며 생긴 섹션은 지운다
       for (let i = 0; i < applied; i += 1) {
+        // 바꾸기 · 되돌리기는 발행 안 한 수정이 있으면 막힌다 (T-363) — 먼저 발행
+        await publishAllPages(request, token)
         const rb = await request.post(`${BACKEND_URL}/api/v1/templates/rollback`, { headers })
         expect(rb.ok(), await rb.text()).toBeTruthy()
       }

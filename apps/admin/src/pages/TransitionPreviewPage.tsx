@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
 import { ArrowLeft, RefreshCw } from 'lucide-react'
-import { Button } from '@cms/ui'
+import { Button, Modal, toast } from '@cms/ui'
 import { PageTitle } from '@/components/layout/PageTitle'
 import { SwitchBadge } from '@/components/templates/SwitchDetailPanel'
 import TransitionBlockChoices from '@/components/templates/TransitionBlockChoices'
@@ -9,6 +9,7 @@ import {
   type TransitionPlan,
   type TransitionPlanUpdate,
   type TransitionPreview,
+  useApplyTransitionPlan,
   useCreateTransitionPlan,
   useTransitionPlan,
   useTransitionPreview,
@@ -37,6 +38,26 @@ const FRAME_WIDTH: Record<View, string> = {
 const isConflict = (error: unknown): boolean =>
   isAxiosError(error) && error.response?.status === 409
 
+interface ConflictDetail {
+  page_key?: string
+  title?: string
+  reason?: string
+}
+
+/** 적용이 막힌 페이지 — 발행 안 한 수정 (T-363) */
+const draftPages = (error: unknown): ConflictDetail[] => {
+  if (!isAxiosError(error)) return []
+  const details: unknown = error.response?.data?.error?.details
+  if (!Array.isArray(details)) return []
+  return (details as ConflictDetail[]).filter((d) => d.reason === 'draft')
+}
+
+/** 같은 전환안 · 버전을 다시 보내면 앞 결과 — 중복 적용 방지 키 */
+const newKey = (): string =>
+  typeof crypto !== 'undefined' && 'randomUUID' in crypto
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2)}`
+
 /** 바뀐 것 — 다른 관리자가 고쳐 다시 계산했을 때 */
 const changedCount = (plan: TransitionPlan): number =>
   plan.changed.sections.length + plan.changed.pages.length + (plan.changed.menu ? 1 : 0)
@@ -60,6 +81,9 @@ export function TransitionPreviewPage() {
   const plan = useTransitionPlan(planId)
   const preview = useTransitionPreview()
   const update = useUpdateTransitionPlan(planId)
+  const apply = useApplyTransitionPlan(planId)
+  const navigate = useNavigate()
+  const [confirmOpen, setConfirmOpen] = useState(false)
   const [link, setLink] = useState<TransitionPreview>()
   const [pageKey, setPageKey] = useState('home')
   const [view, setView] = useState<View>('pc')
@@ -104,6 +128,25 @@ export function TransitionPreviewPage() {
     if (!current) return
     update.mutate({ version: current.version, ...body })
   }
+  // 같은 버전을 다시 누르면 같은 키 — 서버가 앞 결과를 돌려준다
+  const applyKey = useMemo(newKey, [planId, current?.version])
+  const blocking = current?.validation.blocking ?? 0
+  const canApply = status === 'DRAFT' && blocking === 0 && !update.isPending
+  const confirmApply = () => {
+    if (!current) return
+    apply.mutate(
+      { version: current.version, idempotency_key: applyKey },
+      {
+        onSuccess: () => {
+          setConfirmOpen(false)
+          toast.success('새 디자인으로 바꿨어요. [이전 템플릿으로 롤백]으로 되돌릴 수 있어요.')
+          navigate('/admin/templates')
+        },
+        onError: () => setConfirmOpen(false),
+      }
+    )
+  }
+  const drafts409 = draftPages(apply.error)
   const chosenPages = new Set(current?.manual_choices.add_pages ?? [])
   const togglePage = (key: string) => {
     const next = new Set(chosenPages)
@@ -136,10 +179,19 @@ export function TransitionPreviewPage() {
         title="내 홈페이지로 미리보기"
         description="전환안대로 바꾼 내 홈페이지예요. 문의 · 예약 · 결제는 실제로 보내지 않아요."
         actions={
-          <Button variant="ghost" onClick={reload} disabled={create.isPending || preview.isPending}>
-            <RefreshCw className="mr-1 h-4 w-4" aria-hidden />
-            {current && current.status !== 'DRAFT' ? '다시 계산하기' : '다시 불러오기'}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="ghost"
+              onClick={reload}
+              disabled={create.isPending || preview.isPending}
+            >
+              <RefreshCw className="mr-1 h-4 w-4" aria-hidden />
+              {current && current.status !== 'DRAFT' ? '다시 계산하기' : '다시 불러오기'}
+            </Button>
+            <Button onClick={() => setConfirmOpen(true)} disabled={!canApply || apply.isPending}>
+              이 디자인으로 적용
+            </Button>
+          </div>
         }
       />
 
@@ -168,6 +220,28 @@ export function TransitionPreviewPage() {
           {current.changed.pages.length > 0 && ` · 페이지 ${current.changed.pages.length}개`}
           {current.changed.menu && ' · 메뉴'}
         </p>
+      )}
+      {blocking > 0 && status === 'DRAFT' && (
+        <p role="status" className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
+          새 템플릿에서 그대로 보여 줄 수 없는 블록 {blocking}개가 있어 적용할 수 없어요. 블록
+          내용을 바꾸거나 지운 뒤 [다시 불러오기]를 눌러 주세요.
+        </p>
+      )}
+      {apply.error && (
+        <div role="alert" className="space-y-1 text-sm text-rose-600">
+          <p>{pickErrorMessage(apply.error, '적용하지 못했어요. 지금 홈페이지는 그대로예요.')}</p>
+          {drafts409.length > 0 && (
+            <ul className="list-inside list-disc">
+              {drafts409.map((d) => (
+                <li key={d.page_key}>
+                  <Link to="/admin/pages" className="underline">
+                    {d.title ?? d.page_key}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       )}
       {update.error && (
         <p role="alert" className="text-sm text-rose-600">
@@ -304,6 +378,32 @@ export function TransitionPreviewPage() {
           </section>
         </div>
       )}
+      <Modal
+        open={confirmOpen}
+        onClose={() => setConfirmOpen(false)}
+        title="이 디자인으로 바꿀까요?"
+        size="sm"
+      >
+        <div className="space-y-4 text-sm text-slate-700">
+          <p>
+            미리 본 모습 그대로 홈페이지를 바꿔요
+            {current && ` (전환안 버전 ${current.version})`}. 바꾼 뒤에도 [이전 템플릿으로 롤백]으로
+            되돌릴 수 있고, 그 사이 들어온 문의 · 글은 그대로 남아요.
+          </p>
+          <div className="flex justify-end gap-2">
+            <Button
+              variant="ghost"
+              onClick={() => setConfirmOpen(false)}
+              disabled={apply.isPending}
+            >
+              취소
+            </Button>
+            <Button onClick={confirmApply} disabled={apply.isPending}>
+              {apply.isPending ? '바꾸는 중…' : '바꾸기'}
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   )
 }

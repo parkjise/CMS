@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class TemplateResponse(BaseModel):
@@ -222,6 +222,8 @@ class TransitionPlanResponse(BaseModel):
     manual_choices: dict
     validation: dict
     changed: TransitionPlanChanged
+    # 적용한 시각 (T-363)
+    applied_at: datetime | None = None
 
 
 class TransitionPreviewResponse(BaseModel):
@@ -245,3 +247,10 @@ class TransitionPlanUpdate(BaseModel):
     layouts: dict[str, str | None] | None = None
     orders: dict[str, list[str]] | None = None
     add_pages: list[str] | None = None
+
+
+class TransitionPlanApply(BaseModel):
+    """검토한 전환안 적용 (T-363) — 검토한 버전 · 중복 방지 키"""
+
+    version: int
+    idempotency_key: str = Field(min_length=8, max_length=100)
