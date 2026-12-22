@@ -79,6 +79,18 @@ class TemplateSwitchImpact(BaseModel):
     menu_carried: bool = False
 
 
+class SwitchDesign(BaseModel):
+    """고를 수 있는 공통 디자인 — 항목을 하나도 잃지 않는 것만 (T-362)"""
+
+    candidates: list[str]
+    # 규칙이 고른 기본값
+    default: str
+    # 지금 쓰는 디자인 (직접 골랐으면 그것)
+    layout: str
+    # 관리자가 직접 골라 잠근 블록 — AI 다시 추천에서 뺀다
+    locked: bool = False
+
+
 class SwitchSectionDetail(BaseModel):
     """블록 하나 — 바꾸면 어떻게 되는지 (T-354)"""
 
@@ -92,6 +104,8 @@ class SwitchSectionDetail(BaseModel):
     # kept · new_block · sample · common_planned · review
     result: str
     reason: str
+    # 다른 디자인 (T-362) — 공통 블록으로 바뀌는 목록만
+    design: SwitchDesign | None = None
 
 
 class SwitchPageDetail(BaseModel):
@@ -186,6 +200,8 @@ class TransitionPlanChanged(BaseModel):
     menu: bool = False
     template: bool = False
     design: bool = False
+    # 더는 고를 수 없게 돼 뺀 선택 — 블록 id · 페이지 (T-362)
+    dropped: list[str] = []
 
 
 class TransitionPlanResponse(BaseModel):
@@ -215,3 +231,17 @@ class TransitionPreviewResponse(BaseModel):
     preview_url: str
     expires_in: int
     version: int
+
+
+class TransitionPlanUpdate(BaseModel):
+    """전환안에서 블록별 디자인 · 위치 · 새 메뉴 고르기 (T-362).
+
+    보낸 것만 바뀐다. layouts 값이 null 이거나 기본 디자인이면 기본 배치로 복원,
+    orders 는 그 페이지의 내 블록 id 전체를 새 순서로,
+    add_pages 는 추가할 예시 페이지 전체.
+    """
+
+    version: int
+    layouts: dict[str, str | None] | None = None
+    orders: dict[str, list[str]] | None = None
+    add_pages: list[str] | None = None

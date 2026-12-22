@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { isAxiosError } from 'axios'
 import { api } from '@/lib/api'
 import type { TemplateSwitchDetail } from '@/hooks/useTemplates'
 
@@ -22,7 +23,26 @@ export interface TransitionPlan {
     menu: boolean
     template: boolean
     design: boolean
+    /** 더는 고를 수 없게 돼 뺀 선택 — 블록 id · 페이지 (T-362) */
+    dropped?: string[]
   }
+  /** 직접 고른 배치 (T-362) */
+  manual_choices: TransitionChoices
+}
+
+/** 직접 고른 배치 — 블록별 디자인 · 페이지별 내 블록 순서 · 추가할 예시 페이지 */
+export interface TransitionChoices {
+  layouts?: Record<string, string>
+  orders?: Record<string, string[]>
+  add_pages?: string[]
+}
+
+/** 고르기 요청 — 보낸 것만 바뀐다. 디자인 null 은 기본 배치로 복원 */
+export interface TransitionPlanUpdate {
+  version: number
+  layouts?: Record<string, string | null>
+  orders?: Record<string, string[]>
+  add_pages?: string[]
 }
 
 /** 내 홈페이지로 미리보기 주소 (T-361) — 10분 */
@@ -59,6 +79,24 @@ export function useTransitionPlan(planId: string | undefined) {
     staleTime: 0,
     retry: false,
     meta: { suppressGlobalError: true },
+  })
+}
+
+/** 블록별 디자인 · 위치 · 새 메뉴 고르기 (T-362) — 버전이 낡으면 409, 최신을 다시 읽는다 */
+export function useUpdateTransitionPlan(planId: string | undefined) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (body: TransitionPlanUpdate): Promise<TransitionPlan> => {
+      const { data } = await api.patch(`/v1/transition-plans/${planId}`, body)
+      return data.data
+    },
+    onSuccess: (plan) => queryClient.setQueryData(planKey(plan.id), plan),
+    onError: (error) => {
+      if (isAxiosError(error) && error.response?.status === 409) {
+        void queryClient.invalidateQueries({ queryKey: planKey(planId) })
+      }
+    },
+    meta: { useGlobalError: false },
   })
 }
 

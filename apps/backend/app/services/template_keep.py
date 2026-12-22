@@ -75,6 +75,8 @@ class Kept:
     # 연결을 사본에 다시 이은 원본
     relinked: set[UUID] = field(default_factory=set)
     copied_back: int = 0
+    # 다른 디자인을 고를 수 있는 원본 (T-362) — {원본 id: {candidates, default, layout}}
+    choices: dict[UUID, dict[str, Any]] = field(default_factory=dict)
 
 
 def _value(row: SectionSetting) -> convert_rules.Value:
@@ -406,9 +408,14 @@ async def keep(
     carried: dict[UUID, str],
     relinked: dict[UUID, UUID],
     values_before: list[dict],
+    layouts: dict[str, str] | None = None,
 ) -> Kept:
-    """새 템플릿에 없는 페이지 · 블록을 남긴다. commit 은 부른 쪽에서."""
+    """새 템플릿에 없는 페이지 · 블록을 남긴다. commit 은 부른 쪽에서.
+
+    layouts: 전환안에서 관리자가 고른 디자인 {원본 블록 id: 공통 목록} (T-362)
+    """
     kept = Kept()
+    chosen = layouts or {}
     code = code_layout.owner_code(template)
     if code is None:
         return kept
@@ -543,7 +550,17 @@ async def keep(
                 section.section_type == HERO or not _edited_lists(values)
             ):
                 continue
-        made = _convert_one(db, tenant_id, section, values, targets, code, boards, kept)
+        made = _convert_one(
+            db,
+            tenant_id,
+            section,
+            values,
+            targets,
+            code,
+            boards,
+            kept,
+            chosen.get(str(section.id)),
+        )
         if made:
             kept.converted[section.id] = [c.id for c in made]
             kept.created_ids += [c.id for c in made]
@@ -597,6 +614,7 @@ def _convert_one(
     code: str,
     boards: set[str],
     kept: Kept,
+    choose: str | None = None,
 ) -> list[Section]:
     """원본 블록 하나 → 사본 (새 템플릿 기능 블록 · 공통 블록). 막히면 빈 목록"""
     stype = section.section_type
@@ -621,7 +639,13 @@ def _convert_one(
         if customer:
             kept.blocked.append(_blocked(section, [], BLOCK_FUNCTION))
         return []
-    conversion = convert_rules.convert(stype, values)
+    conversion = convert_rules.convert(stype, values, choose)
+    if conversion.choice is not None:
+        kept.choices[section.id] = {
+            "candidates": list(conversion.choice.candidates),
+            "default": conversion.default_layout,
+            "layout": conversion.choice.layout,
+        }
     if conversion.edited_problems:
         kept.blocked.append(_blocked(section, conversion.edited_problems, BLOCK_VALUES))
         return []

@@ -157,6 +157,19 @@ export interface SwitchSectionDetail {
   bound: boolean
   result: SwitchResult
   reason: string
+  /** 고를 수 있는 다른 디자인 (T-362) — 공통 블록으로 바뀌는 목록만 */
+  design?: SwitchDesign | null
+}
+
+/** 항목을 하나도 잃지 않는 공통 디자인 후보 (T-362) */
+export interface SwitchDesign {
+  candidates: string[]
+  /** 규칙이 고른 기본값 */
+  default: string
+  /** 지금 쓰는 디자인 */
+  layout: string
+  /** 직접 골라 잠근 블록 — AI 다시 추천에서 빠진다 */
+  locked: boolean
 }
 
 export interface SwitchPageDetail {

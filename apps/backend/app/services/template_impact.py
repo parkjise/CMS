@@ -267,9 +267,15 @@ async def _page_flags(
 
 
 async def switch_detail(
-    db: AsyncSession, tenant_id: uuid.UUID, template_id: uuid.UUID
+    db: AsyncSession,
+    tenant_id: uuid.UUID,
+    template_id: uuid.UUID,
+    layouts: dict[str, str] | None = None,
 ) -> dict[str, Any]:
-    """바꾸면 생기는 일 — 페이지 · 블록 · 메뉴 · 페이지 설정마다 결과와 이유"""
+    """바꾸면 생기는 일 — 페이지 · 블록 · 메뉴 · 페이지 설정마다 결과와 이유.
+
+    layouts: 전환안에서 고른 블록별 디자인 (T-362) — 고른 대로 계산한다
+    """
     template = await template_service.get_template_or_404(db, template_id)
     code = code_layout.owner_code(template)
     renderer, template_code = template.renderer, template.code
@@ -323,7 +329,9 @@ async def switch_detail(
     # ── 적용과 같은 함수로 바꿔 보고 되돌린다 ──
     savepoint = await db.begin_nested()
     try:
-        switched = await template_service.switch_changes(db, tenant_id, template)
+        switched = await template_service.switch_changes(
+            db, tenant_id, template, layouts
+        )
         archived = set(switched.archived_ids)
         relinked = set(switched.relinked)
         keep_result = switched.kept
@@ -343,7 +351,15 @@ async def switch_detail(
         result, reason = _classify(
             row, row["id"] in archived, carried, after_pages, relinked, keep_result
         )
-        by_page[row["page_key"]].append({**row, "result": result, "reason": reason})
+        design = keep_result.choices.get(row["id"]) if result == COMMON else None
+        if design is not None:
+            design = {
+                **design,
+                "locked": str(row["id"]) in (layouts or {}),
+            }
+        by_page[row["page_key"]].append(
+            {**row, "result": result, "reason": reason, "design": design}
+        )
     for row in restored_rows:
         by_page[row["page_key"]].append(
             {**row, "result": KEPT, "reason": REASON_RESTORED}

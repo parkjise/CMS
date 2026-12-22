@@ -4,13 +4,17 @@ import { ArrowLeft, RefreshCw } from 'lucide-react'
 import { Button } from '@cms/ui'
 import { PageTitle } from '@/components/layout/PageTitle'
 import { SwitchBadge } from '@/components/templates/SwitchDetailPanel'
+import TransitionBlockChoices from '@/components/templates/TransitionBlockChoices'
 import {
   type TransitionPlan,
+  type TransitionPlanUpdate,
   type TransitionPreview,
   useCreateTransitionPlan,
   useTransitionPlan,
   useTransitionPreview,
+  useUpdateTransitionPlan,
 } from '@/hooks/useTransitionPlans'
+import { isAxiosError } from 'axios'
 import { pickErrorMessage } from '@/lib/errorMessages'
 import { buildSitePageUrl, buildTransitionPreviewUrl, MISSING_SLUG_MESSAGE } from '@/lib/previewUrl'
 import { useAuthStore } from '@/stores/authStore'
@@ -28,6 +32,10 @@ const FRAME_WIDTH: Record<View, string> = {
   mobile: 'w-[375px]',
   compare: 'w-full',
 }
+
+/** 그 사이 전환안이 다시 계산돼 버전이 낡았다 */
+const isConflict = (error: unknown): boolean =>
+  isAxiosError(error) && error.response?.status === 409
 
 /** 바뀐 것 — 다른 관리자가 고쳐 다시 계산했을 때 */
 const changedCount = (plan: TransitionPlan): number =>
@@ -51,6 +59,7 @@ export function TransitionPreviewPage() {
   const [planId, setPlanId] = useState<string>()
   const plan = useTransitionPlan(planId)
   const preview = useTransitionPreview()
+  const update = useUpdateTransitionPlan(planId)
   const [link, setLink] = useState<TransitionPreview>()
   const [pageKey, setPageKey] = useState('home')
   const [view, setView] = useState<View>('pc')
@@ -88,6 +97,19 @@ export function TransitionPreviewPage() {
     }
     void plan.refetch()
     preview.mutate(current.id, { onSuccess: setLink })
+  }
+
+  // 고를 때마다 저장 — 버전이 오르면 위 효과가 미리보기 주소를 새로 받는다
+  const choose = (body: Omit<TransitionPlanUpdate, 'version'>) => {
+    if (!current) return
+    update.mutate({ version: current.version, ...body })
+  }
+  const chosenPages = new Set(current?.manual_choices.add_pages ?? [])
+  const togglePage = (key: string) => {
+    const next = new Set(chosenPages)
+    if (next.has(key)) next.delete(key)
+    else next.add(key)
+    choose({ add_pages: [...next].sort() })
   }
 
   const error = create.error ?? plan.error ?? preview.error
@@ -147,6 +169,19 @@ export function TransitionPreviewPage() {
           {current.changed.menu && ' · 메뉴'}
         </p>
       )}
+      {update.error && (
+        <p role="alert" className="text-sm text-rose-600">
+          {isConflict(update.error)
+            ? '다른 관리자가 바꿔 최신 전환안을 다시 불러왔어요. 다시 골라 주세요.'
+            : pickErrorMessage(update.error, '고른 내용을 저장하지 못했어요.')}
+        </p>
+      )}
+      {current && (current.changed.dropped?.length ?? 0) > 0 && (
+        <p role="status" className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
+          내용이 바뀌어 더는 고를 수 없는 선택 {current.changed.dropped?.length}개를 기본으로
+          되돌렸어요. 다시 골라 주세요.
+        </p>
+      )}
       {(create.isPending || (planId && plan.isLoading)) && (
         <p className="text-sm text-slate-500">바뀌는 모습을 계산하고 있어요…</p>
       )}
@@ -183,14 +218,32 @@ export function TransitionPreviewPage() {
               <section aria-label="추가 가능한 메뉴">
                 <h2 className="mb-1 font-semibold text-slate-800">추가 가능한 메뉴</h2>
                 <p className="mb-2 text-xs text-slate-500">
-                  새 템플릿의 예시 페이지예요. 고르기 전까지는 공개되지 않아요.
+                  새 템플릿의 예시 페이지예요. 체크한 페이지만 메뉴에 추가돼요.
                 </p>
                 <ul className="space-y-1 text-slate-600">
                   {added.map((page) => (
-                    <li key={page.page_key}>{page.title}</li>
+                    <li key={page.page_key}>
+                      <label className="flex items-center gap-1.5">
+                        <input
+                          type="checkbox"
+                          checked={chosenPages.has(page.page_key)}
+                          disabled={update.isPending || status !== 'DRAFT'}
+                          onChange={() => togglePage(page.page_key)}
+                        />
+                        {page.title}
+                      </label>
+                    </li>
                   ))}
                 </ul>
               </section>
+            )}
+            {status === 'DRAFT' && (
+              <TransitionBlockChoices
+                plan={current}
+                pageKey={pageKey}
+                pending={update.isPending}
+                onChange={choose}
+              />
             )}
           </aside>
 

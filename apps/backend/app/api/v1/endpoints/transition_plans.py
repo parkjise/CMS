@@ -19,6 +19,7 @@ from app.schemas.template import (
     TemplateSwitchDetail,
     TransitionPlanChanged,
     TransitionPlanResponse,
+    TransitionPlanUpdate,
     TransitionPreviewResponse,
 )
 from app.services import transition_plan as plan_service
@@ -61,6 +62,31 @@ async def get_transition_plan(
 ):
     """전환안 — 그 사이 원본이 바뀌었으면 다시 계산하고 바뀐 것을 알려 준다"""
     plan = await plan_service.get_plan(db, tenant_id, plan_id)
+    return ApiResponse.ok(await plan_response(db, tenant_id, plan))
+
+
+@router.patch(
+    "/{plan_id}",
+    response_model=ApiResponse[TransitionPlanResponse],
+    dependencies=[Depends(require_feature("TEMPLATE_SELECT"))],
+)
+async def update_transition_plan(
+    plan_id: uuid.UUID,
+    body: TransitionPlanUpdate,
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: uuid.UUID = Depends(get_tenant_id),
+):
+    """블록별 디자인 · 위치 · 새 메뉴 고르기 — 다시 검증하고 버전을 올린다 (T-362)"""
+    plan = await plan_service.update_plan(
+        db,
+        tenant_id,
+        plan_id,
+        body.version,
+        layouts=body.layouts,
+        orders=body.orders,
+        add_pages=body.add_pages,
+    )
     return ApiResponse.ok(await plan_response(db, tenant_id, plan))
 
 

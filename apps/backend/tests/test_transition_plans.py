@@ -134,14 +134,20 @@ class TestRefreshPlan:
         plan = await _create(client, auth_headers, templates["hospital"])
         rows = {s["id"]: s for p in plan["detail"]["pages"] for s in p["sections"]}
         assert rows[hero["id"]]["result"] == "sample"
-        # 수동 선택 — 남은 블록 것만 유지 (사라진 블록 것은 빠진다)
+        # 수동 선택 — 아직 고를 수 있는 것만 유지 (사라진 블록 · 메뉴는 빠진다, T-362)
         gone = str(uuid.uuid4())
+        new_page = plan["detail"]["new_pages"][0]["page_key"]
         await _sql(
             "UPDATE template_transition_plans SET manual_choices = "
             "CAST(:c AS jsonb) WHERE id = :id",
             {
                 "id": plan["id"],
-                "c": json.dumps({hero["id"]: {"pinned": True}, gone: {"pinned": True}}),
+                "c": json.dumps(
+                    {
+                        "layouts": {gone: "common-cards"},
+                        "add_pages": [new_page, "gone-page"],
+                    }
+                ),
             },
         )
 
@@ -152,7 +158,8 @@ class TestRefreshPlan:
         assert again["changed"]["sections"] == [hero["id"]]
         assert again["changed"]["menu"] is False
         assert again["changed"]["design"] is False
-        assert again["manual_choices"] == {hero["id"]: {"pinned": True}}
+        assert again["manual_choices"] == {"add_pages": [new_page]}
+        assert sorted(again["changed"]["dropped"]) == sorted([gone, "gone-page"])
         rows = {s["id"]: s for p in again["detail"]["pages"] for s in p["sections"]}
         # 고친 블록은 이제 예시가 아니라 새 템플릿 블록으로 옮겨진다
         assert rows[hero["id"]]["result"] == "new_block"
