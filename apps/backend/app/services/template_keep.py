@@ -262,8 +262,13 @@ def _adopted_copy(
     target: dict,
     code: str,
     order: int,
+    same_page: bool,
 ) -> Section:
-    """새 템플릿의 같은 기능 블록 — 새 템플릿 예시 칸에 원본 값을 (같은 이름 칸만)"""
+    """새 템플릿의 같은 기능 블록 — 새 템플릿 예시 칸에 원본 값을 (같은 이름 칸만).
+
+    원본에 없는 칸은 새 템플릿 예시 — 다른 페이지 예시면 글 칸은 비운다
+    (자주 묻는 질문 페이지 설명이 연혁 상단에 붙지 않게, 모양 설정은 그대로)
+    """
     copy = _new_copy(db, tenant_id, source, source.section_type, code, order)
     for key, sample_value in target.items():
         found = fields.get(key)
@@ -272,8 +277,10 @@ def _adopted_copy(
         )
         if found is not None and use_source:
             db.add(_setting(tenant_id, copy.id, key, found.value, found.sample))
-        else:
+        elif same_page or convert_rules.ui_key(key):
             db.add(_setting(tenant_id, copy.id, key, sample_value, True))
+        else:
+            db.add(_setting(tenant_id, copy.id, key, "", True))
     for key in ADOPT_KEEP_KEYS:
         found = fields.get(key)
         if found is not None and key not in target:
@@ -599,7 +606,14 @@ def _convert_one(
         kept.adopted.add(section.id)
         return [
             _adopted_copy(
-                db, tenant_id, section, values, target, code, section.display_order
+                db,
+                tenant_id,
+                section,
+                values,
+                target,
+                code,
+                section.display_order,
+                bool(same_page),
             )
         ]
     customer = _customer(section, values, boards)

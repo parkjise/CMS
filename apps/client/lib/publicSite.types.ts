@@ -132,7 +132,8 @@ export type PublicSiteSettings = Pick<SiteInfoFields, LegacySiteField> &
 export interface PublicPage {
   page_key: string
   title: string
-  origin: 'TEMPLATE' | 'CUSTOM'
+  /** COMMON: 템플릿을 바꿀 때 이전 템플릿에만 있던 페이지를 같은 주소로 남긴 공통 페이지 (T-359) */
+  origin: 'TEMPLATE' | 'CUSTOM' | 'COMMON'
   parent_key: string | null
   show_in_menu: boolean
   is_public: boolean
@@ -214,16 +215,22 @@ export const withPreviewPage = (site: PublicSite, key: string): PublicSite => ({
   pages: site.pages?.map((p) => (p.page_key === key ? { ...p, is_public: true } : p)),
 })
 
-/** 직접 만든 공개 페이지 (T-239) */
-/** 직접 만든 공개 페이지 — 기본 언어만 (메뉴 · 템플릿 목록). 언어 버전은 routePages (T-284) */
+/**
+ * 템플릿 매니페스트에 없는 페이지 — 직접 만든 페이지 (T-239), 코드형이면 공통 페이지(T-359)도.
+ * 공통 페이지는 공통 블록으로 그려 코드형 템플릿에서만 보인다
+ */
+const ownPage = (site: PublicSite, p: PublicPage): boolean =>
+  p.origin === 'CUSTOM' || (p.origin === 'COMMON' && site.template?.renderer === 'code')
+
+/** 직접 만든 · 공통 공개 페이지 — 기본 언어만 (메뉴 · 템플릿 목록). 언어 버전은 routePages (T-284) */
 export const customPages = (site: PublicSite): PublicPage[] =>
   (site.pages ?? []).filter(
-    (p) => p.origin === 'CUSTOM' && p.is_public && (p.locale ?? 'ko') === 'ko'
+    (p) => ownPage(site, p) && p.is_public && (p.locale ?? 'ko') === 'ko'
   )
 
 /** 주소로 찾는 공개 페이지 — 언어 버전(/{lang}/…)까지 (T-284) */
 export const routePages = (site: PublicSite): PublicPage[] =>
-  (site.pages ?? []).filter((p) => p.origin === 'CUSTOM' && p.is_public)
+  (site.pages ?? []).filter((p) => ownPage(site, p) && p.is_public)
 
 /** 회원 메뉴 · 화면을 보여줄지 — 응답에 없으면(이전 버전 캐시 등) 숨긴다 */
 export const memberEnabled = (site: PublicSite | null | undefined): boolean =>

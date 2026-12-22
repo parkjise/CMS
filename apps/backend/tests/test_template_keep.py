@@ -352,7 +352,10 @@ class TestKeepPages:
         sub = next(s for s in live if s["section_type"] == "SUB_HERO")
         assert sub["template_code"] == "TPL_LUMA"
         assert str(sub["source_section_id"]) == hero
-        assert (await _values(sub["id"]))["title"] == "우리 걸어온 길"
+        sub_values = await _values(sub["id"])
+        assert sub_values["title"] == "우리 걸어온 길"
+        # 루마에 연혁 페이지가 없어 다른 페이지 예시 설명은 붙이지 않는다 (T-359b)
+        assert sub_values.get("description", "") == ""
         timeline = next(s for s in live if s["layout"] == "common-timeline")
         assert timeline["template_code"] == code_layout.COMMON_CODE
         assert str(timeline["source_section_id"]) == history
