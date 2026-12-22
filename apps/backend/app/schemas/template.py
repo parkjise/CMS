@@ -206,3 +206,12 @@ class TransitionPlanResponse(BaseModel):
     manual_choices: dict
     validation: dict
     changed: TransitionPlanChanged
+
+
+class TransitionPreviewResponse(BaseModel):
+    """내 홈페이지로 미리보기 주소 (T-361) — 10분 동안 열린다"""
+
+    token: str
+    preview_url: str
+    expires_in: int
+    version: int

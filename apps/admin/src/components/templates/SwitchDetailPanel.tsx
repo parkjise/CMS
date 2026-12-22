@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link, useInRouterContext } from 'react-router'
 import { fieldLabel } from '@/lib/fieldLabels'
 import { type SwitchPageFlag, type SwitchResult, useSwitchDetail } from '@/hooks/useTemplates'
 
@@ -41,7 +42,7 @@ const FLAG_LABEL: Record<SwitchPageFlag['kind'], string> = {
   draft: '미발행 변경',
 }
 
-const Badge = ({ result, page = false }: { result: SwitchResult; page?: boolean }) => (
+export const SwitchBadge = ({ result, page = false }: { result: SwitchResult; page?: boolean }) => (
   <span className={`shrink-0 rounded px-1.5 py-0.5 text-xs ${RESULT_TONE[result]}`}>
     {(page && PAGE_LABEL[result]) || RESULT_LABEL[result]}
   </span>
@@ -56,8 +57,12 @@ const BLOCKED_REASON = {
  * 템플릿 적용 확인 창 — 바꾸면 생기는 일 펼쳐 보기 (T-354, 전환 기획서 3장)
  * 요약 숫자 줄 + [자세히 보기] 로 페이지 · 블록 · 메뉴 · 페이지 설정
  */
+const Badge = SwitchBadge
+
 export const SwitchDetailPanel = ({ templateId }: SwitchDetailPanelProps) => {
   const [open, setOpen] = useState(false)
+  // 관리자 화면 안에서만 — 전환안 미리보기 화면으로 (T-361)
+  const inRouter = useInRouterContext()
   const { data, isLoading, isError } = useSwitchDetail(templateId, open)
 
   if (!open) {
@@ -96,6 +101,14 @@ export const SwitchDetailPanel = ({ templateId }: SwitchDetailPanelProps) => {
 
   return (
     <section aria-label="바뀌는 내용" className="space-y-3 text-sm">
+      {inRouter && (
+        <Link
+          to={`/admin/templates/${templateId}/transition`}
+          className="inline-flex items-center rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-sm font-medium text-blue-700 hover:bg-blue-100"
+        >
+          내 홈페이지로 미리보기
+        </Link>
+      )}
       <div className="rounded-lg border border-slate-200 p-3 text-slate-700">
         <p>
           메뉴 {summary.menu_kept}개 유지

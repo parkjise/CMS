@@ -61,6 +61,7 @@ from app.services import (
     page_access,
     page_version,
     section_draft,
+    transition_plan,
 )
 from app.services import domain as domain_service
 from app.services import page as page_service
@@ -325,6 +326,31 @@ async def get_site_draft(
         db, tenant, preview_key=draft.get("page_key"), draft=True
     )
     return ApiResponse.ok(section_draft.apply_draft(data, draft))
+
+
+@router.get(
+    "/site/{tenant_slug}/transition/{token}",
+    response_model=ApiResponse[PublicSiteResponse],
+)
+async def get_site_transition(
+    tenant_slug: str,
+    token: str,
+    db: AsyncSession = Depends(get_db),
+):
+    """템플릿 전환안 미리보기 (T-361) — 바꿔 그리고 되돌린 사이트, 캐시 안 함."""
+    await set_super_admin_context(db)
+    tenant = await _get_tenant(db, tenant_slug)
+    if not tenant or not tenant.is_active:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
+    site = await transition_plan.preview_site(
+        db,
+        tenant.id,
+        token,
+        lambda: _build_site_data(db, tenant, draft=True),
+    )
+    if site is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
+    return ApiResponse.ok(site)
 
 
 @router.get(

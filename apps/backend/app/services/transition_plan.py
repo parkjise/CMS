@@ -15,7 +15,9 @@
 
 import hashlib
 import json
+import secrets
 import uuid
+from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -24,6 +26,8 @@ from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
+from app.core.redis import get_redis
+from app.db.session import set_rls_context
 from app.models.page import Page
 from app.models.section import Section, SectionSetting
 from app.models.site import SiteSetting
@@ -34,6 +38,8 @@ from app.models.template import (
     TemplateTransitionPlan,
 )
 from app.models.tenant import Tenant
+from app.schemas.public_site import PublicPageResponse, PublicSiteResponse
+from app.schemas.site import PublicMenuNode
 from app.schemas.template import TemplateSwitchDetail
 from app.services import template as template_service
 from app.services import template_impact
@@ -44,7 +50,13 @@ PURGE_AFTER = timedelta(days=7)
 # 응답에만 쓰는 상태 — 만료 시각이 지난 검토 중 전환안
 PLAN_EXPIRED = "EXPIRED"
 
+# 내 홈페이지로 미리보기 (T-361) — 저장 전 미리보기처럼 10분짜리 주소
+PREVIEW_TTL_SECONDS = 600
+
 ERR_NOT_FOUND = "전환안을 찾을 수 없습니다."
+ERR_NOT_PREVIEWABLE = (
+    "검토 중인 전환안만 미리볼 수 있어요. 바뀌는 내용을 다시 열어 주세요."
+)
 ERR_THEME = "코드형 템플릿만 전환안을 만들 수 있어요."
 
 
@@ -254,3 +266,148 @@ async def preview_url(db: AsyncSession, tenant_id: uuid.UUID, plan: Any) -> str:
     slug = tenant.slug if tenant else ""
     base = settings.client_base_url.rstrip("/")
     return f"{base}/{slug}/preview?tpl={plan.template_id}&content=mine&plan={plan.id}"
+
+
+# ── 내 홈페이지로 미리보기 (T-361) ────────────────────────────────────────
+
+
+def _preview_key(token: str) -> str:
+    return f"transition-preview:{token}"
+
+
+async def create_preview(
+    db: AsyncSession, tenant_id: uuid.UUID, plan_id: uuid.UUID
+) -> tuple[str, TemplateTransitionPlan]:
+    """미리보기 주소용 토큰 (10분) — 그 사이 바뀐 게 있으면 전환안부터 다시 계산"""
+    plan = await get_plan(db, tenant_id, plan_id)
+    if plan_status(plan) != PLAN_DRAFT:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=ERR_NOT_PREVIEWABLE
+        )
+    token = secrets.token_urlsafe(24)
+    redis = await get_redis()
+    await redis.setex(
+        _preview_key(token),
+        PREVIEW_TTL_SECONDS,
+        json.dumps({"tenant_id": str(tenant_id), "plan_id": str(plan.id)}),
+    )
+    return token, plan
+
+
+def preview_link(slug: str, token: str, version: int) -> str:
+    base = settings.client_base_url.rstrip("/")
+    return f"{base}/{slug}/preview?plan={token}&v={version}"
+
+
+def _without_pages(nodes: list[PublicMenuNode], keys: set[str]) -> list[PublicMenuNode]:
+    out: list[PublicMenuNode] = []
+    for node in nodes:
+        if node.type == "page" and node.target in keys:
+            continue
+        out.append(
+            node.model_copy(update={"children": _without_pages(node.children, keys)})
+        )
+    return out
+
+
+def hide_new_pages(site: PublicSiteResponse, keys: set[str]) -> PublicSiteResponse:
+    """새 템플릿 예시 페이지는 '추가 가능한 메뉴' — 고르기 전까지 비공개 (T-361)"""
+    if not keys:
+        return site
+    pages: list[PublicPageResponse] = []
+    for page in site.pages:
+        if page.page_key in keys:
+            page = page.model_copy(update={"is_public": False, "show_in_menu": False})
+        pages.append(page)
+    known = {p.page_key for p in pages}
+    pages += [
+        PublicPageResponse(
+            page_key=key,
+            title=key,
+            origin="TEMPLATE",
+            is_public=False,
+            show_in_menu=False,
+        )
+        for key in sorted(keys - known)
+    ]
+    update: dict[str, Any] = {
+        "pages": pages,
+        "sections": [s for s in site.sections if s.page_key not in keys],
+    }
+    if site.site_settings is not None:
+        menu = site.site_settings
+        update["site_settings"] = menu.model_copy(
+            update={
+                "menu_tree": (
+                    _without_pages(menu.menu_tree, keys)
+                    if menu.menu_tree is not None
+                    else None
+                ),
+                "menu_hidden": sorted(set(menu.menu_hidden) | keys),
+            }
+        )
+    return site.model_copy(update=update)
+
+
+async def preview_site(
+    db: AsyncSession,
+    tenant_id: uuid.UUID,
+    token: str,
+    build: Callable[[], Awaitable[PublicSiteResponse]],
+) -> PublicSiteResponse | None:
+    """전환안대로 바꾼 홈페이지 — 적용과 같은 함수로 바꿔 그리고 저장점째 되돌린다.
+
+    토큰이 없거나 · 다른 사업체거나 · 전환안이 검토 중이 아니면 None.
+    적용처럼 지금 초안을 그린다 — 적용하면 모든 페이지를 발행하기 때문 (T-275).
+    """
+    raw = await (await get_redis()).get(_preview_key(token))
+    if not raw:
+        return None
+    payload = json.loads(raw)
+    if payload.get("tenant_id") != str(tenant_id):
+        return None
+    # 공개 요청은 RLS 를 우회한 채 들어온다 — 전환 계산은 이 사업체 것만 보게
+    await set_rls_context(db, tenant_id)
+    plan = (
+        await db.execute(
+            select(TemplateTransitionPlan).where(
+                TemplateTransitionPlan.id == uuid.UUID(payload["plan_id"]),
+                TemplateTransitionPlan.tenant_id == tenant_id,
+            )
+        )
+    ).scalar_one_or_none()
+    if plan is None or plan_status(plan) != PLAN_DRAFT:
+        return None
+    template = await db.get(Template, plan.template_id)
+    if template is None or template.renderer != "code":
+        return None
+
+    before = set(
+        (
+            await db.execute(
+                select(Section.page_key)
+                .where(Section.tenant_id == tenant_id, Section.deleted_at.is_(None))
+                .distinct()
+            )
+        ).scalars()
+    )
+    savepoint = await db.begin_nested()
+    try:
+        switched = await template_service.switch_changes(db, tenant_id, template)
+        created = set(switched.created_ids)
+        new_pages = {
+            key
+            for section_id, key in (
+                await db.execute(
+                    select(Section.id, Section.page_key).where(
+                        Section.tenant_id == tenant_id, Section.deleted_at.is_(None)
+                    )
+                )
+            ).all()
+            if section_id in created
+        } - before
+        # 저장점을 되돌리면 ORM 객체가 만료된다 — 값으로 떼어 둔다
+        site = PublicSiteResponse.model_validate((await build()).model_dump())
+    finally:
+        await savepoint.rollback()
+    return hide_new_pages(site, new_pages)
