@@ -3,6 +3,7 @@ import uuid
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.v1.endpoints.transition_plans import plan_response
 from app.core.deps import (
     get_current_user,
     get_db,
@@ -22,9 +23,11 @@ from app.schemas.template import (
     TemplateSwitchDetail,
     TemplateSwitchImpact,
     TenantTemplateOverrideResponse,
+    TransitionPlanResponse,
 )
 from app.services import template as template_service
 from app.services import template_impact
+from app.services import transition_plan as plan_service
 
 router = APIRouter(prefix="/templates", tags=["templates"])
 
@@ -112,6 +115,23 @@ async def template_switch_detail(
     """바꾸기 전 확인 창 펼쳐 보기 — 페이지 · 블록 · 메뉴 · 페이지 설정 (T-354)"""
     detail = await template_impact.switch_detail(db, tenant_id, template_id)
     return ApiResponse.ok(TemplateSwitchDetail.model_validate(detail))
+
+
+@router.post(
+    "/{template_id}/transition-plans",
+    response_model=ApiResponse[TransitionPlanResponse],
+    status_code=201,
+    dependencies=[Depends(require_feature("TEMPLATE_SELECT"))],
+)
+async def create_transition_plan(
+    template_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: uuid.UUID = Depends(get_tenant_id),
+):
+    """규칙으로 전환안을 만들어 저장 — 페이지별 결과 · 막힌 이유 · 미리보기 (T-360)"""
+    plan = await plan_service.create_plan(db, tenant_id, template_id, current_user.id)
+    return ApiResponse.ok(await plan_response(db, tenant_id, plan))
 
 
 @router.post(

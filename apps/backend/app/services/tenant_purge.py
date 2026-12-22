@@ -108,6 +108,8 @@ PURGE_TABLES = (
     "consent_records",
     "policy_versions",
     "site_settings",
+    # 템플릿 전환안 (T-360)
+    "template_transition_plans",
     "template_change_history",
     "tenant_template_overrides",
     "tenant_features",
