@@ -49,7 +49,12 @@ from app.models.site_member import (
     SiteMember,
 )
 from app.models.sns import NotificationSetting, SnsChannelSetting
-from app.models.template import Template, TemplateChangeHistory, TenantTemplateOverride
+from app.models.template import (
+    Template,
+    TemplateChangeHistory,
+    TemplateTransitionPlan,
+    TenantTemplateOverride,
+)
 from app.models.tenant import Tenant
 from app.models.user import User
 
@@ -102,6 +107,7 @@ __all__ = [
     "Template",
     "TenantTemplateOverride",
     "TemplateChangeHistory",
+    "TemplateTransitionPlan",
     "AiGeneration",
     "AiReport",
     "AiUsageLog",

@@ -5,6 +5,7 @@ from sqlalchemy import (
     Boolean,
     DateTime,
     ForeignKey,
+    Integer,
     String,
     Text,
     UniqueConstraint,
@@ -100,4 +101,55 @@ class TemplateChangeHistory(Base):
     content_snapshot: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     changed_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+# 전환안 상태 (T-360)
+PLAN_DRAFT = "DRAFT"  # 검토 중
+PLAN_STALE = "STALE"  # 같은 템플릿으로 새 전환안을 만들어 낡음
+PLAN_APPLIED = "APPLIED"  # 적용함 (T-363)
+
+
+class TemplateTransitionPlan(Base, TimestampMixin):
+    """템플릿 전환안 — 바꾸면 생기는 일을 저장 (T-360, 전환 기획서 6.1).
+
+    만료 7일 뒤 실제로 지운다 — 계산 결과를 잠시 담는 임시 기록
+    (2026-12-22 사용자 승인).
+    """
+
+    __tablename__ = "template_transition_plans"
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
+    )
+    tenant_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    template_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("templates.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    from_template_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), nullable=True
+    )
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), nullable=True
+    )
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default=PLAN_DRAFT)
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    # 블록 · 칸 · 페이지 · 메뉴 · 지금 템플릿을 모은 지문 — 다른 관리자가 고치면 바뀐다
+    source_version: Mapped[str] = mapped_column(String(64), nullable=False)
+    # 대상 템플릿 버전 · 수정 시각
+    design_version: Mapped[str] = mapped_column(String(100), nullable=False)
+    # {"sections": {id: 시각}, "pages": {key: 시각}, "menu": 시각}
+    source_versions: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    # 배치 결과 — 전환 상세(switch-detail)와 같은 모양
+    result: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    # 블록마다 직접 고른 배치 · 고정 (T-362) — {section_id: {...}}
+    manual_choices: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    # 검증 내역 — 막는 수 · 막힌 블록 · 주소 충돌
+    validation: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    # 마지막으로 다시 계산할 때 바뀐 블록 · 페이지 · 메뉴
+    changed: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
     )

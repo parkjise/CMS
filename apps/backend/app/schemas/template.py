@@ -176,3 +176,33 @@ class TemplateSwitchDetail(BaseModel):
     blocked: list[SwitchBlockedSection] = []
     # 예시 그대로라 빠지는 페이지 — 제외 후보 (T-359)
     excluded_pages: list[SwitchNewPage] = []
+
+
+class TransitionPlanChanged(BaseModel):
+    """마지막으로 다시 계산할 때 바뀐 것 — 다른 관리자가 고친 블록 · 페이지 · 메뉴"""
+
+    sections: list[str] = []
+    pages: list[str] = []
+    menu: bool = False
+    template: bool = False
+    design: bool = False
+
+
+class TransitionPlanResponse(BaseModel):
+    """템플릿 전환안 (T-360) — 상태: DRAFT · STALE · APPLIED · EXPIRED"""
+
+    id: uuid.UUID
+    template_id: uuid.UUID
+    from_template_id: uuid.UUID | None
+    status: str
+    version: int
+    source_version: str
+    design_version: str
+    expires_at: datetime
+    created_at: datetime
+    updated_at: datetime
+    preview_url: str
+    detail: TemplateSwitchDetail
+    manual_choices: dict
+    validation: dict
+    changed: TransitionPlanChanged

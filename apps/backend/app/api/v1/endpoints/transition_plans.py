@@ -1,0 +1,62 @@
+"""템플릿 전환안 읽기 (T-360) — 만들기는 POST /templates/{id}/transition-plans"""
+
+import uuid
+
+from fastapi import APIRouter, Depends
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.deps import (
+    get_current_user,
+    get_db_with_rls,
+    get_tenant_id,
+    require_feature,
+)
+from app.models.template import TemplateTransitionPlan
+from app.models.user import User
+from app.schemas.common import ApiResponse
+from app.schemas.template import (
+    TemplateSwitchDetail,
+    TransitionPlanChanged,
+    TransitionPlanResponse,
+)
+from app.services import transition_plan as plan_service
+
+router = APIRouter(prefix="/transition-plans", tags=["templates"])
+
+
+async def plan_response(
+    db: AsyncSession, tenant_id: uuid.UUID, plan: TemplateTransitionPlan
+) -> TransitionPlanResponse:
+    return TransitionPlanResponse(
+        id=plan.id,
+        template_id=plan.template_id,
+        from_template_id=plan.from_template_id,
+        status=plan_service.plan_status(plan),
+        version=plan.version,
+        source_version=plan.source_version,
+        design_version=plan.design_version,
+        expires_at=plan.expires_at,
+        created_at=plan.created_at,
+        updated_at=plan.updated_at,
+        preview_url=await plan_service.preview_url(db, tenant_id, plan),
+        detail=TemplateSwitchDetail.model_validate(plan.result),
+        manual_choices=plan.manual_choices or {},
+        validation=plan.validation or {},
+        changed=TransitionPlanChanged.model_validate(plan.changed or {}),
+    )
+
+
+@router.get(
+    "/{plan_id}",
+    response_model=ApiResponse[TransitionPlanResponse],
+    dependencies=[Depends(require_feature("TEMPLATE_SELECT"))],
+)
+async def get_transition_plan(
+    plan_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: uuid.UUID = Depends(get_tenant_id),
+):
+    """전환안 — 그 사이 원본이 바뀌었으면 다시 계산하고 바뀐 것을 알려 준다"""
+    plan = await plan_service.get_plan(db, tenant_id, plan_id)
+    return ApiResponse.ok(await plan_response(db, tenant_id, plan))

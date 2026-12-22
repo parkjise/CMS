@@ -29,6 +29,7 @@ from app.api.v1.endpoints import (
     team,
     templates,
     tenant_features,
+    transition_plans,
     upload,
 )
 from app.core.deps import (
@@ -77,6 +78,7 @@ api_router.include_router(boards.posts_router, dependencies=_tenant_only)
 api_router.include_router(ai_center.router, dependencies=_tenant_only)
 api_router.include_router(ai.router, dependencies=_tenant_only)
 api_router.include_router(templates.router, dependencies=_tenant_only)
+api_router.include_router(transition_plans.router, dependencies=_tenant_only)
 api_router.include_router(tenant_features.router, dependencies=_tenant_only)
 api_router.include_router(announcements.router, dependencies=_tenant_only)
 api_router.include_router(billing.router, dependencies=_tenant_only)
