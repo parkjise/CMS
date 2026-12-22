@@ -1,5 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import {
   customPages,
   type PublicPage,
@@ -77,7 +77,7 @@ const page = (key: string, over: Partial<PublicPage> = {}): PublicPage => ({
 const site = (
   pages: PublicPage[],
   renderer: 'code' | 'theme' = 'code',
-  sections: PublicSection[] = [],
+  sections: PublicSection[] = []
 ): PublicSite =>
   ({
     member: { enabled: false, reservations: false, social_login: false },
@@ -109,7 +109,7 @@ const section = (
   type: string,
   pageKey: string,
   order: number,
-  settings: Record<string, string> = {},
+  settings: Record<string, string> = {}
 ): PublicSection => ({
   id,
   section_type: type,
@@ -147,7 +147,7 @@ describe('공통 페이지 주소', () => {
   it('템플릿에 없는 주소라도 공통 페이지면 그린다, 숨긴 공통 페이지는 404', async () => {
     // treatment 는 루마 페이지 — 다이나로 바꾼 뒤 남은 공통 페이지
     fetchPublicSite.mockResolvedValue(
-      site([page('treatment', { title: '진료 안내' }), page('quiet', { is_public: false })]),
+      site([page('treatment', { title: '진료 안내' }), page('quiet', { is_public: false })])
     )
     render(await route(['treatment']))
     expect(screen.getByTestId('code-template')).toHaveTextContent('treatment')
@@ -158,7 +158,7 @@ describe('공통 페이지 주소', () => {
 
   it('사이트맵에 넣고 검색 제외 공통 페이지는 뺀다', async () => {
     fetchPublicSite.mockResolvedValue(
-      site([page('treatment'), page('hidden-search', { noindex: true })]),
+      site([page('treatment'), page('hidden-search', { noindex: true })])
     )
     const res = await GET(new Request('http://x/sitemap.xml'), {
       params: Promise.resolve({ tenant_slug: 'demo' }),
@@ -179,7 +179,7 @@ describe('루마에서 그리는 공통 페이지', () => {
         sections={resolvePageSections(lumaManifest, lumaSample, s.sections, pageKey)}
         siteInfo={resolveSiteInfo(lumaSample, s)}
         preview={false}
-      />,
+      />
     )
 
   it('옮긴 상단 제목 띠가 있으면 이름만 있는 상단을 겹쳐 그리지 않는다', () => {
@@ -208,5 +208,64 @@ describe('루마에서 그리는 공통 페이지', () => {
     expect(container.querySelector('.luma-page-title')).toHaveTextContent('연혁')
     const links = [...container.querySelectorAll('a[href="/demo/about-history"]')]
     expect(links.length).toBeGreaterThan(0)
+  })
+})
+
+// 인수 테스트 (T-359d, 전환 기획서 7장) — 새 템플릿에 없는 부모 · 자식 페이지, 원본 8장
+describe('인수 — 없는 부모 · 자식 페이지와 카드 8장 (루마)', () => {
+  const cards = Array.from({ length: 8 }, (_, i) => ({
+    image_url: `/uploads/card-${i + 1}.webp`,
+    image_alt: `제품 ${i + 1} 사진`,
+    title: `제품 ${i + 1}`,
+    link_url: `/products/${i + 1}`,
+  }))
+  const s = site(
+    [
+      page('business', { title: '사업 소개' }),
+      page('business-products', { title: '제품', parent_key: 'business' }),
+    ],
+    'code',
+    [
+      section('cards', 'CONTENT_BLOCK', 'business-products', 0, {
+        layout: 'common-cards',
+        title: '제품',
+        items: JSON.stringify(cards),
+      }),
+    ]
+  )
+  const renderLuma = () =>
+    render(
+      <LumaTemplate
+        site={s}
+        tenantSlug="demo"
+        pageKey="business-products"
+        sections={resolvePageSections(lumaManifest, lumaSample, s.sections, 'business-products')}
+        siteInfo={resolveSiteInfo(lumaSample, s)}
+        preview={false}
+      />
+    )
+
+  it('카드 8장 모두 한 번씩 — 순서 · 대체 텍스트 · 링크', () => {
+    const { container } = renderLuma()
+    const block = container.querySelector('[data-common-block="common-cards"]') as HTMLElement
+    const alts = [...block.querySelectorAll('img')].map((img) => img.getAttribute('alt'))
+    expect(alts).toEqual(cards.map((c) => c.image_alt))
+    const links = [...block.querySelectorAll('a.cb-item-link')].map((a) => a.getAttribute('href'))
+    expect(links).toEqual(cards.map((c) => c.link_url))
+  })
+
+  it('부모 메뉴 아래 자식 페이지 — PC 메뉴 · 모바일 전체 메뉴 · 위치 메뉴', () => {
+    const { container } = renderLuma()
+    const links = [...container.querySelectorAll('a[href="/demo/business-products"]')]
+    expect(links.length).toBeGreaterThan(0)
+    expect(container.querySelector('a[href="/demo/business"]')).not.toBeNull()
+    // 모바일 전체 메뉴를 열어도 부모 묶음 아래 자식이 있다
+    fireEvent.click(screen.getByRole('button', { name: '전체 메뉴 열기' }))
+    const drawer = screen.getByRole('navigation', { name: '모바일 전체 메뉴' })
+    expect(within(drawer).getByText('사업 소개')).toBeInTheDocument()
+    expect(within(drawer).getByRole('link', { name: '제품' })).toHaveAttribute(
+      'href',
+      '/demo/business-products'
+    )
   })
 })
