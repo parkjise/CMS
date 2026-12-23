@@ -51,6 +51,16 @@ class TemplateCssOverrideUpdate(BaseModel):
     css_overrides: dict
 
 
+class SampleBlock(BaseModel):
+    """예시 내용이 남은 블록 하나 (T-372)"""
+
+    section_id: uuid.UUID
+    page_key: str
+    page_title: str
+    label: str
+    sample_count: int
+
+
 class TenantTemplateOverrideResponse(BaseModel):
     id: uuid.UUID
     tenant_id: uuid.UUID
@@ -62,6 +72,8 @@ class TenantTemplateOverrideResponse(BaseModel):
     added_section_count: int = 0
     # 이전 템플릿에서 고친 글 · 이미지를 옮긴 블록 수 (T-327)
     carried_count: int = 0
+    # 아직 예시 내용이 남은 블록 — 고칠 곳 안내 (T-372)
+    sample_blocks: list[SampleBlock] = []
 
     model_config = {"from_attributes": True}
 
@@ -239,6 +251,8 @@ class TransitionPlanResponse(BaseModel):
     applied_at: datetime | None = None
     # AI 배치 추천을 쓸 수 있는지 · 분석할 블록 수 · 남은 횟수 (T-364)
     ai: "TransitionAiInfo | None" = None
+    # 적용 응답에만 — 아직 예시 내용이 남은 블록 (T-372)
+    sample_blocks: list[SampleBlock] = []
 
 
 class TransitionPreviewResponse(BaseModel):

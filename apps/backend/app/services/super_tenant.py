@@ -231,6 +231,12 @@ async def create_tenant(
             )
         )
         await copy_sample_sections(db, tenant.id, start_template)
+        from app.services import code_layout, sample_brand
+
+        # 예시 문장의 가상 상호 → 이 사업체 이름 (T-372)
+        await sample_brand.rebrand_samples(
+            db, tenant.id, code_layout.owner_code(start_template)
+        )
     else:
         # 시작 템플릿이 없어도 홈이 비지 않게 — 시작 문구(샘플 표시) (T-055-A)
         from app.services.section_manage import add_starter_section

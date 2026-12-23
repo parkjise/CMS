@@ -16,6 +16,7 @@ from app.models.tenant import Tenant
 from app.models.user import User
 from app.schemas.common import ApiResponse
 from app.schemas.template import (
+    SampleBlock,
     TemplateSwitchDetail,
     TransitionPlanApply,
     TransitionPlanChanged,
@@ -25,6 +26,7 @@ from app.schemas.template import (
     TransitionRecommend,
     TransitionRecommendResponse,
 )
+from app.services import template as template_service
 from app.services import transition_ai, transition_metrics
 from app.services import transition_plan as plan_service
 
@@ -114,7 +116,13 @@ async def apply_transition_plan(
     )
     # 출시 지표 — 블록 · 직접 고름 · AI 추천 유지 · AI 토큰 (T-365b)
     await transition_metrics.record_applied(db, current_user, tenant_id, plan)
-    return ApiResponse.ok(await plan_response(db, tenant_id, plan))
+    response = await plan_response(db, tenant_id, plan)
+    # 고칠 곳 안내 — 아직 예시 내용이 남은 블록 (T-372)
+    response.sample_blocks = [
+        SampleBlock.model_validate(b)
+        for b in await template_service.remaining_samples(db, tenant_id)
+    ]
+    return ApiResponse.ok(response)
 
 
 @router.post(

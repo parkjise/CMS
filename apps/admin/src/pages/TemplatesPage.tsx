@@ -1,11 +1,13 @@
 import { useCanEdit } from '@/hooks/useCanEdit'
 import { useState } from 'react'
+import { useLocation, useNavigate } from 'react-router'
 import { RotateCcw, Undo2 } from 'lucide-react'
 import { Button, toast } from '@cms/ui'
 import { AiRecommendCard } from '@/components/templates/AiRecommendCard'
 import { ApplyConfirmDialog } from '@/components/templates/ApplyConfirmDialog'
 import { CustomizePanel } from '@/components/templates/CustomizePanel'
 import { ResetTemplateDialog } from '@/components/templates/ResetTemplateDialog'
+import { SampleBlocksDialog } from '@/components/templates/SampleBlocksDialog'
 import { RollbackReasonDialog } from '@/components/templates/RollbackReasonDialog'
 import { IndustryFilterTabs } from '@/components/templates/IndustryFilterTabs'
 import { TemplateCard } from '@/components/templates/TemplateCard'
@@ -13,6 +15,7 @@ import {
   type ContentMode,
   type IndustryType,
   type RollbackRequest,
+  type SampleBlock,
   type TemplateItem,
   sellableTemplates,
   useApplyTemplate,
@@ -33,6 +36,17 @@ export function TemplatesPage() {
   const canEdit = useCanEdit()
   const [industry, setIndustry] = useState<IndustryType | null>(null)
   const [pendingApply, setPendingApply] = useState<TemplateItem | null>(null)
+  // 적용 뒤 예시 내용이 남은 블록 — 전환 검토 화면에서 넘어오거나 바로 적용한 결과 (T-372)
+  const location = useLocation()
+  const navigate = useNavigate()
+  const [sampleBlocks, setSampleBlocks] = useState<SampleBlock[]>(
+    () => (location.state as { sampleBlocks?: SampleBlock[] } | null)?.sampleBlocks ?? []
+  )
+  const closeSampleBlocks = () => {
+    setSampleBlocks([])
+    // 새로고침 · 뒤로 가기로 다시 뜨지 않게
+    if (location.state) navigate(location.pathname, { replace: true, state: null })
+  }
 
   const tenantSlug = useAuthStore((s) => s.tenantSlug)
   const { data, isLoading } = useTemplates(industry ?? undefined)
@@ -92,6 +106,7 @@ export function TemplatesPage() {
       onSuccess: (result) => {
         toast.success(applyResultMessage(name, contentMode, result.added_section_count, result.carried_count))
         setPendingApply(null)
+        setSampleBlocks(result.sample_blocks ?? [])
       },
       // 직접 만든 페이지 주소가 새 템플릿 페이지와 같으면 409 — 어느 페이지인지 알려 준다 (T-242)
       onError: (err) => toast.error(pickErrorMessage(err, '템플릿을 적용하지 못했어요.')),
@@ -177,6 +192,8 @@ export function TemplatesPage() {
           </div>
         )}
       </div>
+
+      <SampleBlocksDialog blocks={sampleBlocks} onClose={closeSampleBlocks} />
 
       {!bodyReady ? (
         <div

@@ -147,10 +147,11 @@ export function TransitionPreviewPage() {
     apply.mutate(
       { version: current.version, idempotency_key: applyKey },
       {
-        onSuccess: () => {
+        onSuccess: (applied) => {
           setConfirmOpen(false)
           toast.success('새 디자인으로 바꿨어요. [이전 템플릿으로 롤백]으로 되돌릴 수 있어요.')
-          navigate('/admin/templates')
+          // 템플릿 화면에서 예시가 남은 블록을 안내한다 (T-372)
+          navigate('/admin/templates', { state: { sampleBlocks: applied.sample_blocks ?? [] } })
         },
         onError: () => setConfirmOpen(false),
       }
