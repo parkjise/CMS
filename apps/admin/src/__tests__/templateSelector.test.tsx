@@ -69,6 +69,22 @@ describe('TemplateCard', () => {
     expect(screen.getAllByText('적용 중').length).toBeGreaterThanOrEqual(1)
     expect(screen.getByRole('button', { name: '적용 중' })).toBeDisabled()
   })
+
+  it('적용 중이고 홈페이지 보기가 있으면 [내 홈페이지 보기]로 (T-369)', async () => {
+    const onViewSite = vi.fn()
+    render(
+      <TemplateCard
+        template={baseTemplate}
+        isCurrent
+        onApply={vi.fn()}
+        onPreview={vi.fn()}
+        onViewSite={onViewSite}
+      />,
+    )
+    await userEvent.setup().click(screen.getByRole('button', { name: /내 홈페이지 보기/ }))
+    expect(onViewSite).toHaveBeenCalled()
+    expect(screen.getByText('적용 중')).toBeInTheDocument()
+  })
 })
 
 describe('IndustryFilterTabs', () => {
