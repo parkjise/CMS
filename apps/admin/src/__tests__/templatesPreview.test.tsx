@@ -9,7 +9,7 @@ import { useAuthStore } from '@/stores/authStore'
 import { useFeatureStore } from '@/stores/featureStore'
 import { server } from './server'
 
-// 템플릿 미리보기 — 지금 쓰는 템플릿은 내 내용, 다른 템플릿은 예시 내용 (T-317)
+// 템플릿 미리보기 — 언제나 원본(예시 내용), 적용 중인 카드는 [내 홈페이지 보기]도 (T-369)
 
 const template = (id: string, name: string, code: string) => ({
   id,
@@ -58,17 +58,26 @@ afterEach(() => {
   useAuthStore.setState({ user: null, tenantSlug: null })
 })
 
-describe('템플릿 미리보기 내용 (T-317)', () => {
-  it('지금 쓰는 템플릿은 내 내용으로 연다', async () => {
+describe('템플릿 미리보기 내용 (T-369)', () => {
+  it('적용 중인 템플릿도 미리보기는 원본으로 연다', async () => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null)
     const user = userEvent.setup()
     await renderPage()
     await user.click(within(cardOf('다이나')).getByRole('button', { name: /미리보기/ }))
     expect(open).toHaveBeenCalledWith(
-      'http://localhost:3000/my-shop/preview?tpl=TPL_DYNA&content=mine',
+      'http://localhost:3000/my-shop/preview?tpl=TPL_DYNA',
       '_blank',
       'noopener,noreferrer',
     )
+  })
+
+  it('적용 중인 카드의 [내 홈페이지 보기]는 지금 홈페이지를 연다', async () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    const user = userEvent.setup()
+    await renderPage()
+    await user.click(within(cardOf('다이나')).getByRole('button', { name: /내 홈페이지 보기/ }))
+    expect(open).toHaveBeenCalledWith('http://localhost:3000/my-shop', '_blank', 'noopener,noreferrer')
+    expect(within(cardOf('올리바')).queryByRole('button', { name: /내 홈페이지 보기/ })).toBeNull()
   })
 
   it('다른 템플릿은 예시 내용으로 연다', async () => {

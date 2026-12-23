@@ -22,7 +22,7 @@ import {
   useSwitchImpact,
   useTemplates,
 } from '@/hooks/useTemplates'
-import { openTemplatePreview, previewTemplateRef } from '@/lib/previewUrl'
+import { buildSitePageUrl, openTemplatePreview, previewTemplateRef } from '@/lib/previewUrl'
 import { useAuthStore } from '@/stores/authStore'
 import { useFeatureStore } from '@/stores/featureStore'
 import { applyResultMessage } from '@/lib/templateApply'
@@ -72,8 +72,17 @@ export function TemplatesPage() {
       toast.error('미리보기를 위한 사이트 정보를 찾을 수 없습니다.')
       return
     }
-    // 지금 쓰는 템플릿은 내 내용으로, 다른 템플릿은 예시 내용으로 (T-317)
-    openTemplatePreview(tenantSlug, previewTemplateRef(template), template.id === currentId)
+    // 미리보기는 언제나 템플릿 원본(예시 내용) — 적용 중이어도 (T-369).
+    // 내 내용은 [내 홈페이지 보기] 나 미리보기 띠의 [내 내용]으로
+    openTemplatePreview(tenantSlug, previewTemplateRef(template))
+  }
+
+  const handleViewSite = () => {
+    if (!tenantSlug) {
+      toast.error('홈페이지 주소를 찾을 수 없습니다.')
+      return
+    }
+    window.open(buildSitePageUrl(tenantSlug, 'home'), '_blank', 'noopener,noreferrer')
   }
 
   const handleConfirmApply = (contentMode: ContentMode) => {
@@ -211,6 +220,7 @@ export function TemplatesPage() {
                   isCurrent={template.id === currentId}
                   onApply={setPendingApply}
                   onPreview={handlePreview}
+                  onViewSite={handleViewSite}
                   readOnly={!canEdit}
                 />
               ))}
