@@ -263,13 +263,21 @@ export function useSwitchDetail(templateId: string | null, enabled: boolean) {
   })
 }
 
+/** 되돌리기 사유 (T-365b) — 고르지 않아도 된다 */
+export type RollbackReason = 'design' | 'content' | 'layout' | 'other'
+
+export interface RollbackRequest {
+  reason: RollbackReason | null
+  note: string | null
+}
+
 export function useRollbackTemplate() {
   const invalidate = useInvalidateTemplates()
   const queryClient = useQueryClient()
   return useMutation({
     // 첫 적용까지 되돌리면 템플릿 선택이 없어져 null (T-326)
-    mutationFn: async (): Promise<TemplateOverride | null> => {
-      const { data } = await api.post('/v1/templates/rollback')
+    mutationFn: async (body?: RollbackRequest): Promise<TemplateOverride | null> => {
+      const { data } = await api.post('/v1/templates/rollback', body ?? {})
       return data.data
     },
     onSuccess: () => {

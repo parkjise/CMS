@@ -264,6 +264,13 @@ class TransitionPlanUpdate(BaseModel):
     add_pages: list[str] | None = None
 
 
+class TemplateRollbackRequest(BaseModel):
+    """되돌리기 사유 (T-365b) — 고르지 않아도 된다. 메모는 '기타'일 때 짧게"""
+
+    reason: Literal["design", "content", "layout", "other"] | None = None
+    note: str | None = Field(default=None, max_length=200)
+
+
 class TransitionPlanApply(BaseModel):
     """검토한 전환안 적용 (T-363) — 검토한 버전 · 중복 방지 키"""
 

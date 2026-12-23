@@ -51,8 +51,8 @@
 | **Phase 31: 병원형 코드 템플릿 (luma)** | **4** | **4** | **100%** |
 | **Phase 32: 관리자 QA 수정** | **32** | **32** | **100%** |
 | **Phase 33: 코드형 콘텐츠 연결 보강** | **4** | **4** | **100%** |
-| **Phase 34: 템플릿 전환 — 내 홈페이지 유지 · AI 추천** | **18** | **17** | **94%** |
-| **합계** | **421** | **413** | **98%** |
+| **Phase 34: 템플릿 전환 — 내 홈페이지 유지 · AI 추천** | **18** | **18** | **100%** |
+| **합계** | **421** | **414** | **98%** |
 
 ---
 
@@ -6036,9 +6036,12 @@ TASK.md에서 T-016을 [x]로 업데이트하고,
 - 참고: 복제한 페이지는 숨김이라 공개로 바꿀 때 섹션이 보인다(`test_pages` 기대값 수정)
 - **테스트:** backend `test_transition_acceptance` 7, 관련 46개 파일 573 통과
 
-### T-365b: 출시 지표
+### T-365b: 출시 지표 ✅ (Claude, 2026-12-23) — ⚠️ 머지 전 확인 (되돌리기 API · 슈퍼 어드민)
 
-- [ ] 출시 지표 기록 — 전환 완료율 · 수동 변경 블록 비율 · AI 추천 유지율 · 전환당 AI 비용 · 되돌리기 사유 (적용 · 되돌리기 · 전환안 만들기를 `audit_logs` 에, 되돌리기 사유 선택, 슈퍼 어드민 모니터링 카드)
+- [x] 전환안은 만료 7일 뒤 지워지므로 만들기 · 적용 · 되돌리기를 변경 기록(`audit_logs`)에 남긴다 — `TRANSITION_PLAN_CREATED` · `TRANSITION_APPLIED`(블록 수 · 직접 고른 블록 · AI 추천 블록 · 적용 때 남은 AI 추천 · AI 토큰, 같은 키 재요청은 한 번만) · `TEMPLATE_ROLLBACK`(사유 · 메모). 새 표 없음, 글 · 블록 내용은 남기지 않음 (`services/transition_metrics.py`)
+- [x] 되돌리기 `POST /templates/rollback {reason?, note?}` — 사유 design · content · layout · other(선택, 틀리면 400), 메모 200자. 관리자 [이전 템플릿으로 롤백]은 확인 창부터(`RollbackReasonDialog`) — 고르지 않아도 됨, '기타'만 메모
+- [x] `GET /api/super/v1/monitoring/transition-metrics?days=7~90` — 전환 완료율 · 직접 바꾼 블록 비율 · AI 추천 유지율 · 전환당 AI 비용(추정 USD) · 되돌리기 사유별 수 · 최근 메모 5개. 슈퍼 어드민 모니터링에 '템플릿 전환 지표' 카드(7 · 30 · 90일)
+- **테스트:** backend `test_transition_metrics` 5, admin `rollbackReason` 4(기존 롤백 테스트 2개는 확인 창 거치게), superadmin `transitionMetrics` 4
 
 > 5단계(테마형 · 교차 전환 · 테넌트별 점진 공개)는 1~4단계 뒤 따로 나눈다.
 

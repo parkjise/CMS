@@ -16,6 +16,10 @@ vi.mock('recharts', () => ({
 
 const useMonitoring = vi.fn()
 vi.mock('@/hooks/useMonitoring', () => ({ useMonitoring: () => useMonitoring() }))
+// 전환 지표 카드는 따로 (transitionMetrics.test.tsx)
+vi.mock('@/hooks/useTransitionMetrics', () => ({
+  useTransitionMetrics: () => ({ data: undefined, isLoading: true, isError: false }),
+}))
 
 import { MonitoringPage } from '@/pages/MonitoringPage'
 

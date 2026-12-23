@@ -20,13 +20,14 @@ from app.schemas.template import (
     TemplateListItem,
     TemplateListResponse,
     TemplateResponse,
+    TemplateRollbackRequest,
     TemplateSwitchDetail,
     TemplateSwitchImpact,
     TenantTemplateOverrideResponse,
     TransitionPlanResponse,
 )
 from app.services import template as template_service
-from app.services import template_impact
+from app.services import template_impact, transition_metrics
 from app.services import transition_plan as plan_service
 
 router = APIRouter(prefix="/templates", tags=["templates"])
@@ -131,6 +132,8 @@ async def create_transition_plan(
 ):
     """규칙으로 전환안을 만들어 저장 — 페이지별 결과 · 막힌 이유 · 미리보기 (T-360)"""
     plan = await plan_service.create_plan(db, tenant_id, template_id, current_user.id)
+    # 출시 지표 — 전환 완료율의 분모 (T-365b)
+    await transition_metrics.record_created(db, current_user, tenant_id, plan)
     return ApiResponse.ok(await plan_response(db, tenant_id, plan))
 
 
@@ -140,11 +143,20 @@ async def create_transition_plan(
     dependencies=[Depends(require_feature("TEMPLATE_SELECT"))],
 )
 async def rollback_template(
+    body: TemplateRollbackRequest | None = None,
     db: AsyncSession = Depends(get_db_with_rls),
     current_user: User = Depends(get_current_user),
     tenant_id: uuid.UUID = Depends(get_tenant_id),
 ):
     override = await template_service.rollback_template(db, tenant_id)
+    # 출시 지표 — 되돌리기 사유 (T-365b, 고르지 않아도 된다)
+    await transition_metrics.record_rollback(
+        db,
+        current_user,
+        tenant_id,
+        body.reason if body else None,
+        body.note if body else None,
+    )
     # 첫 적용을 되돌리면 템플릿 선택이 없어져 data 는 null (T-326)
     if override is None:
         return ApiResponse.ok(None)

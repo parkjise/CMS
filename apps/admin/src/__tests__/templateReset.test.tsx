@@ -128,9 +128,10 @@ describe('초기화면으로 되돌리기 (T-329)', () => {
     )
     const error = vi.spyOn(toast, 'error')
     renderPage()
-    await userEvent
-      .setup()
-      .click(await screen.findByRole('button', { name: /이전 템플릿으로 롤백/ }))
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: /이전 템플릿으로 롤백/ }))
+    // 사유 확인 창 (T-365b) — 고르지 않고 롤백
+    await user.click(await screen.findByRole('button', { name: '롤백' }))
     await vi.waitFor(() =>
       expect(error).toHaveBeenCalledWith('초기화한 지 7일이 지나 되돌릴 수 없어요.')
     )

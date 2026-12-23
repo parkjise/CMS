@@ -6,11 +6,13 @@ import { AiRecommendCard } from '@/components/templates/AiRecommendCard'
 import { ApplyConfirmDialog } from '@/components/templates/ApplyConfirmDialog'
 import { CustomizePanel } from '@/components/templates/CustomizePanel'
 import { ResetTemplateDialog } from '@/components/templates/ResetTemplateDialog'
+import { RollbackReasonDialog } from '@/components/templates/RollbackReasonDialog'
 import { IndustryFilterTabs } from '@/components/templates/IndustryFilterTabs'
 import { TemplateCard } from '@/components/templates/TemplateCard'
 import {
   type ContentMode,
   type IndustryType,
+  type RollbackRequest,
   type TemplateItem,
   sellableTemplates,
   useApplyTemplate,
@@ -46,6 +48,8 @@ export function TemplatesPage() {
   // 초기화면으로 되돌리기 (T-329)
   const resetMutation = useResetTemplate()
   const [resetOpen, setResetOpen] = useState(false)
+  // 롤백 확인 · 사유 (T-365b)
+  const [rollbackOpen, setRollbackOpen] = useState(false)
   // 적용 확인 창 — 보관 · 되살림 블록 수 (T-308)
   const { data: impact } = useSwitchImpact(pendingApply?.id ?? null)
   const customizeMutation = useCustomizeTemplate()
@@ -85,14 +89,16 @@ export function TemplatesPage() {
     })
   }
 
-  const handleRollback = () => {
-    rollbackMutation.mutate(undefined, {
-      onSuccess: (result) =>
+  const handleRollback = (body: RollbackRequest) => {
+    rollbackMutation.mutate(body, {
+      onSuccess: (result) => {
+        setRollbackOpen(false)
         toast.success(
           result
             ? '이전 템플릿 상태로 롤백했습니다.'
             : '템플릿을 적용하기 전으로 되돌렸어요. 다시 템플릿을 골라 주세요.',
-        ),
+        )
+      },
       // 초기화 7일이 지나면 서버 안내 그대로 (T-329)
       onError: (error) => toast.error(pickErrorMessage(error, '롤백할 변경 이력이 없습니다.')),
     })
@@ -129,7 +135,7 @@ export function TemplatesPage() {
               <Button
                 variant="secondary"
                 disabled={!hasApplied || rollbackMutation.isPending}
-                onClick={handleRollback}
+                onClick={() => setRollbackOpen(true)}
               >
                 <RotateCcw className="mr-1 h-4 w-4" aria-hidden />
                 {rollbackMutation.isPending ? '롤백 중…' : '이전 템플릿으로 롤백'}
@@ -144,6 +150,14 @@ export function TemplatesPage() {
               </Button>
             </div>
             <span className="text-xs text-slate-500">롤백은 변경 후 7일 이내에 할 수 있어요.</span>
+            {rollbackOpen && (
+              <RollbackReasonDialog
+                open
+                isPending={rollbackMutation.isPending}
+                onConfirm={handleRollback}
+                onClose={() => setRollbackOpen(false)}
+              />
+            )}
             <ResetTemplateDialog
               open={resetOpen}
               templateName={currentTemplate?.name ?? ''}

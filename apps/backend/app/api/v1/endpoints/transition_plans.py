@@ -25,7 +25,7 @@ from app.schemas.template import (
     TransitionRecommend,
     TransitionRecommendResponse,
 )
-from app.services import transition_ai
+from app.services import transition_ai, transition_metrics
 from app.services import transition_plan as plan_service
 
 router = APIRouter(prefix="/transition-plans", tags=["templates"])
@@ -112,6 +112,8 @@ async def apply_transition_plan(
     plan = await plan_service.apply_plan(
         db, tenant_id, plan_id, body.version, body.idempotency_key, current_user.id
     )
+    # 출시 지표 — 블록 · 직접 고름 · AI 추천 유지 · AI 토큰 (T-365b)
+    await transition_metrics.record_applied(db, current_user, tenant_id, plan)
     return ApiResponse.ok(await plan_response(db, tenant_id, plan))
 
 

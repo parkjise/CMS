@@ -6,8 +6,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.deps import get_db_with_rls, get_super_admin
 from app.models.user import User
 from app.schemas.common import ApiResponse
-from app.schemas.super_monitoring import MonitoringResponse, RevenueResponse
+from app.schemas.super_monitoring import (
+    MonitoringResponse,
+    RevenueResponse,
+    TransitionMetricsResponse,
+)
 from app.services import super_monitoring as svc
+from app.services import transition_metrics
 
 router = APIRouter(tags=["super-monitoring"])
 
@@ -29,3 +34,17 @@ async def get_revenue(
 ):
     data = await svc.get_revenue(db, months=months)
     return ApiResponse.ok(RevenueResponse.model_validate(data))
+
+
+@router.get(
+    "/monitoring/transition-metrics",
+    response_model=ApiResponse[TransitionMetricsResponse],
+)
+async def get_transition_metrics(
+    days: int = Query(30, ge=7, le=90),
+    db: AsyncSession = Depends(get_db_with_rls),
+    _: User = Depends(get_super_admin),
+):
+    """템플릿 전환 출시 지표 (T-365b) — 변경 기록으로 계산, 최근 days 일"""
+    data = await transition_metrics.summary(db, days)
+    return ApiResponse.ok(TransitionMetricsResponse.model_validate(data))
