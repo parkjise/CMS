@@ -595,9 +595,12 @@ async def keep(
                 connected[section.id] = [c.id for c in made]
     await db.flush()
     await _place(db, tenant_id, new_by_page, whole)
-    # 연결한 블록은 사본에 다시 잇는다 — 같은 종류 공통 블록이면 (T-355)
+    # 연결한 블록은 사본에 다시 잇는다 (T-355) — 사본은 같은 블록이라 종류가 달라도
+    # 자리가 맞으면 (카드 → 목록, T-365)
     for source_id, copy_ids in connected.items():
-        if await template_relink.relink(db, tenant_id, [source_id], copy_ids):
+        if await template_relink.relink(
+            db, tenant_id, [source_id], copy_ids, copies=True
+        ):
             kept.relinked.add(source_id)
     await db.flush()
     return kept

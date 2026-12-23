@@ -170,16 +170,26 @@ async def _published_sections(
 ) -> list[PublicSectionResponse]:
     """공개 화면은 페이지마다 발행본만 (T-275, PM-06) — 발행 취소 페이지는 없다.
 
-    잠긴 페이지(hide)의 섹션은 빼고 (T-305), only 면 그 페이지만.
+    잠긴 · 숨긴 페이지(hide)의 섹션은 빼고 (T-305 · T-365), only 면 그 페이지만.
+    숨긴 블록(is_active=false)은 자리만 남기고 내용 · 연결을 비운다 (T-365) — 홈페이지는
+    블록이 있는지로 예시를 그릴지 정하므로 블록 자체는 남겨야 한다.
     """
     layouts = await page_version.published_layouts(db, tenant_id)
     sections = [
-        PublicSectionResponse.model_validate(item)
+        _without_hidden_content(PublicSectionResponse.model_validate(item))
         for key, layout in layouts.items()
         if (only is None or key == only) and key not in (hide or set())
         for item in layout
     ]
     return sorted(sections, key=lambda s: (s.display_order, str(s.id)))
+
+
+def _without_hidden_content(section: PublicSectionResponse) -> PublicSectionResponse:
+    if section.is_active:
+        return section
+    return section.model_copy(
+        update={"settings": [], "data_source": None, "bound_keys": []}
+    )
 
 
 async def _build_site_data(
@@ -193,8 +203,9 @@ async def _build_site_data(
 
     await set_rls_context(db, tid)
 
-    # 잠긴 페이지 섹션은 공개 데이터에 넣지 않는다 (T-305) — 미리보기(초안)는 관리자용
-    locked = set() if draft else await page_service.locked_keys(db, tid)
+    # 잠긴 · 숨긴 페이지 섹션은 공개 데이터에 넣지 않는다 (T-305 · T-365)
+    # — 미리보기(초안)는 관리자용
+    locked = set() if draft else await page_service.hidden_keys(db, tid)
     sections = await (
         _draft_sections(db) if draft else _published_sections(db, tid, hide=locked)
     )
@@ -367,9 +378,9 @@ async def get_site_sections(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
 
     await set_rls_context(db, tenant.id)
-    # 공개 화면과 같게 발행본 (T-275) · 데이터 연결 결과 (T-282) · 잠긴 페이지 빼고
+    # 공개 화면과 같게 발행본 (T-275) · 연결 결과 (T-282) · 잠긴 · 숨긴 페이지 빼고
     sections = await _published_sections(
-        db, tenant.id, hide=await page_service.locked_keys(db, tenant.id)
+        db, tenant.id, hide=await page_service.hidden_keys(db, tenant.id)
     )
     return ApiResponse.ok(await data_binding.apply_to_sections(db, tenant, sections))
 
