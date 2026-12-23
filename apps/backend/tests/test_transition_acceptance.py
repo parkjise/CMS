@@ -21,6 +21,7 @@ from app.services import site_cache, transition_ai
 from tests.publish_helper import publish_all
 from tests.test_ai_assist import _enable, _fill_usage
 from tests.test_code_data_binding import (
+    _block,
     no_purge,  # noqa: F401 (픽스처)
     templates,  # noqa: F401 (픽스처)
 )
@@ -357,6 +358,39 @@ class TestBoardAndForm:
         assert reserve.status_code == 200, reserve.text
         assert await _count("inquiries", tid) == before + 1
         await _sql("DELETE FROM inquiries WHERE tenant_id = :t", {"t": tid})
+
+
+class TestBoardText:
+    async def test_edited_notice_text_survives_switch(
+        self, client: AsyncClient, auth_headers, contents_on, templates
+    ):
+        """다이나 공지 게시판 안내 문구를 고치고 올리바로 — 예시 문구로 바뀌지 않는다.
+        게시판 블록은 통째로 건너뛰어 옮기지 않았다 (T-371, QA P1-01)"""
+        tid, slug = contents_on["id"], contents_on["slug"]
+        await _prepare(client, auth_headers, tid, templates)
+        notice = await _block(tid, "notice", "BOARD", None)
+        await _setting_sql(notice, "title", "제품과 서비스 이용 안내", "STRING")
+        await publish_all(client, auth_headers)
+
+        plan = await _plan(client, auth_headers, templates["oliva"])
+        resp = await _apply_plan(client, auth_headers, plan)
+        assert resp.status_code == 200, resp.text
+
+        boards = [s for s in await _live(tid, "notice") if s["section_type"] == "BOARD"]
+        assert len(boards) == 1
+        values = await _sql(
+            "SELECT field_key, field_value FROM section_settings WHERE section_id = :s",
+            {"s": str(boards[0]["id"])},
+        )
+        by_key = {r["field_key"]: r["field_value"] for r in values}
+        assert by_key["title"] == "제품과 서비스 이용 안내"
+        assert by_key["board"] == "notice"  # 어느 게시판인지는 올리바 것 그대로
+        await _drop_site_cache(slug)
+        sections = (await client.get(f"{SITE}/{slug}/sections")).json()["data"]
+        shown = json.dumps(
+            [s for s in sections if s["page_key"] == "notice"], ensure_ascii=False
+        )
+        assert "제품과 서비스 이용 안내" in shown
 
 
 class TestAiFallbackApply:

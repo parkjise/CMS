@@ -10,6 +10,7 @@ import DeferredStylesheets from '../shared/DeferredStylesheets'
 import { getString } from '@/lib/sectionSettings'
 import { pageHref, type CodeSectionProps, type CodeTemplateProps } from '../shared/contracts'
 import { MainPopup } from '../shared/popup/MainPopup'
+import { ConsultBoard } from '../shared/board/ConsultBoard'
 import { NoticeBoard } from '../shared/board/NoticeBoard'
 import { NoticeBoardLive } from '../shared/board/NoticeBoardLive'
 import { CustomBoard } from '../shared/board/CustomBoard'
@@ -252,6 +253,19 @@ export default function OlivaTemplate({
       }
       case 'reservation':
         return <ReserveBoard {...props} business={siteInfo} sns={site.sns_settings} />
+      // 다른 템플릿에서 옮겨 온 상담 게시판 — 그리지 않으면 글 · 안내 문구가 통째로 사라졌다 (T-371)
+      case 'consult':
+        return (
+          <ConsultBoard
+            {...props}
+            brandName={siteInfo.brand_name}
+            detailId={detailId}
+            q={query?.q}
+            page={listPage}
+            hrefFor={boardHref}
+            searchTarget={searchTarget}
+          />
+        )
       default:
         return null
     }

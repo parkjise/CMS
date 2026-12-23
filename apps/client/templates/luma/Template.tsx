@@ -10,6 +10,7 @@ import DeferredStylesheets from '../shared/DeferredStylesheets'
 import { getString } from '@/lib/sectionSettings'
 import { pageHref, type CodeSectionProps, type CodeTemplateProps } from '../shared/contracts'
 import { MainPopup } from '../shared/popup/MainPopup'
+import { ConsultBoard } from '../shared/board/ConsultBoard'
 import { NoticeBoard } from '../shared/board/NoticeBoard'
 import { NoticeBoardLive } from '../shared/board/NoticeBoardLive'
 import { CustomBoard } from '../shared/board/CustomBoard'
@@ -273,6 +274,22 @@ export default function LumaTemplate({
       case 'RESERVATION':
         return <ReservationCta {...props} reservationHref={reservationHref} phone={siteInfo.phone} kakaoUrl={kakaoUrl} />
       case 'BOARD': {
+        // 다른 템플릿에서 옮겨 온 상담 게시판 — 그리지 않으면 글 · 안내 문구가 통째로 사라졌다 (T-371)
+        if (getString(props.section.settings, 'board') === 'consult') {
+          return (
+            <div data-section-root={props.section.id} data-section-contents className="contents">
+              <ConsultBoard
+                {...props}
+                brandName={siteInfo.brand_name}
+                detailId={detailId}
+                q={query?.q}
+                page={listPage}
+                hrefFor={boardHref}
+                searchTarget={searchTarget}
+              />
+            </div>
+          )
+        }
         // 공지 게시판 — 샘플 미리보기(편집 불가 섹션)는 샘플 그대로, 실제 섹션은 게시글 (T-139)
         if (getString(props.section.settings, 'board') !== 'notice') return null
         const Notice = props.editable ? NoticeBoardLive : NoticeBoard
