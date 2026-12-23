@@ -49,7 +49,6 @@ ACTION_TYPE = f"{ai_service.ASSIST_ACTION_PREFIX}transition_layout"
 AUDIT_ACTION = "TRANSITION_AI_RECOMMEND"
 PROMPT_VERSION = "transition-layout-v1"
 MAX_BLOCKS = 20
-TIMEOUT_SECONDS = 5.0
 # 항목 글 길이는 앞 20개만 보낸다
 MAX_LENGTHS = 20
 
@@ -298,9 +297,18 @@ async def ai_info(
     )
 
 
+def model_options() -> dict[str, Any]:
+    """이 추천만의 호출 값 — 다시 시도하지 않고(기다림이 길어진다) 생각 단계를 낮춘다"""
+    options: dict[str, Any] = {"max_retries": 0}
+    if settings.ai_layout_reasoning_effort:
+        options["reasoning_effort"] = settings.ai_layout_reasoning_effort
+    return options
+
+
 async def _ask(blocks: list[dict]) -> tuple[str, int]:
     return await asyncio.wait_for(
-        ai_service._call_model(build_messages(blocks)), timeout=TIMEOUT_SECONDS
+        ai_service._call_model(build_messages(blocks), **model_options()),
+        timeout=settings.ai_layout_timeout_seconds,
     )
 
 

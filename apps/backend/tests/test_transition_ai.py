@@ -4,6 +4,7 @@
 - 후보가 여럿인 블록만, 최대 20블록
 - 구조 정보만 보낸다(글 · 이미지 주소 · 실제 id 없음)
 - 서버가 블록 · 후보 · 사유 코드를 다시 검사, 틀린 것은 기본 배치
+- 다시 시도 안 함 · 생각 단계는 설정값(비우면 보내지 않음), 최대 대기도 설정값
 - 시간 초과 · 오류 · 형식 불일치 · 한도 초과 → 기본 배치 그대로(200), 전환안은 적용 가능
 - 같은 입력 1시간 캐시(두 번째는 사용량 0), 직접 고른 블록은 다시 추천에서 빠짐
 - 낡은 버전 · 늦게 온 응답 409, 기능 꺼짐 403, 보기 전용 403, 다른 사업체 404
@@ -16,6 +17,7 @@ import json
 import pytest
 from httpx import AsyncClient
 
+from app.core.config import settings
 from app.core.redis import get_redis
 from app.services import ai as ai_service
 from app.services import transition_ai
@@ -77,9 +79,11 @@ class FakeModel:
         self.content = content
         self.error = error
         self.calls: list[list] = []
+        self.options: list[dict] = []
 
-    async def __call__(self, messages):
+    async def __call__(self, messages, **options):
         self.calls.append(messages)
+        self.options.append(options)
         if self.error is not None:
             raise self.error
         return (_auto(messages) if self.content == AUTO else self.content), 42
@@ -206,6 +210,17 @@ class TestStructureOnly:
             transition_ai.parse_picks("좋은 배치는 카드입니다", blocks)
 
 
+def test_model_options_follow_settings(monkeypatch):
+    """생각 단계는 설정했을 때만 보낸다 — OpenAI 등 받지 않는 모델 보호"""
+    monkeypatch.setattr(settings, "ai_layout_reasoning_effort", "")
+    assert transition_ai.model_options() == {"max_retries": 0}
+    monkeypatch.setattr(settings, "ai_layout_reasoning_effort", "low")
+    assert transition_ai.model_options() == {
+        "max_retries": 0,
+        "reasoning_effort": "low",
+    }
+
+
 class TestRecommend:
     async def test_recommend_reflects_in_plan_and_caches(
         self, client: AsyncClient, auth_headers, ai_on, templates, monkeypatch
@@ -218,10 +233,12 @@ class TestRecommend:
         fake = FakeModel(AUTO)
         monkeypatch.setattr(ai_service, "_call_model", fake)
 
+        monkeypatch.setattr(settings, "ai_layout_reasoning_effort", "low")
         resp = await _recommend(client, auth_headers, plan)
         assert resp.status_code == 200, resp.text
         data = resp.json()["data"]
         assert data["outcome"] == "recommended"
+        assert fake.options == [{"max_retries": 0, "reasoning_effort": "low"}]
         assert (data["analyzed"], data["picked"]) == (eligible, eligible)
         assert data["usage"] == {"used": 1, "limit": 100, "remaining": 99}
         got = data["plan"]
@@ -333,12 +350,12 @@ class TestRecommend:
         tid = ai_on["id"]
         _, plan = await _prepare(client, auth_headers, tid, templates)
 
-        async def slow(_messages):
+        async def slow(_messages, **_options):
             await asyncio.sleep(1)
             return _answer(), 1
 
         monkeypatch.setattr(ai_service, "_call_model", slow)
-        monkeypatch.setattr(transition_ai, "TIMEOUT_SECONDS", 0.05)
+        monkeypatch.setattr(settings, "ai_layout_timeout_seconds", 0.05)
         resp = await _recommend(client, auth_headers, plan)
         assert resp.json()["data"]["outcome"] == "failed"
 
@@ -369,7 +386,7 @@ class TestRecommend:
         assert (await _recommend(client, auth_headers, stale)).status_code == 409
 
         # AI 를 기다리는 사이 관리자가 직접 골랐다 — 늦게 온 추천은 버린다
-        async def late(_messages):
+        async def late(_messages, **_options):
             await _sql(
                 "UPDATE template_transition_plans SET version = version + 1,"
                 " manual_choices = CAST(:c AS jsonb) WHERE id = :id",
