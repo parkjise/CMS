@@ -2000,5 +2000,17 @@ class TestSystemWritesPublish:
             "data"
         ]
         keys = {s["page_key"] for s in public["sections"]}
-        assert {"about", "about-copy"} <= keys
+        # 복제본은 숨김 페이지 — 공개 데이터에 섹션을 내보내지 않는다 (T-365)
+        assert "about" in keys and "about-copy" not in keys
+        shown = await client.patch(
+            f"{_URL}/{dup.json()['data']['id']}",
+            headers=auth_headers,
+            json={"is_public": True},
+        )
+        assert shown.status_code == 200, shown.text
+        public = (await client.get(f"/api/public/site/{pages_on['slug']}")).json()[
+            "data"
+        ]
+        # 공개로 바꾸면 따로 발행하지 않아도 바로 보인다 — 복제할 때 발행해 두었다
+        assert "about-copy" in {s["page_key"] for s in public["sections"]}
         assert sid
