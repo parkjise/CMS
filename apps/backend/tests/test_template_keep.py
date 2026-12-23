@@ -399,6 +399,35 @@ class TestKeepPages:
         assert [str(s["id"]) for s in live if s["section_type"] == "HISTORY_TIMELINE"]
         assert all(s["template_code"] != code_layout.COMMON_CODE for s in live)
 
+    async def test_switch_again_after_rollback(
+        self, client: AsyncClient, auth_headers, contents_on, templates
+    ):
+        """되돌리기는 새로 만든 공통 페이지를 휴지통으로 — 다시 바꾸면 같은 주소를
+        새로 만들려다 500(uq_pages_tenant_key)이었다. 휴지통 행을 되살린다 (T-370)"""
+        tid = contents_on["id"]
+        await _apply(client, auth_headers, templates["hospital"])
+        # 페이지 목록을 열지 않아 페이지 행이 없는 상태 — 공통 페이지를 새로 만든다
+        tech = await _block(tid, "business-tech", "CONTENT_BLOCK", "corp-table")
+        await _setting_sql(tech, "title", "우리 장비", "STRING")
+        assert await _page(tid, "business-tech") is None
+
+        for _ in range(2):
+            await _apply(client, auth_headers, templates["luma"])
+            page = await _page(tid, "business-tech")
+            assert page["origin"] == "COMMON" and page["deleted_at"] is None
+            live = await _live(tid, "business-tech")
+            assert any(s["template_code"] == code_layout.COMMON_CODE for s in live)
+
+            await publish_all(client, auth_headers)
+            resp = await client.post("/api/v1/templates/rollback", headers=auth_headers)
+            assert resp.status_code == 200, resp.text
+            assert (await _page(tid, "business-tech"))["deleted_at"] is not None
+        rows = await _rows(
+            "SELECT count(*) AS n FROM pages WHERE tenant_id = :t AND page_key = :k",
+            {"t": tid, "k": "business-tech"},
+        )
+        assert rows[0]["n"] == 1
+
     async def test_shared_page_appends_unmatched_customer_block(
         self, client: AsyncClient, auth_headers, contents_on, templates
     ):
