@@ -399,7 +399,8 @@ async def _into_plan(
     pairs: dict[UUID, UUID] | None = None,
 ) -> dict[UUID, list[tuple[SectionSetting, str, str]]]:
     """되살린 블록 id → [(바꿀 칸, 값, 형식)]. 바꿀 칸이 있는 블록만.
-    pairs 를 주면 {되살린 블록 id: 원본 블록 id} 를 채운다 (전환 미리보기, T-354)"""
+    pairs 를 주면 {되살린 블록 id: 원본 블록 id} 를 채운다 (전환 미리보기, T-354) —
+    옮길 칸이 없어도 옮길 수 있는 칸이 맞으면 짝 (T-368)"""
     if not source_ids or not target_ids:
         return {}
     sources = await _collect(db, tenant_id, source_ids)
@@ -431,8 +432,10 @@ async def _into_plan(
                 changes.append((row, value, value_type))
         if changes:
             result[section.id] = changes
-            if pairs is not None:
-                pairs[section.id] = source_id
+        if pairs is not None and values:
+            # 옮길 칸이 없어도(이미 같은 글 · 되살린 쪽이 더 최근) 짝이다 — 짝이
+            # 없으면 원본이 공통 블록으로 한 번 더 남는다 (T-368)
+            pairs[section.id] = source_id
     return result
 
 
