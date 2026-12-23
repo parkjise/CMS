@@ -24,8 +24,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.section import Section, SectionSetting
 from app.services.template_assets import resolve_sample_value
 
-# 옮기지 않는 섹션 — 게시판은 그 페이지 기능(어느 게시판을 보여 줄지)이라
-SKIP_TYPES = frozenset({"BOARD"})
+# 옮기지 않는 섹션 — 없음. 게시판은 어느 게시판인지(board 칸)는 옮기지 않고 같은
+# 게시판끼리만 짝지어 제목 · 설명 글만 옮긴다 (T-371, 예전엔 통째로 건너뛰어 고친
+# 공지 안내 문구가 새 템플릿 예시로 바뀌었다)
+SKIP_TYPES: frozenset[str] = frozenset()
+BOARD = "BOARD"
 # 옮기지 않는 칸 — 배치 · 모양 설정, 게시판 연결
 SKIP_KEYS = frozenset(
     {
@@ -65,12 +68,11 @@ def _carry_key(key: str) -> bool:
     return True
 
 
-def _slot(page_key: str, section_type: str, layout: str | None) -> Slot:
-    return (
-        page_key,
-        section_type,
-        layout or "" if section_type == "CONTENT_BLOCK" else "",
-    )
+def _slot(page_key: str, section_type: str, settings: dict[str, object]) -> Slot:
+    """같은 자리 — 꾸밈 블록은 배치(layout), 게시판은 어느 게시판(board)까지 같아야"""
+    key = {"CONTENT_BLOCK": "layout", BOARD: "board"}.get(section_type)
+    kind = settings.get(key) if key else None
+    return (page_key, section_type, kind if isinstance(kind, str) else "")
 
 
 def _sample_values(item: dict) -> dict[str, object]:
@@ -126,8 +128,10 @@ async def _sections_with_rows(
 
 
 def _section_slot(section: Section, rows: list[SectionSetting]) -> Slot:
-    layout = next((s.field_value for s in rows if s.field_key == "layout"), None)
-    return _slot(section.page_key, section.section_type, layout)
+    values: dict[str, object] = {
+        s.field_key: s.field_value for s in rows if s.field_key in ("layout", "board")
+    }
+    return _slot(section.page_key, section.section_type, values)
 
 
 async def _collect(
@@ -209,10 +213,7 @@ def plan(
         for index, item in enumerate(samples.get(page_key) or []):
             section_type = item.get("section_type") or ""
             target = _sample_values(item)
-            layout = target.get("layout")
-            slot = _slot(
-                page_key, section_type, layout if isinstance(layout, str) else None
-            )
+            slot = _slot(page_key, section_type, target)
             nth = seen[slot]
             seen[slot] += 1
             if section_type in SKIP_TYPES:
@@ -260,12 +261,7 @@ async def carried_sources(
         seen: dict[Slot, int] = defaultdict(int)
         for index, item in enumerate(samples.get(page_key) or []):
             target = _sample_values(item)
-            layout = target.get("layout")
-            slot = _slot(
-                page_key,
-                item.get("section_type") or "",
-                layout if isinstance(layout, str) else None,
-            )
+            slot = _slot(page_key, item.get("section_type") or "", target)
             nth = seen[slot]
             seen[slot] += 1
             if (page_key, index) in planned:
@@ -288,12 +284,7 @@ def _planned_sources(
         seen: dict[Slot, int] = defaultdict(int)
         for index, item in enumerate(samples.get(page_key) or []):
             target = _sample_values(item)
-            layout = target.get("layout")
-            slot = _slot(
-                page_key,
-                item.get("section_type") or "",
-                layout if isinstance(layout, str) else None,
-            )
+            slot = _slot(page_key, item.get("section_type") or "", target)
             nth = seen[slot]
             seen[slot] += 1
             candidates = ids.get(slot) or []
