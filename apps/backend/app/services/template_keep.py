@@ -400,6 +400,23 @@ async def _live_pages(db: AsyncSession, tenant_id: UUID) -> dict[str, Page]:
     return {row.page_key: row for row in rows.scalars()}
 
 
+async def _deleted_pages(
+    db: AsyncSession, tenant_id: UUID, keys: set[str]
+) -> dict[str, Page]:
+    """휴지통에 있는 같은 주소 페이지 — 되돌리기가 지운 공통 페이지 (T-370).
+    주소는 사업체마다 하나라(uq_pages_tenant_key) 새로 만들지 않고 되살린다."""
+    if not keys:
+        return {}
+    rows = await db.execute(
+        select(Page).where(
+            Page.tenant_id == tenant_id,
+            Page.deleted_at.is_not(None),
+            Page.page_key.in_(keys),
+        )
+    )
+    return {row.page_key: row for row in rows.scalars()}
+
+
 async def _linked_pages(db: AsyncSession, tenant_id: UUID) -> set[str]:
     """고객이 더한 게시판 · 콘텐츠 연결 섹션이 있는 페이지"""
     rows = await db.execute(
@@ -514,25 +531,28 @@ async def keep(
             if parent in candidates:
                 keep_keys.add(parent)
             parent = parent_of(parent)
+    trashed = await _deleted_pages(db, tenant_id, keep_keys - set(pages))
     for order, key in enumerate(sorted(keep_keys, key=_old_order(old_info))):
         found = pages.get(key)
         if found is not None:
             kept.pages_before.append({"id": str(found.id), "origin": found.origin})
             found.origin = ORIGIN_COMMON
-        else:
-            info = old_info.get(key) or {"title": key}
-            row = Page(
-                id=uuid.uuid4(),
-                tenant_id=tenant_id,
-                page_key=key,
-                title=str(info.get("title") or key)[:30],
-                origin=ORIGIN_COMMON,
-                parent_key=info.get("parent"),
-                display_order=order,
-            )
+            continue
+        info = old_info.get(key) or {"title": key}
+        in_trash = trashed.get(key)
+        if in_trash is None:
+            row = Page(id=uuid.uuid4(), tenant_id=tenant_id, page_key=key)
             db.add(row)
-            pages[key] = row
-            kept.created_page_ids.append(row.id)
+        else:
+            row = in_trash
+        # 되살린 행도 새로 만든 것처럼 — 되돌리면 다시 지운다 (T-370)
+        row.deleted_at = None
+        row.title = str(info.get("title") or key)[:30]
+        row.origin = ORIGIN_COMMON
+        row.parent_key = info.get("parent")
+        row.display_order = order
+        pages[key] = row
+        kept.created_page_ids.append(row.id)
     kept.kept_pages = sorted(keep_keys)
     kept.excluded_pages = [
         {
