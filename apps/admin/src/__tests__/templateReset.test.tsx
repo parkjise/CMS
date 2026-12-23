@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { MemoryRouter } from 'react-router'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -43,7 +44,9 @@ const renderPage = (current: string | null = 't-oliva') => {
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <TemplatesPage />
+      <MemoryRouter>
+        <TemplatesPage />
+      </MemoryRouter>
     </QueryClientProvider>
   )
 }

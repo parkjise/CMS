@@ -15,6 +15,7 @@ from app.models.user import User
 from app.schemas.common import ApiResponse
 from app.schemas.public_site import PublicSiteResponse
 from app.schemas.template import (
+    SampleBlock,
     TemplateApplyRequest,
     TemplateCssOverrideUpdate,
     TemplateListItem,
@@ -83,6 +84,10 @@ async def apply_template(
     response = TenantTemplateOverrideResponse.model_validate(override)
     response.added_section_count = added
     response.carried_count = carried
+    response.sample_blocks = [
+        SampleBlock.model_validate(b)
+        for b in await template_service.remaining_samples(db, tenant_id)
+    ]
     return ApiResponse.ok(response)
 
 

@@ -464,7 +464,12 @@ async def reset_page(
             section.deleted_at = now
             section.updated_at = now
     await db.flush()
-    return await copy_pages(db, tenant_id, template, [page_key])
+    created = await copy_pages(db, tenant_id, template, [page_key])
+    from app.services import sample_brand
+
+    # 되돌린 예시 문장의 가상 상호 → 내 사업체 이름 (T-372)
+    await sample_brand.rebrand_samples(db, tenant_id, owner_code(template))
+    return created
 
 
 MEMO_FILL = "코드형 구성 정리 — 자동 발행"

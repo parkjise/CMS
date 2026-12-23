@@ -42,6 +42,17 @@ export interface TemplateOverride {
   added_section_count?: number
   /** 이전 템플릿에서 고친 글 · 이미지를 옮긴 블록 수 (T-327) */
   carried_count?: number
+  /** 아직 예시 내용이 남은 블록 — 고칠 곳 안내 (T-372) */
+  sample_blocks?: SampleBlock[]
+}
+
+/** 예시 내용이 남은 블록 하나 (T-372) */
+export interface SampleBlock {
+  section_id: string
+  page_key: string
+  page_title: string
+  label: string
+  sample_count: number
 }
 
 /** 업종 한국어 라벨 (필터 탭/카드 태그용) */

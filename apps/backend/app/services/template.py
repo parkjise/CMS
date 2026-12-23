@@ -37,7 +37,7 @@ from app.schemas.public_site import (
     PublicTemplateResponse,
     PublicTenantResponse,
 )
-from app.services import page_version, site_cache, template_keep
+from app.services import page_version, sample_brand, site_cache, template_keep
 from app.services.template_assets import resolve_sample_value
 from app.services.theme_content import ensure_theme_sections
 
@@ -503,6 +503,8 @@ async def _switch_changes(
     else:
         # 테마형: 홈에 보일 섹션이 없는 종류만 시작 문구로 (T-055-A)
         created_ids, filled_count = await ensure_theme_sections(db, tenant_id, template)
+    # 새로 넣은 예시 문장의 가상 상호 → 내 사업체 이름 (T-372)
+    await sample_brand.rebrand_samples(db, tenant_id, code)
     if created_ids or archived_ids or unarchived_ids or hidden_ids:
         # 되돌리면: 만든 섹션은 정리, 숨긴 섹션은 복원, 보관 · 되살림은 반대로
         # (돌아가며 보관한 공통 블록 사본도 되살린다, T-359)
@@ -668,6 +670,15 @@ async def apply_changes(
         db.add(history)
         await db.flush()
     return Applied(switched=sw, history=history, publish=publish)
+
+
+async def remaining_samples(db: AsyncSession, tenant_id: uuid.UUID) -> list[dict]:
+    """아직 예시 내용이 남은 블록 — 적용 뒤 고칠 곳 안내 (T-372)"""
+    from app.services import code_layout
+
+    return await sample_brand.sample_blocks(
+        db, tenant_id, await code_layout.current_code(db, tenant_id)
+    )
 
 
 async def apply_template(
@@ -896,6 +907,10 @@ async def reset_template(
     )
     await _set_deleted(db, tenant_id, hidden_ids, deleted=True)
     created_ids = await copy_sample_sections(db, tenant_id, template)
+    from app.services import code_layout
+
+    # 예시 문장의 가상 상호 → 내 사업체 이름 (T-372)
+    await sample_brand.rebrand_samples(db, tenant_id, code_layout.owner_code(template))
     menu_before = await site_service.clear_menu(db, tenant_id)
 
     db.add(
