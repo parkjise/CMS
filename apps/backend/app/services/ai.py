@@ -13,6 +13,7 @@ import re
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable
 from datetime import UTC, datetime
+from typing import Any
 
 from fastapi import HTTPException, status
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage
@@ -115,15 +116,19 @@ def _llm_options() -> dict[str, str]:
     return options
 
 
-def _get_llm():  # pragma: no cover - 외부 의존성(네트워크)이라 단위 테스트에서 모킹
+def _get_llm(**extra: Any):  # pragma: no cover - 외부 의존성(네트워크)이라 모킹
+    """extra: 호출마다 다른 값 (생각 단계 · 재시도 횟수 등, T-364)"""
     from langchain_openai import ChatOpenAI
 
-    return ChatOpenAI(temperature=0.8, **_llm_options())
+    options: dict[str, Any] = {"temperature": 0.8, **_llm_options(), **extra}
+    return ChatOpenAI(**options)
 
 
-async def _call_model(messages: list) -> tuple[str, int]:  # pragma: no cover
+async def _call_model(  # pragma: no cover
+    messages: list, **extra: Any
+) -> tuple[str, int]:
     """LLM 호출 → (content, tokens_used). 테스트에서 monkeypatch 대상."""
-    llm = _get_llm()
+    llm = _get_llm(**extra)
     result = await llm.ainvoke(messages)
     content = result.content if isinstance(result.content, str) else str(result.content)
     tokens = 0

@@ -1,4 +1,5 @@
-import { ArrowDown, ArrowUp, Lock, RotateCcw } from 'lucide-react'
+import { useState } from 'react'
+import { ArrowDown, ArrowUp, Lock, RotateCcw, Sparkles } from 'lucide-react'
 import type { TransitionPlan, TransitionPlanUpdate } from '@/hooks/useTransitionPlans'
 import { SwitchBadge } from '@/components/templates/SwitchDetailPanel'
 import { layoutLabel, MOVABLE, orderedSections } from '@/lib/transitionChoices'
@@ -13,6 +14,7 @@ interface TransitionBlockChoicesProps {
 /**
  * 블록별 다른 디자인 · 위치 · 기본 배치로 복원 (T-362, 전환 기획서 3장 4단계).
  * 다른 디자인은 항목을 하나도 잃지 않는 공통 디자인만 고를 수 있다.
+ * AI 가 고른 블록은 'AI 추천'과 이유를 보여 준다 — 직접 고르거나 복원하면 잠긴다 (T-364).
  */
 const TransitionBlockChoices = ({
   plan,
@@ -20,6 +22,7 @@ const TransitionBlockChoices = ({
   pending,
   onChange,
 }: TransitionBlockChoicesProps) => {
+  const [reasonOpen, setReasonOpen] = useState<string>()
   const page = plan.detail.pages.find((p) => p.page_key === pageKey)
   if (!page) return null
   const sections = orderedSections(page, plan.manual_choices.orders?.[pageKey])
@@ -56,7 +59,28 @@ const TransitionBlockChoices = ({
                     직접 고름
                   </span>
                 )}
+                {design?.ai && (
+                  <span className="inline-flex items-center gap-0.5 text-xs text-violet-700">
+                    <Sparkles className="h-3 w-3" aria-hidden />
+                    AI 추천
+                  </span>
+                )}
               </div>
+              {design?.ai && (
+                <div className="text-xs text-slate-600">
+                  <button
+                    type="button"
+                    aria-expanded={reasonOpen === section.id}
+                    onClick={() =>
+                      setReasonOpen(reasonOpen === section.id ? undefined : section.id)
+                    }
+                    className="text-violet-700 underline-offset-2 hover:underline"
+                  >
+                    이유 보기
+                  </button>
+                  {reasonOpen === section.id && <p className="mt-0.5">{design.ai.message}</p>}
+                </div>
+              )}
               {(design || index >= 0) && (
                 <div className="flex flex-wrap items-center gap-1">
                   {design && (
@@ -99,7 +123,7 @@ const TransitionBlockChoices = ({
                       </button>
                     </>
                   )}
-                  {design?.locked && (
+                  {(design?.locked || design?.ai) && (
                     <button
                       type="button"
                       disabled={pending}

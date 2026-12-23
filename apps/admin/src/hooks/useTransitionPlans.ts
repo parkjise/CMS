@@ -30,6 +30,33 @@ export interface TransitionPlan {
   manual_choices: TransitionChoices
   /** 적용한 시각 (T-363) */
   applied_at?: string | null
+  /** AI 배치 추천 안내 (T-364) — 켜져 있는지 · 분석할 블록 수 · 남은 횟수 */
+  ai?: TransitionAiInfo | null
+}
+
+/** AI 사용량 — 문구 추천 · AI 보조와 함께 세는 이번 달 한도 */
+export interface AiUsage {
+  used: number
+  limit: number | null
+  remaining: number | null
+}
+
+export interface TransitionAiInfo {
+  available: boolean
+  eligible: number
+  usage: AiUsage
+}
+
+/** AI 배치 추천 결과 — 실패 · 한도 초과여도 기본 배치로 적용할 수 있다 */
+export type TransitionAiOutcome = 'recommended' | 'cached' | 'none' | 'limit' | 'failed'
+
+export interface TransitionRecommendResult {
+  outcome: TransitionAiOutcome
+  message: string
+  analyzed: number
+  picked: number
+  usage: AiUsage
+  plan: TransitionPlan
 }
 
 /** 직접 고른 배치 — 블록별 디자인 · 페이지별 내 블록 순서 · 추가할 예시 페이지 */
@@ -37,6 +64,8 @@ export interface TransitionChoices {
   layouts?: Record<string, string>
   orders?: Record<string, string[]>
   add_pages?: string[]
+  /** AI 추천 (T-364) — 직접 고른 layouts 가 먼저 */
+  ai?: Record<string, { layout: string; reason: string }>
 }
 
 /** 고르기 요청 — 보낸 것만 바뀐다. 디자인 null 은 기본 배치로 복원 */
@@ -120,6 +149,26 @@ export function useApplyTransitionPlan(planId: string | undefined) {
       void queryClient.invalidateQueries({ queryKey: ['sections'] })
       void queryClient.invalidateQueries({ queryKey: ['pages'] })
     },
+    onError: (error) => {
+      if (isAxiosError(error) && error.response?.status === 409) {
+        void queryClient.invalidateQueries({ queryKey: planKey(planId) })
+      }
+    },
+    meta: { useGlobalError: false },
+  })
+}
+
+/** AI 배치 추천 받기 (T-364) — 보고 있는 버전으로, 그 사이 바뀌었으면 409 */
+export function useRecommendTransitionLayouts(planId: string | undefined) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (version: number): Promise<TransitionRecommendResult> => {
+      const { data } = await api.post(`/v1/transition-plans/${planId}/recommendations`, {
+        version,
+      })
+      return data.data
+    },
+    onSuccess: (result) => queryClient.setQueryData(planKey(result.plan.id), result.plan),
     onError: (error) => {
       if (isAxiosError(error) && error.response?.status === 409) {
         void queryClient.invalidateQueries({ queryKey: planKey(planId) })

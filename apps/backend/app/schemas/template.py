@@ -4,6 +4,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from app.schemas.ai_assist import AssistUsage
+
 
 class TemplateResponse(BaseModel):
     id: uuid.UUID
@@ -79,6 +81,15 @@ class TemplateSwitchImpact(BaseModel):
     menu_carried: bool = False
 
 
+class SwitchDesignAi(BaseModel):
+    """AI 배치 추천 (T-364) — 서버가 후보 · 사유 코드를 검사한 것만"""
+
+    layout: str
+    reason: str
+    # 사유 코드에 맞춘 한국어 문구
+    message: str = ""
+
+
 class SwitchDesign(BaseModel):
     """고를 수 있는 공통 디자인 — 항목을 하나도 잃지 않는 것만 (T-362)"""
 
@@ -89,6 +100,8 @@ class SwitchDesign(BaseModel):
     layout: str
     # 관리자가 직접 골라 잠근 블록 — AI 다시 추천에서 뺀다
     locked: bool = False
+    # AI 가 추천해 쓰고 있는 디자인 — 직접 고르면 사라진다 (T-364)
+    ai: SwitchDesignAi | None = None
 
 
 class SwitchSectionDetail(BaseModel):
@@ -224,6 +237,8 @@ class TransitionPlanResponse(BaseModel):
     changed: TransitionPlanChanged
     # 적용한 시각 (T-363)
     applied_at: datetime | None = None
+    # AI 배치 추천을 쓸 수 있는지 · 분석할 블록 수 · 남은 횟수 (T-364)
+    ai: "TransitionAiInfo | None" = None
 
 
 class TransitionPreviewResponse(BaseModel):
@@ -254,3 +269,36 @@ class TransitionPlanApply(BaseModel):
 
     version: int
     idempotency_key: str = Field(min_length=8, max_length=100)
+
+
+class TransitionAiInfo(BaseModel):
+    """AI 배치 추천 전 안내 (T-364) — 부르기 전에 분석 범위와 남은 횟수를 보여 준다"""
+
+    # 사이트 AI 보조가 켜져 있는지
+    available: bool
+    # 다시 추천받을 수 있는 블록 수 (후보 둘 이상 · 직접 고르지 않음, 최대 20)
+    eligible: int
+    usage: AssistUsage
+
+
+class TransitionRecommend(BaseModel):
+    """AI 배치 추천 받기 (T-364) — 보고 있는 전환안 버전"""
+
+    version: int
+
+
+class TransitionRecommendResponse(BaseModel):
+    """AI 배치 추천 결과 — 실패 · 한도 초과여도 전환안은 기본 배치로 쓸 수 있다.
+
+    outcome: recommended · cached · none(분석할 블록 없음) · limit · failed
+    """
+
+    outcome: str
+    message: str
+    analyzed: int
+    picked: int
+    usage: AssistUsage
+    plan: TransitionPlanResponse
+
+
+TransitionPlanResponse.model_rebuild()

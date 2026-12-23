@@ -130,10 +130,13 @@ def _diff(old: dict[str, str], new: dict[str, str]) -> list[str]:
 
 # 직접 고른 배치 (T-362) — manual_choices 모양
 # {"layouts": {원본 블록 id: 공통 목록}, "orders": {페이지: [블록 id]},
-#  "add_pages": [새 예시 페이지]}
+#  "add_pages": [새 예시 페이지],
+#  "ai": {원본 블록 id: {"layout": 공통 목록, "reason": 사유 코드}}}
+# ai 는 AI 배치 추천(T-364) — 직접 고른 layouts 가 언제나 먼저다
 CHOICE_LAYOUTS = "layouts"
 CHOICE_ORDERS = "orders"
 CHOICE_ADD_PAGES = "add_pages"
+CHOICE_AI = "ai"
 # 위치를 바꿀 수 있는 블록 — 내 블록이 그대로 남거나 공통 블록으로 바뀌는 것
 MOVABLE = (template_impact.KEPT, template_impact.COMMON)
 
@@ -146,8 +149,56 @@ ERR_BAD_ORDER = "같은 페이지의 블록만 순서를 바꿀 수 있어요."
 ERR_BAD_PAGE = "추가할 수 있는 메뉴가 아니에요."
 
 
-def _layouts(choices: dict | None) -> dict[str, str]:
+# AI 배치 추천 사유 코드 → 화면 문구 (T-364, 기획서 5장) — 이 밖의 코드는 버린다
+AI_REASONS: dict[str, str] = {
+    "long_descriptions": "설명이 길어 사진과 글을 나란히 놓는 배치가 읽기 편해요.",
+    "short_items": "항목이 짧아 한눈에 보이는 카드가 잘 맞아요.",
+    "photo_compare": "사진을 나란히 비교해 보기 좋은 배치예요.",
+    "time_flow": "날짜 순서가 중요해 보여 시간 흐름대로 놓았어요.",
+    "question_answer": "질문과 답이라 펼쳐 보는 목록이 잘 맞아요.",
+    "people": "사람 소개라 사진과 이름이 잘 보이는 배치예요.",
+    "many_items": "항목이 많아 간단한 목록이 훑어보기 편해요.",
+    "keep_default": "지금 기본 배치가 내용에 가장 잘 맞아요.",
+}
+
+
+def _manual_layouts(choices: dict | None) -> dict[str, str]:
+    """관리자가 직접 고른 디자인 — 잠긴 블록"""
     return dict((choices or {}).get(CHOICE_LAYOUTS) or {})
+
+
+def ai_picks(choices: dict | None) -> dict[str, dict[str, str]]:
+    return dict((choices or {}).get(CHOICE_AI) or {})
+
+
+def _layouts(choices: dict | None) -> dict[str, str]:
+    """실제로 쓸 디자인 — AI 추천 위에 직접 고른 것"""
+    picked = {k: v["layout"] for k, v in ai_picks(choices).items() if v.get("layout")}
+    return {**picked, **_manual_layouts(choices)}
+
+
+def _mark_choices(result: dict, choices: dict | None) -> dict:
+    """블록 디자인에 잠김(직접 고름) · AI 추천 표시를 단다"""
+    manual = _manual_layouts(choices)
+    picks = ai_picks(choices)
+    for page in result.get("pages", []):
+        for row in page.get("sections", []):
+            design = row.get("design")
+            if not design:
+                continue
+            key = str(row["id"])
+            design["locked"] = key in manual
+            pick = picks.get(key)
+            design["ai"] = (
+                {
+                    "layout": pick["layout"],
+                    "reason": pick["reason"],
+                    "message": AI_REASONS.get(pick["reason"], ""),
+                }
+                if pick and key not in manual
+                else None
+            )
+    return result
 
 
 async def _compute(
@@ -160,7 +211,9 @@ async def _compute(
     detail = await template_impact.switch_detail(
         db, tenant_id, template.id, _layouts(choices) or None
     )
-    result = TemplateSwitchDetail.model_validate(detail).model_dump(mode="json")
+    result = _mark_choices(
+        TemplateSwitchDetail.model_validate(detail).model_dump(mode="json"), choices
+    )
     validation = {
         "blocking": result["summary"]["blocking"],
         "blocked": result["blocked"],
@@ -371,12 +424,20 @@ def clean_choices(choices: dict, result: dict) -> tuple[dict, list[str]]:
     movable = _movable(result)
     dropped: list[str] = []
     layouts: dict[str, str] = {}
-    for section_id, layout in _layouts(choices).items():
+    for section_id, layout in _manual_layouts(choices).items():
         design = rows.get(section_id, ("", {}))[1].get("design")
         if design and layout in design["candidates"]:
             layouts[section_id] = layout
         else:
             dropped.append(section_id)
+    # AI 추천은 관리자가 고른 것이 아니다 — 맞지 않으면 조용히 뺀다
+    picks = {
+        section_id: pick
+        for section_id, pick in ai_picks(choices).items()
+        if (design := rows.get(section_id, ("", {}))[1].get("design"))
+        and pick.get("layout") in design["candidates"]
+        and section_id not in layouts
+    }
     orders: dict[str, list[str]] = {}
     for page_key, ids in (choices.get(CHOICE_ORDERS) or {}).items():
         if sorted(ids) == sorted(movable.get(page_key, [])):
@@ -393,6 +454,8 @@ def clean_choices(choices: dict, result: dict) -> tuple[dict, list[str]]:
         cleaned[CHOICE_ORDERS] = orders
     if added:
         cleaned[CHOICE_ADD_PAGES] = added
+    if picks:
+        cleaned[CHOICE_AI] = picks
     return cleaned, dropped
 
 
@@ -410,12 +473,19 @@ def merge_choices(
     """요청한 선택을 검사해 합친다 — 고를 수 없는 것은 400"""
     rows = _rows(result)
     movable = _movable(result)
-    merged_layouts = _layouts(choices)
+    merged_layouts = _manual_layouts(choices)
+    picks = ai_picks(choices)
     for section_id, layout in (layouts or {}).items():
         design = rows.get(section_id, ("", {}))[1].get("design")
         if not design:
             raise _bad(ERR_BAD_LAYOUT)
-        if layout is None or layout == design["default"]:
+        if layout is not None and layout not in design["candidates"]:
+            raise _bad(ERR_BAD_LAYOUT)
+        # 직접 고르면 AI 추천은 버리고 잠근다 (T-364)
+        had_pick = picks.pop(section_id, None) is not None
+        if had_pick:
+            merged_layouts[section_id] = layout or design["default"]
+        elif layout is None or layout == design["default"]:
             # 기본 배치로 복원
             merged_layouts.pop(section_id, None)
         elif layout in design["candidates"]:
@@ -444,6 +514,8 @@ def merge_choices(
         merged[CHOICE_ORDERS] = merged_orders
     if added:
         merged[CHOICE_ADD_PAGES] = added
+    if picks:
+        merged[CHOICE_AI] = picks
     return merged
 
 

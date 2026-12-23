@@ -4,6 +4,7 @@ import { ArrowLeft, RefreshCw } from 'lucide-react'
 import { Button, Modal, toast } from '@cms/ui'
 import { PageTitle } from '@/components/layout/PageTitle'
 import { SwitchBadge } from '@/components/templates/SwitchDetailPanel'
+import TransitionAiRecommend from '@/components/templates/TransitionAiRecommend'
 import TransitionBlockChoices from '@/components/templates/TransitionBlockChoices'
 import {
   type TransitionPlan,
@@ -11,6 +12,7 @@ import {
   type TransitionPreview,
   useApplyTransitionPlan,
   useCreateTransitionPlan,
+  useRecommendTransitionLayouts,
   useTransitionPlan,
   useTransitionPreview,
   useUpdateTransitionPlan,
@@ -82,6 +84,7 @@ export function TransitionPreviewPage() {
   const preview = useTransitionPreview()
   const update = useUpdateTransitionPlan(planId)
   const apply = useApplyTransitionPlan(planId)
+  const recommend = useRecommendTransitionLayouts(planId)
   const navigate = useNavigate()
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [link, setLink] = useState<TransitionPreview>()
@@ -115,6 +118,7 @@ export function TransitionPreviewPage() {
   }, [planId, status, planVersion])
 
   const reload = () => {
+    recommend.reset()
     if (!current || current.status !== 'DRAFT') {
       makePlan()
       return
@@ -128,10 +132,16 @@ export function TransitionPreviewPage() {
     if (!current) return
     update.mutate({ version: current.version, ...body })
   }
+  // AI 배치 추천 (T-364) — 보고 있는 버전으로, 결과는 미리보기에만
+  const askAi = () => {
+    if (!current) return
+    recommend.mutate(current.version)
+  }
+  const busy = update.isPending || recommend.isPending
   // 같은 버전을 다시 누르면 같은 키 — 서버가 앞 결과를 돌려준다
   const applyKey = useMemo(newKey, [planId, current?.version])
   const blocking = current?.validation.blocking ?? 0
-  const canApply = status === 'DRAFT' && blocking === 0 && !update.isPending
+  const canApply = status === 'DRAFT' && blocking === 0 && !busy
   const confirmApply = () => {
     if (!current) return
     apply.mutate(
@@ -301,7 +311,7 @@ export function TransitionPreviewPage() {
                         <input
                           type="checkbox"
                           checked={chosenPages.has(page.page_key)}
-                          disabled={update.isPending || status !== 'DRAFT'}
+                          disabled={busy || status !== 'DRAFT'}
                           onChange={() => togglePage(page.page_key)}
                         />
                         {page.title}
@@ -312,10 +322,20 @@ export function TransitionPreviewPage() {
               </section>
             )}
             {status === 'DRAFT' && (
+              <TransitionAiRecommend
+                plan={current}
+                pending={recommend.isPending}
+                disabled={update.isPending}
+                result={recommend.data}
+                error={recommend.error}
+                onRecommend={askAi}
+              />
+            )}
+            {status === 'DRAFT' && (
               <TransitionBlockChoices
                 plan={current}
                 pageKey={pageKey}
-                pending={update.isPending}
+                pending={busy}
                 onChange={choose}
               />
             )}

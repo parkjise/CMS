@@ -22,7 +22,10 @@ from app.schemas.template import (
     TransitionPlanResponse,
     TransitionPlanUpdate,
     TransitionPreviewResponse,
+    TransitionRecommend,
+    TransitionRecommendResponse,
 )
+from app.services import transition_ai
 from app.services import transition_plan as plan_service
 
 router = APIRouter(prefix="/transition-plans", tags=["templates"])
@@ -48,6 +51,7 @@ async def plan_response(
         validation=plan.validation or {},
         changed=TransitionPlanChanged.model_validate(plan.changed or {}),
         applied_at=plan.applied_at,
+        ai=await transition_ai.ai_info(db, tenant_id, plan),
     )
 
 
@@ -133,5 +137,33 @@ async def create_transition_preview(
             ),
             expires_in=plan_service.PREVIEW_TTL_SECONDS,
             version=plan.version,
+        )
+    )
+
+
+@router.post(
+    "/{plan_id}/recommendations",
+    response_model=ApiResponse[TransitionRecommendResponse],
+    dependencies=[Depends(require_feature("TEMPLATE_SELECT"))],
+)
+async def recommend_transition_layouts(
+    plan_id: uuid.UUID,
+    body: TransitionRecommend,
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: uuid.UUID = Depends(get_tenant_id),
+):
+    """AI 배치 추천 (T-364) — 후보가 여럿인 블록만, 실패 · 한도 초과면 기본 배치"""
+    plan, outcome = await transition_ai.recommend(
+        db, tenant_id, current_user, plan_id, body.version
+    )
+    return ApiResponse.ok(
+        TransitionRecommendResponse(
+            outcome=outcome.outcome,
+            message=transition_ai.MESSAGES[outcome.outcome],
+            analyzed=outcome.analyzed,
+            picked=outcome.picked,
+            usage=outcome.usage,
+            plan=await plan_response(db, tenant_id, plan),
         )
     )

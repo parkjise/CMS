@@ -54,6 +54,10 @@ class Settings(BaseSettings):
     # 개발에서만 Gemini 등 다른 회사 키로 시험할 때 바꾼다 (키는 OPENAI_API_KEY)
     ai_base_url: str = ""
     ai_model: str = "gpt-4o-mini"
+    # 템플릿 전환 AI 배치 추천 (T-364) — 생각 단계(비우면 모델 기본값 · Gemini 는 low)
+    # 와 응답을 기다릴 최대 시간. 넘으면 기본 배치로 둔다
+    ai_layout_reasoning_effort: str = ""
+    ai_layout_timeout_seconds: float = 8.0
     # AI 비용 최적화 (T-073)
     ai_cache_ttl_seconds: int = 3600  # 동일 입력 문구 추천 캐시 (1시간)
     ai_rate_limit_per_minute: int = 10  # 테넌트당 분당 AI 호출 한도 (비정상 사용 차단)
