@@ -45,6 +45,8 @@ class TemplateApplyRequest(BaseModel):
     # keep(기본): 콘텐츠 유지 / replace_with_sample: 샘플로 교체
     # (기획서 11.8 — 관리자 화면에서 확인 모달 필수)
     content_mode: Literal["keep", "replace_with_sample"] = "keep"
+    # 내가 정한 블록 디자인(글자 크기 · 색 · 여백)도 옮기기 — 기본은 새 디자인 (T-373)
+    keep_style: bool = False
 
 
 class TemplateCssOverrideUpdate(BaseModel):
@@ -202,6 +204,26 @@ class SwitchBlockedSection(BaseModel):
     reason: str
 
 
+class SwitchStyleDropped(BaseModel):
+    """옮기지 못하는 디자인 칸 하나 (T-373)"""
+
+    device: str
+    key: str
+    reason: str
+    message: str
+
+
+class SwitchStyleMove(BaseModel):
+    """내가 정한 디자인 유지를 고르면 — 블록 하나의 옮길 칸 수 · 못 옮기는 칸 (T-373)"""
+
+    section_id: uuid.UUID
+    page_key: str
+    page_title: str
+    label: str
+    kept_count: int
+    dropped: list[SwitchStyleDropped] = []
+
+
 class TemplateSwitchDetail(BaseModel):
     """템플릿 전환 영향 상세 — 저장 없이 계산 (T-354, '내 콘텐츠 유지' 기준)"""
 
@@ -215,6 +237,8 @@ class TemplateSwitchDetail(BaseModel):
     blocked: list[SwitchBlockedSection] = []
     # 예시 그대로라 빠지는 페이지 — 제외 후보 (T-359)
     excluded_pages: list[SwitchNewPage] = []
+    # 고객이 정한 블록 디자인 — 유지를 고르면 옮길 것 · 못 옮기는 것 (T-373)
+    styles: list[SwitchStyleMove] = []
 
 
 class TransitionPlanChanged(BaseModel):
@@ -270,12 +294,14 @@ class TransitionPlanUpdate(BaseModel):
     보낸 것만 바뀐다. layouts 값이 null 이거나 기본 디자인이면 기본 배치로 복원,
     orders 는 그 페이지의 내 블록 id 전체를 새 순서로,
     add_pages 는 추가할 예시 페이지 전체.
+    keep_style 은 내가 정한 블록 디자인도 옮기기 (T-373) — 미리보기 · 적용이 따른다.
     """
 
     version: int
     layouts: dict[str, str | None] | None = None
     orders: dict[str, list[str]] | None = None
     add_pages: list[str] | None = None
+    keep_style: bool | None = None
 
 
 class TemplateRollbackRequest(BaseModel):

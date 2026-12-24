@@ -1,0 +1,205 @@
+"""템플릿을 바꿀 때 고객이 정한 블록 디자인을 옮긴다 (T-373, QA P1-02 · 기획서 11.12).
+
+전환하면 새 템플릿 블록 · 공통 블록 사본에는 글 · 이미지만 옮겨져 `sections.style`
+(PC · 태블릿 · 휴대폰 여백 · 배경 · 글자 크기 · 굵기 · 색 …)이 비었다.
+
+- 기본은 새 템플릿 디자인 — 관리자가 '내가 정한 디자인 유지'를 고르면 짝지은 새 블록에
+  맞는 칸만 옮긴다. 못 옮기는 칸은 이유와 함께 전환 확인 창에 미리 보여 준다
+- 미리보기와 적용이 같은 함수(`plan_moves`)를 써서 목록과 결과가 같다
+- 원본 블록은 style 째 보관된다 — 되돌리면 유지를 골랐든 아니든 원래 디자인으로
+- 값은 홈페이지 CSS 로 그대로 들어가므로 옮기기 전에 `SectionStyle` 검사를 다시 거친다
+"""
+
+from dataclasses import dataclass, field
+from typing import Any
+from uuid import UUID
+
+from pydantic import ValidationError
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models.section import Section
+from app.schemas.section_style import SectionStyle
+
+DEVICES = ("pc", "tablet", "mobile")
+# 휴대폰은 태블릿 → PC, 태블릿은 PC 값을 따른다 (홈페이지 미디어 쿼리 순서)
+FALLBACK = {
+    "pc": ("pc",),
+    "tablet": ("tablet", "pc"),
+    "mobile": ("mobile", "tablet", "pc"),
+}
+
+# 같은 종류 블록끼리만 — 목록 · 카드 · 사진 배치는 블록 모양에 따라 닿는 곳이 다르다
+SAME_TYPE_KEYS = frozenset(
+    {
+        "columns",
+        "gap",
+        "cardBorder",
+        "cardShadow",
+        "cardRadius",
+        "mediaPosition",
+        "mediaRatio",
+    }
+)
+# 코드형 템플릿이 그리지 않는 칸 — 관리자 디자인 탭도 코드형에선 숨긴다 (styleSchema.ts)
+CODE_EXCLUDED_KEYS = frozenset({"accent", "faqSingle", "faqFirstOpen"})
+TEXT_COLOR = "textColor"
+BACKGROUND_KEYS = ("bgColor", "bgImage")
+
+REASON_SHAPE = "shape"
+REASON_CODE = "code"
+REASON_CONTRAST = "contrast"
+REASON_INVALID = "invalid"
+REASON_MESSAGES = {
+    REASON_SHAPE: "블록 모양이 달라 옮기지 않아요",
+    REASON_CODE: "새 템플릿이 쓰지 않는 칸이에요",
+    REASON_CONTRAST: "배경이 바뀌어 글자가 안 보일 수 있어요",
+    REASON_INVALID: "저장 형식이 맞지 않아 옮기지 않아요",
+}
+
+
+@dataclass
+class StyleMove:
+    """새 블록 하나에 옮길 디자인과 못 옮기는 칸"""
+
+    target_id: UUID
+    source_id: UUID
+    style: dict[str, dict[str, Any]] = field(default_factory=dict)
+    dropped: list[dict[str, str]] = field(default_factory=list)
+
+    @property
+    def kept_count(self) -> int:
+        return sum(len(values) for values in self.style.values())
+
+
+def _has_background(style: dict[str, dict[str, Any]], device: str) -> bool:
+    """이 기기에서 보이는 배경을 고객이 정했나 — 휴대폰은 태블릿 · PC 값도"""
+    return any(
+        (style.get(d) or {}).get(key)
+        for d in FALLBACK[device]
+        for key in BACKGROUND_KEYS
+    )
+
+
+def _dropped(device: str, key: str, reason: str) -> dict[str, str]:
+    return {
+        "device": device,
+        "key": key,
+        "reason": reason,
+        "message": REASON_MESSAGES[reason],
+    }
+
+
+def compute(
+    source_style: dict[str, Any] | None,
+    source_type: str,
+    target_type: str,
+    code_renderer: bool = True,
+) -> tuple[dict[str, dict[str, Any]], list[dict[str, str]]]:
+    """원본 블록 디자인 → (옮길 디자인, 못 옮기는 칸 목록)"""
+    if not isinstance(source_style, dict) or not source_style:
+        return {}, []
+    try:
+        clean = SectionStyle.model_validate(source_style).stored()
+    except ValidationError:
+        # 예전 형식 · 손상된 값 — 하나도 옮기지 않고 알린다
+        invalid = [
+            _dropped(device, str(key), REASON_INVALID)
+            for device in DEVICES
+            if isinstance(source_style.get(device), dict)
+            for key in source_style[device]
+        ]
+        return {}, invalid
+    out: dict[str, dict[str, Any]] = {}
+    dropped: list[dict[str, str]] = []
+    for device in DEVICES:
+        values = clean.get(device) or {}
+        kept: dict[str, Any] = {}
+        for key, value in values.items():
+            if code_renderer and key in CODE_EXCLUDED_KEYS:
+                dropped.append(_dropped(device, key, REASON_CODE))
+            elif key in SAME_TYPE_KEYS and source_type != target_type:
+                dropped.append(_dropped(device, key, REASON_SHAPE))
+            elif key == TEXT_COLOR and not _has_background(clean, device):
+                dropped.append(_dropped(device, key, REASON_CONTRAST))
+            else:
+                kept[key] = value
+        if kept:
+            out[device] = kept
+    return out, dropped
+
+
+async def plan_moves(
+    db: AsyncSession,
+    tenant_id: UUID,
+    pairs: dict[UUID, UUID],
+    code_renderer: bool = True,
+) -> list[StyleMove]:
+    """{새 블록 id: 원본 블록 id} → 디자인이 있는 원본만 옮길 계획"""
+    if not pairs:
+        return []
+    ids = set(pairs) | set(pairs.values())
+    sections = {
+        s.id: s
+        for s in (
+            await db.execute(
+                select(Section).where(
+                    Section.tenant_id == tenant_id, Section.id.in_(list(ids))
+                )
+            )
+        ).scalars()
+    }
+    moves: list[StyleMove] = []
+    for target_id, source_id in pairs.items():
+        target = sections.get(target_id)
+        source = sections.get(source_id)
+        if target is None or source is None or not source.style:
+            continue
+        style, dropped = compute(
+            source.style, source.section_type, target.section_type, code_renderer
+        )
+        if style or dropped:
+            moves.append(
+                StyleMove(
+                    target_id=target_id,
+                    source_id=source_id,
+                    style=style,
+                    dropped=dropped,
+                )
+            )
+    return moves
+
+
+async def apply_moves(db: AsyncSession, tenant_id: UUID, moves: list[StyleMove]) -> int:
+    """새 블록에 디자인을 넣는다 — 넣은 블록 수. commit 은 부른 쪽에서.
+
+    새 블록은 이번 전환에서 만든 것이라 되돌리면 블록째 정리된다 (원본은 보관)
+    """
+    targets = [m for m in moves if m.style]
+    if not targets:
+        return 0
+    sections = {
+        s.id: s
+        for s in (
+            await db.execute(
+                select(Section).where(
+                    Section.tenant_id == tenant_id,
+                    Section.id.in_([m.target_id for m in targets]),
+                )
+            )
+        ).scalars()
+    }
+    count = 0
+    for move in targets:
+        section = sections.get(move.target_id)
+        if section is None:
+            continue
+        # 새 템플릿 예시에 디자인이 있으면 그 위에 고객 값을 덮는다
+        merged = {
+            device: {**((section.style or {}).get(device) or {}), **values}
+            for device, values in move.style.items()
+        }
+        section.style = {**(section.style or {}), **merged}
+        count += 1
+    await db.flush()
+    return count

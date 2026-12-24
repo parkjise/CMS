@@ -80,6 +80,7 @@ async def apply_template(
         body.template_id,
         current_user.id,
         content_mode=body.content_mode,
+        keep_style=body.keep_style,
     )
     response = TenantTemplateOverrideResponse.model_validate(override)
     response.added_section_count = added

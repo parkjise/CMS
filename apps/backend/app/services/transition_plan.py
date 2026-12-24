@@ -137,6 +137,8 @@ CHOICE_LAYOUTS = "layouts"
 CHOICE_ORDERS = "orders"
 CHOICE_ADD_PAGES = "add_pages"
 CHOICE_AI = "ai"
+# 내가 정한 블록 디자인도 옮기기 (T-373)
+CHOICE_KEEP_STYLE = "keep_style"
 # 위치를 바꿀 수 있는 블록 — 내 블록이 그대로 남거나 공통 블록으로 바뀌는 것
 MOVABLE = (template_impact.KEPT, template_impact.COMMON)
 
@@ -169,6 +171,10 @@ def _manual_layouts(choices: dict | None) -> dict[str, str]:
 
 def ai_picks(choices: dict | None) -> dict[str, dict[str, str]]:
     return dict((choices or {}).get(CHOICE_AI) or {})
+
+
+def keeps_style(choices: dict | None) -> bool:
+    return bool((choices or {}).get(CHOICE_KEEP_STYLE))
 
 
 def _layouts(choices: dict | None) -> dict[str, str]:
@@ -456,6 +462,8 @@ def clean_choices(choices: dict, result: dict) -> tuple[dict, list[str]]:
         cleaned[CHOICE_ADD_PAGES] = added
     if picks:
         cleaned[CHOICE_AI] = picks
+    if keeps_style(choices):
+        cleaned[CHOICE_KEEP_STYLE] = True
     return cleaned, dropped
 
 
@@ -469,6 +477,7 @@ def merge_choices(
     layouts: dict[str, str | None] | None,
     orders: dict[str, list[str]] | None,
     add_pages: list[str] | None,
+    keep_style: bool | None = None,
 ) -> dict:
     """요청한 선택을 검사해 합친다 — 고를 수 없는 것은 400"""
     rows = _rows(result)
@@ -516,6 +525,8 @@ def merge_choices(
         merged[CHOICE_ADD_PAGES] = added
     if picks:
         merged[CHOICE_AI] = picks
+    if keeps_style(choices) if keep_style is None else keep_style:
+        merged[CHOICE_KEEP_STYLE] = True
     return merged
 
 
@@ -527,6 +538,7 @@ async def update_plan(
     layouts: dict[str, str | None] | None = None,
     orders: dict[str, list[str]] | None = None,
     add_pages: list[str] | None = None,
+    keep_style: bool | None = None,
 ) -> TemplateTransitionPlan:
     """블록별 디자인 · 위치 · 새 메뉴를 고른다 — 다시 검증하고 전환안 버전을 올린다.
 
@@ -543,7 +555,7 @@ async def update_plan(
             status_code=status.HTTP_409_CONFLICT, detail=ERR_STALE_VERSION
         )
     choices = merge_choices(
-        plan.manual_choices or {}, plan.result, layouts, orders, add_pages
+        plan.manual_choices or {}, plan.result, layouts, orders, add_pages, keep_style
     )
     template = await _code_template(db, plan.template_id)
     result, validation = await _compute(db, tenant_id, template, choices)
@@ -707,7 +719,11 @@ async def preview_site(
     try:
         choices = plan.manual_choices or {}
         switched = await template_service.switch_changes(
-            db, tenant_id, template, _layouts(choices) or None
+            db,
+            tenant_id,
+            template,
+            _layouts(choices) or None,
+            keep_style=keeps_style(choices),
         )
         await _apply_orders(
             db, choices.get(CHOICE_ORDERS) or {}, switched.kept.converted
@@ -832,7 +848,12 @@ async def apply_plan(
     template = await _code_template(db, plan.template_id)
     choices = plan.manual_choices or {}
     applied = await template_service.apply_changes(
-        db, tenant_id, template, user_id, layouts=_layouts(choices) or None
+        db,
+        tenant_id,
+        template,
+        user_id,
+        layouts=_layouts(choices) or None,
+        keep_style=keeps_style(choices),
     )
     await _apply_orders(
         db, choices.get(CHOICE_ORDERS) or {}, applied.switched.kept.converted

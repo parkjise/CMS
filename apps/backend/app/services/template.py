@@ -15,7 +15,7 @@
 import json
 import logging
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
 from fastapi import HTTPException, status
@@ -37,7 +37,13 @@ from app.schemas.public_site import (
     PublicTemplateResponse,
     PublicTenantResponse,
 )
-from app.services import page_version, sample_brand, site_cache, template_keep
+from app.services import (
+    page_version,
+    sample_brand,
+    site_cache,
+    template_keep,
+    template_style,
+)
 from app.services.template_assets import resolve_sample_value
 from app.services.theme_content import ensure_theme_sections
 
@@ -409,6 +415,9 @@ class _Switched:
     relinked: dict[uuid.UUID, uuid.UUID]
     # 새 템플릿에 없는 페이지 · 블록을 남긴 결과 (T-359)
     kept: "template_keep.Kept"
+    # 고객이 정한 디자인을 옮길 계획 — 유지를 골랐을 때만 넣는다 (T-373)
+    style_moves: list["template_style.StyleMove"] = field(default_factory=list)
+    style_kept: bool = False
 
 
 async def _switch_changes(
@@ -417,9 +426,14 @@ async def _switch_changes(
     template: Template,
     replace: bool,
     layouts: dict[str, str] | None = None,
+    keep_style: bool = False,
 ) -> _Switched:
     """섹션 보관 · 되살림 · 샘플 · 글 옮기기 · 메뉴 옮기기. commit 하지 않는다 —
-    적용은 이어서 이력을 남기고 commit, 미리보기는 저장점째 되돌린다 (T-354)."""
+    적용은 이어서 이력을 남기고 commit, 미리보기는 저장점째 되돌린다 (T-354).
+
+    keep_style: 고객이 정한 블록 디자인을 짝지은 새 블록에 옮긴다 (T-373). 옮길 계획은
+    늘 계산해 미리보기에 보여 준다
+    """
     template_id = template.id
     from app.services import code_layout, template_carry
     from app.services import site_settings as site_service
@@ -436,6 +450,7 @@ async def _switch_changes(
     created_ids: list[uuid.UUID] = []
     filled_count = 0
     carried_count = 0
+    style_pairs: dict[uuid.UUID, uuid.UUID] = {}
     # 템플릿별 구성 보관 (T-307, 11.12) — 새 템플릿이 그리지 않는 섹션은 보관하고,
     # 그 템플릿을 쓰던 때 보관한 섹션은 되살린다 (샘플로 교체면 되살리지 않는다)
     code = code_layout.owner_code(template)
@@ -474,6 +489,15 @@ async def _switch_changes(
             fresh_pages,
             created_ids,
         )
+        # 디자인을 옮길 짝 — 블록 순서가 바뀌기 전에 (T-373)
+        style_pairs = await template_carry.paired_targets(
+            db,
+            tenant_id,
+            archived_ids,
+            _sample_pages(template),
+            fresh_pages,
+            created_ids,
+        )
         # 예전에 쓰던 구성으로 돌아가도 방금 템플릿에서 더 나중에 고친 글을 (T-329)
         carried_count += await template_carry.carry_into(
             db, tenant_id, archived_ids, unarchived_ids, values_before
@@ -500,9 +524,16 @@ async def _switch_changes(
             layouts=layouts,
         )
         created_ids = created_ids + kept.created_ids
+        for source_id, copy_ids in kept.converted.items():
+            for copy_id in copy_ids:
+                style_pairs[copy_id] = source_id
     else:
         # 테마형: 홈에 보일 섹션이 없는 종류만 시작 문구로 (T-055-A)
         created_ids, filled_count = await ensure_theme_sections(db, tenant_id, template)
+    # 고객이 정한 디자인 — 계획은 늘, 넣기는 유지를 골랐을 때만 (T-373)
+    style_moves = await template_style.plan_moves(db, tenant_id, style_pairs)
+    if keep_style and not replace:
+        await template_style.apply_moves(db, tenant_id, style_moves)
     # 새로 넣은 예시 문장의 가상 상호 → 내 사업체 이름 (T-372)
     await sample_brand.rebrand_samples(db, tenant_id, code)
     if created_ids or archived_ids or unarchived_ids or hidden_ids:
@@ -564,6 +595,8 @@ async def _switch_changes(
         menu_carried=menu_before is not None,
         relinked=relinked,
         kept=kept,
+        style_moves=style_moves,
+        style_kept=keep_style and not replace,
     )
 
 
@@ -580,13 +613,15 @@ async def switch_changes(
     tenant_id: uuid.UUID,
     template: Template,
     layouts: dict[str, str] | None = None,
+    keep_style: bool = False,
 ) -> _Switched:
     """전환 미리보기용 — '내 콘텐츠 유지' 적용과 같은 변경 (commit 없음, T-354).
 
     layouts: 전환안에서 고른 블록별 디자인 (T-362)
+    keep_style: 내가 정한 블록 디자인도 옮겨 본다 (T-373)
     """
     return await _switch_changes(
-        db, tenant_id, template, replace=False, layouts=layouts
+        db, tenant_id, template, replace=False, layouts=layouts, keep_style=keep_style
     )
 
 
@@ -606,6 +641,7 @@ async def apply_changes(
     user_id: uuid.UUID | None,
     content_mode: str = CONTENT_KEEP,
     layouts: dict[str, str] | None = None,
+    keep_style: bool = False,
 ) -> Applied:
     """템플릿을 바꾸는 검사 · DB 변경 · 되돌리기 이력 — commit 은 부른 쪽에서.
 
@@ -627,7 +663,9 @@ async def apply_changes(
     publish = await publish_plan(db, tenant_id)
     await ensure_no_drafts(db, tenant_id, publish)
 
-    sw = await _switch_changes(db, tenant_id, template, replace, layouts)
+    sw = await _switch_changes(
+        db, tenant_id, template, replace, layouts, keep_style=keep_style
+    )
     if sw.kept.blocked:
         # 새 템플릿에서 재현할 수 없는 고객 블록 — 원본을 지키려고 적용 안 함 (T-359)
         await db.rollback()
@@ -687,6 +725,7 @@ async def apply_template(
     template_id: uuid.UUID,
     user_id: uuid.UUID | None,
     content_mode: str = CONTENT_KEEP,
+    keep_style: bool = False,
 ) -> tuple[TenantTemplateOverride, int, int]:
     """템플릿을 적용한다. (적용 상태, 새로 추가 · 채운 섹션 수, 글을 옮긴 블록 수).
 
@@ -697,9 +736,12 @@ async def apply_template(
       비지 않도록 빠진 섹션만 샘플로 채우고, 되돌리면 그 섹션은 정리 (T-055-A)
     - content_mode=replace_with_sample: 현재 섹션을 숨기고 템플릿 샘플로 교체,
       교체 전 섹션은 이력의 content_snapshot 으로 롤백 가능 (기획서 11.8)
+    - keep_style: 내 콘텐츠 유지일 때 고객이 정한 블록 디자인도 옮긴다 (T-373)
     """
     template = await _get_template(db, template_id)
-    applied = await apply_changes(db, tenant_id, template, user_id, content_mode)
+    applied = await apply_changes(
+        db, tenant_id, template, user_id, content_mode, keep_style=keep_style
+    )
     sw = applied.switched
     override = sw.override
     await db.commit()

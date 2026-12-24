@@ -94,6 +94,7 @@ async def update_transition_plan(
         layouts=body.layouts,
         orders=body.orders,
         add_pages=body.add_pages,
+        keep_style=body.keep_style,
     )
     return ApiResponse.ok(await plan_response(db, tenant_id, plan))
 
@@ -112,7 +113,12 @@ async def apply_transition_plan(
 ):
     """검토한 전환안 적용 — 버전이 다르면 409 + 바뀐 것, 같은 키면 앞 결과 (T-363)"""
     plan = await plan_service.apply_plan(
-        db, tenant_id, plan_id, body.version, body.idempotency_key, current_user.id
+        db,
+        tenant_id,
+        plan_id,
+        body.version,
+        body.idempotency_key,
+        current_user.id,
     )
     # 출시 지표 — 블록 · 직접 고름 · AI 추천 유지 · AI 토큰 (T-365b)
     await transition_metrics.record_applied(db, current_user, tenant_id, plan)
