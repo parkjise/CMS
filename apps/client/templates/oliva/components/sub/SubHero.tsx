@@ -28,6 +28,9 @@ export function SubHero({ homeHref, pageTitle, ...props }: Props) {
   const { s, list, text, paras, image, id } = blockParts(props, 'oliva-sub-hero')
   const variant = s('variant')
   const alt = s('image_alt') || s('caption')
+  // 이탈리아어 제목이 없으면 국문 제목이 h1 (기본형과 같게) — 제목 크기 · 굵기도 여기에 걸린다 (T-373)
+  const krTag = s('title_it') ? 'p' : 'h1'
+  const krId = s('title_it') ? undefined : id
 
   const breadcrumb = (
     <nav className="oliva-breadcrumb" aria-label="현재 위치">
@@ -57,7 +60,7 @@ export function SubHero({ homeHref, pageTitle, ...props }: Props) {
             <div className="oliva-menu-intro__lead">
               {text('eyebrow', 'p', 'oliva-eyebrow', { maxLength: 60 })}
               {text('title_it', 'h1', 'oliva-menu-intro__it-title', { multiline: true, lang: 'it', id, maxLength: 60 })}
-              {text('title', 'p', 'oliva-menu-intro__kr-title', { multiline: true, maxLength: 60 })}
+              {text('title', krTag, 'oliva-menu-intro__kr-title', { multiline: true, id: krId, maxLength: 60 })}
               <div className="oliva-menu-intro__desc">{paras('description', undefined, 'line', 300)}</div>
               {text('signature', 'p', 'oliva-menu-intro__sig', { lang: 'it', maxLength: 60 })}
             </div>
@@ -104,7 +107,7 @@ export function SubHero({ homeHref, pageTitle, ...props }: Props) {
             <div className="oliva-res-hero__lead">
               {text('eyebrow', 'p', 'oliva-eyebrow', { maxLength: 60 })}
               {text('title_it', 'h1', 'oliva-res-hero__it-title', { lang: 'it', id, maxLength: 60 })}
-              {text('title', 'p', 'oliva-res-hero__kr-title', { maxLength: 60 })}
+              {text('title', krTag, 'oliva-res-hero__kr-title', { id: krId, maxLength: 60 })}
               <div className="oliva-res-hero__desc">{paras('description', undefined, 'line', 300)}</div>
             </div>
             <div className="oliva-res-hero__visual">
