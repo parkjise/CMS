@@ -1,7 +1,7 @@
 import { SAVED_DRAFT } from '@/lib/publishStatus'
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { EyeOff } from 'lucide-react'
+import { EyeOff, FileText, SlidersHorizontal } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from '@cms/ui'
 import { getFormForType } from '@/components/content/forms'
@@ -11,7 +11,7 @@ import { UnsavedFormDialog } from '@/components/layout/UnsavedFormDialog'
 import { MobileSettingsForm } from '@/components/content/forms/MobileSettingsForm'
 import { sectionTypeLabel } from '@/lib/sectionTypeLabels'
 import { useDirtyCapture } from '@/hooks/useDirtyCapture'
-import type { Page } from '@/hooks/usePages'
+import type { Page, PageAccessLevel } from '@/hooks/usePages'
 import { type DraftSection, pageDraftKey } from '@/hooks/usePageDraft'
 import { type SettingUpdate, useSection, useUpdateSection } from '@/hooks/useSection'
 import { useDesignSession } from '@/hooks/useDesignSession'
@@ -31,20 +31,24 @@ interface InspectorPanelProps {
   sections: DraftSection[]
 }
 
+/** [디자인] 안 작은 탭 — 위 [디자인] 탭과 이름이 겹치지 않게 '모양' (T-376) */
 const TABS: { key: InspectorTab; label: string }[] = [
-  { key: 'content', label: '콘텐츠' },
-  { key: 'design', label: '디자인' },
+  { key: 'content', label: '내용' },
+  { key: 'design', label: '모양' },
   { key: 'data', label: '데이터 연결' },
 ]
 
 /**
- * 디자인 편집기 우측 속성 패널 (T-269, PM-03) — [콘텐츠] [디자인] [데이터 연결] 탭.
- * 콘텐츠는 기존 섹션 폼(저장하면 캔버스를 다시 그린다), 디자인은 PM-04(V3-08),
- * 데이터 연결은 PM-05 패널(T-282).
+ * 스튜디오 오른쪽 패널 (T-269 → T-376, 스튜디오 기획 3장 · 목업) — 위 [페이지] [디자인] 탭.
+ * 아무것도 고르지 않으면 [페이지](이 페이지의 주소 · 검색 노출 · 공개 범위),
+ * 블록을 고르면 [디자인]으로 — 안에서 [내용](기존 섹션 폼, 저장하면 캔버스를 다시 그린다) ·
+ * [모양](PM-04, V3-08) · [데이터 연결](PM-05, T-282).
  */
 export function InspectorPanel({ page, sections }: InspectorPanelProps) {
   const tab = useDesignStore((s) => s.tab)
   const setTab = useDesignStore((s) => s.setTab)
+  const rightView = useDesignStore((s) => s.rightView)
+  const setRightView = useDesignStore((s) => s.setRightView)
   const selection = useDesignStore((s) => s.selection)
   const section = sections.find((s) => s.id === selection.sectionId)
   const templates = useTemplates()
@@ -52,102 +56,173 @@ export function InspectorPanel({ page, sections }: InspectorPanelProps) {
     (t) => t.id === templates.data?.current_template_id
   )
   const isCodeTemplate = current?.renderer === 'code'
+  const pageView = !section || rightView === 'page'
 
   return (
-    <aside aria-label="속성" className="flex h-full flex-col">
+    <aside aria-label="속성" className="flex h-full flex-col bg-white">
       <div
         role="tablist"
-        aria-label="속성"
-        className="flex shrink-0 border-b border-slate-200 px-2"
+        aria-label="오른쪽 패널"
+        className="flex h-11 shrink-0 items-center gap-0.5 border-b border-[#e6e6e6] px-3"
       >
-        {TABS.map(({ key, label }) => (
-          <button
-            key={key}
-            type="button"
-            role="tab"
-            id={`inspector-tab-${key}`}
-            aria-selected={tab === key}
-            aria-controls="inspector-panel"
-            onClick={() => setTab(key)}
-            className={`-mb-px border-b-2 px-3 py-2.5 text-sm font-medium ${
-              tab === key
-                ? 'border-blue-600 text-blue-600'
-                : 'border-transparent text-slate-500 hover:text-slate-700'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
+        <button
+          type="button"
+          role="tab"
+          id="right-tab-page"
+          aria-selected={pageView}
+          aria-controls="right-panel"
+          title={`${page.title} 페이지 설정`}
+          onClick={() => setRightView('page')}
+          className={`inline-flex h-[30px] items-center gap-1.5 rounded-[7px] px-2.5 text-[13px] font-semibold ${
+            pageView ? 'bg-[#f0f1f4] text-slate-900' : 'text-[#616673] hover:bg-[#f6f7f9]'
+          }`}
+        >
+          <FileText className="h-4 w-4" aria-hidden />
+          페이지
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="right-tab-design"
+          aria-selected={!pageView}
+          aria-controls="right-panel"
+          aria-disabled={!section}
+          title={section ? `${section.label} 디자인` : '캔버스나 레이어에서 블록을 고르면 열려요'}
+          onClick={() => section && setRightView('design')}
+          className={`inline-flex h-[30px] items-center gap-1.5 rounded-[7px] px-2.5 text-[13px] font-semibold ${
+            !pageView ? 'bg-[#f0f1f4] text-slate-900' : 'text-[#616673] hover:bg-[#f6f7f9]'
+          } ${section ? '' : 'cursor-not-allowed opacity-40 hover:bg-transparent'}`}
+        >
+          <SlidersHorizontal className="h-4 w-4" aria-hidden />
+          디자인
+        </button>
       </div>
       <div
         role="tabpanel"
-        id="inspector-panel"
-        aria-labelledby={`inspector-tab-${tab}`}
-        className="min-h-0 flex-1 overflow-y-auto p-4"
+        id="right-panel"
+        aria-labelledby={pageView ? 'right-tab-page' : 'right-tab-design'}
+        className="flex min-h-0 flex-1 flex-col"
       >
-        {tab === 'content' &&
-          (section ? (
-            <SectionContent
-              key={section.id}
-              section={section}
-              field={selection.field}
-              pageId={page.id}
-            />
-          ) : (
+        {pageView ? (
+          <div className="min-h-0 flex-1 overflow-y-auto p-4">
+            {section && (
+              <p className="mb-3 rounded-lg bg-[#e5f4ff] px-3 py-2 text-xs leading-relaxed text-[#005fb0]">
+                고르던 <b>{section.label}</b>은 그대로예요. 위 <b>디자인</b>을 누르면 돌아가요.
+              </p>
+            )}
             <PageSummary page={page} count={sections.length} />
-          ))}
-        {tab === 'design' &&
-          (!section ? (
-            <Notice>
-              섹션을 고르면 여백 · 배경 · 정렬 · 글자 같은 디자인을 기기별로 바꿀 수 있어요.
-            </Notice>
-          ) : (
-            <div className="space-y-4">
-              <StyleControls
-                key={section.id}
-                pageId={page.id}
-                section={section}
-                renderer={isCodeTemplate ? 'code' : 'theme'}
-              />
-            </div>
-          ))}
-        {tab === 'data' &&
-          (!section ? (
-            <Notice>
-              섹션을 고르면 직접 입력 대신 콘텐츠 · 게시판 데이터로 채우고 칸을 이어 줄 수 있어요.
-            </Notice>
-          ) : (
-            <DataConnectionPanel key={section.id} pageId={page.id} section={section} />
-          ))}
+          </div>
+        ) : (
+          section && (
+            <>
+              <div
+                role="tablist"
+                aria-label="속성"
+                className="mx-3 mt-3 flex shrink-0 gap-0.5 rounded-md bg-[#f5f5f5] p-0.5"
+              >
+                {TABS.map(({ key, label }) => (
+                  <button
+                    key={key}
+                    type="button"
+                    role="tab"
+                    id={`inspector-tab-${key}`}
+                    aria-selected={tab === key}
+                    aria-controls="inspector-panel"
+                    onClick={() => setTab(key)}
+                    className={`h-7 flex-1 whitespace-nowrap rounded px-2 text-xs font-medium ${
+                      tab === key
+                        ? 'bg-white text-slate-900 shadow-[0_0_0_1px_rgba(0,0,0,0.06),0_1px_2px_rgba(0,0,0,0.1)]'
+                        : 'text-slate-500 hover:text-slate-800'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <div
+                role="tabpanel"
+                id="inspector-panel"
+                aria-labelledby={`inspector-tab-${tab}`}
+                className="min-h-0 flex-1 overflow-y-auto p-4"
+              >
+                {tab === 'content' && (
+                  <SectionContent
+                    key={section.id}
+                    section={section}
+                    field={selection.field}
+                    pageId={page.id}
+                  />
+                )}
+                {tab === 'design' && (
+                  <div className="space-y-4">
+                    <StyleControls
+                      key={section.id}
+                      pageId={page.id}
+                      section={section}
+                      renderer={isCodeTemplate ? 'code' : 'theme'}
+                    />
+                  </div>
+                )}
+                {tab === 'data' && (
+                  <DataConnectionPanel key={section.id} pageId={page.id} section={section} />
+                )}
+              </div>
+            </>
+          )
+        )}
       </div>
     </aside>
   )
 }
 
-function Notice({ children }: { children: ReactNode }) {
-  return (
-    <p className="rounded-lg bg-slate-50 p-4 text-sm leading-relaxed text-slate-600">{children}</p>
-  )
+const ACCESS_LABEL: Record<PageAccessLevel, string> = {
+  PUBLIC: '누구나',
+  MEMBERS: '회원만',
+  PASSWORD: '비밀번호',
 }
 
+/**
+ * [페이지] 탭 (T-376) — 이 페이지의 주소 · 메뉴 · 공개 범위 · 검색 결과 모습을 보여 주고,
+ * 고치는 곳(페이지 설정)으로 보낸다. 이 자리에서 바로 고치는 것은 T-377.
+ */
 function PageSummary({ page, count }: { page: Page; count: number }) {
+  const seoTitle = page.seo_title || page.title
+  const settingsLink = adminPagePath(page.page_key, '?tab=settings')
   return (
-    <div className="space-y-3 text-sm">
+    <div className="space-y-4 text-sm">
       <div>
         <p className="font-semibold text-slate-900">{page.title}</p>
-        <p className="text-slate-500">
-          {pagePath(page.page_key)} · 섹션 {count}개{page.is_public ? '' : ' · 숨김 페이지'}
+        <p className="text-xs text-slate-500">
+          블록 {count}개{page.is_public ? '' : ' · 숨김 페이지'}
         </p>
       </div>
-      <p className="text-slate-600">
-        왼쪽 구조나 가운데 화면에서 섹션 · 요소를 누르면 여기서 고칠 수 있어요.
-      </p>
+      <dl className="grid grid-cols-[4.5rem_1fr] gap-x-2 gap-y-2 text-xs">
+        <dt className="text-slate-500">주소</dt>
+        <dd className="break-all text-slate-800">{pagePath(page.page_key)}</dd>
+        <dt className="text-slate-500">메뉴</dt>
+        <dd className="text-slate-800">{page.show_in_menu ? '상단 메뉴에 보여요' : '메뉴에서 숨김'}</dd>
+        <dt className="text-slate-500">공개 범위</dt>
+        <dd className="text-slate-800">{ACCESS_LABEL[page.access_level ?? 'PUBLIC']}</dd>
+      </dl>
+      <section aria-label="검색 결과에 보이는 모습" className="space-y-1.5">
+        <p className="text-xs font-semibold text-slate-700">검색 결과에 보이는 모습</p>
+        <div className="rounded-lg border border-[#e6e6e6] p-3 text-xs">
+          <p className="truncate text-[13px] text-[#1a0dab]">{seoTitle}</p>
+          <p className="truncate text-[#006621]">{pagePath(page.page_key)}</p>
+          <p className="line-clamp-2 text-slate-600">
+            {page.seo_description || '설명이 없어요. 검색 엔진이 본문에서 골라 보여 줘요.'}
+          </p>
+        </div>
+      </section>
       <Link
-        to={adminPagePath(page.page_key, '?tab=settings')}
-        className="inline-block font-medium text-blue-600 hover:underline"
+        to={settingsLink}
+        className="inline-flex w-full items-center justify-center rounded-lg border border-[#e6e6e6] py-2 text-[13px] font-medium text-slate-800 hover:bg-slate-50"
       >
-        페이지 설정 (이름 · 주소 · SEO)
+        페이지 설정 고치기 (이름 · 주소 · 검색 · 공개 범위)
       </Link>
+      <p className="rounded-lg bg-slate-50 p-3 text-xs leading-relaxed text-slate-600">
+        캔버스나 왼쪽 레이어에서 블록을 누르면 여기에 그 블록의 설정이 나와요.
+      </p>
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryRouter, RouterProvider } from 'react-router'
@@ -39,13 +39,14 @@ import {
 
 // 비주얼 디자인 편집기 ① 틀 (T-269, 페이지 기획서 PM-03) — 3단 · 툴바 · 트리 · 캔버스 · 선택 동기화
 
-const { toastSuccess, toastError } = vi.hoisted(() => ({
+const { toastSuccess, toastError, toastInfo } = vi.hoisted(() => ({
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
+  toastInfo: vi.fn(),
 }))
 vi.mock('@cms/ui', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@cms/ui')>()
-  return { ...actual, toast: { success: toastSuccess, error: toastError } }
+  return { ...actual, toast: { success: toastSuccess, error: toastError, info: toastInfo } }
 })
 
 const BASE = 'http://localhost:8000/api'
@@ -355,7 +356,7 @@ describe('디자인 편집기 화면 (T-269, PM-03)', () => {
     expect(screen.getByRole('heading', { name: '회사 소개' })).toBeInTheDocument()
     // 다른 페이지 디자인으로 바로 옮기는 선택 칸 (T-338)
     expect(screen.getByRole('combobox', { name: '페이지 고르기' })).toHaveValue('about')
-    expect(screen.getByRole('link', { name: '뒤로' })).toHaveAttribute('href', '/admin/pages/about')
+    expect(screen.getByRole('link', { name: '관리자 화면으로 돌아가기' })).toHaveAttribute('href', '/admin/pages/about')
     expect(screen.getByRole('button', { name: '되돌리기' })).toBeDisabled()
     expect(screen.getByRole('button', { name: '다시 실행' })).toBeDisabled()
     // 발행 (T-275) — 켜져 있다
@@ -363,16 +364,30 @@ describe('디자인 편집기 화면 (T-269, PM-03)', () => {
     const tree = screen.getByRole('tree', { name: '페이지 구조' })
     expect(within(tree).getByRole('button', { name: /^메인 배너$/ })).toBeInTheDocument()
     expect(within(tree).getByRole('button', { name: /^소개\s*숨김$/ })).toBeInTheDocument()
+    // 오른쪽 [페이지][디자인] (T-376) — 아무것도 안 고르면 [페이지], [디자인]은 잠김
+    const right = screen.getByRole('tablist', { name: '오른쪽 패널' })
+    expect(within(right).getAllByRole('tab').map((t) => t.textContent)).toEqual(['페이지', '디자인'])
+    expect(within(right).getByRole('tab', { name: '페이지' })).toHaveAttribute('aria-selected', 'true')
+    expect(within(right).getByRole('tab', { name: '디자인' })).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.queryByRole('tablist', { name: '속성' })).toBeNull()
+    expect(screen.getByText(/블록 2개/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /페이지 설정 고치기/ })).toHaveAttribute(
+      'href',
+      '/admin/pages/about?tab=settings',
+    )
+    // 블록을 고르면 [디자인] — 안에 [내용][모양][데이터 연결]
+    const user = userEvent.setup()
+    await user.click(within(tree).getByRole('button', { name: /^메인 배너$/ }))
+    expect(within(right).getByRole('tab', { name: '디자인' })).toHaveAttribute('aria-selected', 'true')
     expect(
       within(screen.getByRole('tablist', { name: '속성' }))
         .getAllByRole('tab')
         .map((t) => t.textContent),
-    ).toEqual([
-      '콘텐츠',
-      '디자인',
-      '데이터 연결',
-    ])
-    expect(screen.getByText(/섹션 2개/)).toBeInTheDocument()
+    ).toEqual(['내용', '모양', '데이터 연결'])
+    // [페이지]로 가도 고르던 블록은 그대로
+    await user.click(within(right).getByRole('tab', { name: '페이지' }))
+    expect(screen.getByText(/은 그대로예요/)).toBeInTheDocument()
+    expect(screen.queryByRole('tablist', { name: '속성' })).toBeNull()
   })
 
   it('기기를 바꾸면 캔버스 폭이 그 기기 폭', async () => {
@@ -381,13 +396,12 @@ describe('디자인 편집기 화면 (T-269, PM-03)', () => {
     const frame = await canvas()
     // PC 는 실제 PC 폭으로 그린 뒤 자리에 맞게 줄인다 (T-341)
     expect(frame).toHaveAttribute('data-device-width', '1440')
-    expect(frame).toHaveStyle({ width: '1440px' })
-    expect(screen.getByTestId('canvas-zoom')).toHaveTextContent('1440px')
-    await user.click(screen.getByRole('radio', { name: '휴대폰' }))
-    expect(frame).toHaveAttribute('data-device-width', '390')
-    expect(screen.getByRole('radio', { name: '휴대폰' })).toHaveAttribute('aria-checked', 'true')
-    await user.click(screen.getByRole('radio', { name: '태블릿' }))
-    expect(frame).toHaveAttribute('data-device-width', '768')
+    expect(frame.parentElement).toHaveStyle({ width: '1440px', height: '900px' })
+    await user.click(screen.getByRole('radio', { name: '모바일' }))
+    expect((await canvas()).getAttribute('data-device-width')).toBe('390')
+    expect(screen.getByRole('radio', { name: '모바일' })).toHaveAttribute('aria-checked', 'true')
+    await user.click(screen.getByRole('radio', { name: /^태블릿/ }))
+    expect((await canvas()).getAttribute('data-device-width')).toBe('768')
   })
 
   it('트리에서 고르면 속성 패널에 그 섹션 폼, 준비된 캔버스에 선택을 보낸다', async () => {
@@ -428,7 +442,7 @@ describe('디자인 편집기 화면 (T-269, PM-03)', () => {
 
     // 머리글 등 섹션 밖 → 페이지
     fromCanvas(frame, designMessage('select', null))
-    expect(await screen.findByText(/섹션 2개/)).toBeInTheDocument()
+    expect(await screen.findByText(/블록 2개/)).toBeInTheDocument()
   })
 
   it('다른 곳(origin · 창)에서 온 메시지는 무시한다', async () => {
@@ -445,7 +459,7 @@ describe('디자인 편집기 화면 (T-269, PM-03)', () => {
       )
     })
     expect(screen.queryByText('메인 배너', { selector: 'p' })).toBeNull()
-    expect(screen.getByText(/섹션 2개/)).toBeInTheDocument()
+    expect(screen.getByText(/블록 2개/)).toBeInTheDocument()
   })
 
   it('미리보기 시간이 지나면 새 주소로 다시 연다', async () => {
@@ -505,8 +519,8 @@ describe('디자인 편집기 화면 (T-269, PM-03)', () => {
       within(screen.getByRole('tree')).getByRole('button', { name: /^소개\s*숨김$/ })
     )
     expect(await screen.findByText('숨긴 섹션이라 화면에는 보이지 않아요.')).toBeInTheDocument()
-    await user.click(screen.getByRole('tab', { name: '디자인' }))
-    // 디자인 탭 (T-272) — 고른 섹션의 디자인 칸
+    await user.click(screen.getByRole('tab', { name: '모양' }))
+    // 모양 탭 (T-272) — 고른 섹션의 디자인 칸
     expect(screen.getByLabelText('위 여백')).toBeInTheDocument()
     await user.click(screen.getByRole('tab', { name: '데이터 연결' }))
     expect(await screen.findByText(/데이터 연결을 쓸 수 없어요/)).toBeInTheDocument()
@@ -540,7 +554,8 @@ describe('디자인 편집기 — 저장 안 한 입력 · 한글 이름 · 휴�
     await user.clear(input)
     await user.type(input, '새 문구')
     // 고친 채로는 '저장됨'이라 하지 않는다
-    expect(screen.getByText(/입력칸에 저장하지 않은 내용이 있어요/)).toBeInTheDocument()
+    expect(screen.getByText('입력칸 저장 안 됨')).toBeInTheDocument()
+    expect(screen.queryByText('저장됨')).toBeNull()
 
     await user.click(within(tree).getByRole('button', { name: /^소개\s*숨김$/ }))
     expect(await screen.findByText('저장하지 않은 입력이 있어요')).toBeInTheDocument()
@@ -976,7 +991,13 @@ describe('디자인 편집기 ③ 자동저장 · 상태 줄 · 되돌리기 · 
     const user = userEvent.setup()
     const { frame } = await ready()
     expect(screen.getByText('저장됨')).toBeInTheDocument()
-    expect(screen.getByText('마지막 버전 7')).toBeInTheDocument()
+    // 상단 저장 상태를 누르면 초안 버전 · 변경 내역 (T-376)
+    await user.click(screen.getByRole('button', { name: '변경 내역 0' }))
+    expect(
+      within(screen.getByRole('dialog', { name: '변경 내역' })).getByText('마지막 버전 7'),
+    ).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog', { name: '변경 내역' })).toBeNull()
     fromCanvas(frame, designMessage('edit', 'hero', 'main_title', { value: '새 제목' }))
     expect(screen.getByText('저장 기다리는 중 (1)')).toBeInTheDocument()
     await saved()
@@ -1087,11 +1108,11 @@ describe('디자인 편집기 ③ 자동저장 · 상태 줄 · 되돌리기 · 
     const user = userEvent.setup()
     const { frame, router } = await ready()
     fromCanvas(frame, designMessage('edit', 'hero', 'main_title', { value: '새 제목' }))
-    await user.click(screen.getByRole('link', { name: '뒤로' }))
+    await user.click(screen.getByRole('link', { name: '관리자 화면으로 돌아가기' }))
     const dialog = await screen.findByRole('dialog', { name: '저장되지 않은 변경이 있어요' })
     await user.click(within(dialog).getByRole('button', { name: '머무르기' }))
     expect(router.state.location.pathname).toBe('/admin/pages/about/design')
-    await user.click(screen.getByRole('link', { name: '뒤로' }))
+    await user.click(screen.getByRole('link', { name: '관리자 화면으로 돌아가기' }))
     await user.click(await screen.findByRole('button', { name: '저장하고 나가기' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin/pages/about'))
     expect(batches()).toEqual([[{ section_id: 'hero', field: 'main_title', value: '새 제목' }]])
@@ -1206,7 +1227,7 @@ describe('디자인 탭 (T-272, PM-04)', () => {
   }
   const openDesign = async (user: ReturnType<typeof userEvent.setup>, name: RegExp) => {
     await user.click(within(screen.getByRole('tree')).getByRole('button', { name }))
-    await user.click(screen.getByRole('tab', { name: '디자인' }))
+    await user.click(screen.getByRole('tab', { name: '모양' }))
   }
   const styleWrites = () => requests.filter((r) => r.url.endsWith('/style'))
 
@@ -1239,7 +1260,7 @@ describe('디자인 탭 (T-272, PM-04)', () => {
     sections = [{ ...HERO, style: { pc: { paddingTop: 40 } } }, INTRO]
     await ready()
     await openDesign(user, /^메인 배너$/)
-    await user.click(screen.getByRole('radio', { name: '휴대폰' }))
+    await user.click(screen.getByRole('radio', { name: '모바일' }))
     expect(screen.getByText(/휴대폰/, { selector: 'span' })).toBeInTheDocument()
     expect(screen.getByLabelText('위 여백')).toHaveValue(40)
     expect(screen.getByText('PC 값 사용 중')).toBeInTheDocument()
@@ -1357,6 +1378,8 @@ describe('발행 · 발행 취소 · 발행 이력 (T-275, PM-06)', () => {
   it('상태 줄에 발행 상태 — 발행 뒤 바뀌면 알림', async () => {
     PAGE.publish_status = 'changed'
     await ready()
+    expect(screen.getByText('발행 뒤 바뀜')).toBeInTheDocument()
+    await userEvent.setup().click(screen.getByRole('button', { name: /^변경 내역/ }))
     expect(screen.getByText(/발행 뒤 바뀜 — \[발행\]해야 홈페이지에 보여요/)).toBeInTheDocument()
     PAGE.publish_status = 'none'
   })
@@ -1434,5 +1457,203 @@ describe('발행 · 발행 취소 · 발행 이력 (T-275, PM-06)', () => {
     await ready()
     expect(screen.queryByRole('button', { name: /^발행$/ })).toBeNull()
     expect(screen.getByRole('button', { name: '발행 이력' })).toBeInTheDocument()
+  })
+})
+
+describe('스튜디오 틀 (T-376, 스튜디오 기획 3장)', () => {
+  const ready = async () => {
+    renderAt('/admin/pages/about/design')
+    const frame = await canvas()
+    fromCanvas(frame, designMessage('ready'))
+    return frame
+  }
+  const world = () => screen.getByTestId('canvas-world')
+  const zoomText = () => screen.getByTestId('canvas-zoom').textContent
+
+  it('[나란히] — PC · 모바일 두 화면, 누른 화면이 고치는 기기 · 다른 화면은 선택을 따라온다', async () => {
+    const user = userEvent.setup()
+    await ready()
+    await user.click(screen.getByRole('radio', { name: 'PC · 모바일 나란히' }))
+    const pc = (await screen.findByTitle('회사 소개 편집 화면 (PC)')) as HTMLIFrameElement
+    const mobile = screen.getByTitle('회사 소개 편집 화면 (모바일)') as HTMLIFrameElement
+    expect(pc).toHaveAttribute('data-device-width', '1440')
+    expect(mobile).toHaveAttribute('data-device-width', '390')
+    expect(pc.getAttribute('src')).toBe(mobile.getAttribute('src'))
+    fromCanvas(pc, designMessage('ready'))
+    fromCanvas(mobile, designMessage('ready'))
+    const toPc = vi.spyOn(pc.contentWindow!, 'postMessage')
+    const toMobile = vi.spyOn(mobile.contentWindow!, 'postMessage')
+
+    fromCanvas(mobile, designMessage('select', 'hero', 'main_title'))
+    expect(await screen.findByText('선택한 요소: 메인 제목')).toBeInTheDocument()
+    expect(useDesignStore.getState().device).toBe('mobile')
+    // 누른 모바일 화면으로는 되돌려 보내지 않고, PC 화면에는 같은 선택을
+    expect(toPc).toHaveBeenLastCalledWith(designMessage('select', 'hero', 'main_title'), CLIENT)
+    expect(toMobile).not.toHaveBeenCalledWith(designMessage('select', 'hero', 'main_title'), CLIENT)
+
+    // 화면 이름을 누르면 그 기기로
+    await user.click(screen.getByRole('button', { name: /^PC — 회사 소개/ }))
+    expect(useDesignStore.getState().device).toBe('pc')
+    // 한 화면으로 돌아가면 그 기기만
+    await user.click(screen.getByRole('radio', { name: '모바일' }))
+    expect(screen.queryByTitle('회사 소개 편집 화면 (PC)')).toBeNull()
+    expect(await canvas()).toHaveAttribute('data-device-width', '390')
+  })
+
+  it('확대 상자 — [+] [−] · 누르면 맞춤, ⌘+ · ⌘− · ⌘0', async () => {
+    const user = userEvent.setup()
+    await ready()
+    // 자리를 모르는 테스트 화면에서는 맞춤이 100%
+    expect(zoomText()).toBe('100%')
+    await user.click(screen.getByRole('button', { name: '확대' }))
+    expect(zoomText()).toBe('125%')
+    expect(world().style.transform).toContain('scale(1.25)')
+    await user.click(screen.getByRole('button', { name: '축소' }))
+    await user.click(screen.getByRole('button', { name: '축소' }))
+    expect(zoomText()).toBe('80%')
+    await user.click(screen.getByRole('button', { name: /% — 화면에 맞추기$/ }))
+    expect(zoomText()).toBe('100%')
+
+    fireEvent.keyDown(window, { key: '=', metaKey: true })
+    expect(zoomText()).toBe('125%')
+    fireEvent.keyDown(window, { key: '-', ctrlKey: true })
+    fireEvent.keyDown(window, { key: '-', ctrlKey: true })
+    expect(zoomText()).toBe('80%')
+    fireEvent.keyDown(window, { key: '0', metaKey: true })
+    expect(zoomText()).toBe('100%')
+    // 200% 보다 크게는 안 된다
+    for (let i = 0; i < 8; i += 1) fireEvent.keyDown(window, { key: '+', metaKey: true })
+    expect(zoomText()).toBe('200%')
+  })
+
+  it('화면 이동 — [이동] 도구 · H · Space 를 누른 채 끌면 옮겨지고, V 로 고르기', async () => {
+    const user = userEvent.setup()
+    await ready()
+    expect(screen.queryByTestId('pan-layer')).toBeNull()
+    await user.click(screen.getByRole('button', { name: '화면 이동' }))
+    expect(screen.getByRole('button', { name: '화면 이동' })).toHaveAttribute('aria-pressed', 'true')
+    const before = world().style.transform
+    const layer = screen.getByTestId('pan-layer')
+    fireEvent.pointerDown(layer, { clientX: 100, clientY: 100, pointerId: 1 })
+    fireEvent.pointerMove(layer, { clientX: 160, clientY: 130, pointerId: 1 })
+    fireEvent.pointerUp(layer, { pointerId: 1 })
+    expect(world().style.transform).not.toBe(before)
+    expect(world().style.transform).toContain('translate(60px, 106px)')
+
+    fireEvent.keyDown(window, { key: 'v' })
+    expect(screen.queryByTestId('pan-layer')).toBeNull()
+    fireEvent.keyDown(window, { key: 'h' })
+    expect(screen.getByTestId('pan-layer')).toBeInTheDocument()
+    fireEvent.keyDown(window, { key: 'v' })
+    // Space 는 누르는 동안만
+    fireEvent.keyDown(window, { key: ' ' })
+    expect(screen.getByTestId('pan-layer')).toBeInTheDocument()
+    fireEvent.keyUp(window, { key: ' ' })
+    expect(screen.queryByTestId('pan-layer')).toBeNull()
+  })
+
+  it('글자를 치는 곳에서는 캔버스 단축키를 쓰지 않는다', async () => {
+    const user = userEvent.setup()
+    await ready()
+    await user.click(within(screen.getByRole('tree')).getByRole('button', { name: /^메인 배너$/ }))
+    const input = await screen.findByDisplayValue('안녕하세요')
+    fireEvent.keyDown(input, { key: 'h' })
+    fireEvent.keyDown(input, { key: ' ' })
+    expect(screen.queryByTestId('pan-layer')).toBeNull()
+  })
+
+  it('아래 도구 막대 [블록] · B 는 블록 추가 창, 추가할 수 없으면 버튼이 없다', async () => {
+    const user = userEvent.setup()
+    await ready()
+    const toolbar = screen.getByRole('toolbar', { name: '캔버스 도구' })
+    await user.click(await within(toolbar).findByRole('button', { name: '블록' }))
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    cleanup()
+
+    limits = { ...limits, can_add: false }
+    await ready()
+    expect(within(screen.getByRole('toolbar', { name: '캔버스 도구' })).queryByRole('button', { name: '블록' })).toBeNull()
+  })
+
+  it('B 단축키도 블록 추가 창', async () => {
+    await ready()
+    await within(screen.getByRole('toolbar', { name: '캔버스 도구' })).findByRole('button', { name: '블록' })
+    fireEvent.keyDown(window, { key: 'b' })
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('[AI] — 블록을 안 골랐으면 안내, 고르면 [디자인] › [내용]의 AI 문구 도우미로', async () => {
+    useFeatureStore.setState({ loaded: true, flags: { DRAG_SECTION_ORDER: true, AI_COPY_SUGGEST: true } } as never)
+    const user = userEvent.setup()
+    await ready()
+    const ai = within(screen.getByRole('toolbar', { name: '캔버스 도구' })).getByRole('button', { name: 'AI' })
+    await user.click(ai)
+    expect(toastInfo).toHaveBeenCalledWith('AI 로 고칠 블록을 먼저 골라 주세요.')
+
+    await user.click(within(screen.getByRole('tree')).getByRole('button', { name: /^메인 배너$/ }))
+    await screen.findByDisplayValue('안녕하세요')
+    await user.click(screen.getByRole('tab', { name: '모양' }))
+    await user.click(ai)
+    expect(screen.getByRole('tab', { name: '내용' })).toHaveAttribute('aria-selected', 'true')
+    expect(await screen.findByRole('region', { name: 'AI 문구 도우미' })).toBeInTheDocument()
+  })
+
+  it('[미리보기] — 화면 전체가 미리보기로, 기기 바꾸기 · Esc 로 돌아오면 고르던 블록 그대로', async () => {
+    const user = userEvent.setup()
+    await ready()
+    await user.click(within(screen.getByRole('tree')).getByRole('button', { name: /^메인 배너$/ }))
+    await user.click(screen.getByRole('button', { name: '미리보기' }))
+    const preview = await screen.findByRole('dialog', { name: '회사 소개 미리보기' })
+    const frame = (await within(preview).findByTitle('회사 소개 미리보기 (PC)')) as HTMLIFrameElement
+    // 배너 · 선택 연결 없는 공개 전 주소
+    expect(frame.getAttribute('src')).toBe(`${CLIENT}/hana/preview?draft=tok2&page=about`)
+    expect(within(preview).getByRole('link', { name: /새 탭/ })).toHaveAttribute(
+      'href',
+      `${CLIENT}/hana/preview?draft=tok2&page=about`,
+    )
+
+    await user.click(within(preview).getByRole('radio', { name: '모바일' }))
+    const phone = within(preview).getByTitle('회사 소개 미리보기 (모바일)')
+    expect(phone).toHaveAttribute('data-device', 'mobile')
+    expect(phone).toHaveStyle({ width: '390px', height: '844px' })
+    expect(within(preview).getByRole('link', { name: /새 탭/ }).getAttribute('href')).toContain('&device=mobile')
+
+    // 미리보기 중에는 편집 단축키를 막는다 — Delete 로 지우기 창이 안 뜬다
+    fireEvent.keyDown(window, { key: 'Delete' })
+    expect(screen.queryByRole('dialog', { name: '섹션을 삭제할까요?' })).toBeNull()
+
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog', { name: '회사 소개 미리보기' })).toBeNull()
+    expect(useDesignStore.getState().selection.sectionId).toBe('hero')
+
+    // [편집으로 돌아가기]
+    await user.click(screen.getByRole('button', { name: '미리보기' }))
+    await user.click(await screen.findByRole('button', { name: '편집으로 돌아가기' }))
+    expect(screen.queryByRole('dialog', { name: '회사 소개 미리보기' })).toBeNull()
+  })
+
+  it('[나란히]에서 미리보기는 지금 고치던 기기로 연다', async () => {
+    const user = userEvent.setup()
+    await ready()
+    await user.click(screen.getByRole('radio', { name: 'PC · 모바일 나란히' }))
+    await user.click(await screen.findByRole('button', { name: /^모바일 — 회사 소개/ }))
+    await user.click(screen.getByRole('button', { name: '미리보기' }))
+    expect(
+      await screen.findByTitle('회사 소개 미리보기 (모바일)'),
+    ).toBeInTheDocument()
+  })
+
+  it('[페이지] 탭으로 갈 때 저장 안 한 입력이 있으면 먼저 묻는다', async () => {
+    const user = userEvent.setup()
+    await ready()
+    await user.click(within(screen.getByRole('tree')).getByRole('button', { name: /^메인 배너$/ }))
+    const input = await screen.findByDisplayValue('안녕하세요')
+    await user.clear(input)
+    await user.type(input, '새 문구')
+    await user.click(screen.getByRole('tab', { name: '페이지' }))
+    expect(await screen.findByText('저장하지 않은 입력이 있어요')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '머무르기' }))
+    expect(screen.getByDisplayValue('새 문구')).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: '디자인' })).toHaveAttribute('aria-selected', 'true')
   })
 })

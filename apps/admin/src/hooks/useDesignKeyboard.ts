@@ -45,8 +45,9 @@ export function useDesignKeyboard(pageId: string, pageKey: string, sections: Dra
 
   const run = useCallback(
     (command: string) => {
-      const { selection, select, requestDelete, dialog } = useDesignStore.getState()
-      if (dialog) return
+      const { selection, select, requestDelete, dialog, previewing } = useDesignStore.getState()
+      // 미리보기 중에는 편집 단축키를 막는다 (T-376)
+      if (dialog || previewing) return
       const section = sections.find((s) => s.id === selection.sectionId)
       if (command === 'escape') select(PAGE_SELECTION)
       if (!canEdit) return
@@ -77,7 +78,7 @@ export function useDesignKeyboard(pageId: string, pageKey: string, sections: Dra
     setKeyHandler(run)
     const onKey = (e: KeyboardEvent) => {
       const command = designKeyOf(e)
-      if (!command || typingTarget(e.target)) return
+      if (!command || typingTarget(e.target) || useDesignStore.getState().previewing) return
       // 목록 · 버튼 위 Delete · Backspace 는 지우기 — 브라우저 뒤로 가기 등을 막는다
       e.preventDefault()
       run(command)

@@ -104,6 +104,18 @@ export function LayerTree({ page, sections }: LayerTreeProps) {
     if (!saved) toast.error('저장하지 못한 변경이 있어요. 상태 줄에서 다시 시도한 뒤 해 주세요.')
     return saved
   }
+  const openAdd = async () => {
+    if (await beforeServerChange()) setAdding(true)
+  }
+  // 아래 도구 막대 [＋ 블록] · 단축키 B (T-376) — 같은 블록 추가 창
+  const addRequest = useDesignStore((s) => s.addRequest)
+  const seenAdd = useRef(addRequest)
+  useEffect(() => {
+    if (addRequest === seenAdd.current) return
+    seenAdd.current = addRequest
+    if (canEdit && limits.data?.can_add) void openAdd()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 요청 숫자가 바뀔 때만
+  }, [addRequest])
   const afterServerChange = async () => {
     await queryClient.invalidateQueries({ queryKey: pageDraftKey(page.id) })
     reloadCanvas()
@@ -186,9 +198,7 @@ export function LayerTree({ page, sections }: LayerTreeProps) {
         <div className="shrink-0 border-t border-slate-200 p-2">
           <button
             type="button"
-            onClick={async () => {
-              if (await beforeServerChange()) setAdding(true)
-            }}
+            onClick={() => void openAdd()}
             className="flex w-full items-center justify-center gap-1.5 rounded-md border border-dashed border-slate-300 py-2 text-sm text-slate-600 hover:border-blue-400 hover:text-blue-600"
           >
             <Plus className="h-4 w-4" aria-hidden />

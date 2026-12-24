@@ -3,6 +3,12 @@ import { type DesignSelection, PAGE_SELECTION } from '@/lib/designTree'
 
 export type DesignDevice = 'pc' | 'tablet' | 'mobile'
 export type InspectorTab = 'content' | 'design' | 'data'
+/** 상단 화면 전환 (T-376) — 나란히는 PC · 모바일을 같이 띄운다 */
+export type DesignView = DesignDevice | 'both'
+/** 아래 도구 막대 — 고르기 · 화면 이동 */
+export type CanvasTool = 'select' | 'hand'
+/** 오른쪽 [페이지] [디자인] (T-376) */
+export type RightView = 'page' | 'design'
 
 /** 캔버스에서 두 번 눌러 연 바꾸기 창 (T-270) */
 export interface CanvasDialog {
@@ -24,14 +30,28 @@ export const DEVICE_WIDTHS: Record<DesignDevice, number | null> = {
 export interface PendingMove {
   selection?: DesignSelection
   selectedFrom?: 'tree' | 'canvas'
+  selectedFrame?: DesignDevice | null
   tab?: InspectorTab
+  rightView?: RightView
 }
 
 interface DesignState {
   selection: DesignSelection
   /** 선택을 바꾼 곳 — 캔버스에서 누른 선택은 캔버스로 되돌려 스크롤하지 않는다 */
   selectedFrom: 'tree' | 'canvas'
+  /** 캔버스에서 누른 선택이 온 화면 — 나란히 볼 때 다른 화면에는 선택을 알려 준다 */
+  selectedFrame: DesignDevice | null
+  /** 고치는 기기 — 디자인 값을 PC · 모바일 중 어디에 넣을지. 나란히 볼 때는 마지막에 누른 화면 */
   device: DesignDevice
+  view: DesignView
+  tool: CanvasTool
+  /** 맞춤 요청 — 숫자가 바뀌면 캔버스가 화면에 맞춘다 */
+  fitVersion: number
+  /** 미리보기 중인 기기 — null 이면 편집 중 (T-376) */
+  previewing: DesignDevice | null
+  rightView: RightView
+  /** 아래 도구 막대 [＋ 블록] — 숫자가 바뀌면 레이어 트리가 블록 추가 창을 연다 */
+  addRequest: number
   tab: InspectorTab
   /** 캔버스 다시 그리기 — 저장한 뒤 새 미리보기 주소로 */
   canvasVersion: number
@@ -43,8 +63,14 @@ interface DesignState {
   deleteRequest: string | null
   requestDelete: (sectionId: string | null) => void
   openDialog: (dialog: CanvasDialog | null) => void
-  select: (selection: DesignSelection, from?: 'tree' | 'canvas') => void
+  select: (selection: DesignSelection, from?: 'tree' | 'canvas', frame?: DesignDevice | null) => void
   setDevice: (device: DesignDevice) => void
+  setView: (view: DesignView) => void
+  setTool: (tool: CanvasTool) => void
+  requestFit: () => void
+  setPreviewing: (device: DesignDevice | null) => void
+  setRightView: (view: RightView) => void
+  requestAdd: () => void
   setTab: (tab: InspectorTab) => void
   /**
    * 속성 패널 입력칸에 저장하지 않은 글이 있다 (T-328) — 폼은 [저장]을 눌러야 저장되므로
@@ -64,7 +90,14 @@ interface DesignState {
 export const useDesignStore = create<DesignState>()((set) => ({
   selection: PAGE_SELECTION,
   selectedFrom: 'tree',
+  selectedFrame: null,
   device: 'pc',
+  view: 'pc',
+  tool: 'select',
+  fitVersion: 0,
+  previewing: null,
+  rightView: 'page',
+  addRequest: 0,
   tab: 'content',
   canvasVersion: 0,
   dialog: null,
@@ -73,21 +106,66 @@ export const useDesignStore = create<DesignState>()((set) => ({
   deleteRequest: null,
   requestDelete: (deleteRequest) => set({ deleteRequest }),
   openDialog: (dialog) => set({ dialog }),
-  select: (selection, from = 'tree') =>
+  select: (selection, from = 'tree', frame = null) =>
     set((s) =>
       s.formDirty && s.selection.sectionId !== selection.sectionId
-        ? { pendingMove: { selection, selectedFrom: from } }
-        : { selection, selectedFrom: from }
+        ? { pendingMove: { selection, selectedFrom: from, selectedFrame: frame } }
+        : { selection, selectedFrom: from, selectedFrame: frame, ...viewFor(selection) }
     ),
   setDevice: (device) => set({ device }),
+  setView: (view) =>
+    set((s) => ({
+      view,
+      // 나란히 — 고치던 기기가 모바일이면 그대로, 아니면 PC
+      device: view === 'both' ? (s.device === 'mobile' ? 'mobile' : 'pc') : view,
+      fitVersion: s.fitVersion + 1,
+    })),
+  setTool: (tool) => set({ tool }),
+  requestFit: () => set((s) => ({ fitVersion: s.fitVersion + 1 })),
+  setPreviewing: (previewing) => set({ previewing }),
+  // [페이지]로 가면 고르던 섹션의 입력칸이 닫힌다 — 저장 안 한 글이 있으면 먼저 묻는다
+  setRightView: (rightView) =>
+    set((s) =>
+      s.formDirty && s.rightView === 'design' && rightView === 'page'
+        ? { pendingMove: { rightView } }
+        : { rightView },
+    ),
+  requestAdd: () => set((s) => ({ addRequest: s.addRequest + 1 })),
   setTab: (tab) =>
     set((s) => (s.formDirty && s.tab === 'content' && tab !== 'content' ? { pendingMove: { tab } } : { tab })),
   formDirty: false,
   setFormDirty: (formDirty) => set({ formDirty }),
   pendingMove: null,
-  confirmMove: () => set((s) => ({ ...(s.pendingMove ?? {}), pendingMove: null, formDirty: false })),
+  confirmMove: () =>
+    set((s) => ({
+      ...(s.pendingMove ?? {}),
+      ...(s.pendingMove?.selection ? viewFor(s.pendingMove.selection) : {}),
+      pendingMove: null,
+      formDirty: false,
+    })),
   cancelMove: () => set({ pendingMove: null }),
   reloadCanvas: () => set((s) => ({ canvasVersion: s.canvasVersion + 1 })),
   reset: () =>
-    set({ selection: PAGE_SELECTION, selectedFrom: 'tree', device: 'pc', tab: 'content', canvasVersion: 0, dialog: null, deleteRequest: null, formDirty: false, pendingMove: null }),
+    set((s) => ({
+      selection: PAGE_SELECTION,
+      selectedFrom: 'tree',
+      selectedFrame: null,
+      device: 'pc',
+      view: 'pc',
+      tool: 'select',
+      fitVersion: s.fitVersion + 1,
+      previewing: null,
+      rightView: 'page',
+      tab: 'content',
+      canvasVersion: 0,
+      dialog: null,
+      deleteRequest: null,
+      formDirty: false,
+      pendingMove: null,
+    })),
 }))
+
+/** 무엇을 골랐는지에 따라 오른쪽 탭 — 섹션이면 [디자인], 페이지면 [페이지] (목업과 같다) */
+function viewFor(selection: DesignSelection): { rightView: RightView } {
+  return { rightView: selection.sectionId ? 'design' : 'page' }
+}
