@@ -69,7 +69,8 @@ export function CanvasToolbar({ pageKey }: CanvasToolbarProps) {
         toast.info('이 블록에는 AI 로 바꿀 문구 칸이 없어요.')
         return
       }
-      helper.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+      // 테스트 화면(jsdom)처럼 스크롤 함수가 없는 곳에서도 멈추지 않게
+      helper.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
       helper.querySelector<HTMLElement>('select, button')?.focus()
     }, 50)
   }

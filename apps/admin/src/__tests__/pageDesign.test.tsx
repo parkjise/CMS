@@ -1595,7 +1595,10 @@ describe('스튜디오 틀 (T-376, 스튜디오 기획 3장)', () => {
     await user.click(screen.getByRole('tab', { name: '모양' }))
     await user.click(ai)
     expect(screen.getByRole('tab', { name: '내용' })).toHaveAttribute('aria-selected', 'true')
-    expect(await screen.findByRole('region', { name: 'AI 문구 도우미' })).toBeInTheDocument()
+    const helper = await screen.findByRole('region', { name: 'AI 문구 도우미' })
+    // 도우미로 옮겨 첫 칸에 초점 — 늦게 도는 일이 테스트 뒤에 남지 않게 기다린다
+    await waitFor(() => expect(helper.contains(document.activeElement)).toBe(true))
+    expect(toastInfo).toHaveBeenCalledTimes(1)
   })
 
   it('[미리보기] — 화면 전체가 미리보기로, 기기 바꾸기 · Esc 로 돌아오면 고르던 블록 그대로', async () => {
