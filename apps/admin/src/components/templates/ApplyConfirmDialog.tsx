@@ -60,7 +60,8 @@ export function ApplyConfirmDialog({
   const reviewFirst = isCode && !replace && !fresh && Boolean(template) && inRouter
   // 지킬 내용이 있는 코드형 전환만 — 켜면 전환 확인 계산(자세히 보기와 같은 결과)을 읽는다
   const styleChoice = isCode && !replace && !fresh && Boolean(template)
-  const detail = useSwitchDetail(template?.id ?? null, styleChoice && keepStyle)
+  // 자세히 보기와 같은 계산 · 캐시 — 유지를 골랐을 때 (T-374)
+  const detail = useSwitchDetail(template?.id ?? null, styleChoice && keepStyle, true)
 
   return (
     <Modal
@@ -191,7 +192,11 @@ export function ApplyConfirmDialog({
 
         {/* 바뀌는 내용 펼쳐 보기 (T-354) — 지킬 내용이 있는 코드형 전환만 */}
         {isCode && !replace && !fresh && template && (
-          <SwitchDetailPanel key={template.id} templateId={template.id} />
+          <SwitchDetailPanel
+            key={template.id}
+            templateId={template.id}
+            keepStyle={styleChoice && keepStyle}
+          />
         )}
 
         <div className="flex justify-end gap-2 pt-1">

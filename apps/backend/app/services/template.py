@@ -719,6 +719,59 @@ async def remaining_samples(db: AsyncSession, tenant_id: uuid.UUID) -> list[dict
     )
 
 
+async def design_reset_rows(
+    db: AsyncSession, tenant_id: uuid.UUID, switched: _Switched
+) -> list[dict]:
+    """정한 디자인이 새 템플릿 디자인으로 바뀐 블록 — 적용 뒤 안내 (T-374).
+
+    바꾸기 전 안내(`template_impact.switch_detail`)와 같은 `design_resets` 계산.
+    원본 블록은 디자인째 보관돼 있어 되돌리면 돌아온다.
+    """
+    from app.models.page import Page
+
+    archived = set(switched.archived_ids)
+    if not archived:
+        return []
+    sources = list(
+        (
+            await db.execute(
+                select(Section).where(
+                    Section.tenant_id == tenant_id, Section.id.in_(list(archived))
+                )
+            )
+        ).scalars()
+    )
+    rows = template_style.design_resets(
+        {s.id: s.style for s in sources},
+        archived,
+        switched.style_moves,
+        switched.style_kept,
+    )
+    if not rows:
+        return []
+    by_id = {s.id: s for s in sources}
+    titles = {
+        p.page_key: p.title
+        for p in (
+            await db.execute(
+                select(Page).where(
+                    Page.tenant_id == tenant_id, Page.deleted_at.is_(None)
+                )
+            )
+        ).scalars()
+    }
+    return [
+        {
+            **row,
+            "page_key": by_id[row["section_id"]].page_key,
+            "page_title": titles.get(by_id[row["section_id"]].page_key)
+            or by_id[row["section_id"]].page_key,
+            "label": by_id[row["section_id"]].label,
+        }
+        for row in rows
+    ]
+
+
 async def apply_template(
     db: AsyncSession,
     tenant_id: uuid.UUID,
@@ -726,8 +779,10 @@ async def apply_template(
     user_id: uuid.UUID | None,
     content_mode: str = CONTENT_KEEP,
     keep_style: bool = False,
-) -> tuple[TenantTemplateOverride, int, int]:
-    """템플릿을 적용한다. (적용 상태, 새로 추가 · 채운 섹션 수, 글을 옮긴 블록 수).
+) -> tuple[TenantTemplateOverride, int, int, list[dict]]:
+    """템플릿을 적용한다.
+
+    (적용 상태, 새로 추가 · 채운 섹션 수, 글을 옮긴 블록 수, 디자인이 바뀐 블록 T-374).
 
     - 플랜 잠금 템플릿이면 403
     - 발행 안 한 수정이 있으면 409 (T-363)
@@ -744,12 +799,13 @@ async def apply_template(
     )
     sw = applied.switched
     override = sw.override
+    resets = await design_reset_rows(db, tenant_id, sw)
     await db.commit()
     await db.refresh(override)
     # 템플릿을 바꾸면 페이지를 바로 발행 — 옛 섹션에 머물지 않게 (T-275)
     await publish_after_switch(tenant_id, applied.publish, user_id)
     await _purge_site_cache(db, tenant_id)
-    return override, len(sw.created_ids) + sw.filled_count, sw.carried_count
+    return override, len(sw.created_ids) + sw.filled_count, sw.carried_count, resets
 
 
 async def switch_impact(

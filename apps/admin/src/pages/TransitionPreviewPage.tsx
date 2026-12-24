@@ -5,6 +5,7 @@ import { Button, Modal, toast } from '@cms/ui'
 import { PageTitle } from '@/components/layout/PageTitle'
 import { SwitchBadge } from '@/components/templates/SwitchDetailPanel'
 import KeepStyleOption from '@/components/templates/KeepStyleOption'
+import { SwitchNotices } from '@/components/templates/SwitchNotices'
 import TransitionAiRecommend from '@/components/templates/TransitionAiRecommend'
 import TransitionBlockChoices from '@/components/templates/TransitionBlockChoices'
 import {
@@ -152,7 +153,12 @@ export function TransitionPreviewPage() {
           setConfirmOpen(false)
           toast.success('새 디자인으로 바꿨어요. [이전 템플릿으로 롤백]으로 되돌릴 수 있어요.')
           // 템플릿 화면에서 예시가 남은 블록을 안내한다 (T-372)
-          navigate('/admin/templates', { state: { sampleBlocks: applied.sample_blocks ?? [] } })
+          navigate('/admin/templates', {
+            state: {
+              sampleBlocks: applied.sample_blocks ?? [],
+              designReset: applied.design_reset ?? [],
+            },
+          })
         },
         onError: () => setConfirmOpen(false),
       }
@@ -282,6 +288,8 @@ export function TransitionPreviewPage() {
               styles={current.detail.styles}
               disabled={busy || status !== 'DRAFT'}
             />
+            {/* 바꾸기 전에 확인할 것 — 디자인 · 예시 · 메뉴 (T-374) */}
+            <SwitchNotices detail={current.detail} />
             <nav aria-label="페이지별 결과">
               <h2 className="mb-2 font-semibold text-slate-800">페이지별 결과</h2>
               <ul className="space-y-1">

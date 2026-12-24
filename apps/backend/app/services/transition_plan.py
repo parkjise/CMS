@@ -207,6 +207,32 @@ def _mark_choices(result: dict, choices: dict | None) -> dict:
     return result
 
 
+def _follow_new_pages(result: dict, choices: dict | None) -> dict:
+    """고르지 않은 새 예시 페이지는 적용하면 비공개 · 메뉴 밖이다 (`_place_new_pages`) —
+    바꾸기 전 안내의 새 메뉴 · 남는 예시도 그에 맞춘다 (T-374)"""
+    hidden = _new_pages(result) - set((choices or {}).get(CHOICE_ADD_PAGES) or [])
+    if not hidden:
+        return result
+    result["menu"] = [
+        m
+        for m in result.get("menu", [])
+        if not (
+            m["result"] == template_impact.MENU_NEW
+            and m["type"] == "page"
+            and m["target"] in hidden
+        )
+    ]
+    result["samples_left"] = [
+        s for s in result.get("samples_left", []) if s["page_key"] not in hidden
+    ]
+    summary = result["summary"]
+    summary["menu_new"] = sum(
+        1 for m in result["menu"] if m["result"] == template_impact.MENU_NEW
+    )
+    summary["samples_left"] = len(result["samples_left"])
+    return result
+
+
 async def _compute(
     db: AsyncSession,
     tenant_id: uuid.UUID,
@@ -215,10 +241,18 @@ async def _compute(
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """(배치 결과, 검증 내역) — 전환 상세와 같은 계산 (저장점에서 바꿔 보고 되돌림)"""
     detail = await template_impact.switch_detail(
-        db, tenant_id, template.id, _layouts(choices) or None
+        db,
+        tenant_id,
+        template.id,
+        _layouts(choices) or None,
+        keep_style=keeps_style(choices),
     )
-    result = _mark_choices(
-        TemplateSwitchDetail.model_validate(detail).model_dump(mode="json"), choices
+    result = _follow_new_pages(
+        _mark_choices(
+            TemplateSwitchDetail.model_validate(detail).model_dump(mode="json"),
+            choices,
+        ),
+        choices,
     )
     validation = {
         "blocking": result["summary"]["blocking"],

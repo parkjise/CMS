@@ -10,6 +10,7 @@
 - 값은 홈페이지 CSS 로 그대로 들어가므로 옮기기 전에 `SectionStyle` 검사를 다시 거친다
 """
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 from uuid import UUID
@@ -203,3 +204,70 @@ async def apply_moves(db: AsyncSession, tenant_id: UUID, moves: list[StyleMove])
         count += 1
     await db.flush()
     return count
+
+
+# 바꾸면 고객이 정한 디자인이 새 템플릿 디자인으로 바뀌는 블록 (T-374, QA P2-01)
+RESET_NOT_KEPT = "not_kept"
+RESET_NO_PAIR = "no_pair"
+RESET_DROPPED = "dropped"
+RESET_MESSAGES = {
+    RESET_NOT_KEPT: "새 템플릿 디자인으로 바뀌어요",
+    RESET_NO_PAIR: "새 템플릿에 이어 받을 블록이 없어 디자인도 보관돼요",
+    RESET_DROPPED: "옮기지 못하는 칸은 새 템플릿 디자인으로 바뀌어요",
+}
+
+
+def value_count(style: dict[str, Any] | None) -> int:
+    """기기별로 정한 칸 수"""
+    if not isinstance(style, dict):
+        return 0
+    return sum(
+        len(values)
+        for device in DEVICES
+        if isinstance(values := style.get(device), dict)
+    )
+
+
+def design_resets(
+    styles: Mapping[UUID, dict[str, Any] | None],
+    archived: set[UUID],
+    moves: list[StyleMove],
+    keep_style: bool,
+) -> list[dict[str, Any]]:
+    """정한 디자인을 잃는 원본 블록 — [{section_id, total, lost, reason, message}].
+
+    styles: 바꾸기 전 블록 디자인. 보관되지 않고 남는 블록은 디자인도 그대로다.
+    적용 결과 안내와 바꾸기 전 안내가 같은 함수를 쓴다.
+    """
+    kept_by_source: dict[UUID, int] = {}
+    for move in moves:
+        kept_by_source[move.source_id] = max(
+            kept_by_source.get(move.source_id, 0), move.kept_count
+        )
+    rows: list[dict[str, Any]] = []
+    for section_id, style in styles.items():
+        total = value_count(style)
+        if not total or section_id not in archived:
+            continue
+        if section_id not in kept_by_source:
+            # 이어 받을 새 블록이 없는 원본 — 블록째 보관된다
+            lost = total
+            reason = RESET_NO_PAIR
+        elif keep_style:
+            lost = total - kept_by_source[section_id]
+            reason = RESET_DROPPED
+        else:
+            lost = total
+            reason = RESET_NOT_KEPT
+        if lost <= 0:
+            continue
+        rows.append(
+            {
+                "section_id": section_id,
+                "total": total,
+                "lost": lost,
+                "reason": reason,
+                "message": RESET_MESSAGES[reason],
+            }
+        )
+    return rows

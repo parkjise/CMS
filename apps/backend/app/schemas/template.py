@@ -63,6 +63,21 @@ class SampleBlock(BaseModel):
     sample_count: int
 
 
+class SwitchDesignReset(BaseModel):
+    """정한 디자인이 새 템플릿 디자인으로 바뀌는 블록 하나 (T-374)"""
+
+    section_id: uuid.UUID
+    page_key: str
+    page_title: str
+    label: str
+    # 정한 칸 수 · 그중 잃는 칸 수
+    total: int
+    lost: int
+    # not_kept(유지를 안 고름) · no_pair(이어 받을 블록 없음) · dropped(못 옮기는 칸)
+    reason: str
+    message: str
+
+
 class TenantTemplateOverrideResponse(BaseModel):
     id: uuid.UUID
     tenant_id: uuid.UUID
@@ -76,6 +91,8 @@ class TenantTemplateOverrideResponse(BaseModel):
     carried_count: int = 0
     # 아직 예시 내용이 남은 블록 — 고칠 곳 안내 (T-372)
     sample_blocks: list[SampleBlock] = []
+    # 정한 디자인이 새 템플릿 디자인으로 바뀐 블록 — 되돌리기 안내와 함께 (T-374)
+    design_reset: list[SwitchDesignReset] = []
 
     model_config = {"from_attributes": True}
 
@@ -155,7 +172,7 @@ class SwitchMenuDetail(BaseModel):
     target: str | None
     depth: int
     visible: bool
-    # kept · dropped · new
+    # kept · dropped · new · changed(이름 · 위치 · 보이기가 바뀜, T-374)
     result: str
     reason: str
 
@@ -189,6 +206,12 @@ class SwitchSummary(BaseModel):
     menu_new: int
     # 적용을 막는 문제 수 (주소 충돌 · 공통 블록으로 못 바꾸는 블록)
     blocking: int
+    # 이름 · 위치 · 보이기가 바뀌는 메뉴 (T-374)
+    menu_changed: int = 0
+    # 정한 디자인이 새 템플릿 디자인으로 바뀌는 블록 (T-374)
+    design_reset: int = 0
+    # 적용 뒤 예시 내용이 남는 블록 (T-374)
+    samples_left: int = 0
 
 
 class SwitchBlockedSection(BaseModel):
@@ -239,6 +262,9 @@ class TemplateSwitchDetail(BaseModel):
     excluded_pages: list[SwitchNewPage] = []
     # 고객이 정한 블록 디자인 — 유지를 고르면 옮길 것 · 못 옮기는 것 (T-373)
     styles: list[SwitchStyleMove] = []
+    # 바꾸기 전에 보여 줄 것 — 디자인 초기화 · 남는 예시 (T-374, 적용 결과와 같은 계산)
+    design_reset: list[SwitchDesignReset] = []
+    samples_left: list[SampleBlock] = []
 
 
 class TransitionPlanChanged(BaseModel):
@@ -277,6 +303,8 @@ class TransitionPlanResponse(BaseModel):
     ai: "TransitionAiInfo | None" = None
     # 적용 응답에만 — 아직 예시 내용이 남은 블록 (T-372)
     sample_blocks: list[SampleBlock] = []
+    # 정한 디자인이 새 템플릿 디자인으로 바뀐 블록 (T-374)
+    design_reset: list[SwitchDesignReset] = []
 
 
 class TransitionPreviewResponse(BaseModel):

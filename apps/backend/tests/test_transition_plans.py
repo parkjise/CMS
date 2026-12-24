@@ -67,7 +67,12 @@ class TestCreatePlan:
         assert plan["changed"]["sections"] == []
         detail = await _detail(client, auth_headers, templates["hospital"])
         assert _results(plan["detail"]) == _results(detail)
-        assert plan["detail"]["summary"] == detail["summary"]
+        # 고르지 않은 새 예시 페이지는 메뉴 밖 — 새 메뉴 · 남는 예시만 다르다 (T-374)
+        follows = {"menu_new", "samples_left"}
+        assert {
+            k: v for k, v in plan["detail"]["summary"].items() if k not in follows
+        } == {k: v for k, v in detail["summary"].items() if k not in follows}
+        assert plan["detail"]["summary"]["menu_new"] <= detail["summary"]["menu_new"]
         assert plan["validation"]["blocking"] == detail["summary"]["blocking"]
         assert plan["preview_url"].endswith(
             f"/{test_tenant['slug']}/preview?tpl={templates['hospital']}"
