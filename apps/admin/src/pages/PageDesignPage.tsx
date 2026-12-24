@@ -8,7 +8,7 @@ import { DesignToolbar } from '@/components/design/DesignToolbar'
 import { InspectorPanel } from '@/components/design/InspectorPanel'
 import { LayerTree } from '@/components/design/LayerTree'
 import { LeaveGuard } from '@/components/design/LeaveGuard'
-import { SaveStatusBar } from '@/components/design/SaveStatusBar'
+import { StudioPreview } from '@/components/design/StudioPreview'
 import { useAutosave } from '@/hooks/useDesignSession'
 import { useDesignKeyboard } from '@/hooks/useDesignKeyboard'
 import type { Page } from '@/hooks/usePages'
@@ -28,8 +28,9 @@ const PANES: { key: Pane; label: string }[] = [
 const paneClass = (active: boolean) => `${active ? 'block' : 'hidden'} min-h-0 lg:block`
 
 /**
- * 비주얼 디자인 편집기 (T-269, 페이지 기획서 PM-03) — 전체 화면 3단.
- * 상단 툴바 / 좌 계층 트리 · 중앙 실제 홈페이지 캔버스 · 우 속성 패널, 세 곳이 같은 선택을 본다.
+ * 디자인 스튜디오 (T-269 → T-376, 스튜디오 기획 3장 · 목업 `docs/mockups/studio.html`) — 전체 화면 3단.
+ * 상단바 / 좌 레이어 · 중앙 캔버스(실제 홈페이지, 확대 · 이동 · 나란히, 아래 도구 막대) ·
+ * 우 [페이지][디자인], 세 곳이 같은 선택을 본다. [미리보기]를 누르면 화면 전체가 미리보기로 바뀐다.
  */
 export function PageDesignPage() {
   const { pageKey = HOME_PAGE } = useParams<{ pageKey: string }>()
@@ -40,6 +41,7 @@ export function PageDesignPage() {
   const draft = usePageDraft(page?.id)
   const reset = useDesignStore((s) => s.reset)
   const resetSession = useDesignSessionStore((s) => s.reset)
+  const previewing = useDesignStore((s) => s.previewing)
   useAutosave(page?.id)
   const [pane, setPane] = useState<Pane>('canvas')
   // 좁은 화면에서 섹션을 고르면 바로 속성 칸으로
@@ -56,7 +58,7 @@ export function PageDesignPage() {
 
   const notFound = (pages.data && !page) || draft.isError
   return (
-    <div className="fixed inset-0 z-40 flex flex-col bg-white">
+    <div className="fixed inset-0 z-40 flex flex-col bg-white text-slate-900">
       {notFound ? (
         <div className="m-auto max-w-sm space-y-3 text-center text-sm text-slate-600">
           <p>페이지를 찾을 수 없어요. 지웠거나 주소가 바뀌었을 수 있어요.</p>
@@ -68,7 +70,7 @@ export function PageDesignPage() {
         <div className="m-auto h-8 w-8 animate-spin rounded-full border-2 border-slate-300 border-t-blue-600" aria-label="불러오는 중" />
       ) : (
         <>
-          <DesignToolbar page={page} />
+          <DesignToolbar page={page} version={draft.data.version} />
           <div role="tablist" aria-label="편집 칸" className="flex shrink-0 border-b border-slate-200 lg:hidden">
             {PANES.map(({ key, label }) => (
               <button
@@ -85,19 +87,24 @@ export function PageDesignPage() {
               </button>
             ))}
           </div>
-          <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[16rem_minmax(0,1fr)_22rem]">
-            <div className={`${paneClass(pane === 'tree')} lg:border-r lg:border-slate-200`}>
+          <div className="grid min-h-0 flex-1 grid-cols-1 bg-[#f0f0f0] lg:grid-cols-[16rem_minmax(0,1fr)_22rem]">
+            <div className={`${paneClass(pane === 'tree')} bg-white lg:border-r lg:border-[#e6e6e6]`}>
               <LayerTree page={page} sections={draft.data.sections} />
             </div>
             <main className={paneClass(pane === 'canvas')}>
-              <CanvasFrame pageId={page.id} pageTitle={page.title} sections={draft.data.sections} />
+              <CanvasFrame
+                pageId={page.id}
+                pageKey={page.page_key}
+                pageTitle={page.title}
+                sections={draft.data.sections}
+              />
             </main>
-            <div className={`${paneClass(pane === 'inspector')} lg:border-l lg:border-slate-200`}>
+            <div className={`${paneClass(pane === 'inspector')} bg-white lg:border-l lg:border-[#e6e6e6]`}>
               <InspectorPanel page={page} sections={draft.data.sections} />
             </div>
           </div>
           <CanvasEditDialogs pageId={page.id} sections={draft.data.sections} />
-          <SaveStatusBar pageId={page.id} version={draft.data.version} publishStatus={page.publish_status} />
+          {previewing && <StudioPreview page={page} />}
           <DesignShortcuts page={page} sections={draft.data.sections} />
           <LeaveGuard pageId={page.id} />
         </>

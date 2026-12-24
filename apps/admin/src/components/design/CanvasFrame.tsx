@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { toast } from '@cms/ui'
 import { useCanEdit } from '@/hooks/useCanEdit'
 import { fieldsOp } from '@/hooks/useDesignEdit'
@@ -9,43 +9,66 @@ import { type DesignMessage, designMessage, parseDesignMessage } from '@/lib/des
 import { fieldLabel } from '@/lib/fieldLabels'
 import { listKeyOf } from '@/lib/fieldPath'
 import { knownSelection } from '@/lib/designTree'
-import { CANVAS_WIDTH, canvasFit } from '@/lib/designCanvas'
+import {
+  CANVAS_HEIGHT,
+  CANVAS_WIDTH,
+  type Camera,
+  ZOOM_STEP,
+  fitCamera,
+  framesOf,
+  layoutFrames,
+  zoomAround,
+} from '@/lib/designCanvas'
 import { buildDesignCanvasUrl, clientOrigin } from '@/lib/previewUrl'
 import { useAuthStore } from '@/stores/authStore'
-import { useDesignStore } from '@/stores/designStore'
+import { type DesignDevice, useDesignStore } from '@/stores/designStore'
+import { CanvasToolbar } from '@/components/design/CanvasToolbar'
 
 interface CanvasFrameProps {
   pageId: string
+  pageKey: string
   pageTitle: string
   sections: DraftSection[]
 }
 
-
 // 미리보기 주소가 지났다는 알림이 이어져도 새 주소는 이 간격보다 자주 받지 않는다
 const RETRY_GAP_MS = 5000
 
+const DEVICE_NAME: Record<DesignDevice, string> = { pc: 'PC', tablet: '태블릿', mobile: '모바일' }
+
+/** 글자를 치는 곳 — 캔버스 단축키(V · H · Space · 확대)를 쓰지 않는다 */
+const typing = (target: EventTarget | null): boolean => {
+  const el = target as HTMLElement | null
+  return Boolean(
+    el?.closest?.('input, textarea, select, [contenteditable=""], [contenteditable="true"], [role="dialog"], [role="menu"]'),
+  )
+}
+
 /**
- * 디자인 편집기 중앙 캔버스 (T-269, PM-03) — 실제 홈페이지를 iframe 으로 그린다.
+ * 스튜디오 가운데 캔버스 (T-269 → T-376) — 실제 홈페이지를 iframe 으로 그린다.
  * 관리자 미리보기 주소(10분 토큰, 숨김 페이지 포함)를 `design=1` 로 열어 배너 없이,
  * 캔버스에서 누른 요소를 트리 · 속성 패널과 맞춘다(postMessage, 홈페이지 origin 만).
- * 고칠 수 있는 계정이면 캔버스에 알려 두 번 눌러 고치게 한다 (T-270) — 글자는 바로 저장,
- * 사진 · 버튼은 바꾸기 창. 저장에 실패하면 캔버스를 다시 그려 저장된 값으로 되돌린다.
+ *
+ * T-376: 목업처럼 회색 바탕 위에 기기 화면을 띄우고 확대 · 이동한다. 상단 [나란히]면 PC · 모바일을
+ * 같이 띄우고, 어느 쪽을 눌러도 같은 선택을 본다. 아래 도구 막대 · 오른쪽 아래 확대 상자.
  */
-export function CanvasFrame({ pageId, pageTitle, sections }: CanvasFrameProps) {
+export function CanvasFrame({ pageId, pageKey, pageTitle, sections }: CanvasFrameProps) {
   const tenantSlug = useAuthStore((s) => s.tenantSlug) ?? ''
+  const view = useDesignStore((s) => s.view)
   const device = useDesignStore((s) => s.device)
-  const selection = useDesignStore((s) => s.selection)
-  const selectedFrom = useDesignStore((s) => s.selectedFrom)
-  const select = useDesignStore((s) => s.select)
+  const setDevice = useDesignStore((s) => s.setDevice)
+  const tool = useDesignStore((s) => s.tool)
+  const setTool = useDesignStore((s) => s.setTool)
+  const fitVersion = useDesignStore((s) => s.fitVersion)
+  const requestFit = useDesignStore((s) => s.requestFit)
+  const previewing = useDesignStore((s) => s.previewing)
   const canvasVersion = useDesignStore((s) => s.canvasVersion)
-  const reloadCanvas = useDesignStore((s) => s.reloadCanvas)
-  const openDialog = useDesignStore((s) => s.openDialog)
-  const canEdit = useCanEdit()
   const { mutateAsync: requestPreview } = usePreviewPage()
-  const { apply } = useDesignSession(pageId)
 
-  const frameRef = useRef<HTMLIFrameElement>(null)
-  // 캔버스 자리 크기 — 실제 기기 폭으로 그리고 자리에 맞게 줄인다 (T-341)
+  const devices = framesOf(view)
+  const layout = layoutFrames(devices)
+
+  // 캔버스 자리 크기 — 맞춤에 쓴다
   const areaRef = useRef<HTMLDivElement>(null)
   const [area, setArea] = useState({ width: 0, height: 0 })
   useEffect(() => {
@@ -58,19 +81,30 @@ export function CanvasFrame({ pageId, pageTitle, sections }: CanvasFrameProps) {
     observer.observe(el)
     return () => observer.disconnect()
   }, [])
-  const fit = canvasFit(area.width, area.height, CANVAS_WIDTH[device])
+
+  // 시점 — 화면 전환 · 자리 크기 바뀜 · [맞춤]마다 다시 맞춘다
+  const [camera, setCamera] = useState<Camera>({ zoom: 1, x: 0, y: 48 })
+  const cameraRef = useRef(camera)
+  useEffect(() => {
+    cameraRef.current = camera
+  }, [camera])
+  useLayoutEffect(() => {
+    setCamera(fitCamera(area.width, area.height, layoutFrames(framesOf(view))))
+  }, [area.width, area.height, view, fitVersion])
+
+  const zoomBy = useCallback(
+    (factor: number, cx?: number, cy?: number) => {
+      setCamera((c) => zoomAround(c, factor, cx ?? area.width / 2, cy ?? area.height / 2))
+    },
+    [area.width, area.height],
+  )
+
   const [src, setSrc] = useState<string | null>(null)
   const [failed, setFailed] = useState(false)
-  const [ready, setReady] = useState(false)
   const lastRequest = useRef(0)
-  const sectionsRef = useRef(sections)
-  useEffect(() => {
-    sectionsRef.current = sections
-  }, [sections])
 
   const load = useCallback(async () => {
     lastRequest.current = Date.now()
-    setReady(false)
     try {
       const { token, page_key } = await requestPreview(pageId)
       setFailed(false)
@@ -85,6 +119,255 @@ export function CanvasFrame({ pageId, pageTitle, sections }: CanvasFrameProps) {
     void load()
   }, [load, canvasVersion])
 
+  const onExpired = useCallback(() => {
+    if (Date.now() - lastRequest.current > RETRY_GAP_MS) void load()
+  }, [load])
+
+  // 화면 이동 — 이동 도구 · Space 를 누른 채 끌기 · 휠
+  const [space, setSpace] = useState(false)
+  const panning = tool === 'hand' || space
+  const drag = useRef<{ x: number; y: number; cx: number; cy: number } | null>(null)
+  const [dragging, setDragging] = useState(false)
+
+  useEffect(() => {
+    const el = areaRef.current
+    if (!el) return
+    // 화면 밖 회색 바탕에서 휠 — ⌘/Ctrl 이면 확대, 아니면 이동. 홈페이지 위 휠은 그 페이지를 스크롤한다
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault()
+      const rect = el.getBoundingClientRect()
+      if (e.metaKey || e.ctrlKey) {
+        setCamera((c) => zoomAround(c, Math.exp(-e.deltaY * 0.01), e.clientX - rect.left, e.clientY - rect.top))
+      } else {
+        setCamera((c) => ({ ...c, x: c.x - e.deltaX, y: c.y - e.deltaY }))
+      }
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
+  }, [])
+
+  // 캔버스 단축키 — V 고르기 · H 이동 · Space 누른 채 끌기 · ⌘+ ⌘− 확대 · ⌘0 · Shift+1 맞춤
+  useEffect(() => {
+    if (previewing) return
+    const onKey = (e: KeyboardEvent) => {
+      if (typing(e.target)) return
+      const mod = e.metaKey || e.ctrlKey
+      if (e.key === ' ' && !mod) {
+        e.preventDefault()
+        setSpace(true)
+        return
+      }
+      if (mod && (e.key === '=' || e.key === '+')) {
+        e.preventDefault()
+        zoomBy(ZOOM_STEP)
+      } else if (mod && e.key === '-') {
+        e.preventDefault()
+        zoomBy(1 / ZOOM_STEP)
+      } else if (mod && e.key === '0') {
+        e.preventDefault()
+        requestFit()
+      } else if (!mod && !e.altKey && e.shiftKey && (e.key === '!' || e.code === 'Digit1')) {
+        requestFit()
+      } else if (!mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'v') {
+        setTool('select')
+      } else if (!mod && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'h') {
+        setTool('hand')
+      }
+    }
+    const onUp = (e: KeyboardEvent) => {
+      if (e.key === ' ') setSpace(false)
+    }
+    const onBlur = () => setSpace(false)
+    window.addEventListener('keydown', onKey)
+    window.addEventListener('keyup', onUp)
+    window.addEventListener('blur', onBlur)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('keyup', onUp)
+      window.removeEventListener('blur', onBlur)
+    }
+  }, [previewing, zoomBy, requestFit, setTool])
+
+  const zoomPct = Math.round(camera.zoom * 100)
+  const many = devices.length > 1
+
+  return (
+    <div className="relative h-full overflow-hidden bg-[#f0f0f0]" data-testid="studio-canvas">
+      <div ref={areaRef} className="absolute inset-0">
+        {failed ? (
+          <div role="alert" className="absolute inset-0 m-auto h-fit max-w-sm text-center text-sm text-slate-600">
+            <p>화면을 불러오지 못했어요.</p>
+            <button
+              type="button"
+              onClick={() => void load()}
+              className="mt-3 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
+              다시 시도
+            </button>
+          </div>
+        ) : src ? (
+          // 기기 화면들을 실제 크기로 놓고 시점만큼 옮기고 줄인다 — 재는 값이라 style
+          <div
+            data-testid="canvas-world"
+            data-zoom={camera.zoom}
+            className="absolute left-0 top-0 origin-top-left"
+            style={{
+              width: layout.width,
+              height: layout.height,
+              transform: `translate(${camera.x}px, ${camera.y}px) scale(${camera.zoom})`,
+            }}
+          >
+            {devices.map((d) => (
+              <div
+                key={d}
+                className="absolute top-0"
+                style={{ left: layout.x[d], width: CANVAS_WIDTH[d], height: CANVAS_HEIGHT[d] }}
+              >
+                {/* 화면 이름 — 줄여도 같은 크기로 보이게 배율을 거꾸로 */}
+                <button
+                  type="button"
+                  onClick={() => setDevice(d)}
+                  className={`absolute bottom-full left-0 flex origin-bottom-left items-baseline gap-2 whitespace-nowrap pb-1.5 text-[11px] font-medium ${
+                    many && device === d ? 'text-[#007be5]' : 'text-slate-500'
+                  }`}
+                  style={{ transform: `scale(${1 / camera.zoom})` }}
+                  title={many ? `${DEVICE_NAME[d]} 화면에서 고치기` : undefined}
+                >
+                  <span>
+                    {DEVICE_NAME[d]} — {pageTitle}
+                  </span>
+                  <small className="text-slate-400">
+                    {CANVAS_WIDTH[d]} × {CANVAS_HEIGHT[d]}
+                  </small>
+                </button>
+                <DesignFrame
+                  device={d}
+                  src={src}
+                  pageId={pageId}
+                  title={`${pageTitle} 편집 화면${many ? ` (${DEVICE_NAME[d]})` : ''}`}
+                  sections={sections}
+                  current={many && device === d}
+                  onExpired={onExpired}
+                />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div
+            className="absolute inset-0 m-auto h-8 w-8 animate-spin rounded-full border-2 border-slate-300 border-t-blue-600"
+            aria-label="불러오는 중"
+          />
+        )}
+        {/* 이동 중에는 홈페이지 대신 덮개가 끌기를 받는다 (iframe 은 바깥 끌기를 못 받는다) */}
+        {panning && (
+          <div
+            data-testid="pan-layer"
+            className={`absolute inset-0 z-10 ${dragging ? 'cursor-grabbing' : 'cursor-grab'}`}
+            onPointerDown={(e) => {
+              drag.current = { x: e.clientX, y: e.clientY, cx: cameraRef.current.x, cy: cameraRef.current.y }
+              setDragging(true)
+              e.currentTarget.setPointerCapture?.(e.pointerId)
+            }}
+            onPointerMove={(e) => {
+              const start = drag.current
+              if (!start) return
+              setCamera((c) => ({ ...c, x: start.cx + e.clientX - start.x, y: start.cy + e.clientY - start.y }))
+            }}
+            onPointerUp={() => {
+              drag.current = null
+              setDragging(false)
+            }}
+            onPointerCancel={() => {
+              drag.current = null
+              setDragging(false)
+            }}
+          />
+        )}
+      </div>
+
+      <p className="pointer-events-none absolute left-4 top-3 z-20 hidden rounded-lg bg-white/85 px-2.5 py-1.5 text-[11px] text-slate-500 shadow-[0_0_0_1px_rgba(0,0,0,0.06)] lg:block">
+        <kbd className="rounded border border-b-2 border-slate-300 bg-slate-50 px-1 font-sans text-slate-700">Space</kbd>{' '}
+        끌어서 이동 ·{' '}
+        <kbd className="rounded border border-b-2 border-slate-300 bg-slate-50 px-1 font-sans text-slate-700">⌘</kbd>+휠 확대
+      </p>
+
+      <CanvasToolbar pageKey={pageKey} />
+
+      <div
+        role="group"
+        aria-label="확대"
+        className="absolute bottom-4 right-4 z-20 flex items-center rounded-lg bg-white shadow-[0_0_0_1px_rgba(0,0,0,0.06),0_2px_8px_rgba(0,0,0,0.08)]"
+      >
+        <button
+          type="button"
+          aria-label="축소"
+          title="축소 (⌘−)"
+          onClick={() => zoomBy(1 / ZOOM_STEP)}
+          className="h-8 min-w-8 rounded-lg px-1.5 text-slate-700 hover:bg-slate-100"
+        >
+          −
+        </button>
+        <button
+          type="button"
+          aria-label={`${zoomPct}% — 화면에 맞추기`}
+          title="화면에 맞추기 (⇧1)"
+          onClick={requestFit}
+          data-testid="canvas-zoom"
+          className="h-8 min-w-12 rounded-lg px-1.5 text-xs tabular-nums text-slate-700 hover:bg-slate-100"
+        >
+          {zoomPct}%
+        </button>
+        <button
+          type="button"
+          aria-label="확대"
+          title="확대 (⌘+)"
+          onClick={() => zoomBy(ZOOM_STEP)}
+          className="h-8 min-w-8 rounded-lg px-1.5 text-slate-700 hover:bg-slate-100"
+        >
+          +
+        </button>
+      </div>
+    </div>
+  )
+}
+
+interface DesignFrameProps {
+  device: DesignDevice
+  src: string
+  pageId: string
+  title: string
+  sections: DraftSection[]
+  /** 나란히 볼 때 지금 고치는 화면 */
+  current: boolean
+  onExpired: () => void
+}
+
+/**
+ * 기기 화면 하나 — 홈페이지와 주고받는 메시지는 자기 iframe 것만 받는다.
+ * 고칠 수 있는 계정이면 캔버스에 알려 두 번 눌러 고치게 한다 (T-270) — 글자는 바로 저장,
+ * 사진 · 버튼은 바꾸기 창. 저장에 실패하면 캔버스를 다시 그려 저장된 값으로 되돌린다.
+ */
+function DesignFrame({ device, src, pageId, title, sections, current, onExpired }: DesignFrameProps) {
+  const selection = useDesignStore((s) => s.selection)
+  const selectedFrom = useDesignStore((s) => s.selectedFrom)
+  const selectedFrame = useDesignStore((s) => s.selectedFrame)
+  const select = useDesignStore((s) => s.select)
+  const setDevice = useDesignStore((s) => s.setDevice)
+  const view = useDesignStore((s) => s.view)
+  const reloadCanvas = useDesignStore((s) => s.reloadCanvas)
+  const openDialog = useDesignStore((s) => s.openDialog)
+  const canEdit = useCanEdit()
+  const { apply } = useDesignSession(pageId)
+  const frameRef = useRef<HTMLIFrameElement>(null)
+  const [ready, setReady] = useState(false)
+  const sectionsRef = useRef(sections)
+  useEffect(() => {
+    sectionsRef.current = sections
+  }, [sections])
+
+  // 새 주소면 다시 준비를 기다린다
+  useEffect(() => setReady(false), [src])
+
   const post = useCallback((msg: ReturnType<typeof designMessage>) => {
     const origin = clientOrigin()
     if (origin) frameRef.current?.contentWindow?.postMessage(msg, origin)
@@ -98,11 +381,14 @@ export function CanvasFrame({ pageId, pageTitle, sections }: CanvasFrameProps) {
       if (msg.type === 'ready') setReady(true)
       if (canEdit && msg.type === 'key') handleEdit('', '', msg)
       else if (canEdit && msg.sectionId && msg.field) handleEdit(msg.sectionId, msg.field, msg)
-      if (msg.type === 'expired' && Date.now() - lastRequest.current > RETRY_GAP_MS) void load()
+      if (msg.type === 'expired') onExpired()
       if (msg.type === 'select') {
+        // 나란히 볼 때 누른 화면이 고치는 기기가 된다 (태블릿은 PC 값을 따른다)
+        if (view === 'both') setDevice(device)
         select(
           knownSelection(sectionsRef.current, { sectionId: msg.sectionId, field: msg.field }),
           'canvas',
+          device,
         )
       }
     }
@@ -127,7 +413,7 @@ export function CanvasFrame({ pageId, pageTitle, sections }: CanvasFrameProps) {
     }
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
-  }, [load, select, canEdit, openDialog, apply, reloadCanvas])
+  }, [select, setDevice, view, device, canEdit, openDialog, apply, reloadCanvas, onExpired])
 
   // 디자인 탭 값은 저장 전에도 캔버스에 바로 (T-272) — 준비되면 전부, 그 뒤엔 바뀐 섹션만
   const postedStyles = useRef(new Map<string, string>())
@@ -148,69 +434,30 @@ export function CanvasFrame({ pageId, pageTitle, sections }: CanvasFrameProps) {
   useEffect(() => {
     if (!ready) return
     post(designMessage('mode', null, null, { value: canEdit ? 'edit' : 'view' }))
-    const { selection: current } = useDesignStore.getState()
-    if (current.sectionId) post(designMessage('select', current.sectionId, current.field))
+    const { selection: now } = useDesignStore.getState()
+    if (now.sectionId) post(designMessage('select', now.sectionId, now.field))
   }, [ready, canEdit, post])
 
-  // 트리에서 고른 선택을 캔버스에 — 테두리 · 그 위치로 스크롤 (캔버스에서 누른 선택은 되돌리지 않는다)
+  // 다른 곳에서 고른 선택을 이 화면에 — 테두리 · 그 위치로 스크롤.
+  // 이 화면에서 누른 선택은 되돌리지 않는다 (나란히 볼 때 다른 화면은 따라온다)
   useEffect(() => {
-    if (ready && selectedFrom === 'tree') {
-      post(designMessage('select', selection.sectionId, selection.field))
-    }
-  }, [ready, selection, selectedFrom, post])
+    if (!ready) return
+    if (selectedFrom === 'canvas' && selectedFrame === device) return
+    post(designMessage('select', selection.sectionId, selection.field))
+  }, [ready, selection, selectedFrom, selectedFrame, device, post])
 
   return (
-    <div className="relative flex h-full flex-col bg-slate-100 p-4">
-      <div ref={areaRef} className="flex min-h-0 flex-1 justify-center overflow-hidden">
-        {failed ? (
-          <div role="alert" className="m-auto max-w-sm text-center text-sm text-slate-600">
-            <p>화면을 불러오지 못했어요.</p>
-            <button
-              type="button"
-              onClick={() => void load()}
-              className="mt-3 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
-            >
-              다시 시도
-            </button>
-          </div>
-        ) : src ? (
-          // 줄인 크기만큼 자리를 잡고, 안의 iframe 은 실제 기기 폭으로 그린 뒤 줄인다 — 크기가 재는 값이라 style
-          <div
-            className="shrink-0 overflow-hidden rounded-md border border-slate-200 bg-white shadow-sm"
-            style={{
-              width: fit.width * fit.scale,
-              height: fit.height ? fit.height * fit.scale : '100%',
-            }}
-          >
-            <iframe
-              ref={frameRef}
-              key={src}
-              src={src}
-              title={`${pageTitle} 편집 화면`}
-              data-device-width={fit.width}
-              className="block origin-top-left bg-white"
-              style={{
-                width: fit.width,
-                height: fit.height || '100%',
-                transform: fit.scale < 1 ? `scale(${fit.scale})` : undefined,
-              }}
-            />
-          </div>
-        ) : (
-          <div
-            className="m-auto h-8 w-8 animate-spin rounded-full border-2 border-slate-300 border-t-blue-600"
-            aria-label="불러오는 중"
-          />
-        )}
-      </div>
-      {src && !failed && (
-        <p
-          className="pointer-events-none absolute bottom-6 right-6 rounded-full bg-slate-900/70 px-2.5 py-1 text-[11px] font-medium text-white"
-          data-testid="canvas-zoom"
-        >
-          {fit.width}px · {Math.round(fit.scale * 100)}%
-        </p>
-      )}
-    </div>
+    <iframe
+      ref={frameRef}
+      key={src}
+      src={src}
+      title={title}
+      data-device-width={CANVAS_WIDTH[device]}
+      className={`block h-full w-full bg-white ${
+        current
+          ? 'shadow-[0_0_0_2px_#0d99ff,0_2px_12px_rgba(0,0,0,0.08)]'
+          : 'shadow-[0_0_0_1px_rgba(0,0,0,0.1),0_2px_12px_rgba(0,0,0,0.08)]'
+      }`}
+    />
   )
 }
