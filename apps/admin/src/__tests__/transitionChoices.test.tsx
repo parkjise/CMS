@@ -195,6 +195,19 @@ describe('블록 고르기 (T-362)', () => {
     )
   })
 
+  it('내가 정한 디자인 유지 — 전환안에 저장해 미리보기 · 적용이 따른다 (T-373)', async () => {
+    const patched = handlers()
+    const user = userEvent.setup()
+    open()
+    await blocks()
+    const box = screen.getByRole('checkbox', { name: /내가 정한 디자인 유지/ })
+    expect(box).not.toBeChecked()
+    await user.click(box)
+    await waitFor(() =>
+      expect(patched).toHaveBeenCalledWith({ version: 1, keep_style: true })
+    )
+  })
+
   it('그 사이 다른 관리자가 바꿨으면(409) 다시 골라 달라고 안내', async () => {
     handlers(409)
     const user = userEvent.setup()

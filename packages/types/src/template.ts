@@ -152,6 +152,8 @@ export interface TemplateApplyRequest {
   template_id: string
   /** keep(기본): 콘텐츠 유지 / replace_with_sample: 템플릿 샘플로 교체 (기획서 11.8) */
   content_mode?: 'keep' | 'replace_with_sample'
+  /** 내가 정한 블록 디자인(글자 크기 · 색 · 여백)도 옮기기 — 기본은 새 템플릿 디자인 (T-373) */
+  keep_style?: boolean
 }
 
 export interface CSSOverrideUpdate {

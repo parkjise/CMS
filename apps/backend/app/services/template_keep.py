@@ -4,9 +4,10 @@
 부른다. commit 하지 않는다 — 적용은 이어서 commit, 전환 미리보기는 저장점째 되돌린다.
 
 - 이전 템플릿에만 있던 페이지는 같은 id · 주소의 공통 페이지(`origin = COMMON`)로 —
-  메뉴 이름 · 순서 · 숨김 · 접근 권한 · 검색 설정은 페이지 행 그대로. 고객이 손댄 페이지
-  (고친 블록 · 연결 · 게시판 글 · 페이지 설정 · 이름)와 남는 페이지의 상위 페이지만
-  남기고, 예시 그대로인 페이지는 '제외 후보'로 돌려준다(지금처럼 빠진다)
+  메뉴 이름 · 순서 · 숨김 · 접근 권한 · 검색 설정은 페이지 행 그대로. 고객이 손댄
+  페이지(고친 블록 · 블록 디자인 · 연결 · 게시판 글 · 페이지 설정 · 이름)와
+  남는 페이지의 상위 페이지만 남기고, 예시 그대로인 페이지는 '제외 후보'로
+  돌려준다(지금처럼 빠진다)
 - 공통 페이지 · 직접 만든 페이지의 블록은 공통 블록 사본으로(`template_convert`),
   상단 제목 띠 · 게시판 · 지도 · 예약처럼 새 템플릿에도 같은 기능 블록이 있으면
   그 템플릿 블록으로
@@ -515,7 +516,11 @@ async def keep(
         key
         for key in candidates
         if key in linked_pages
-        or any(_customer(s, fields[s.id], boards) for s in by_page.get(key, []))
+        or any(
+            # 디자인만 바꾼 블록도 손댄 것 — 페이지째 빠지지 않게 (T-373)
+            _customer(s, fields[s.id], boards) or bool(s.style)
+            for s in by_page.get(key, [])
+        )
         or (key in pages and _page_changed(pages[key], old_info.get(key)))
     }
     keep_keys = set(touched)

@@ -74,7 +74,7 @@ describe('ApplyConfirmDialog — 콘텐츠 모드 (T-120)', () => {
     expect(screen.getByRole('radio', { name: /내 콘텐츠 유지/ })).toBeChecked()
     expect(screen.getByText(/새 템플릿에만 있는 섹션은 샘플 내용으로/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: '적용하기' }))
-    expect(onConfirm).toHaveBeenCalledWith('keep')
+    expect(onConfirm).toHaveBeenCalledWith('keep', false)
   })
 
   it('"샘플로 교체"를 고르면 경고와 함께 replace_with_sample 로 적용한다', async () => {
@@ -91,7 +91,7 @@ describe('ApplyConfirmDialog — 콘텐츠 모드 (T-120)', () => {
     await user.click(screen.getByRole('radio', { name: /템플릿 샘플로 교체/ }))
     expect(screen.getByRole('alert')).toHaveTextContent('템플릿 샘플로 바뀝니다')
     await user.click(screen.getByRole('button', { name: '샘플로 교체하기' }))
-    expect(onConfirm).toHaveBeenCalledWith('replace_with_sample')
+    expect(onConfirm).toHaveBeenCalledWith('replace_with_sample', false)
   })
 
   it('템플릿을 처음 고르는 새 사업체는 "샘플로 교체"를 추천 · 기본 선택 (T-324)', async () => {
@@ -111,7 +111,7 @@ describe('ApplyConfirmDialog — 콘텐츠 모드 (T-120)', () => {
     // 지킬 내용이 없으니 경고 대신 안내
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: '샘플로 교체하기' }))
-    expect(onConfirm).toHaveBeenCalledWith('replace_with_sample')
+    expect(onConfirm).toHaveBeenCalledWith('replace_with_sample', false)
   })
 
   it('롤백 안내는 7일 — 변경 이력은 7일 뒤 지워진다 (T-324)', () => {

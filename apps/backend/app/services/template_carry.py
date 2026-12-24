@@ -360,6 +360,47 @@ async def carry_over(
     return carried
 
 
+async def paired_targets(
+    db: AsyncSession,
+    tenant_id: UUID,
+    source_ids: list[UUID],
+    samples: dict[str, list[dict]],
+    pages: list[str],
+    created_ids: list[UUID],
+) -> dict[UUID, UUID]:
+    """새로 만든 샘플 블록 id → 짝지은 원본 블록 id — 글을 옮기는 짝짓기와 같게.
+
+    글은 고치지 않고 디자인만 바꾼 블록도 짝지어 디자인을 옮긴다 (T-373).
+    `carry_over` 처럼 copy_pages 직후(블록 순서 = 샘플 순번)에 불러야 한다
+    """
+    if not created_ids or not source_ids:
+        return {}
+    collected = await _collect(db, tenant_id, source_ids)
+    ids_by_slot = {
+        slot: [item[2] for item in items] for slot, items in collected.items()
+    }
+    origins = _planned_sources(samples, pages, ids_by_slot)
+    if not origins:
+        return {}
+    created = (
+        (
+            await db.execute(
+                select(Section).where(
+                    Section.tenant_id == tenant_id, Section.id.in_(created_ids)
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    by_slot = {(s.page_key, s.display_order): s.id for s in created}
+    return {
+        by_slot[slot]: source_id
+        for slot, source_id in origins.items()
+        if slot in by_slot
+    }
+
+
 # ── 예전에 쓰던 템플릿으로 돌아갈 때 (T-329) ────────────────────────────────
 
 

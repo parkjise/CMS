@@ -103,13 +103,17 @@ export function useApplyTemplate() {
     mutationFn: async ({
       templateId,
       contentMode = 'keep',
+      keepStyle = false,
     }: {
       templateId: string
       contentMode?: ContentMode
+      /** 내가 정한 블록 디자인도 옮기기 (T-373) */
+      keepStyle?: boolean
     }): Promise<TemplateOverride> => {
       const { data } = await api.post('/v1/templates/apply', {
         template_id: templateId,
         content_mode: contentMode,
+        keep_style: contentMode === 'keep' && keepStyle,
       })
       return data.data
     },
@@ -247,6 +251,23 @@ export interface TemplateSwitchDetail {
   blocked?: SwitchBlockedSection[]
   /** 예시 그대로라 빠지는 페이지 — 제외 후보 (T-359) */
   excluded_pages?: { page_key: string; title: string }[]
+  /** 내가 정한 블록 디자인 — 유지를 고르면 옮길 칸 수 · 못 옮기는 칸 (T-373) */
+  styles?: SwitchStyleMove[]
+}
+
+export interface SwitchStyleMove {
+  section_id: string
+  page_key: string
+  page_title: string
+  label: string
+  kept_count: number
+  dropped: {
+    device: 'pc' | 'tablet' | 'mobile'
+    key: string
+    /** shape: 블록 모양이 다름 · code: 새 템플릿이 안 쓰는 칸 · contrast: 배경 대비 · invalid: 형식 */
+    reason: 'shape' | 'code' | 'contrast' | 'invalid'
+    message: string
+  }[]
 }
 
 export interface SwitchBlockedSection {

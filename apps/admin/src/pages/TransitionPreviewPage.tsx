@@ -4,6 +4,7 @@ import { ArrowLeft, RefreshCw } from 'lucide-react'
 import { Button, Modal, toast } from '@cms/ui'
 import { PageTitle } from '@/components/layout/PageTitle'
 import { SwitchBadge } from '@/components/templates/SwitchDetailPanel'
+import KeepStyleOption from '@/components/templates/KeepStyleOption'
 import TransitionAiRecommend from '@/components/templates/TransitionAiRecommend'
 import TransitionBlockChoices from '@/components/templates/TransitionBlockChoices'
 import {
@@ -274,6 +275,13 @@ export function TransitionPreviewPage() {
       {current && (
         <div className="grid gap-4 lg:grid-cols-[16rem_1fr]">
           <aside className="space-y-4 text-sm">
+            {/* 내가 정한 디자인 유지 (T-373) — 전환안에 저장해 미리보기 · 적용이 함께 따른다 */}
+            <KeepStyleOption
+              checked={Boolean(current.manual_choices.keep_style)}
+              onChange={(keep) => choose({ keep_style: keep })}
+              styles={current.detail.styles}
+              disabled={busy || status !== 'DRAFT'}
+            />
             <nav aria-label="페이지별 결과">
               <h2 className="mb-2 font-semibold text-slate-800">페이지별 결과</h2>
               <ul className="space-y-1">
@@ -408,7 +416,8 @@ export function TransitionPreviewPage() {
         <div className="space-y-4 text-sm text-slate-700">
           <p>
             미리 본 모습 그대로 홈페이지를 바꿔요
-            {current && ` (전환안 버전 ${current.version})`}. 바꾼 뒤에도 [이전 템플릿으로 롤백]으로
+            {current && ` (전환안 버전 ${current.version})`}
+            {current?.manual_choices.keep_style && ' — 내가 정한 디자인도 옮겨요'}. 바꾼 뒤에도 [이전 템플릿으로 롤백]으로
             되돌릴 수 있고, 그 사이 들어온 문의 · 글은 그대로 남아요.
           </p>
           <div className="flex justify-end gap-2">

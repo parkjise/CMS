@@ -335,6 +335,7 @@ async def switch_detail(
         archived = set(switched.archived_ids)
         relinked = set(switched.relinked)
         keep_result = switched.kept
+        style_moves = switched.style_moves
         menu_after = await site_service.get_menu(db, tenant_id)
         after_live = await _live_sections(db, tenant_id)
         after_pages = {s.page_key for s in after_live}
@@ -418,6 +419,26 @@ async def switch_detail(
 
     menu = _menu_rows(menu_before.nodes, menu_after.nodes)
     sections = [row for page in pages for row in page["sections"]]
+    # 내가 정한 디자인 — 유지를 고르면 옮길 칸 · 못 옮기는 칸 (T-373, 적용과 같은 계산)
+    plain_by_id = {row["id"]: row for row in live_rows}
+    styles: list[dict[str, Any]] = []
+    for move in style_moves:
+        source = plain_by_id.get(move.source_id)
+        # 원본 하나가 공통 블록 여러 개가 되어도 한 줄로
+        if source is None or any(r["section_id"] == move.source_id for r in styles):
+            continue
+        styles.append(
+            {
+                "section_id": move.source_id,
+                "page_key": source["page_key"],
+                "page_title": titles.get(source["page_key"])
+                or titles_after.get(source["page_key"])
+                or source["page_key"],
+                "label": source["label"],
+                "kept_count": move.kept_count,
+                "dropped": move.dropped,
+            }
+        )
     return {
         "summary": {
             **{
@@ -442,4 +463,5 @@ async def switch_detail(
         "excluded_pages": keep_result.excluded_pages,
         "menu": menu,
         "flags": flags,
+        "styles": styles,
     }
