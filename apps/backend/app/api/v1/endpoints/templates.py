@@ -16,6 +16,7 @@ from app.schemas.common import ApiResponse
 from app.schemas.public_site import PublicSiteResponse
 from app.schemas.template import (
     SampleBlock,
+    SwitchDesignReset,
     TemplateApplyRequest,
     TemplateCssOverrideUpdate,
     TemplateListItem,
@@ -74,7 +75,7 @@ async def apply_template(
     current_user: User = Depends(get_current_user),
     tenant_id: uuid.UUID = Depends(get_tenant_id),
 ):
-    override, added, carried = await template_service.apply_template(
+    override, added, carried, resets = await template_service.apply_template(
         db,
         tenant_id,
         body.template_id,
@@ -89,6 +90,7 @@ async def apply_template(
         SampleBlock.model_validate(b)
         for b in await template_service.remaining_samples(db, tenant_id)
     ]
+    response.design_reset = [SwitchDesignReset.model_validate(r) for r in resets]
     return ApiResponse.ok(response)
 
 
@@ -115,12 +117,18 @@ async def template_switch_impact(
 )
 async def template_switch_detail(
     template_id: uuid.UUID,
+    keep_style: bool = False,
     db: AsyncSession = Depends(get_db_with_rls),
     current_user: User = Depends(get_current_user),
     tenant_id: uuid.UUID = Depends(get_tenant_id),
 ):
-    """바꾸기 전 확인 창 펼쳐 보기 — 페이지 · 블록 · 메뉴 · 페이지 설정 (T-354)"""
-    detail = await template_impact.switch_detail(db, tenant_id, template_id)
+    """바꾸기 전 확인 창 펼쳐 보기 — 페이지 · 블록 · 메뉴 · 페이지 설정 (T-354).
+
+    keep_style: 내가 정한 디자인 유지를 골랐나 — 디자인 초기화 안내가 따른다 (T-374)
+    """
+    detail = await template_impact.switch_detail(
+        db, tenant_id, template_id, keep_style=keep_style
+    )
     return ApiResponse.ok(TemplateSwitchDetail.model_validate(detail))
 
 

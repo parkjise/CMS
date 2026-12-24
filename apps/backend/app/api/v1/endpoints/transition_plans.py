@@ -17,6 +17,7 @@ from app.models.user import User
 from app.schemas.common import ApiResponse
 from app.schemas.template import (
     SampleBlock,
+    SwitchDesignReset,
     TemplateSwitchDetail,
     TransitionPlanApply,
     TransitionPlanChanged,
@@ -127,6 +128,11 @@ async def apply_transition_plan(
     response.sample_blocks = [
         SampleBlock.model_validate(b)
         for b in await template_service.remaining_samples(db, tenant_id)
+    ]
+    # 디자인이 바뀐 블록 — 적용한 전환안 계산 그대로 (T-374)
+    response.design_reset = [
+        SwitchDesignReset.model_validate(r)
+        for r in (plan.result or {}).get("design_reset", [])
     ]
     return ApiResponse.ok(response)
 

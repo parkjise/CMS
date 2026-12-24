@@ -97,7 +97,7 @@ class TestSwitchDetail:
         planned = {
             (m["type"], m["target"])
             for m in detail["menu"]
-            if m["result"] in ("kept", "new")
+            if m["result"] in ("kept", "changed", "new")
         }
         assert after_targets == planned
         live = {s["id"] for s in await _sections(client, auth_headers)}
@@ -184,7 +184,7 @@ class TestSwitchDetail:
         planned = {
             (m["type"], m["target"])
             for m in detail["menu"]
-            if m["result"] in ("kept", "new")
+            if m["result"] in ("kept", "changed", "new")
         }
         assert after_targets == planned
 

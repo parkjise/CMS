@@ -27,7 +27,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.page import Page, PageRedirect
 from app.models.section import Section, SectionSetting
 from app.schemas.site import MenuNode
-from app.services import code_layout, template_carry, template_keep
+from app.services import (
+    code_layout,
+    sample_brand,
+    template_carry,
+    template_keep,
+    template_style,
+)
 from app.services import page as page_service
 from app.services import site_settings as site_service
 from app.services import template as template_service
@@ -45,6 +51,13 @@ EXCLUDED = "excluded"
 MENU_KEPT = "kept"
 MENU_DROPPED = "dropped"
 MENU_NEW = "new"
+# 같은 메뉴인데 이름 · 위치 · 보이기가 바뀜 (T-374)
+MENU_CHANGED = "changed"
+MENU_CHANGE_LABEL = "이름이 '{before}'에서 '{after}'(으)로 바뀌어요"
+MENU_CHANGE_PARENT = "'{after}' 아래로 옮겨져요"
+MENU_CHANGE_TOP = "맨 위 메뉴로 옮겨져요"
+MENU_CHANGE_HIDDEN = "메뉴에서 숨겨져요"
+MENU_CHANGE_SHOWN = "메뉴에 보이게 돼요"
 
 REASON_KEPT = "그대로예요."
 REASON_RESTORED = "예전에 이 템플릿에서 쓰던 블록을 되살려요."
@@ -101,11 +114,13 @@ _ACCESS_FLAGS = {"MEMBERS": FLAG_MEMBERS, "PASSWORD": FLAG_PASSWORD}
 _DRAFT_STATES = ("changed", "unpublished")
 
 
-def _walk(nodes: list[MenuNode], depth: int = 0) -> list[tuple[MenuNode, int]]:
-    out: list[tuple[MenuNode, int]] = []
+def _walk(
+    nodes: list[MenuNode], depth: int = 0, parent: MenuNode | None = None
+) -> list[tuple[MenuNode, int, MenuNode | None]]:
+    out: list[tuple[MenuNode, int, MenuNode | None]] = []
     for node in nodes:
-        out.append((node, depth))
-        out.extend(_walk(node.children, depth + 1))
+        out.append((node, depth, parent))
+        out.extend(_walk(node.children, depth + 1, node))
     return out
 
 
@@ -116,12 +131,46 @@ def _node_key(node: MenuNode) -> tuple[str, str | None]:
     return ("id", node.id)
 
 
+def _parent_key(parent: MenuNode | None) -> tuple[str, str | None] | None:
+    if parent is None:
+        return None
+    # 묶음은 템플릿마다 id 가 달라 이름으로 같은 자리인지 본다
+    return ("group", parent.label) if parent.type == "group" else _node_key(parent)
+
+
+def _menu_changes(
+    before: MenuNode,
+    before_parent: MenuNode | None,
+    after: MenuNode,
+    after_parent: MenuNode | None,
+) -> list[str]:
+    """같은 메뉴의 이름 · 위치 · 보이기가 바뀌었나 (T-374)"""
+    changes: list[str] = []
+    if before.label != after.label:
+        changes.append(MENU_CHANGE_LABEL.format(before=before.label, after=after.label))
+    if _parent_key(before_parent) != _parent_key(after_parent):
+        changes.append(
+            MENU_CHANGE_PARENT.format(after=after_parent.label)
+            if after_parent is not None
+            else MENU_CHANGE_TOP
+        )
+    if before.visible != after.visible:
+        changes.append(MENU_CHANGE_SHOWN if after.visible else MENU_CHANGE_HIDDEN)
+    return changes
+
+
 def _menu_rows(before: list[MenuNode], after: list[MenuNode]) -> list[dict[str, Any]]:
-    after_keys = {_node_key(n): n for n, _ in _walk(after)}
-    before_keys = {_node_key(n) for n, _ in _walk(before)}
+    after_keys = {_node_key(n): (n, p) for n, _, p in _walk(after)}
+    before_keys = {_node_key(n) for n, _, _ in _walk(before)}
     rows: list[dict[str, Any]] = []
-    for node, depth in _walk(before):
+    for node, depth, parent in _walk(before):
         moved = after_keys.get(_node_key(node))
+        if moved is None:
+            result, reason = MENU_DROPPED, REASON_MENU_DROPPED
+        else:
+            changes = _menu_changes(node, parent, moved[0], moved[1])
+            result = MENU_CHANGED if changes else MENU_KEPT
+            reason = " · ".join(changes)
         rows.append(
             {
                 "label": node.label,
@@ -129,11 +178,11 @@ def _menu_rows(before: list[MenuNode], after: list[MenuNode]) -> list[dict[str, 
                 "target": node.target,
                 "depth": depth,
                 "visible": node.visible,
-                "result": MENU_KEPT if moved else MENU_DROPPED,
-                "reason": "" if moved else REASON_MENU_DROPPED,
+                "result": result,
+                "reason": reason,
             }
         )
-    for node, depth in _walk(after):
+    for node, depth, _ in _walk(after):
         if _node_key(node) in before_keys:
             continue
         rows.append(
@@ -271,10 +320,12 @@ async def switch_detail(
     tenant_id: uuid.UUID,
     template_id: uuid.UUID,
     layouts: dict[str, str] | None = None,
+    keep_style: bool = False,
 ) -> dict[str, Any]:
     """바꾸면 생기는 일 — 페이지 · 블록 · 메뉴 · 페이지 설정마다 결과와 이유.
 
     layouts: 전환안에서 고른 블록별 디자인 (T-362) — 고른 대로 계산한다
+    keep_style: 내가 정한 디자인 유지를 골랐나 (T-373) — 디자인 초기화 안내가 따른다
     """
     template = await template_service.get_template_or_404(db, template_id)
     code = code_layout.owner_code(template)
@@ -300,6 +351,8 @@ async def switch_detail(
         ).scalars()
     }
     live_rows = [_plain(s, edited) for s in live]
+    # 바꾸기 전 블록 디자인 — 저장점을 되돌리면 객체가 만료되므로 미리 읽는다 (T-374)
+    live_styles = {s.id: s.style for s in live}
     restored_rows = [_plain(s, edited) for s in restored]
     before_pages = {row["page_key"] for row in live_rows}
     conflicts: list[tuple[str, str]] = []
@@ -330,7 +383,7 @@ async def switch_detail(
     savepoint = await db.begin_nested()
     try:
         switched = await template_service.switch_changes(
-            db, tenant_id, template, layouts
+            db, tenant_id, template, layouts, keep_style=keep_style
         )
         archived = set(switched.archived_ids)
         relinked = set(switched.relinked)
@@ -342,6 +395,8 @@ async def switch_detail(
         created_pages = {
             s.page_key for s in after_live if s.id in set(switched.created_ids)
         }
+        # 적용 뒤 예시가 남는 블록 — 적용 응답(T-372)과 같은 함수 (T-374)
+        samples_left = await sample_brand.sample_blocks(db, tenant_id, code)
     finally:
         await savepoint.rollback()
     titles_after = {p.key: p.label for p in menu_after.pages}
@@ -439,6 +494,20 @@ async def switch_detail(
                 "dropped": move.dropped,
             }
         )
+    # 디자인 초기화 — 정한 디자인을 잃는 블록 (T-374, 적용 결과 안내와 같은 계산)
+    design_reset = [
+        {
+            **row,
+            "page_key": plain_by_id[row["section_id"]]["page_key"],
+            "page_title": titles.get(plain_by_id[row["section_id"]]["page_key"])
+            or titles_after.get(plain_by_id[row["section_id"]]["page_key"])
+            or plain_by_id[row["section_id"]]["page_key"],
+            "label": plain_by_id[row["section_id"]]["label"],
+        }
+        for row in template_style.design_resets(
+            live_styles, archived, style_moves, keep_style
+        )
+    ]
     return {
         "summary": {
             **{
@@ -452,6 +521,9 @@ async def switch_detail(
             "menu_kept": sum(1 for m in menu if m["result"] == MENU_KEPT),
             "menu_dropped": sum(1 for m in menu if m["result"] == MENU_DROPPED),
             "menu_new": sum(1 for m in menu if m["result"] == MENU_NEW),
+            "menu_changed": sum(1 for m in menu if m["result"] == MENU_CHANGED),
+            "design_reset": len(design_reset),
+            "samples_left": len(samples_left),
             "blocking": len(conflicts) + len(keep_result.blocked),
         },
         "menu_saved": menu_before.saved,
@@ -464,4 +536,6 @@ async def switch_detail(
         "menu": menu,
         "flags": flags,
         "styles": styles,
+        "design_reset": design_reset,
+        "samples_left": samples_left,
     }
