@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { isAxiosError } from 'axios'
 import { api } from '@/lib/api'
-import type { SampleBlock, TemplateSwitchDetail } from '@/hooks/useTemplates'
+import type { SampleBlock, SwitchDesignReset, TemplateSwitchDetail } from '@/hooks/useTemplates'
 
 /** 전환안 상태 (T-360) — EXPIRED 는 만료된 검토 중 전환안 */
 export type TransitionPlanStatus = 'DRAFT' | 'STALE' | 'APPLIED' | 'EXPIRED'
@@ -34,6 +34,8 @@ export interface TransitionPlan {
   ai?: TransitionAiInfo | null
   /** 적용 응답에만 — 아직 예시 내용이 남은 블록 (T-372) */
   sample_blocks?: SampleBlock[]
+  /** 적용 응답에만 — 정한 디자인이 바뀐 블록 (T-374) */
+  design_reset?: SwitchDesignReset[]
 }
 
 /** AI 사용량 — 문구 추천 · AI 보조와 함께 세는 이번 달 한도 */

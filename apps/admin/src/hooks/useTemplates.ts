@@ -44,6 +44,22 @@ export interface TemplateOverride {
   carried_count?: number
   /** 아직 예시 내용이 남은 블록 — 고칠 곳 안내 (T-372) */
   sample_blocks?: SampleBlock[]
+  /** 정한 디자인이 새 템플릿 디자인으로 바뀐 블록 (T-374) */
+  design_reset?: SwitchDesignReset[]
+}
+
+/** 정한 디자인이 새 템플릿 디자인으로 바뀌는 블록 하나 (T-374) */
+export interface SwitchDesignReset {
+  section_id: string
+  page_key: string
+  page_title: string
+  label: string
+  /** 정한 칸 수 · 그중 바뀌는 칸 수 */
+  total: number
+  lost: number
+  /** not_kept: 유지를 안 고름 · no_pair: 이어 받을 블록 없음 · dropped: 못 옮기는 칸 */
+  reason: 'not_kept' | 'no_pair' | 'dropped'
+  message: string
 }
 
 /** 예시 내용이 남은 블록 하나 (T-372) */
@@ -211,7 +227,8 @@ export interface SwitchMenuDetail {
   target: string | null
   depth: number
   visible: boolean
-  result: 'kept' | 'dropped' | 'new'
+  /** changed: 같은 메뉴인데 이름 · 위치 · 보이기가 바뀜 (T-374) */
+  result: 'kept' | 'dropped' | 'new' | 'changed'
   reason: string
 }
 
@@ -240,6 +257,12 @@ export interface TemplateSwitchDetail {
     menu_dropped: number
     menu_new: number
     blocking: number
+    /** 이름 · 위치 · 보이기가 바뀌는 메뉴 (T-374) — 예전 응답에는 없다 */
+    menu_changed?: number
+    /** 정한 디자인이 바뀌는 블록 (T-374) */
+    design_reset?: number
+    /** 적용 뒤 예시가 남는 블록 (T-374) */
+    samples_left?: number
   }
   menu_saved: boolean
   menu_carried: boolean
@@ -253,6 +276,9 @@ export interface TemplateSwitchDetail {
   excluded_pages?: { page_key: string; title: string }[]
   /** 내가 정한 블록 디자인 — 유지를 고르면 옮길 칸 수 · 못 옮기는 칸 (T-373) */
   styles?: SwitchStyleMove[]
+  /** 바꾸기 전에 보여 줄 것 — 디자인 초기화 · 남는 예시 (T-374, 적용 결과와 같은 계산) */
+  design_reset?: SwitchDesignReset[]
+  samples_left?: SampleBlock[]
 }
 
 export interface SwitchStyleMove {
@@ -281,11 +307,14 @@ export interface SwitchBlockedSection {
   reason: 'values' | 'function'
 }
 
-export function useSwitchDetail(templateId: string | null, enabled: boolean) {
+/** keepStyle: 내가 정한 디자인 유지를 골랐나 — 디자인 초기화 안내가 따른다 (T-374) */
+export function useSwitchDetail(templateId: string | null, enabled: boolean, keepStyle = false) {
   return useQuery({
-    queryKey: ['templates', 'switch-detail', templateId],
+    queryKey: ['templates', 'switch-detail', templateId, keepStyle],
     queryFn: async (): Promise<TemplateSwitchDetail> => {
-      const { data } = await api.get(`/v1/templates/${templateId}/switch-detail`)
+      const { data } = await api.get(`/v1/templates/${templateId}/switch-detail`, {
+        params: keepStyle ? { keep_style: true } : undefined,
+      })
       return data.data
     },
     enabled: Boolean(templateId) && enabled,

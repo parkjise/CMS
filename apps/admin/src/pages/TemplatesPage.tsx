@@ -16,6 +16,7 @@ import {
   type IndustryType,
   type RollbackRequest,
   type SampleBlock,
+  type SwitchDesignReset,
   type TemplateItem,
   sellableTemplates,
   useApplyTemplate,
@@ -42,8 +43,13 @@ export function TemplatesPage() {
   const [sampleBlocks, setSampleBlocks] = useState<SampleBlock[]>(
     () => (location.state as { sampleBlocks?: SampleBlock[] } | null)?.sampleBlocks ?? []
   )
+  // 정한 디자인이 바뀐 블록 (T-374)
+  const [designReset, setDesignReset] = useState<SwitchDesignReset[]>(
+    () => (location.state as { designReset?: SwitchDesignReset[] } | null)?.designReset ?? []
+  )
   const closeSampleBlocks = () => {
     setSampleBlocks([])
+    setDesignReset([])
     // 새로고침 · 뒤로 가기로 다시 뜨지 않게
     if (location.state) navigate(location.pathname, { replace: true, state: null })
   }
@@ -107,6 +113,7 @@ export function TemplatesPage() {
         toast.success(applyResultMessage(name, contentMode, result.added_section_count, result.carried_count))
         setPendingApply(null)
         setSampleBlocks(result.sample_blocks ?? [])
+        setDesignReset(result.design_reset ?? [])
       },
       // 직접 만든 페이지 주소가 새 템플릿 페이지와 같으면 409 — 어느 페이지인지 알려 준다 (T-242)
       onError: (err) => toast.error(pickErrorMessage(err, '템플릿을 적용하지 못했어요.')),
@@ -193,7 +200,7 @@ export function TemplatesPage() {
         )}
       </div>
 
-      <SampleBlocksDialog blocks={sampleBlocks} onClose={closeSampleBlocks} />
+      <SampleBlocksDialog blocks={sampleBlocks} designReset={designReset} onClose={closeSampleBlocks} />
 
       {!bodyReady ? (
         <div

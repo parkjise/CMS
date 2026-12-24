@@ -2,9 +2,12 @@ import { useState } from 'react'
 import { Link, useInRouterContext } from 'react-router'
 import { fieldLabel } from '@/lib/fieldLabels'
 import { type SwitchPageFlag, type SwitchResult, useSwitchDetail } from '@/hooks/useTemplates'
+import { SwitchNotices } from './SwitchNotices'
 
 interface SwitchDetailPanelProps {
   templateId: string
+  /** 내가 정한 디자인 유지를 골랐나 (T-373) — 디자인이 바뀌는 블록 안내가 따른다 (T-374) */
+  keepStyle?: boolean
 }
 
 const RESULT_LABEL: Record<SwitchResult, string> = {
@@ -31,7 +34,7 @@ const PAGE_LABEL: Partial<Record<SwitchResult, string>> = { common_planned: '공
 // 하위 메뉴 들여쓰기 (메뉴는 3단계까지)
 const DEPTH_PAD = ['', 'pl-3', 'pl-6']
 
-const MENU_LABEL = { kept: '그대로', dropped: '빠짐', new: '새 메뉴' } as const
+const MENU_LABEL = { kept: '그대로', dropped: '빠짐', new: '새 메뉴', changed: '바뀜' } as const
 
 const FLAG_LABEL: Record<SwitchPageFlag['kind'], string> = {
   hidden: '숨김',
@@ -59,11 +62,11 @@ const BLOCKED_REASON = {
  */
 const Badge = SwitchBadge
 
-export const SwitchDetailPanel = ({ templateId }: SwitchDetailPanelProps) => {
+export const SwitchDetailPanel = ({ templateId, keepStyle = false }: SwitchDetailPanelProps) => {
   const [open, setOpen] = useState(false)
   // 관리자 화면 안에서만 — 전환안 미리보기 화면으로 (T-361)
   const inRouter = useInRouterContext()
-  const { data, isLoading, isError } = useSwitchDetail(templateId, open)
+  const { data, isLoading, isError } = useSwitchDetail(templateId, open, keepStyle)
 
   if (!open) {
     return (
@@ -112,6 +115,7 @@ export const SwitchDetailPanel = ({ templateId }: SwitchDetailPanelProps) => {
       <div className="rounded-lg border border-slate-200 p-3 text-slate-700">
         <p>
           메뉴 {summary.menu_kept}개 유지
+          {(summary.menu_changed ?? 0) > 0 && ` · ${summary.menu_changed}개 바뀜`}
           {summary.menu_dropped > 0 && ` · ${summary.menu_dropped}개 빠짐`}
           {summary.menu_new > 0 && ` · 새 메뉴 ${summary.menu_new}개`}
           {' · '}페이지 {summary.pages_kept}개 유지
@@ -124,6 +128,8 @@ export const SwitchDetailPanel = ({ templateId }: SwitchDetailPanelProps) => {
           {summary.sample} · 공통 블록 {summary.common_planned} · 확인 필요 {summary.review}
         </p>
       </div>
+
+      <SwitchNotices detail={data} />
 
       {conflicts > 0 && (
         <p role="alert" className="rounded-lg bg-rose-50 p-3 text-rose-700">
@@ -207,13 +213,13 @@ export const SwitchDetailPanel = ({ templateId }: SwitchDetailPanelProps) => {
             >
               <span className={DEPTH_PAD[Math.min(item.depth, DEPTH_PAD.length - 1)]}>
                 <span className="text-slate-700">{item.label}</span>
-                {item.reason && item.result === 'dropped' && (
+                {item.reason && (item.result === 'dropped' || item.result === 'changed') && (
                   <span className="block text-xs text-slate-500">{item.reason}</span>
                 )}
               </span>
               <span
                 className={`shrink-0 rounded px-1.5 py-0.5 text-xs ${
-                  item.result === 'dropped'
+                  item.result === 'dropped' || item.result === 'changed'
                     ? 'bg-amber-50 text-amber-700'
                     : item.result === 'new'
                       ? 'bg-blue-50 text-blue-700'
