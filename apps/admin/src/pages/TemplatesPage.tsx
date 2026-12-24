@@ -99,10 +99,10 @@ export function TemplatesPage() {
     window.open(buildSitePageUrl(tenantSlug, 'home'), '_blank', 'noopener,noreferrer')
   }
 
-  const handleConfirmApply = (contentMode: ContentMode) => {
+  const handleConfirmApply = (contentMode: ContentMode, keepStyle: boolean) => {
     if (!pendingApply) return
     const name = pendingApply.name
-    applyMutation.mutate({ templateId: pendingApply.id, contentMode }, {
+    applyMutation.mutate({ templateId: pendingApply.id, contentMode, keepStyle }, {
       onSuccess: (result) => {
         toast.success(applyResultMessage(name, contentMode, result.added_section_count, result.carried_count))
         setPendingApply(null)

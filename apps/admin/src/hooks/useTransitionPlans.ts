@@ -68,6 +68,8 @@ export interface TransitionChoices {
   add_pages?: string[]
   /** AI 추천 (T-364) — 직접 고른 layouts 가 먼저 */
   ai?: Record<string, { layout: string; reason: string }>
+  /** 내가 정한 블록 디자인도 옮기기 (T-373) — 미리보기 · 적용이 함께 따른다 */
+  keep_style?: boolean
 }
 
 /** 고르기 요청 — 보낸 것만 바뀐다. 디자인 null 은 기본 배치로 복원 */
@@ -76,6 +78,7 @@ export interface TransitionPlanUpdate {
   layouts?: Record<string, string | null>
   orders?: Record<string, string[]>
   add_pages?: string[]
+  keep_style?: boolean
 }
 
 /** 내 홈페이지로 미리보기 주소 (T-361) — 10분 */
