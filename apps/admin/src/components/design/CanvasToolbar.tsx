@@ -80,7 +80,7 @@ export function CanvasToolbar({ pageKey }: CanvasToolbarProps) {
       ))}
       {(canAdd || aiEnabled) && <span className="mx-1 h-5 border-l border-slate-200" aria-hidden />}
       {canAdd && (
-        <button type="button" title="블록 추가 (B)" aria-label="블록" onClick={requestAdd} className={BUTTON}>
+        <button type="button" title="블록 추가 (B)" aria-label="블록" onClick={() => requestAdd()} className={BUTTON}>
           <Plus className="h-4 w-4" aria-hidden />
           <span className="max-sm:hidden">블록</span>
         </button>

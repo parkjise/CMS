@@ -176,3 +176,35 @@ export function outdent(sections: DraftSection[], id: string): StructureItem[] |
   map.set(grand, siblings)
   return flatten(map)
 }
+
+/** 맨 위 단계 조상 — 하위 섹션이면 그 섹션을 품은 맨 바깥 섹션 */
+export function topAncestor(sections: DraftSection[], id: string): string | null {
+  const byId = new Map(sections.map((s) => [s.id, s]))
+  let current = byId.get(id)
+  const seen = new Set<string>()
+  while (current?.parent_section_id && !seen.has(current.id)) {
+    seen.add(current.id)
+    const parent = byId.get(current.parent_section_id)
+    if (!parent) break
+    current = parent
+  }
+  return current?.id ?? null
+}
+
+/**
+ * 맨 위 단계의 id 를 after 바로 아래로 (T-378a, 블록 사이 ＋) — after 가 null 이면 맨 위.
+ * after 가 하위 섹션이면 그 맨 바깥 섹션 아래. 바뀌는 게 없거나 모르는 id 면 null
+ */
+export function placeAfter(sections: DraftSection[], id: string, after: string | null): StructureItem[] | null {
+  const map = childrenOf(sections)
+  const top = [...(map.get(null) ?? [])]
+  if (!top.includes(id)) return null
+  const anchor = after === null ? null : topAncestor(sections, after)
+  if (anchor === id || (anchor !== null && !top.includes(anchor))) return null
+  const rest = top.filter((s) => s !== id)
+  const index = anchor === null ? 0 : rest.indexOf(anchor) + 1
+  rest.splice(index, 0, id)
+  if (rest.every((s, i) => s === top[i])) return null
+  map.set(null, rest)
+  return flatten(map)
+}

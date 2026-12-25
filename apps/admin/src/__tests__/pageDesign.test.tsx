@@ -29,6 +29,7 @@ import { useDesignStore } from '@/stores/designStore'
 import { useFeatureStore } from '@/stores/featureStore'
 import { useDesignSessionStore } from '@/stores/designSessionStore'
 import { designKeyOf } from '@/hooks/useDesignKeyboard'
+import { placeAfter, topAncestor } from '@/lib/designTree'
 import { addWrites, applyToDraft, EMPTY_WRITES, isNoop, type DesignOp } from '@/lib/designOps'
 import {
   effectiveValue,
@@ -2012,5 +2013,107 @@ describe('왼쪽 메뉴 · 페이지 · AI (T-377, 스튜디오 기획 3장 · �
     await user.click(within(photos).getByRole('button', { name: /c\.webp/ }))
     expect(useDesignSessionStore.getState().past.at(-1)?.op).toMatchObject({ kind: 'fields', sectionId: 'hero' })
     expect(Object.keys((useDesignSessionStore.getState().past.at(-1)?.op as { after: object }).after)).toEqual(['cards'])
+  })
+})
+
+describe('블록 사이 ＋ · 잠긴 영역 · 깜빡임 (T-378a)', () => {
+  const NEW = section('fresh', { label: '새 소개', section_type: 'INTRO', display_order: 2 })
+
+  beforeEach(() => {
+    server.use(
+      http.post(`${BASE}/v1/sections`, async ({ request }) => {
+        requests.push({ method: 'POST', url: '/v1/sections', body: await request.json() })
+        sections = [...sections, NEW]
+        return HttpResponse.json({ success: true, data: NEW }, { status: 201 })
+      })
+    )
+  })
+
+  const ready = async () => {
+    renderAt('/admin/pages/about/design')
+    const frame = await canvas()
+    fromCanvas(frame, designMessage('ready'))
+    return frame
+  }
+
+  it('도우미 — 맨 위 단계에서 고른 섹션 바로 아래 · 맨 위로, 하위면 그 바깥 섹션 아래', () => {
+    const child = section('child', { parent_section_id: 'hero' })
+    const list = [HERO, child, INTRO, NEW]
+    expect(topAncestor(list, 'child')).toBe('hero')
+    expect(placeAfter(list, 'fresh', 'hero')?.map((i) => i.id)).toEqual(['hero', 'child', 'fresh', 'intro'])
+    expect(placeAfter(list, 'fresh', 'child')?.map((i) => i.id)).toEqual(['hero', 'child', 'fresh', 'intro'])
+    expect(placeAfter(list, 'fresh', null)?.map((i) => i.id)).toEqual(['fresh', 'hero', 'child', 'intro'])
+    // 이미 그 자리 · 모르는 id
+    expect(placeAfter(list, 'fresh', 'intro')).toBeNull()
+    expect(placeAfter(list, 'nope', 'hero')).toBeNull()
+  })
+
+  it('캔버스 ＋ — 그 자리 안내로 창을 열고, 넣은 블록을 그 자리로 옮겨 고른 뒤 깜빡인다', async () => {
+    const user = userEvent.setup()
+    const frame = await ready()
+    fromCanvas(frame, designMessage('insert', 'hero'))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByTestId('add-place')).toHaveTextContent('‘메인 배너’ 아래에 넣어요.')
+    await user.click(within(dialog).getByRole('radio', { name: /소개/ }))
+    await user.click(within(dialog).getByRole('button', { name: '추가' }))
+
+    await waitFor(() =>
+      expect(requests.find((r) => r.url === '/v1/pages/structure')?.body).toMatchObject({
+        items: [{ id: 'hero' }, { id: 'fresh' }, { id: 'intro' }],
+      })
+    )
+    expect(toastSuccess).toHaveBeenCalledWith("'새 소개' 섹션을 추가했습니다. ‘메인 배너’ 아래에 넣어요.")
+    await waitFor(() => expect(useDesignStore.getState().selection.sectionId).toBe('fresh'))
+    // 넣은 직후 기록은 비운다 — ⌘Z 로 서버가 만든 섹션을 되돌리지 않게
+    expect(useDesignSessionStore.getState().past).toHaveLength(0)
+    expect(useDesignStore.getState().flashRequest?.id).toBe('fresh')
+
+    // 다시 그린 캔버스가 준비되면 깜빡임을 보낸다
+    const again = await canvas()
+    const post = vi.spyOn(again.contentWindow!, 'postMessage')
+    fromCanvas(again, designMessage('ready'))
+    await waitFor(() => expect(post).toHaveBeenCalledWith(designMessage('flash', 'fresh'), CLIENT))
+  })
+
+  it('맨 위 ＋ 는 맨 위 안내, 한도가 차면 창 대신 이유', async () => {
+    const frame = await ready()
+    fromCanvas(frame, designMessage('insert', null))
+    expect(await screen.findByTestId('add-place')).toHaveTextContent('이 페이지 맨 위에 넣어요.')
+    cleanup()
+
+    limits = { ...limits, can_add: false, reason: '이 요금제는 블록을 10개까지 넣을 수 있어요.' }
+    const full = await ready()
+    await screen.findByRole('tree', { name: '페이지 구조' })
+    await waitFor(() => expect(screen.queryByRole('button', { name: '섹션 추가' })).toBeNull())
+    fromCanvas(full, designMessage('insert', 'hero'))
+    await waitFor(() => expect(toastInfo).toHaveBeenCalledWith('이 요금제는 블록을 10개까지 넣을 수 있어요.'))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('보기 전용 계정은 ＋ 를 보내도 창이 열리지 않는다', async () => {
+    useAuthStore.setState({ user: { role: 'TENANT_VIEWER' } } as never)
+    const frame = await ready()
+    fromCanvas(frame, designMessage('insert', 'hero'))
+    await act(() => new Promise((r) => setTimeout(r, 50)))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('머리글 · 바닥글을 누르면 고칠 곳을 알려 준다', async () => {
+    const frame = await ready()
+    fromCanvas(frame, designMessage('locked', null, null, { value: 'header' }))
+    expect(toastInfo).toHaveBeenLastCalledWith(expect.stringContaining('메뉴는 왼쪽 [페이지]에서'))
+    fromCanvas(frame, designMessage('locked', null, null, { value: 'footer' }))
+    expect(toastInfo).toHaveBeenLastCalledWith(expect.stringContaining('바닥글은 모든 페이지에'))
+  })
+
+  it('레이어 — 공통 블록 · 지울 수 없는 블록 표시', async () => {
+    sections = [{ ...HERO, block_id: 'b1' }, INTRO]
+    limits = { ...limits, deletable_types: ['HERO_BANNER'] }
+    await ready()
+    const tree = screen.getByRole('tree', { name: '페이지 구조' })
+    const hero = within(tree).getByRole('button', { name: /^메인 배너\s?공통 블록$/ })
+    expect(hero).toHaveTextContent('공통 블록')
+    expect(hero).not.toHaveTextContent('잠김')
+    expect(await within(tree).findByRole('button', { name: /^소개\s?숨김\s?잠김 · 지울 수 없음$/ })).toBeInTheDocument()
   })
 })

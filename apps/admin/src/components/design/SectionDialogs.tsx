@@ -8,7 +8,7 @@ import { useDesignSession } from '@/hooks/useDesignSession'
 import type { Page } from '@/hooks/usePages'
 import { type DraftSection, pageDraftKey } from '@/hooks/usePageDraft'
 import { useSectionLimits } from '@/hooks/useSections'
-import { PAGE_SELECTION } from '@/lib/designTree'
+import { PAGE_SELECTION, placeAfter, structureOf, topAncestor } from '@/lib/designTree'
 import { useDesignSessionStore } from '@/stores/designSessionStore'
 import { useDesignStore } from '@/stores/designStore'
 
@@ -21,7 +21,8 @@ export function SectionDialogs({ page, sections }: { page: Page; sections: Draft
   const queryClient = useQueryClient()
   const canEdit = useCanEdit()
   const limits = useSectionLimits(page.page_key)
-  const { flush } = useDesignSession(page.id)
+  const { apply, flush } = useDesignSession(page.id)
+  const flashSection = useDesignStore((s) => s.flashSection)
   const selection = useDesignStore((s) => s.selection)
   const select = useDesignStore((s) => s.select)
   const reloadCanvas = useDesignStore((s) => s.reloadCanvas)
@@ -29,9 +30,20 @@ export function SectionDialogs({ page, sections }: { page: Page; sections: Draft
   const requestDelete = useDesignStore((s) => s.requestDelete)
   const deleting = sections.find((s) => s.id === deleteRequest) ?? null
   const [adding, setAdding] = useState(false)
+  // 넣을 자리 — 섹션 id 아래, null 맨 위, undefined 맨 아래 (창을 여는 순간 정한다, T-378a)
+  const [place, setPlace] = useState<string | null | undefined>(undefined)
+  const labelOf = (id: string) => sections.find((s) => s.id === id)?.label ?? '고른 블록'
+  const placeText =
+    place === undefined
+      ? undefined
+      : place === null
+        ? '이 페이지 맨 위에 넣어요.'
+        : `‘${labelOf(place)}’ 아래에 넣어요.`
 
+  const draftSections = () =>
+    queryClient.getQueryData<{ sections: DraftSection[] }>(pageDraftKey(page.id))?.sections ?? []
   const sectionIds = () =>
-    (queryClient.getQueryData<{ sections: DraftSection[] }>(pageDraftKey(page.id))?.sections ?? [])
+    draftSections()
       .map((s) => s.id)
       .join(',')
   const afterServerChange = async () => {
@@ -45,7 +57,16 @@ export function SectionDialogs({ page, sections }: { page: Page; sections: Draft
   useEffect(() => {
     if (addRequest === seenAdd.current) return
     seenAdd.current = addRequest
-    if (!canEdit || !limits.data?.can_add) return
+    if (!canEdit) return
+    if (limits.data && !limits.data.can_add) {
+      toast.info(limits.data.reason ?? '지금은 블록을 더 넣을 수 없어요.')
+      return
+    }
+    if (!limits.data) return
+    const { addAfter } = useDesignStore.getState()
+    // 정하지 않았으면 고른 블록 아래 (없으면 맨 아래)
+    const picked = selection.sectionId ? topAncestor(sections, selection.sectionId) : null
+    setPlace(addAfter !== undefined ? addAfter : (picked ?? undefined))
     void flush().then((saved) => {
       if (saved) setAdding(true)
       else toast.error('저장하지 못한 변경이 있어요. 상태 줄에서 다시 시도한 뒤 해 주세요.')
@@ -73,11 +94,27 @@ export function SectionDialogs({ page, sections }: { page: Page; sections: Draft
           open={adding}
           limits={limits.data}
           pageKey={page.page_key}
+          placeText={placeText}
           onClose={async () => {
             const before = sectionIds()
             setAdding(false)
             await afterServerChange()
-            if (sectionIds() !== before) useDesignSessionStore.getState().clearHistory()
+            if (sectionIds() === before) return
+            const known = new Set(before.split(','))
+            const fresh = draftSections().find((s) => !known.has(s.id))
+            // 맨 아래에 들어온 새 블록을 고른 자리로 — 저장까지 끝낸 뒤 기록을 비운다(서버가 만든 섹션이라)
+            if (fresh && place !== undefined) {
+              const items = placeAfter(draftSections(), fresh.id, place)
+              if (items) {
+                apply({ kind: 'structure', label: `${fresh.label} 넣기`, before: structureOf(draftSections()), after: items })
+                await flush()
+              }
+            }
+            useDesignSessionStore.getState().clearHistory()
+            if (fresh) {
+              select({ sectionId: fresh.id, field: null })
+              flashSection(fresh.id)
+            }
           }}
         />
       )}

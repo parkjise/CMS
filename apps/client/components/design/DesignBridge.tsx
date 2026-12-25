@@ -1,10 +1,17 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { sectionStyleCss } from '@/lib/widgetStyle'
 import {
   applyLiveStyle,
+  insertSlots,
+  type InsertSlot,
+  LOCKED_LABEL,
+  type LockedArea,
+  lockedAreaOf,
+  nearestSlot,
   rendererOf,
+  topSections,
   type Box,
   type DesignMessage,
   type DesignTarget,
@@ -43,12 +50,22 @@ const boxOf = (target: DesignTarget | null): Box | null =>
 export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBLIC_ADMIN_URL }: Props) {
   const [hover, setHover] = useState<DesignTarget | null>(null)
   const [selected, setSelected] = useState<DesignTarget | null>(null)
-  const [boxes, setBoxes] = useState<{ hover: Box | null; selected: Box | null }>({
+  const [boxes, setBoxes] = useState<{ hover: Box | null; selected: Box | null; flash: Box | null }>({
     hover: null,
     selected: null,
+    flash: null,
   })
 
   const [editable, setEditable] = useState(false)
+  // 블록 사이 ＋ (T-378a) — 고칠 수 있을 때만, 마우스 가까운 자리 하나
+  const [slot, setSlot] = useState<InsertSlot | null>(null)
+  // 고정 영역(머리글 · 바닥글)에 마우스 — 🔒 와 이유
+  const [locked, setLocked] = useState<{ kind: LockedArea; box: Box } | null>(null)
+  // 새로 넣은 섹션 잠깐 깜빡임
+  const [flash, setFlash] = useState<string | null>(null)
+  const flashTimer = useRef<number | undefined>(undefined)
+  const editableRef = useRef(editable)
+  editableRef.current = editable
   const adminOrigin = originOf(adminUrl)
   const framed = typeof window !== 'undefined' && window.parent !== window
 
@@ -69,6 +86,18 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
       if ((e.target as Element | null)?.closest?.('[data-design-editing]')) return
       e.preventDefault()
       e.stopPropagation()
+      const insert = (e.target as Element | null)?.closest?.('[data-design-insert]')
+      if (insert) {
+        post(designMessage('insert', insert.getAttribute('data-design-insert') || null))
+        return
+      }
+      const area = lockedAreaOf(e.target as Element | null)
+      if (area) {
+        setSelected(null)
+        post(designMessage('select'))
+        post(designMessage('locked', null, null, { value: area.kind }))
+        return
+      }
       const target = resolveTarget(e.target as Element | null)
       setSelected(target)
       post(designMessage('select', target?.sectionId ?? null, target?.field ?? null))
@@ -77,12 +106,50 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
       e.preventDefault()
       e.stopPropagation()
     }
-    const onOver = (e: MouseEvent) => setHover(resolveTarget(e.target as Element | null))
-    const onLeave = () => setHover(null)
+    const onOver = (e: MouseEvent) => {
+      const el = e.target as Element | null
+      if (el?.closest?.('[data-design-insert]')) return
+      setHover(resolveTarget(el))
+      const area = lockedAreaOf(el)
+      const r = area?.el.getBoundingClientRect()
+      setLocked(area && r ? { kind: area.kind, box: { top: r.top, left: r.left, width: r.width, height: r.height } } : null)
+    }
+    const onMove = (e: MouseEvent) => {
+      if (!editableRef.current) return
+      if ((e.target as Element | null)?.closest?.('[data-design-insert]')) return
+      // 머리글 · 바닥글 위에서는 ＋ 대신 🔒 (머리글이 아래 섹션 위에 겹쳐 있을 때)
+      if (lockedAreaOf(e.target as Element | null)) {
+        setSlot(null)
+        return
+      }
+      const sections = topSections(document).map(({ id, el }) => ({ id, box: el.getBoundingClientRect() }))
+      const next = nearestSlot(insertSlots(sections), e.clientY)
+      setSlot((prev) => (prev?.after === next?.after && prev?.y === next?.y ? prev : next))
+    }
+    // 화면 자체를 내릴 때만 — 슬라이드 · 목록 안 스크롤(자동 넘김)에는 그대로 둔다
+    const onScroll = () => {
+      setSlot(null)
+      setLocked(null)
+    }
+    const onLeave = () => {
+      setHover(null)
+      setSlot(null)
+      setLocked(null)
+    }
     const onMessage = (e: MessageEvent) => {
       if (e.origin !== adminOrigin) return
       const msg = parseDesignMessage(e.data)
       if (msg?.type === 'mode') setEditable(msg.value === 'edit')
+      if (msg?.type === 'flash' && msg.sectionId) {
+        const id = msg.sectionId
+        targetElements(document, { sectionId: id, field: null })[0]?.scrollIntoView({
+          block: 'center',
+          behavior: 'smooth',
+        })
+        setFlash(id)
+        window.clearTimeout(flashTimer.current)
+        flashTimer.current = window.setTimeout(() => setFlash(null), 1600)
+      }
       if (msg?.type === 'style' && msg.sectionId) {
         let style: unknown = null
         try {
@@ -118,9 +185,14 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
     document.addEventListener('submit', block, true)
     document.addEventListener('auxclick', block, true)
     document.addEventListener('mouseover', onOver)
+    document.addEventListener('mousemove', onMove)
+    window.addEventListener('scroll', onScroll)
     document.documentElement.addEventListener('mouseleave', onLeave)
     window.addEventListener('message', onMessage)
     return () => {
+      document.removeEventListener('mousemove', onMove)
+      window.removeEventListener('scroll', onScroll)
+      window.clearTimeout(flashTimer.current)
       document.removeEventListener('keydown', onKey)
       document.removeEventListener('click', onClick, true)
       document.removeEventListener('submit', block, true)
@@ -163,20 +235,28 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
         const next = {
           hover: sameTarget(hover, selected) ? null : boxOf(hover),
           selected: boxOf(selected),
+          flash: flash ? boxOf({ sectionId: flash, field: null }) : null,
         }
-        return sameBox(prev.hover, next.hover) && sameBox(prev.selected, next.selected) ? prev : next
+        return sameBox(prev.hover, next.hover) &&
+          sameBox(prev.selected, next.selected) &&
+          sameBox(prev.flash, next.flash)
+          ? prev
+          : next
       })
       frame = window.requestAnimationFrame(tick)
     }
     tick()
     return () => window.cancelAnimationFrame(frame)
-  }, [framed, hover, selected])
+  }, [framed, hover, selected, flash])
 
   if (!framed) return null
   return (
     <>
       {boxes.hover && <Outline box={boxes.hover} kind="hover" />}
       {boxes.selected && <Outline box={boxes.selected} kind="selected" />}
+      {flash && boxes.flash && <Flash sectionId={flash} box={boxes.flash} />}
+      {locked && <Locked area={locked.kind} box={locked.box} />}
+      {editable && slot && <InsertLine slot={slot} />}
     </>
   )
 }
@@ -194,6 +274,66 @@ function Outline({ box, kind }: { box: Box; kind: 'hover' | 'selected' }) {
         kind === 'selected' ? 'outline outline-2 outline-blue-600' : 'outline-dashed outline-1 outline-blue-400'
       }`}
       // 위치는 요소마다 달라 계산한 값 그대로 (Tailwind 로 표현할 수 없는 값)
+      style={{ top: box.top, left: box.left, width: box.width, height: box.height }}
+    />
+  )
+}
+
+/** 블록 사이 ＋ 삽입선 (T-378a) — 누르면 관리자가 그 자리에 넣는 블록 고르기 창을 연다 */
+function InsertLine({ slot }: { slot: InsertSlot }) {
+  return (
+    <div
+      data-design-insert-line=""
+      className="pointer-events-none fixed z-[2147483647] flex items-center justify-center"
+      // 자리 · 폭은 섹션마다 계산한 값 그대로
+      // 화면 위 · 아래 끝의 자리도 ＋ 가 반쯤 잘리지 않게 안쪽으로
+      style={{
+        top: Math.min(Math.max(slot.y - 12, 0), window.innerHeight - 24),
+        left: slot.left,
+        width: slot.width,
+        height: 24,
+      }}
+    >
+      <span aria-hidden className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-blue-600" />
+      <button
+        type="button"
+        data-design-insert={slot.after ?? ''}
+        aria-label={slot.after ? '여기에 블록 넣기' : '맨 위에 블록 넣기'}
+        className="pointer-events-auto relative flex h-6 w-6 items-center justify-center rounded-full bg-blue-600 text-base leading-none text-white shadow-md hover:bg-blue-700"
+      >
+        +
+      </button>
+    </div>
+  )
+}
+
+/** 고정 영역 (T-378a) — 회색 점선과 🔒 이유 */
+function Locked({ area, box }: { area: LockedArea; box: Box }) {
+  return (
+    <div
+      aria-hidden
+      data-design-locked={area}
+      className="pointer-events-none fixed z-[2147483646] rounded-sm outline-dashed outline-1 outline-slate-400"
+      style={{ top: box.top, left: box.left, width: box.width, height: box.height }}
+    >
+      <span
+        className={`absolute left-2 max-w-[calc(100%-1rem)] rounded-md bg-slate-800 px-3 py-1.5 text-base font-medium text-white shadow ${
+          area === 'footer' ? 'bottom-full mb-1' : 'top-full mt-1'
+        }`}
+      >
+        🔒 {LOCKED_LABEL[area]}
+      </span>
+    </div>
+  )
+}
+
+/** 새로 넣은 섹션 — 보이게 내린 뒤 잠깐 파랗게 */
+function Flash({ sectionId, box }: { sectionId: string; box: Box }) {
+  return (
+    <div
+      aria-hidden
+      data-design-flash={sectionId}
+      className="pointer-events-none fixed z-[2147483646] animate-pulse rounded-sm bg-blue-500/15 outline outline-2 outline-blue-500"
       style={{ top: box.top, left: box.left, width: box.width, height: box.height }}
     />
   )
