@@ -23,6 +23,12 @@ export const toast = {
   info: (message: string) => sonnerToast.info(message),
   loading: (message: string) => sonnerToast.loading(message),
   dismiss: (id?: string | number) => sonnerToast.dismiss(id),
+  /** 버튼 하나 달린 알림 — 넣은 블록 [되돌리기] 처럼 (T-378e) */
+  action: (
+    message: string,
+    action: { label: string; onClick: () => void },
+    options: { duration?: number } = {}
+  ) => sonnerToast.success(message, { action, duration: options.duration }),
   promise: <T,>(
     promise: Promise<T>,
     messages: { loading: string; success: string; error: string }
