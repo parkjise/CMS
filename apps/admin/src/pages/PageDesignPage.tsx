@@ -8,6 +8,7 @@ import { DesignToolbar } from '@/components/design/DesignToolbar'
 import { InspectorPanel } from '@/components/design/InspectorPanel'
 import { LeaveGuard } from '@/components/design/LeaveGuard'
 import { SectionDialogs } from '@/components/design/SectionDialogs'
+import { DesignLibraryModal, LibraryPreviewBar } from '@/components/design/DesignLibrary'
 import { StudioLeft } from '@/components/design/StudioLeft'
 import { StudioPreview } from '@/components/design/StudioPreview'
 import { useAutosave } from '@/hooks/useDesignSession'
@@ -106,6 +107,8 @@ export function PageDesignPage() {
           </div>
           <CanvasEditDialogs pageId={page.id} sections={draft.data.sections} />
           <SectionDialogs page={page} sections={draft.data.sections} />
+          <DesignLibraryModal page={page} sections={draft.data.sections} />
+          <LibraryPreviewBar page={page} />
           {previewing && <StudioPreview page={page} />}
           <DesignShortcuts page={page} sections={draft.data.sections} />
           <LeaveGuard pageId={page.id} />

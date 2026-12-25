@@ -6,7 +6,6 @@ import {
   Image,
   Layers,
   LayoutTemplate,
-  Plus,
   SlidersHorizontal,
   SquarePlus,
   Sparkles,
@@ -14,17 +13,21 @@ import {
 } from 'lucide-react'
 import { SITE_HOME } from '@/components/layout/navigation'
 import { AiPanel } from '@/components/design/AiPanel'
+import { DesignLibraryPanel } from '@/components/design/DesignLibrary'
 import { LayerTree } from '@/components/design/LayerTree'
 import { MediaPanel } from '@/components/design/MediaPanel'
 import { PagesPanel } from '@/components/design/PagesPanel'
-import { useCanEdit } from '@/hooks/useCanEdit'
 import type { Page } from '@/hooks/usePages'
 import type { DraftSection } from '@/hooks/usePageDraft'
-import { useSectionLimits } from '@/hooks/useSections'
 import { type LeftPanel, useDesignStore } from '@/stores/designStore'
 
 /** 세로 메뉴 7개 — 목업 RAIL 과 같은 순서 · 이름 */
-const RAIL: { key: LeftPanel; label: string; title: string; icon: ComponentType<{ className?: string }> }[] = [
+const RAIL: {
+  key: LeftPanel
+  label: string
+  title: string
+  icon: ComponentType<{ className?: string }>
+}[] = [
   { key: 'pages', label: '페이지', title: '페이지', icon: FileText },
   { key: 'design', label: '디자인', title: '디자인 라이브러리', icon: LayoutTemplate },
   { key: 'elem', label: '요소', title: '요소 추가', icon: SquarePlus },
@@ -88,7 +91,9 @@ export function StudioLeft({ page, sections }: StudioLeftProps) {
           className="flex min-h-0 flex-1 flex-col lg:w-[260px] lg:flex-none lg:border-r lg:border-[#e6e6e6]"
         >
           <div className="flex shrink-0 items-center gap-1.5 pb-2 pl-4 pr-3 pt-4">
-            <h2 className="flex-1 text-base font-semibold tracking-[-0.35px] text-slate-900">{current.title}</h2>
+            <h2 className="flex-1 text-base font-semibold tracking-[-0.35px] text-slate-900">
+              {current.title}
+            </h2>
             <button
               type="button"
               onClick={close}
@@ -101,11 +106,13 @@ export function StudioLeft({ page, sections }: StudioLeftProps) {
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto">
             {leftPanel === 'pages' && <PagesPanel currentKey={page.page_key} />}
-            {leftPanel === 'design' && <DesignPanel pageKey={page.page_key} />}
+            {leftPanel === 'design' && <DesignLibraryPanel page={page} sections={sections} />}
             {leftPanel === 'elem' && <ElementsPanel />}
             {leftPanel === 'layers' && <LayerTree page={page} sections={sections} />}
             {leftPanel === 'media' && <MediaPanel pageId={page.id} sections={sections} />}
-            {leftPanel === 'ai' && <AiPanel pageId={page.id} pageTitle={page.title} sections={sections} />}
+            {leftPanel === 'ai' && (
+              <AiPanel pageId={page.id} pageTitle={page.title} sections={sections} />
+            )}
             {leftPanel === 'admin' && <AdminLinksPanel />}
           </div>
         </section>
@@ -116,39 +123,13 @@ export function StudioLeft({ page, sections }: StudioLeftProps) {
 
 const NOTE = 'rounded-lg bg-[#f5f6f8] p-2.5 text-xs leading-relaxed text-slate-600'
 
-/** [디자인] — 디자인을 골라 넣는 라이브러리는 T-378. 지금은 블록 추가 창으로 */
-function DesignPanel({ pageKey }: { pageKey: string }) {
-  const canEdit = useCanEdit()
-  const limits = useSectionLimits(pageKey)
-  const requestAdd = useDesignStore((s) => s.requestAdd)
-  const canAdd = canEdit && Boolean(limits.data?.can_add)
-  return (
-    <div className="space-y-2 px-3 pb-3">
-      {canAdd && (
-        <button
-          type="button"
-          onClick={() => requestAdd()}
-          className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-[#0d99ff] text-[13px] font-semibold text-white hover:bg-[#0b8ae6]"
-        >
-          <Plus className="h-4 w-4" aria-hidden />
-          블록 추가
-        </button>
-      )}
-      <p className={NOTE}>
-        종류별 디자인을 미리 보고 골라 넣거나 바꾸는 라이브러리는 다음 단계에서 열려요. 지금은{' '}
-        <b>블록 추가</b>로 넣어요.
-      </p>
-    </div>
-  )
-}
-
 /** [요소] — 기본 요소 얹기(T-384) · 떠 있는 요소(T-380~382)는 다음 단계 */
 function ElementsPanel() {
   return (
     <div className="space-y-2 px-3 pb-3">
       <p className={NOTE}>
-        제목 · 텍스트 · 버튼 · 이미지 같은 요소를 섹션 위에 얹고 끌어서 옮기는 기능, 전화 · 상담 버튼과 퀵메뉴
-        같은 떠 있는 요소는 다음 단계에서 열려요.
+        제목 · 텍스트 · 버튼 · 이미지 같은 요소를 섹션 위에 얹고 끌어서 옮기는 기능, 전화 · 상담
+        버튼과 퀵메뉴 같은 떠 있는 요소는 다음 단계에서 열려요.
       </p>
       <p className={NOTE}>
         사진 + 글 · 카드 · 지도 같은 완성 블록은 아래 도구 막대의 <b>＋ 블록</b>으로 넣어요.
@@ -169,7 +150,9 @@ const ADMIN_LINKS: { to: string; name: string; desc: string }[] = [
 function AdminLinksPanel() {
   return (
     <div className="space-y-1.5 px-3 pb-3">
-      <p className={NOTE}>글 · 게시판 · 문의 같은 목록은 관리자 화면에서 다뤄요. 누르면 새 탭으로 열려요.</p>
+      <p className={NOTE}>
+        글 · 게시판 · 문의 같은 목록은 관리자 화면에서 다뤄요. 누르면 새 탭으로 열려요.
+      </p>
       {ADMIN_LINKS.map(({ to, name, desc }) => (
         <Link
           key={to}

@@ -65,6 +65,12 @@ interface DesignState {
   /** 캔버스가 알려 준 템플릿 색 — 글자색 견본 (T-378b) */
   palette: string[]
   setPalette: (palette: string[]) => void
+  /** 디자인 라이브러리 [크게 보기] 창 (T-378e) */
+  libraryOpen: boolean
+  setLibraryOpen: (open: boolean) => void
+  /** 라이브러리 [미리 보기]로 캔버스에 끼워 둔 블록 — "이걸로 할까요?" 띠 (T-378e) */
+  libraryPreview: { sectionId: string; label: string } | null
+  setLibraryPreview: (preview: { sectionId: string; label: string } | null) => void
   /** 왼쪽 세로 메뉴에서 연 패널 — null 이면 닫혀 캔버스가 넓어진다 (T-377) */
   leftPanel: LeftPanel | null
   /** 같은 메뉴를 다시 누르면 닫는다 (목업과 같다) */
@@ -132,6 +138,10 @@ export const useDesignStore = create<DesignState>()((set) => ({
   palette: [],
   setPalette: (palette) => set({ palette }),
   flashSection: (id) => set((s) => ({ flashRequest: { id, n: (s.flashRequest?.n ?? 0) + 1 } })),
+  libraryOpen: false,
+  setLibraryOpen: (libraryOpen) => set({ libraryOpen }),
+  libraryPreview: null,
+  setLibraryPreview: (libraryPreview) => set({ libraryPreview }),
   leftPanel: 'layers',
   toggleLeftPanel: (panel) => set((s) => ({ leftPanel: s.leftPanel === panel ? null : panel })),
   openLeftPanel: (leftPanel) => set({ leftPanel }),
@@ -211,6 +221,8 @@ export const useDesignStore = create<DesignState>()((set) => ({
       deleteRequest: null,
       formDirty: false,
       pendingMove: null,
+      libraryOpen: false,
+      libraryPreview: null,
     })),
 }))
 
