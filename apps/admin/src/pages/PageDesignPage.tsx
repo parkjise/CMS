@@ -6,8 +6,9 @@ import { CanvasEditDialogs } from '@/components/design/CanvasEditDialogs'
 import { CanvasFrame } from '@/components/design/CanvasFrame'
 import { DesignToolbar } from '@/components/design/DesignToolbar'
 import { InspectorPanel } from '@/components/design/InspectorPanel'
-import { LayerTree } from '@/components/design/LayerTree'
 import { LeaveGuard } from '@/components/design/LeaveGuard'
+import { SectionDialogs } from '@/components/design/SectionDialogs'
+import { StudioLeft } from '@/components/design/StudioLeft'
 import { StudioPreview } from '@/components/design/StudioPreview'
 import { useAutosave } from '@/hooks/useDesignSession'
 import { useDesignKeyboard } from '@/hooks/useDesignKeyboard'
@@ -29,7 +30,7 @@ const paneClass = (active: boolean) => `${active ? 'block' : 'hidden'} min-h-0 l
 
 /**
  * 디자인 스튜디오 (T-269 → T-376, 스튜디오 기획 3장 · 목업 `docs/mockups/studio.html`) — 전체 화면 3단.
- * 상단바 / 좌 레이어 · 중앙 캔버스(실제 홈페이지, 확대 · 이동 · 나란히, 아래 도구 막대) ·
+ * 상단바 / 좌 세로 메뉴 7개 + 패널(T-377) · 중앙 캔버스(실제 홈페이지, 확대 · 이동 · 나란히, 아래 도구 막대) ·
  * 우 [페이지][디자인], 세 곳이 같은 선택을 본다. [미리보기]를 누르면 화면 전체가 미리보기로 바뀐다.
  */
 export function PageDesignPage() {
@@ -87,9 +88,9 @@ export function PageDesignPage() {
               </button>
             ))}
           </div>
-          <div className="grid min-h-0 flex-1 grid-cols-1 bg-[#f0f0f0] lg:grid-cols-[16rem_minmax(0,1fr)_22rem]">
-            <div className={`${paneClass(pane === 'tree')} bg-white lg:border-r lg:border-[#e6e6e6]`}>
-              <LayerTree page={page} sections={draft.data.sections} />
+          <div className="grid min-h-0 flex-1 grid-cols-1 bg-[#f0f0f0] lg:grid-cols-[auto_minmax(0,1fr)_22rem]">
+            <div className={`${paneClass(pane === 'tree')} bg-white`}>
+              <StudioLeft page={page} sections={draft.data.sections} />
             </div>
             <main className={paneClass(pane === 'canvas')}>
               <CanvasFrame
@@ -104,6 +105,7 @@ export function PageDesignPage() {
             </div>
           </div>
           <CanvasEditDialogs pageId={page.id} sections={draft.data.sections} />
+          <SectionDialogs page={page} sections={draft.data.sections} />
           {previewing && <StudioPreview page={page} />}
           <DesignShortcuts page={page} sections={draft.data.sections} />
           <LeaveGuard pageId={page.id} />

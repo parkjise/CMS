@@ -21,8 +21,6 @@ import {
   Type,
 } from 'lucide-react'
 import { toast } from '@cms/ui'
-import { AddSectionModal } from '@/components/content/AddSectionModal'
-import { DeleteSectionDialog } from '@/components/content/DeleteSectionDialog'
 import { useCanEdit } from '@/hooks/useCanEdit'
 import { useDuplicateSection } from '@/hooks/useDesignEdit'
 import { useDesignSession } from '@/hooks/useDesignSession'
@@ -88,10 +86,8 @@ export function LayerTree({ page, sections }: LayerTreeProps) {
   const duplicate = useDuplicateSection(page.id)
   const { apply, flush } = useDesignSession(page.id)
   const [menu, setMenu] = useState<{ section: DraftSection; x: number; y: number } | null>(null)
-  const deleteRequest = useDesignStore((s) => s.deleteRequest)
   const requestDelete = useDesignStore((s) => s.requestDelete)
-  const deleting = sections.find((s) => s.id === deleteRequest) ?? null
-  const [adding, setAdding] = useState(false)
+  const requestAdd = useDesignStore((s) => s.requestAdd)
   const tree = buildDesignTree(sections)
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
 
@@ -104,27 +100,10 @@ export function LayerTree({ page, sections }: LayerTreeProps) {
     if (!saved) toast.error('저장하지 못한 변경이 있어요. 상태 줄에서 다시 시도한 뒤 해 주세요.')
     return saved
   }
-  const openAdd = async () => {
-    if (await beforeServerChange()) setAdding(true)
-  }
-  // 아래 도구 막대 [＋ 블록] · 단축키 B (T-376) — 같은 블록 추가 창
-  const addRequest = useDesignStore((s) => s.addRequest)
-  const seenAdd = useRef(addRequest)
-  useEffect(() => {
-    if (addRequest === seenAdd.current) return
-    seenAdd.current = addRequest
-    if (canEdit && limits.data?.can_add) void openAdd()
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 요청 숫자가 바뀔 때만
-  }, [addRequest])
   const afterServerChange = async () => {
     await queryClient.invalidateQueries({ queryKey: pageDraftKey(page.id) })
     reloadCanvas()
   }
-  const sectionIds = () =>
-    (queryClient.getQueryData<{ sections: DraftSection[] }>(pageDraftKey(page.id))?.sections ?? [])
-      .map((s) => s.id)
-      .join(',')
-
   const applyStructure = (items: StructureItem[] | null, label: string) => {
     if (!items) return
     apply({ kind: 'structure', label, before: structureOf(sections), after: items })
@@ -198,7 +177,7 @@ export function LayerTree({ page, sections }: LayerTreeProps) {
         <div className="shrink-0 border-t border-slate-200 p-2">
           <button
             type="button"
-            onClick={() => void openAdd()}
+            onClick={requestAdd}
             className="flex w-full items-center justify-center gap-1.5 rounded-md border border-dashed border-slate-300 py-2 text-sm text-slate-600 hover:border-blue-400 hover:text-blue-600"
           >
             <Plus className="h-4 w-4" aria-hidden />
@@ -224,32 +203,6 @@ export function LayerTree({ page, sections }: LayerTreeProps) {
           )}
           onAction={(action) => void runMenu(action, menu.section)}
           onClose={() => setMenu(null)}
-        />
-      )}
-      <DeleteSectionDialog
-        section={deleting}
-        onClose={async () => {
-          const before = sectionIds()
-          requestDelete(null)
-          await afterServerChange()
-          // 정말 지웠으면 기록을 비운다 (취소면 그대로)
-          if (sectionIds() !== before) {
-            useDesignSessionStore.getState().clearHistory()
-            if (deleting && selection.sectionId === deleting.id) select(PAGE_SELECTION)
-          }
-        }}
-      />
-      {adding && limits.data && (
-        <AddSectionModal
-          open={adding}
-          limits={limits.data}
-          pageKey={page.page_key}
-          onClose={async () => {
-            const before = sectionIds()
-            setAdding(false)
-            await afterServerChange()
-            if (sectionIds() !== before) useDesignSessionStore.getState().clearHistory()
-          }}
         />
       )}
     </nav>
