@@ -278,9 +278,10 @@ export function useAuditLogs(kind: AuditLogKind | null, page: number) {
   })
 }
 
-export function usePosts(boardId: string, filters: PostFilters) {
+export function usePosts(boardId: string, filters: PostFilters, { enabled = true } = {}) {
   return useQuery({
     queryKey: [...postsKey(boardId), filters],
+    enabled: enabled && boardId !== '',
     queryFn: async (): Promise<PostList> => {
       const { data } = await api.get(`/v1/boards/${boardId}/posts`, {
         params: { size: 20, ...filters },

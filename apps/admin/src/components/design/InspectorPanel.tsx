@@ -20,6 +20,8 @@ import { SectionBlockBar } from '@/components/contents/SectionBlockBar'
 import { useSharedBlockConfirm } from '@/components/contents/SharedBlockConfirm'
 import { DataConnectionPanel } from '@/components/design/DataConnectionPanel'
 import { StyleControls } from '@/components/design/StyleControls'
+import { BoundItemPanel } from '@/components/design/BoundItemPanel'
+import { BoardPostsNotice } from '@/components/design/BoardPostsNotice'
 import { fieldLabel } from '@/lib/fieldLabels'
 import { PageSettingsPanel } from '@/components/design/PageSettingsPanel'
 import { type InspectorTab, type PendingMove, useDesignStore } from '@/stores/designStore'
@@ -324,6 +326,9 @@ function SectionContent({ section, field, pageId }: SectionContentProps) {
         </p>
       )}
       <SectionBlockBar section={sectionQuery.data} />
+      {/* 연결된 칸 · 게시판 글은 원본 데이터 (T-378d) */}
+      <BoundItemPanel section={sectionQuery.data} />
+      <BoardPostsNotice section={sectionQuery.data} />
       {shared.dialog}
       {/* 속성 패널 안 폼은 저장 버튼을 제자리에 — 화면 아래 고정 막대로 옮기지 않는다 (T-337) */}
       <div ref={formRef} {...dirtyHandlers} data-save-bar-inline>

@@ -235,8 +235,8 @@ function BoundFieldNote({ label }: { label: string }) {
       role="note"
     >
       <span className="font-medium">{label}</span> — 콘텐츠에 연결돼 있어 여기서 고칠 수 없어요.
-      페이지 디자인 편집기의 [데이터 연결] 탭에서 연결을 바꾸거나, 연결을 해제하고 직접 고쳐
-      주세요.
+      캔버스에서 그 칸을 누르면 원본 콘텐츠를 바로 고칠 수 있어요. 연결을 바꾸거나 해제하려면
+      [데이터 연결] 탭으로 가 주세요.
     </p>
   )
 }

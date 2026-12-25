@@ -25,6 +25,7 @@ from tests.conftest import _TestSession  # type: ignore
 from tests.publish_helper import publish_all
 from tests.test_content_history import _item
 from tests.test_content_types import _URL, _sql, contents_on  # noqa: F401 (픽스처)
+from tests.test_section_manage import other_tenant_headers  # noqa: F401 (픽스처)
 
 SECTIONS = "/api/v1/sections"
 OLIVA = "TPL_OLIVA"
@@ -460,3 +461,94 @@ class TestBoundKeys:
         await _clear_list_cache(contents_on["id"])
         listed = (await client.get(SECTIONS, headers=auth_headers)).json()["data"]
         assert next(s for s in listed if s["id"] == sid)["bound_keys"] == []
+
+
+class TestBoundItem:
+    """T-378d — 스튜디오에서 연결된 메뉴 칸을 누르면 그 항목이 어느 콘텐츠인지."""
+
+    async def test_item_points_to_content_and_fields(
+        self, client: AsyncClient, auth_headers: dict, contents_on: dict, templates
+    ):
+        await _apply(client, auth_headers, templates["oliva"])
+        t = await _menu_type(client, auth_headers)
+        sid = await _block(contents_on["id"], "home", "CONTENT_BLOCK", "menu-showcase")
+        await _put(client, auth_headers, sid, _menu_source(t["id"]))
+        resp = await client.get(
+            f"{SECTIONS}/{sid}/data-source/items/1", headers=auth_headers
+        )
+        assert resp.status_code == 200, resp.text
+        item = resp.json()["data"]
+        assert item["source_kind"] == "content_type"
+        assert item["source_name"] == "메뉴"
+        assert item["title"] == "2 라구 파스타"
+        assert item["status"] == "PUBLISHED"
+        assert item["editable"] is True
+        fields = {f["slot"]: f for f in item["fields"]}
+        assert fields["name"]["field"] == "title"
+        assert fields["name"]["editable"] is True
+        assert fields["price"] == {
+            "slot": "price",
+            "label": "가격",
+            "field": "field:price",
+            "kind": "text",
+            "value": "29,000",
+            "editable": True,
+        }
+        # 사진은 콘텐츠 화면에서
+        assert fields["image_url"]["editable"] is False
+
+        # 고친 값이 홈페이지 블록에 그대로
+        patched = await client.patch(
+            f"/api/v1/contents/items/{item['item_id']}",
+            headers=auth_headers,
+            json={"data": {"price": "31,000"}},
+        )
+        assert patched.status_code == 200, patched.text
+        dishes = json.loads(
+            _setting((await _public(contents_on["id"]))[sid], "dishes") or "[]"
+        )
+        assert dishes[1]["price"] == "31,000"
+
+    async def test_missing_index_is_404(
+        self, client: AsyncClient, auth_headers: dict, contents_on: dict, templates
+    ):
+        await _apply(client, auth_headers, templates["oliva"])
+        t = await _menu_type(client, auth_headers)
+        sid = await _block(contents_on["id"], "home", "CONTENT_BLOCK", "menu-showcase")
+        await _put(client, auth_headers, sid, _menu_source(t["id"]))
+        resp = await client.get(
+            f"{SECTIONS}/{sid}/data-source/items/5", headers=auth_headers
+        )
+        assert resp.status_code == 404
+
+    async def test_not_connected_is_400(
+        self, client: AsyncClient, auth_headers: dict, contents_on: dict, templates
+    ):
+        await _apply(client, auth_headers, templates["oliva"])
+        sid = await _block(contents_on["id"], "home", "CONTENT_BLOCK", "menu-showcase")
+        resp = await client.get(
+            f"{SECTIONS}/{sid}/data-source/items/0", headers=auth_headers
+        )
+        assert resp.status_code == 400
+        assert resp.json()["error"]["message"] == data_binding.MSG_NOT_CONNECTED
+
+    async def test_needs_login_and_own_tenant(
+        self,
+        client: AsyncClient,
+        auth_headers: dict,
+        other_tenant_headers: dict,
+        contents_on: dict,
+        templates,
+    ):
+        await _apply(client, auth_headers, templates["oliva"])
+        sid = await _block(contents_on["id"], "home", "CONTENT_BLOCK", "menu-showcase")
+        url = f"{SECTIONS}/{sid}/data-source/items/0"
+        assert (await client.get(url)).status_code == 401
+        other = await client.get(url, headers=other_tenant_headers)
+        assert other.status_code == 404
+
+    async def test_card_shape_keeps_order_but_grouped_block_is_400(self):
+        # 다이나 카드는 한 항목 = 한 카드, 연혁은 연도로 묶어 항목 순서가 없다
+        assert data_binding.card_shape in data_binding.ORDERED_SHAPES
+        assert data_binding.history_shape not in data_binding.ORDERED_SHAPES
+        assert data_binding.reference_shape not in data_binding.ORDERED_SHAPES
