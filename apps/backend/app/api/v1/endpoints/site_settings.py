@@ -7,6 +7,11 @@ from app.core.deps import get_current_user, get_db_with_rls, get_tenant_id
 from app.models.tenant import Tenant
 from app.models.user import User
 from app.schemas.common import ApiResponse
+from app.schemas.floating import (
+    FloatingDraftUpdate,
+    FloatingPublishResponse,
+    FloatingView,
+)
 from app.schemas.popup import (
     PopupCreate,
     PopupOrderUpdate,
@@ -26,10 +31,12 @@ from app.schemas.site import (
     SiteSettingsUpdate,
 )
 from app.schemas.site_locale import SiteLocalesUpdate, SiteLocalesView
+from app.services import floating as floating_service
 from app.services import popup as popup_service
 from app.services import site_locale
 from app.services import site_policy as policy_service
 from app.services import site_settings as site_settings_service
+from app.services import team as team_service
 
 # 사업체 공통 정보 (T-036-A, 기획서 AD-02-A 공통 설정)
 router = APIRouter(prefix="/site-settings", tags=["site-settings"])
@@ -313,3 +320,56 @@ async def delete_popup(
     except popup_service.PopupError as e:
         raise _popup_error(e)
     return ApiResponse.ok(None)
+
+
+# ── 떠 있는 요소 위치 (T-379, 스튜디오 기획 5장 · 7장) ──────────────────────
+
+
+def _floating_error(e: floating_service.FloatingError) -> HTTPException:
+    return HTTPException(status_code=e.status, detail=e.message)
+
+
+@router.get("/floating", response_model=ApiResponse[FloatingView])
+async def get_floating(
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """스튜디오가 그릴 위치 (초안 우선) · 공개본 · 초안 여부."""
+    return ApiResponse.ok(await floating_service.get_view(db, tenant_id))
+
+
+@router.put("/floating", response_model=ApiResponse[FloatingView])
+async def save_floating_draft(
+    body: FloatingDraftUpdate,
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """옮긴 위치를 초안으로 — [공개] 전까지 홈페이지는 그대로."""
+    try:
+        view = await floating_service.save_draft(db, tenant_id, body)
+    except floating_service.FloatingError as e:
+        raise _floating_error(e)
+    return ApiResponse.ok(view)
+
+
+@router.delete("/floating/draft", response_model=ApiResponse[FloatingView])
+async def discard_floating_draft(
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    return ApiResponse.ok(await floating_service.discard_draft(db, tenant_id))
+
+
+@router.post("/floating/publish", response_model=ApiResponse[FloatingPublishResponse])
+async def publish_floating(
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """초안을 홈페이지에 — 승인 흐름이면 발행자 · 관리자만 (403 PUBLISH_FORBIDDEN)."""
+    await team_service.ensure_can_publish(db, current_user)
+    changed = await floating_service.publish(db, tenant_id)
+    return ApiResponse.ok(FloatingPublishResponse(changed=changed))

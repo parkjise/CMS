@@ -64,6 +64,7 @@ from app.services import (
     transition_plan,
 )
 from app.services import domain as domain_service
+from app.services import floating as floating_service
 from app.services import page as page_service
 from app.services import popup as popup_service
 from app.services import seo as seo_service
@@ -132,14 +133,23 @@ async def _resolve_template(
 
 
 async def _public_site_settings(
-    db: AsyncSession, tenant_id: UUID, setting: SiteSetting | None
+    db: AsyncSession,
+    tenant_id: UUID,
+    setting: SiteSetting | None,
+    draft: bool = False,
 ) -> PublicSiteSettingsResponse | None:
-    """공개 기본정보 + 메뉴 트리 (T-222 · T-223)"""
+    """공개 기본정보 + 메뉴 트리 (T-222 · T-223) + 떠 있는 요소 위치 (T-379)"""
     if setting is None:
         return None
     public = site_settings_service.public_view(setting)
     tree, hidden = await site_settings_service.public_menu(db, tenant_id, setting)
-    return public.model_copy(update={"menu_tree": tree, "menu_hidden": hidden})
+    return public.model_copy(
+        update={
+            "menu_tree": tree,
+            "menu_hidden": hidden,
+            "floating_layout": floating_service.site_layout(setting, draft),
+        }
+    )
 
 
 def _public_tenant(tenant: Tenant, setting: SiteSetting | None) -> PublicTenantResponse:
@@ -241,7 +251,7 @@ async def _build_site_data(
         sections=sections,
         seo_settings=PublicSeoResponse.model_validate(seo) if seo else None,
         sns_settings=PublicSnsResponse.model_validate(sns) if sns else None,
-        site_settings=await _public_site_settings(db, tid, site_settings),
+        site_settings=await _public_site_settings(db, tid, site_settings, draft),
         template=template_payload,
         member=PublicMemberFlags(
             enabled=flags.enabled,
@@ -272,7 +282,9 @@ async def _build_site_data(
             for item in await page_service.public_locale_links(db, tid)
         ],
         popups=[
-            PublicPopupResponse.model_validate(p)
+            PublicPopupResponse.model_validate(p).model_copy(
+                update={"layout": floating_service.popup_layout(p, draft)}
+            )
             for p in await popup_service.public_popups(db, tid)
         ],
     )
