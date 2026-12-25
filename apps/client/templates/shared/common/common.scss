@@ -879,3 +879,139 @@
     line-height: 1.7;
   }
 }
+
+// 기본 블록 버튼 · 구분선 · 이미지 (T-378c) — 크기 · 폭 · 비율은 data-* (캔버스 손잡이가 끄는 동안 미리 바꾼다)
+[data-template] {
+  .cb-button-row {
+    &[data-size='sm'] .cb-button {
+      min-height: 36px;
+      padding: 0 16px;
+      font-size: 0.875rem;
+    }
+
+    &[data-size='lg'] .cb-button {
+      min-height: 56px;
+      padding: 0 32px;
+      font-size: 1.0625rem;
+    }
+
+    &[data-size='xl'] .cb-button {
+      min-height: 64px;
+      padding: 0 44px;
+      font-size: 1.1875rem;
+    }
+
+    &[data-width='wide'] .cb-button {
+      min-width: min(100%, 280px);
+    }
+
+    &[data-width='full'] {
+      flex-wrap: nowrap;
+
+      .cb-button {
+        flex: 1 1 0;
+      }
+    }
+
+    // 휴대폰에서는 세로로 꽉 차게
+    @media (max-width: $bp-md) {
+      flex-direction: column;
+      align-items: stretch;
+
+      .cb-button {
+        width: 100%;
+      }
+    }
+  }
+
+  .cb--divider {
+    padding-block: 12px;
+  }
+
+  .cb-divider {
+    margin: 0 auto;
+    border: 0;
+    border-top: 1px solid var(--cb-border);
+    width: 100%;
+
+    &[data-weight='thick'] {
+      border-top-width: 3px;
+    }
+
+    &[data-length='short'] {
+      width: 120px;
+    }
+  }
+
+  .cb-image {
+    margin: 0 auto;
+    width: 100%;
+
+    &[data-width='wide'] {
+      max-width: 960px;
+    }
+
+    &[data-width='center'] {
+      max-width: 720px;
+    }
+
+    &[data-width='small'] {
+      max-width: 480px;
+    }
+  }
+
+  .cb-image__frame {
+    position: relative;
+    overflow: hidden;
+    background: var(--cb-surface);
+    aspect-ratio: 4 / 3;
+
+    &[data-ratio='16:9'] {
+      aspect-ratio: 16 / 9;
+    }
+
+    &[data-ratio='1:1'] {
+      aspect-ratio: 1 / 1;
+    }
+
+    &[data-ratio='3:4'] {
+      aspect-ratio: 3 / 4;
+    }
+
+    img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    &[data-focus='top'] img {
+      object-position: center top;
+    }
+
+    &[data-focus='bottom'] img {
+      object-position: center bottom;
+    }
+
+    &.is-empty {
+      border: 1px dashed var(--cb-border);
+    }
+  }
+
+  .cb-image__empty {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--cb-text-muted);
+    font-size: 0.9375rem;
+  }
+
+  .cb-image__caption {
+    margin-top: 10px;
+    color: var(--cb-text-muted);
+    font-size: 0.875rem;
+    text-align: center;
+  }
+}

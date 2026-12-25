@@ -19,6 +19,9 @@ export const COMMON_LAYOUTS = [
   'common-form',
   'common-org',
   'common-team',
+  // 구분선 · 이미지 (T-378c) — 버튼과 함께 코드형 모든 페이지에 넣는 기본 블록
+  'common-divider',
+  'common-image',
 ] as const
 
 export type CommonLayout = (typeof COMMON_LAYOUTS)[number]

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { sectionStyleCss } from '@/lib/widgetStyle'
+import { BasicHandles } from './BasicHandles'
 import {
   applyLiveStyle,
   insertSlots,
@@ -87,6 +88,8 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
     const onClick = (e: MouseEvent) => {
       // 고치는 중인 글자 안 클릭은 커서 옮기기 그대로
       if ((e.target as Element | null)?.closest?.('[data-design-editing]')) return
+      // 손잡이는 끄는 것 — 선택을 바꾸지 않는다 (T-378c)
+      if ((e.target as Element | null)?.closest?.('[data-design-handle]')) return
       e.preventDefault()
       e.stopPropagation()
       const insert = (e.target as Element | null)?.closest?.('[data-design-insert]')
@@ -260,6 +263,8 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
       {flash && boxes.flash && <Flash sectionId={flash} box={boxes.flash} />}
       {locked && <Locked area={locked.kind} box={locked.box} />}
       {editable && slot && <InsertLine slot={slot} />}
+      {/* 기본 블록 손잡이 (T-378c) — 고칠 수 있을 때, 고른 블록이 버튼 · 이미지면 */}
+      {editable && selected && <BasicHandles key={selected.sectionId} sectionId={selected.sectionId} post={post} />}
     </>
   )
 }

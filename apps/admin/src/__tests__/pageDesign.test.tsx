@@ -2234,3 +2234,100 @@ describe('배치 아이콘 · 글자 스타일 (T-378b)', () => {
     expect(await screen.findByRole('region', { name: '텍스트' })).toHaveTextContent('카드 1 · 제목')
   })
 })
+
+describe('기본 블록 버튼 · 구분선 · 이미지 (T-378c)', () => {
+  const BUTTON = section('btn', {
+    label: '버튼',
+    section_type: 'CONTENT_BLOCK',
+    settings: [
+      setting('layout', 'common-button'),
+      setting('button_label', '자세히 보기'),
+      setting('button_url', '/'),
+      setting('button_size', 'md'),
+    ],
+  })
+  const IMAGE = section('img', {
+    label: '이미지',
+    section_type: 'CONTENT_BLOCK',
+    settings: [setting('layout', 'common-image'), setting('image_url', ''), setting('photo_ratio', '4:3')],
+  })
+  const ready = async () => {
+    templateRenderer = 'code'
+    renderAt('/admin/pages/about/design')
+    const frame = await canvas()
+    fromCanvas(frame, designMessage('ready'))
+    return frame
+  }
+  const lastOp = () =>
+    useDesignSessionStore.getState().past.at(-1)?.op as
+      | { kind: string; sectionId: string; after: Record<string, { value: string }> }
+      | undefined
+  const openShape = async (user: ReturnType<typeof userEvent.setup>, name: RegExp) => {
+    await user.click(within(screen.getByRole('tree')).getByRole('button', { name }))
+    await user.click(screen.getByRole('tab', { name: '모양' }))
+    return screen.getByRole('group', { name: '블록 모양' })
+  }
+
+  it('버튼 — 크기 · 폭 · 모양 단추, 누르면 전화 · 페이지 고르기, 틀린 번호는 안내만', async () => {
+    const user = userEvent.setup()
+    sections = [BUTTON, INTRO]
+    await ready()
+    const shape = await openShape(user, /^버튼$/)
+    const size = within(shape).getByRole('group', { name: '크기' })
+    expect(within(size).getByRole('button', { name: '보통' })).toHaveAttribute('aria-pressed', 'true')
+    await user.click(within(size).getByRole('button', { name: '크게' }))
+    expect(lastOp()).toMatchObject({ kind: 'fields', sectionId: 'btn', after: { button_size: { value: 'lg' } } })
+    // 처음 값이 없던 칸(폭)도 쓴다
+    await user.click(within(within(shape).getByRole('group', { name: '폭' })).getByRole('button', { name: '가득' }))
+    expect(lastOp()?.after).toEqual({ button_width: { value: 'full', format: 'plain' } })
+
+    // 모양 칸은 레이어에 보이지 않는다 — 버튼 문구 · 주소만
+    const tree = within(screen.getByRole('tree'))
+    expect(tree.queryByRole('button', { name: /button_size|button_shape/ })).toBeNull()
+    expect(tree.getByRole('button', { name: '버튼 문구' })).toBeInTheDocument()
+    await user.selectOptions(within(shape).getByLabelText('누르면'), 'tel')
+    await user.type(within(shape).getByLabelText('전화번호'), '12{Enter}')
+    expect(within(shape).getByText('전화번호를 숫자로 넣어 주세요.')).toBeInTheDocument()
+    await user.clear(within(shape).getByLabelText('전화번호'))
+    await user.type(within(shape).getByLabelText('전화번호'), '02-123-4567{Enter}')
+    expect(lastOp()?.after).toEqual({ button_url: { value: 'tel:021234567', format: 'plain' } })
+
+    await user.selectOptions(within(shape).getByLabelText('누르면'), 'page')
+    await user.selectOptions(within(shape).getByLabelText('이동할 페이지'), '/about')
+    expect(lastOp()?.after).toEqual({ button_url: { value: '/about', format: 'plain' } })
+    await waitFor(() => expect(requests.some((r) => r.url === '/v1/edit/batch-save')).toBe(true), { timeout: 3000 })
+  })
+
+  it('캔버스 손잡이 값 — 맞는 값만 기록하고, 틀린 값은 다시 그리기만', async () => {
+    sections = [IMAGE, INTRO]
+    const frame = await ready()
+    fromCanvas(frame, designMessage('setting', 'img', 'photo_ratio', { value: '16:9' }))
+    await waitFor(() => expect(lastOp()?.after).toEqual({ photo_ratio: { value: '16:9', format: 'plain' } }))
+    const before = useDesignSessionStore.getState().past.length
+    fromCanvas(frame, designMessage('setting', 'img', 'photo_ratio', { value: '2:1' }))
+    fromCanvas(frame, designMessage('setting', 'img', 'image_url', { value: 'https://evil.test/a.png' }))
+    fromCanvas(frame, designMessage('setting', 'intro', 'photo_ratio', { value: '1:1' }))
+    expect(useDesignSessionStore.getState().past).toHaveLength(before)
+  })
+
+  it('구분선 · 이미지 — 블록 모양 단추, 다른 블록에는 없다', async () => {
+    const user = userEvent.setup()
+    sections = [
+      section('div', { label: '구분선', section_type: 'CONTENT_BLOCK', settings: [setting('layout', 'common-divider')] }),
+      IMAGE,
+      HERO,
+    ]
+    await ready()
+    let shape = await openShape(user, /^구분선$/)
+    await user.click(within(within(shape).getByRole('group', { name: '두께' })).getByRole('button', { name: '굵게' }))
+    expect(lastOp()?.after).toEqual({ divider_weight: { value: 'thick', format: 'plain' } })
+    shape = await openShape(user, /^이미지$/)
+    expect(within(shape).getByRole('heading', { name: '이미지' })).toBeInTheDocument()
+    await user.click(within(within(shape).getByRole('group', { name: '모서리' })).getByRole('button', { name: '둥글게' }))
+    expect(lastOp()?.after).toEqual({ photo_radius: { value: '24', format: 'plain' } })
+    // 다른 블록에는 없다
+    await user.click(within(screen.getByRole('tree')).getByRole('button', { name: /^메인 배너$/ }))
+    await user.click(screen.getByRole('tab', { name: '모양' }))
+    expect(screen.queryByRole('group', { name: '블록 모양' })).toBeNull()
+  })
+})

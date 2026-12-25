@@ -956,6 +956,10 @@ class TestPageSections:
         ] == [
             ("SUB_HERO", None, "상단"),
             ("CONTENT_BLOCK", "media-row", "사진 + 글"),
+            # 기본 블록 (T-378c) — 코드형 모든 페이지에
+            ("CONTENT_BLOCK", "common-button", "버튼"),
+            ("CONTENT_BLOCK", "common-divider", "구분선"),
+            ("CONTENT_BLOCK", "common-image", "이미지"),
             # 연결 섹션은 어느 페이지에나 (T-262) — 콘텐츠 연결은 스위치가 켜졌을 때만
             # (STANDARD 는 기본 켜짐 — T-366)
             ("BOARD_LATEST", None, "게시판 연결"),
@@ -985,10 +989,14 @@ class TestPageSections:
             assert resp.status_code == 400, body
         # 템플릿 기본 페이지도 그 템플릿 블록을 더한다 — 상단 제목 띠는 빼고 (T-307)
         about = (await self._limits(client, auth_headers, "about")).json()["data"]
-        assert [t["section_type"] for t in about["addable_types"]] == [
-            "CONTENT_BLOCK",
-            "BOARD_LATEST",
-            "CONTENT_LIST",
+        assert [(t["section_type"], t["variant"]) for t in about["addable_types"]] == [
+            ("CONTENT_BLOCK", "media-row"),
+            # 기본 블록 (T-378c)
+            ("CONTENT_BLOCK", "common-button"),
+            ("CONTENT_BLOCK", "common-divider"),
+            ("CONTENT_BLOCK", "common-image"),
+            ("BOARD_LATEST", None),
+            ("CONTENT_LIST", None),
         ]
         resp = await self._add(
             client, auth_headers, section_type="SUB_HERO", page_key="about"

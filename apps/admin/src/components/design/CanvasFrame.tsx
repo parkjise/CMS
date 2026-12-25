@@ -9,6 +9,7 @@ import { type DesignMessage, designMessage, parseDesignMessage } from '@/lib/des
 import { fieldLabel } from '@/lib/fieldLabels'
 import { listKeyOf } from '@/lib/fieldPath'
 import { knownSelection } from '@/lib/designTree'
+import { basicChangeLabel, basicLayoutOf, handleValue } from '@/lib/basicBlock'
 import {
   CANVAS_HEIGHT,
   CANVAS_WIDTH,
@@ -404,6 +405,18 @@ function DesignFrame({ device, src, pageId, title, sections, current, onExpired 
       if (canEdit && msg.type === 'insert') useDesignStore.getState().requestAdd(msg.sectionId)
       // 고정 영역 (T-378a) — 고칠 곳 안내
       if (msg.type === 'locked') toast.info(LOCKED_HELP[msg.value === 'footer' ? 'footer' : 'header'])
+      // 기본 블록 손잡이로 바꾼 값 (T-378c) — 버튼 크기 · 사진 비율, 저장 뒤 다시 그린다
+      if (canEdit && msg.type === 'setting' && msg.sectionId && msg.field) {
+        const section = sectionsRef.current.find((s) => s.id === msg.sectionId)
+        const value = handleValue(section, msg.field, msg.value)
+        const layout = basicLayoutOf(section)
+        const op =
+          section && layout && value !== null
+            ? fieldsOp(section, [{ field: msg.field, value }], `${section.label} · ${basicChangeLabel(layout, msg.field, value)}`)
+            : null
+        if (op) apply(op, { reload: true })
+        else reloadCanvas()
+      }
       // 템플릿 색 — 글자색 견본 (T-378b)
       if (msg.type === 'palette') useDesignStore.getState().setPalette(paletteOf(msg.value))
       if (msg.type === 'select') {

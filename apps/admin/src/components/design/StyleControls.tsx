@@ -15,6 +15,8 @@ import {
 import { useDesignStore } from '@/stores/designStore'
 import { isTextField } from '@/lib/textStyle'
 import { LayoutIcons, type StyleChange, TextControls } from '@/components/design/TextStyleControls'
+import { BasicBlockControls } from '@/components/design/BasicBlockControls'
+import { basicLayoutOf } from '@/lib/basicBlock'
 
 interface StyleControlsProps {
   pageId: string
@@ -45,6 +47,8 @@ export function StyleControls({ pageId, section, renderer = 'theme' }: StyleCont
   const textField =
     selection.sectionId === section.id && isTextField(section, exactField) ? exactField : null
   const groups = [...new Set(fields.map((f) => f.group))]
+  // 버튼 · 구분선 · 이미지 블록 (T-378c)
+  const basic = basicLayoutOf(section)
 
   const change = (field: StyleField, value: unknown) => {
     const after = setStyleValue(style, device, field.key, value as never)
@@ -66,6 +70,7 @@ export function StyleControls({ pageId, section, renderer = 'theme' }: StyleCont
 
   return (
     <fieldset disabled={!canEdit} className="min-w-0 space-y-5">
+      {basic && <BasicBlockControls pageId={pageId} section={section} layout={basic} />}
       {textField && <TextControls section={section} field={textField} style={style} onChange={changeStyle} />}
       <LayoutIcons style={style} onChange={changeStyle} />
       <p className="rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-600">
