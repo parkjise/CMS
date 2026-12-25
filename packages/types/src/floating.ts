@@ -29,12 +29,34 @@ export interface FloatingItem {
   hidden_pages: string[]
 }
 
+/** 퀵메뉴 버튼 (T-380b) — 상담(간편상담 창) · 예약 · 전화 · 카카오 · 맨 위로 · 오시는 길 · 직접 링크 */
+export type QuickButtonKey = 'consult' | 'reserve' | 'call' | 'kakao' | 'top' | 'location' | 'link'
+
+export interface QuickButton {
+  key: QuickButtonKey
+  /** 비면 템플릿 기본 이름 (10자까지) */
+  label?: string | null
+  /** 예약 · 직접 링크가 여는 곳 — page:{주소} · 외부 주소 */
+  href?: string | null
+}
+
+export interface QuickMenuConfig {
+  direction: 'vertical' | 'horizontal'
+  /** 1 ~ 8개, 직접 링크 말고는 한 번씩 */
+  buttons: QuickButton[]
+}
+
+export const MAX_QUICK_BUTTONS = 8
+export const MAX_QUICK_LABEL = 10
+
 export interface FloatingLayout {
   /** 떠 있는 버튼을 묶음으로 함께 옮긴다 (기본) */
   grouped: boolean
   items: Partial<Record<FloatingKey, FloatingItem>>
   /** 상담 · 예약 버튼이 여는 곳 (T-380a) — page:{주소} · 외부 주소, 없으면 버튼을 그리지 않는다 */
   consult_link?: string | null
+  /** 퀵메뉴 버튼 고르기 (T-380b) — 없으면 템플릿 기본 구성 */
+  quick_menu?: QuickMenuConfig | null
 }
 
 export type PopupSize = 'small' | 'medium' | 'large'
@@ -50,5 +72,10 @@ export interface PopupLayout {
 /** 서버 한도 — 가장자리에서 거리 px (schemas/floating.py MAX_OFFSET_PX) */
 export const FLOATING_MAX_OFFSET_PX = 2000
 
-export const EMPTY_FLOATING_LAYOUT: FloatingLayout = { grouped: true, items: {}, consult_link: null }
+export const EMPTY_FLOATING_LAYOUT: FloatingLayout = {
+  grouped: true,
+  items: {},
+  consult_link: null,
+  quick_menu: null,
+}
 export const DEFAULT_POPUP_LAYOUT: PopupLayout = { pc: null, size: 'medium', mobile: 'center' }

@@ -25,7 +25,27 @@ interface Props {
 
 const PHONE_RE = /^01[016789]-?\d{3,4}-?\d{4}$/
 
-const ICONS: Record<QuickLink['key'], ReactNode> = {
+const ICONS: Record<QuickLink['key'] | 'call' | 'reserve' | 'link', ReactNode> = {
+  // 고른 퀵메뉴 버튼 (T-380b)
+  call: (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z" />
+    </svg>
+  ),
+  reserve: (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+      <line x1="16" y1="2" x2="16" y2="6" />
+      <line x1="8" y1="2" x2="8" y2="6" />
+      <line x1="3" y1="10" x2="21" y2="10" />
+    </svg>
+  ),
+  link: (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+    </svg>
+  ),
   naver: (
     <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
       <path d="M16.273 12.845 7.376 0H0v24h7.727V11.155L16.624 24H24V0h-7.727v12.845z" />
@@ -163,18 +183,36 @@ export function QuickMenu({ tenantSlug, links, topics, privacyHref, placement }:
   }
 
   if (hiddenOn(placement?.item, placement?.pageKey)) return null
+  // 고른 버튼 (T-380b) — 없으면 원래 구성 (간편예약 · SNS · 오시는길 · TOP), 고른 순서대로
+  const custom = placement?.buttons ?? null
+  const showTopButton = custom ? custom.some((b) => b.key === 'top') : true
+  type Row =
+    | { kind: 'consult'; key: string; label: string }
+    | { kind: 'link'; key: string; icon: keyof typeof ICONS; href: string; label: string; external?: boolean }
+  const rows: Row[] = custom
+    ? custom.flatMap((b, i): Row[] => {
+        if (b.key === 'consult') return [{ kind: 'consult', key: `consult-${i}`, label: b.label }]
+        if (b.key === 'top' || !b.href) return []
+        return [{ kind: 'link', key: `${b.key}-${i}`, icon: b.key as keyof typeof ICONS, href: b.href, label: b.label, external: b.external }]
+      })
+    : [
+        { kind: 'consult', key: 'consult', label: '간편예약' },
+        ...links.map((link): Row => ({ kind: 'link', key: link.key, icon: link.key, href: link.href, label: link.label, external: link.external })),
+      ]
 
   return (
     <>
       <aside
-        className="luma-float-quick"
+        className={`luma-float-quick${custom && placement?.direction === 'horizontal' ? ' luma-float-quick--row' : ''}`}
         aria-label="빠른 메뉴 및 상단 이동"
         data-floating=""
         {...floatingAttrs(placement?.item)}
       >
         <div className="luma-float-quick__box">
           <ul className="luma-float-quick__list">
-            <li className="luma-float-quick__item">
+            {rows.map((row) =>
+              row.kind === 'consult' ? (
+            <li className="luma-float-quick__item" key={row.key}>
               <button
                 type="button"
                 className="luma-float-quick__btn luma-float-quick__btn--primary"
@@ -197,24 +235,26 @@ export function QuickMenu({ tenantSlug, links, topics, privacyHref, placement }:
                     <path d="M10 16h4" />
                   </svg>
                 </div>
-                <span>간편예약</span>
+                <span>{row.label}</span>
               </button>
             </li>
-            {links.map((link) => (
-              <li className="luma-float-quick__item" key={link.key}>
+              ) : (
+              <li className="luma-float-quick__item" key={row.key}>
                 <a
-                  href={link.href}
+                  href={row.href}
                   className="luma-float-quick__btn"
-                  aria-label={link.external ? `${link.label} (새창)` : link.label}
-                  {...(link.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                  aria-label={row.external ? `${row.label} (새창)` : row.label}
+                  {...(row.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                 >
-                  <div className={`luma-float-quick__ico luma-float-quick__ico--${link.key === 'instagram' ? 'insta' : link.key}`}>{ICONS[link.key]}</div>
-                  <span>{link.label}</span>
+                  <div className={`luma-float-quick__ico luma-float-quick__ico--${row.icon === 'instagram' ? 'insta' : row.icon}`}>{ICONS[row.icon]}</div>
+                  <span>{row.label}</span>
                 </a>
               </li>
-            ))}
+              )
+            )}
           </ul>
         </div>
+        {showTopButton && (
         <button
           type="button"
           className={`luma-float-quick__top${showTop ? ' is-visible' : ''}`}
@@ -226,6 +266,7 @@ export function QuickMenu({ tenantSlug, links, topics, privacyHref, placement }:
           </svg>
           <span>TOP</span>
         </button>
+        )}
       </aside>
 
       <div className={`luma-consult-backdrop${open ? ' is-open' : ''}`} aria-hidden="true" onClick={close} />
