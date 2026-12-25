@@ -18,6 +18,11 @@ MAX_POPUPS = 20
 MAX_OFFSET_PX = 2000
 MAX_HIDDEN_PAGES = 200
 _PAGE_KEY = re.compile(r"^[a-z0-9]+(?:[-/][a-z0-9]+)*$")
+# 상담 버튼 링크 — page:{주소} · 웹 주소 · 사이트 안 주소 (스크립트 막음)
+_CONSULT_LINK = re.compile(
+    r"^(page:[a-z0-9]+(?:[-/][a-z0-9]+)*|https?://[^\s<>\"']{1,490}|/(?!/)[^\s<>\"']{0,490})$",
+    re.IGNORECASE,
+)
 
 XEdge = Literal["left", "center", "right"]
 YEdge = Literal["top", "middle", "bottom"]
@@ -32,6 +37,7 @@ PopupMobile = Literal["center", "sheet"]
 
 MSG_PERCENT = "% 거리는 0 에서 100 사이여야 해요."
 MSG_PAGE_KEY = "숨길 페이지 주소가 올바르지 않아요."
+MSG_CONSULT_LINK = "상담 버튼 링크는 사이트 페이지나 https:// 주소만 쓸 수 있어요."
 
 
 class Placement(BaseModel):
@@ -60,6 +66,9 @@ class FloatingItem(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
+    # 켜기 · 끄기 (T-380a) — 비면 템플릿 기본: 카카오는 SNS 노출 설정,
+    # 맨 위로는 템플릿마다, 전화 · 상담은 꺼짐
+    enabled: bool | None = None
     pc: Placement | None = None
     # 휴대폰에서 옮기기 전까지는 템플릿 기본 자리 (기획 5.1 3번)
     mobile: Placement | None = None
@@ -82,6 +91,17 @@ class FloatingLayout(BaseModel):
     # 떠 있는 버튼을 묶음으로 함께 옮긴다 (기본)
     grouped: bool = True
     items: dict[FloatingKey, FloatingItem] = Field(default_factory=dict)
+    # 상담 · 예약 버튼이 여는 곳 (T-380a) — page:{주소} · 외부 주소, 비면 버튼 없음
+    consult_link: str | None = Field(default=None, max_length=500)
+
+    @field_validator("consult_link")
+    @classmethod
+    def _consult(cls, value: str | None) -> str | None:
+        if value is None or not value.strip():
+            return None
+        if not _CONSULT_LINK.match(value.strip()):
+            raise ValueError(MSG_CONSULT_LINK)
+        return value.strip()
 
 
 class PopupLayout(BaseModel):

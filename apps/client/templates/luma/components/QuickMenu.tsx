@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { publicApi } from '@/lib/api'
 import { executeRecaptcha } from '@/lib/recaptcha'
 import { CONSULT_OPEN_EVENT } from './ConsultOpenLink'
+import { hiddenOn, floatingAttrs, type QuickMenuPlacement } from '@/lib/floatingLayout'
 
 export interface QuickLink {
   key: 'naver' | 'kakao' | 'instagram' | 'youtube' | 'blog' | 'location'
@@ -18,6 +19,8 @@ interface Props {
   /** 간편예약의 상담 분야 */
   topics: string[]
   privacyHref?: string
+  /** 스튜디오에서 저장한 자리 · 페이지마다 숨기기 (T-380a) */
+  placement?: QuickMenuPlacement
 }
 
 const PHONE_RE = /^01[016789]-?\d{3,4}-?\d{4}$/
@@ -72,7 +75,7 @@ const Check = () => (
  * - 간편예약 접수: 문의 API (AD-04 로 들어감, dyna QuickMenu 와 같은 경로)
  * - 예약 안내 · 휴대폰 하단 바의 '상담'도 이 창을 연다 (CONSULT_OPEN_EVENT)
  */
-export function QuickMenu({ tenantSlug, links, topics, privacyHref }: Props) {
+export function QuickMenu({ tenantSlug, links, topics, privacyHref, placement }: Props) {
   const [open, setOpen] = useState(false)
   const [showTop, setShowTop] = useState(false)
   const [status, setStatus] = useState('')
@@ -159,9 +162,16 @@ export function QuickMenu({ tenantSlug, links, topics, privacyHref }: Props) {
     document.getElementById('main')?.focus({ preventScroll: true })
   }
 
+  if (hiddenOn(placement?.item, placement?.pageKey)) return null
+
   return (
     <>
-      <aside className="luma-float-quick" aria-label="빠른 메뉴 및 상단 이동">
+      <aside
+        className="luma-float-quick"
+        aria-label="빠른 메뉴 및 상단 이동"
+        data-floating=""
+        {...floatingAttrs(placement?.item)}
+      >
         <div className="luma-float-quick__box">
           <ul className="luma-float-quick__list">
             <li className="luma-float-quick__item">

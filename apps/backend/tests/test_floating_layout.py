@@ -52,7 +52,7 @@ class TestFloatingDraft:
     ):
         view = (await client.get(URL, headers=auth_headers)).json()["data"]
         assert view == {
-            "layout": {"grouped": True, "items": {}},
+            "layout": {"grouped": True, "items": {}, "consult_link": None},
             "published": None,
             "has_draft": False,
             "popups": [],
@@ -267,3 +267,42 @@ class TestFloatingAccess:
         await _save(client, auth_headers, {"layout": _layout(top={"pc": QUICK})})
         done = await client.post(f"{URL}/publish", headers=auth_headers)
         assert done.json()["data"] == {"changed": True}
+
+
+class TestFloatingButtons:
+    """전화 · 상담 버튼 켜기와 상담 링크 (T-380a)."""
+
+    async def test_enabled_and_consult_link(
+        self, client: AsyncClient, auth_headers: dict, test_tenant: dict
+    ):
+        body = {
+            "layout": {
+                **_layout(call={"enabled": True}, top={"enabled": False}),
+                "consult_link": " page:consult ",
+            }
+        }
+        view = await _save(client, auth_headers, body)
+        assert view["layout"]["consult_link"] == "page:consult"
+        assert view["layout"]["items"]["call"]["enabled"] is True
+        assert view["layout"]["items"]["top"]["enabled"] is False
+        await client.post(f"{URL}/publish", headers=auth_headers)
+        site = await _public(client, test_tenant["slug"])
+        floating = site["site_settings"]["floating_layout"]
+        assert floating["consult_link"] == "page:consult"
+        assert floating["items"]["call"]["enabled"] is True
+
+    async def test_consult_link_rejects_scripts(
+        self, client: AsyncClient, auth_headers: dict
+    ):
+        for link in ("javascript:alert(1)", "//evil.example.com", "page:../x"):
+            resp = await client.put(
+                URL,
+                json={"layout": {**_layout(), "consult_link": link}},
+                headers=auth_headers,
+            )
+            assert resp.status_code in (400, 422), (link, resp.text)
+        # 비우면 버튼 없음
+        view = await _save(
+            client, auth_headers, {"layout": {**_layout(), "consult_link": "  "}}
+        )
+        assert view["layout"]["consult_link"] is None
