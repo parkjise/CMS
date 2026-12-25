@@ -392,7 +392,7 @@ describe('디자인 편집기 화면 (T-269, PM-03)', () => {
     await user.click(within(right).getByRole('tab', { name: '페이지' }))
     expect(screen.getByText(/은 그대로예요/)).toBeInTheDocument()
     expect(screen.queryByRole('tablist', { name: '속성' })).toBeNull()
-  })
+  }, 20000) // 첫 테스트는 편집기 화면을 처음 불러와 CI 에서 5초를 넘기기도 한다
 
   it('기기를 바꾸면 캔버스 폭이 그 기기 폭', async () => {
     const user = userEvent.setup()
