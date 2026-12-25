@@ -8,10 +8,11 @@
  * - 관리자 → 캔버스: select(트리에서 고른 섹션 · 위젯 — 테두리 · 스크롤) ·
  *   mode(value 'edit' 면 캔버스에서 고칠 수 있다 — 보기 전용 계정은 'view') (T-270)
  * - 관리자 → 캔버스: style(value = 섹션 디자인 JSON — 저장 전에 바로 보이게, T-272)
- * - 캔버스 → 관리자: key(value = 'undo' · 'redo' · 'up' · 'down' · 'delete' · 'escape' — 캔버스 안에서 누른 단축키, T-271)
+ * - 캔버스 → 관리자: key(value = 'undo' · 'redo' · 'up' · 'down' · 'delete' · 'escape' · 'bold' · 'italic' — 캔버스 안에서 누른 단축키, T-271 · T-378b)
  * - 캔버스 → 관리자: insert(블록 사이 ＋ — sectionId = 바로 위 섹션, 맨 위면 null) ·
  *   locked(value 'header' · 'footer' — 고칠 수 없는 고정 영역을 누름) (T-378a)
  * - 관리자 → 캔버스: flash(새로 넣은 섹션 — 보이게 내리고 잠깐 깜빡임) (T-378a)
+ * - 캔버스 → 관리자: palette(value = 이 템플릿 색 JSON 배열 — 글자색 견본, T-378b)
  */
 export const DESIGN_SOURCE = 'cms-design'
 
@@ -28,6 +29,7 @@ export type DesignMessageType =
   | 'insert'
   | 'locked'
   | 'flash'
+  | 'palette'
 
 export interface DesignMessage {
   source: typeof DESIGN_SOURCE
@@ -55,6 +57,7 @@ const TYPES: ReadonlySet<string> = new Set([
   'insert',
   'locked',
   'flash',
+  'palette',
 ])
 
 /** 고친 글자 최대 길이 — 서버 목록 칸 한도(20000)와 같게, 넘으면 받지 않는다 */
@@ -200,7 +203,7 @@ export function editedValue(widget: Element): { value: string; format: 'plain' |
   return { value: text.replace(/\u00a0/g, ' ').trim(), format: 'plain' }
 }
 
-export type DesignKey = 'undo' | 'redo' | 'up' | 'down' | 'delete' | 'escape'
+export type DesignKey = 'undo' | 'redo' | 'up' | 'down' | 'delete' | 'escape' | 'bold' | 'italic'
 
 /** 키 → 편집기 명령 (T-271) — 관리자 `useDesignKeyboard` 와 같은 규칙 */
 export function designKeyOf(
@@ -210,6 +213,9 @@ export function designKeyOf(
   const key = e.key.toLowerCase()
   if (mod && key === 'z') return e.shiftKey ? 'redo' : 'undo'
   if (e.ctrlKey && !e.metaKey && key === 'y') return 'redo'
+  // 고른 글 굵게 · 기울임 (T-378b)
+  if (mod && !e.shiftKey && !e.altKey && key === 'b') return 'bold'
+  if (mod && !e.shiftKey && !e.altKey && key === 'i') return 'italic'
   if (e.altKey && e.key === 'ArrowUp') return 'up'
   if (e.altKey && e.key === 'ArrowDown') return 'down'
   if (!mod && !e.altKey && (e.key === 'Delete' || e.key === 'Backspace')) return 'delete'
@@ -308,4 +314,39 @@ export function lockedAreaOf(el: Element | null): { kind: LockedArea; el: Elemen
 export const LOCKED_LABEL: Record<LockedArea, string> = {
   header: '머리글 — 모든 페이지에 같이 보여요. 메뉴는 [페이지], 로고 · 연락처는 사이트 설정에서 바꿔요',
   footer: '바닥글 — 모든 페이지에 같이 보여요. 회사 정보 · 연락처는 사이트 설정에서 바꿔요',
+}
+
+/** 견본으로 보낼 템플릿 색 (T-378b) — 공통 블록 변수(템플릿 토큰을 따른다)와 테마 색 */
+const PALETTE_VARS = [
+  '--cb-primary',
+  '--cb-text',
+  '--cb-text-muted',
+  '--cb-background',
+  '--color-primary',
+  '--color-secondary',
+  '--color-accent',
+  '--color-text-primary',
+]
+
+const toHex = (rgb: string): string | null => {
+  const m = rgb.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)$/)
+  if (!m || (m[4] !== undefined && Number(m[4]) < 0.5)) return null
+  return `#${[m[1], m[2], m[3]].map((n) => Number(n).toString(16).padStart(2, '0')).join('')}`
+}
+
+/** 이 화면의 템플릿 색 — 정의되지 않은 변수 · 투명은 빼고, 겹치지 않게 (최대 8개) */
+export function templatePalette(doc: Document): string[] {
+  const host = doc.querySelector('[data-template]') ?? doc.body
+  if (!host || typeof getComputedStyle === 'undefined') return []
+  const probe = doc.createElement('span')
+  probe.setAttribute('aria-hidden', 'true')
+  host.appendChild(probe)
+  const out: string[] = []
+  for (const name of PALETTE_VARS) {
+    probe.style.color = `var(${name}, rgba(0, 0, 0, 0))`
+    const hex = toHex(getComputedStyle(probe).color)
+    if (hex && !out.includes(hex)) out.push(hex)
+  }
+  probe.remove()
+  return out.slice(0, 8)
 }

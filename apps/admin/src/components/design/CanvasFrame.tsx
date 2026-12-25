@@ -52,6 +52,18 @@ const typing = (target: EventTarget | null): boolean => {
  * T-376: 목업처럼 회색 바탕 위에 기기 화면을 띄우고 확대 · 이동한다. 상단 [나란히]면 PC · 모바일을
  * 같이 띄우고, 어느 쪽을 눌러도 같은 선택을 본다. 아래 도구 막대 · 오른쪽 아래 확대 상자.
  */
+/** 캔버스가 보낸 색 목록 — #RRGGBB 만, 8개까지 */
+const paletteOf = (value: string | null | undefined): string[] => {
+  try {
+    const list: unknown = JSON.parse(value ?? '[]')
+    return Array.isArray(list)
+      ? list.filter((c): c is string => typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c)).slice(0, 8)
+      : []
+  } catch {
+    return []
+  }
+}
+
 /** 고정 영역을 눌렀을 때 (T-378a, 스튜디오 4장 잠긴 영역) — 캔버스 🔒 이름표와 같은 이유 */
 const LOCKED_HELP = {
   header: '머리글은 모든 페이지에 같이 보여요. 메뉴는 왼쪽 [페이지]에서, 로고 · 연락처는 사이트 설정에서 바꿔요.',
@@ -392,6 +404,8 @@ function DesignFrame({ device, src, pageId, title, sections, current, onExpired 
       if (canEdit && msg.type === 'insert') useDesignStore.getState().requestAdd(msg.sectionId)
       // 고정 영역 (T-378a) — 고칠 곳 안내
       if (msg.type === 'locked') toast.info(LOCKED_HELP[msg.value === 'footer' ? 'footer' : 'header'])
+      // 템플릿 색 — 글자색 견본 (T-378b)
+      if (msg.type === 'palette') useDesignStore.getState().setPalette(paletteOf(msg.value))
       if (msg.type === 'select') {
         // 나란히 볼 때 누른 화면이 고치는 기기가 된다 (태블릿은 PC 값을 따른다)
         if (view === 'both') setDevice(device)
@@ -399,6 +413,7 @@ function DesignFrame({ device, src, pageId, title, sections, current, onExpired 
           knownSelection(sectionsRef.current, { sectionId: msg.sectionId, field: msg.field }),
           'canvas',
           device,
+          msg.field,
         )
       }
     }

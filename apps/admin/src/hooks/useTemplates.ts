@@ -288,10 +288,11 @@ export interface SwitchStyleMove {
   label: string
   kept_count: number
   dropped: {
-    device: 'pc' | 'tablet' | 'mobile'
+    /** 글자 스타일(T-378b)은 기기 대신 'text', key 는 칸 경로 */
+    device: 'pc' | 'tablet' | 'mobile' | 'text'
     key: string
     /** shape: 블록 모양이 다름 · code: 새 템플릿이 안 쓰는 칸 · contrast: 배경 대비 · invalid: 형식 */
-    reason: 'shape' | 'code' | 'contrast' | 'invalid'
+    reason: 'shape' | 'code' | 'contrast' | 'invalid' | 'text'
     message: string
   }[]
 }

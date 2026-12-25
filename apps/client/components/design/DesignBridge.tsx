@@ -11,6 +11,7 @@ import {
   lockedAreaOf,
   nearestSlot,
   rendererOf,
+  templatePalette,
   topSections,
   type Box,
   type DesignMessage,
@@ -80,6 +81,8 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
     if (!framed || !adminOrigin) return
     post(designMessage(expired ? 'expired' : 'ready'))
     if (expired) return
+    // 글자색 견본 — 이 템플릿 색 (T-378b)
+    post(designMessage('palette', null, null, { value: JSON.stringify(templatePalette(document)) }))
 
     const onClick = (e: MouseEvent) => {
       // 고치는 중인 글자 안 클릭은 커서 옮기기 그대로

@@ -51,11 +51,16 @@ REASON_SHAPE = "shape"
 REASON_CODE = "code"
 REASON_CONTRAST = "contrast"
 REASON_INVALID = "invalid"
+# 글자 스타일 (T-378b) — 칸 경로가 템플릿마다 달라 옮기지 않는다
+REASON_TEXT = "text"
 REASON_MESSAGES = {
     REASON_SHAPE: "블록 모양이 달라 옮기지 않아요",
     REASON_CODE: "새 템플릿이 쓰지 않는 칸이에요",
     REASON_CONTRAST: "배경이 바뀌어 글자가 안 보일 수 있어요",
     REASON_INVALID: "저장 형식이 맞지 않아 옮기지 않아요",
+    REASON_TEXT: (
+        "글자마다 정한 글꼴 · 크기 · 색은 새 템플릿 글 칸과 달라 옮기지 않아요"
+    ),
 }
 
 
@@ -127,6 +132,8 @@ def compute(
                 kept[key] = value
         if kept:
             out[device] = kept
+    for path in clean.get("text") or {}:
+        dropped.append(_dropped("text", path, REASON_TEXT))
     return out, dropped
 
 
@@ -221,11 +228,12 @@ def value_count(style: dict[str, Any] | None) -> int:
     """기기별로 정한 칸 수"""
     if not isinstance(style, dict):
         return 0
+    text = style.get("text")
     return sum(
         len(values)
         for device in DEVICES
         if isinstance(values := style.get(device), dict)
-    )
+    ) + (len(text) if isinstance(text, dict) else 0)
 
 
 def design_resets(

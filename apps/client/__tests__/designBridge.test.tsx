@@ -324,6 +324,9 @@ describe('캔버스 단축키 (T-271)', () => {
     expect(k({ key: 'Delete' })).toBe('delete')
     expect(k({ key: 'Escape' })).toBe('escape')
     expect(k({ key: 'a' })).toBeNull()
+    expect(k({ key: 'b', metaKey: true })).toBe('bold')
+    expect(k({ key: 'I', ctrlKey: true })).toBe('italic')
+    expect(k({ key: 'b', metaKey: true, shiftKey: true })).toBeNull()
     expect(k({ key: 'ArrowUp' })).toBeNull()
   })
 
@@ -333,13 +336,17 @@ describe('캔버스 단축키 (T-271)', () => {
     expect(e.defaultPrevented).toBe(true)
     expect(postMessage).toHaveBeenLastCalledWith(designMessage('key', null, null, { value: 'undo' }), ADMIN)
     press({ key: 'b' })
-    expect(postMessage).toHaveBeenCalledTimes(2) // ready + undo
+    expect(postMessage).toHaveBeenCalledTimes(3) // ready + palette + undo
+    press({ key: 'b', metaKey: true })
+    expect(postMessage).toHaveBeenLastCalledWith(designMessage('key', null, null, { value: 'bold' }), ADMIN)
 
     const h2 = document.querySelector('h2')!
     h2.setAttribute('data-design-editing', '')
     const inEdit = press({ key: 'Backspace' }, h2)
     expect(inEdit.defaultPrevented).toBe(false)
-    expect(postMessage).toHaveBeenCalledTimes(2)
+    // 글자를 고치는 중 ⌘B 는 그 글의 굵게(브라우저)로
+    press({ key: 'b', metaKey: true }, h2)
+    expect(postMessage).toHaveBeenCalledTimes(4)
   })
 })
 

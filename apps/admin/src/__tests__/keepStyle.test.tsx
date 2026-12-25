@@ -52,6 +52,13 @@ const styles: SwitchStyleMove[] = [
         reason: 'shape',
         message: '블록 모양이 달라 옮기지 않아요',
       },
+      // 글자 스타일 (T-378b) — 기기 대신 'text', 칸 경로
+      {
+        device: 'text',
+        key: 'slides.0.title',
+        reason: 'text',
+        message: '글자마다 정한 글꼴 · 크기 · 색은 새 템플릿 글 칸과 달라 옮기지 않아요',
+      },
     ],
   },
   { section_id: 's2', page_key: 'home', page_title: '홈', label: '소개', kept_count: 2, dropped: [] },
@@ -120,6 +127,9 @@ describe('내가 정한 디자인 유지 (T-373)', () => {
     expect(screen.getByText('회사소개 · 상단')).toBeInTheDocument()
     expect(screen.getByText('PC 글자색 — 배경이 바뀌어 글자가 안 보일 수 있어요')).toBeInTheDocument()
     expect(screen.getByText('휴대폰 열 수 — 블록 모양이 달라 옮기지 않아요')).toBeInTheDocument()
+    expect(
+      screen.getByText('글자 슬라이드 1 · 제목 — 글자마다 정한 글꼴 · 크기 · 색은 새 템플릿 글 칸과 달라 옮기지 않아요'),
+    ).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: '적용하기' }))
     expect(onConfirm).toHaveBeenCalledWith('keep', true)
   })

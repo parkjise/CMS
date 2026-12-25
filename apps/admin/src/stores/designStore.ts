@@ -62,6 +62,9 @@ interface DesignState {
   /** 새로 넣은 섹션 — 캔버스가 그쪽으로 내리고 잠깐 깜빡인다 (n 이 바뀔 때마다) */
   flashRequest: { id: string; n: number } | null
   flashSection: (id: string) => void
+  /** 캔버스가 알려 준 템플릿 색 — 글자색 견본 (T-378b) */
+  palette: string[]
+  setPalette: (palette: string[]) => void
   /** 왼쪽 세로 메뉴에서 연 패널 — null 이면 닫혀 캔버스가 넓어진다 (T-377) */
   leftPanel: LeftPanel | null
   /** 같은 메뉴를 다시 누르면 닫는다 (목업과 같다) */
@@ -78,7 +81,17 @@ interface DesignState {
   deleteRequest: string | null
   requestDelete: (sectionId: string | null) => void
   openDialog: (dialog: CanvasDialog | null) => void
-  select: (selection: DesignSelection, from?: 'tree' | 'canvas', frame?: DesignDevice | null) => void
+  /**
+   * 캔버스에서 누른 칸 그대로 (T-378b) — selection 은 목록 안 칸(slides.0.title)을 목록(slides)으로
+   * 묶지만, 글자 스타일은 누른 그 글에 준다
+   */
+  exactField: string | null
+  select: (
+    selection: DesignSelection,
+    from?: 'tree' | 'canvas',
+    frame?: DesignDevice | null,
+    exactField?: string | null,
+  ) => void
   setDevice: (device: DesignDevice) => void
   setView: (view: DesignView) => void
   setTool: (tool: CanvasTool) => void
@@ -116,6 +129,8 @@ export const useDesignStore = create<DesignState>()((set) => ({
   addRequest: 0,
   addAfter: undefined,
   flashRequest: null,
+  palette: [],
+  setPalette: (palette) => set({ palette }),
   flashSection: (id) => set((s) => ({ flashRequest: { id, n: (s.flashRequest?.n ?? 0) + 1 } })),
   leftPanel: 'layers',
   toggleLeftPanel: (panel) => set((s) => ({ leftPanel: s.leftPanel === panel ? null : panel })),
@@ -128,11 +143,20 @@ export const useDesignStore = create<DesignState>()((set) => ({
   deleteRequest: null,
   requestDelete: (deleteRequest) => set({ deleteRequest }),
   openDialog: (dialog) => set({ dialog }),
-  select: (selection, from = 'tree', frame = null) =>
+  exactField: null,
+  select: (selection, from = 'tree', frame = null, exactField) =>
     set((s) =>
       s.formDirty && s.selection.sectionId !== selection.sectionId
         ? { pendingMove: { selection, selectedFrom: from, selectedFrame: frame } }
-        : { selection, selectedFrom: from, selectedFrame: frame, ...viewFor(selection) }
+        : {
+            selection,
+            selectedFrom: from,
+            selectedFrame: frame,
+            // 목록 안 그 칸일 때만 — 나머지는 고른 칸 그대로
+            exactField:
+              exactField && selection.field && exactField.startsWith(`${selection.field}.`) ? exactField : selection.field,
+            ...viewFor(selection),
+          }
     ),
   setDevice: (device) => set({ device }),
   setView: (view) =>
@@ -172,6 +196,7 @@ export const useDesignStore = create<DesignState>()((set) => ({
   reset: () =>
     set((s) => ({
       selection: PAGE_SELECTION,
+      exactField: null,
       selectedFrom: 'tree',
       selectedFrame: null,
       device: 'pc',

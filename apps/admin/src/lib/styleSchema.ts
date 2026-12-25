@@ -30,7 +30,10 @@ export interface DeviceStyle {
   faqFirstOpen?: boolean
 }
 
-export type SectionStyle = Partial<Record<StyleDevice, DeviceStyle>>
+/** 기기별 섹션 디자인 + 글자마다 스타일(T-378b, `lib/textStyle.ts`) */
+export type SectionStyle = Partial<Record<StyleDevice, DeviceStyle>> & {
+  text?: Record<string, import('@/lib/textStyle').TextStyleEntry>
+}
 export type StyleKey = keyof DeviceStyle
 type StyleValue = DeviceStyle[StyleKey]
 

@@ -37,7 +37,37 @@ export interface DeviceStyle {
   faqFirstOpen?: boolean
 }
 
-export type SectionStyle = Partial<Record<StyleDevice, DeviceStyle>>
+/** 글자 스타일 (T-378b) — 글꼴 · 색 · 굵게 · 기울임은 모든 화면, 크기만 PC · 휴대폰 따로 */
+export type TextFont = 'sans' | 'serif' | 'serif-en' | 'mono'
+export interface TextStyleEntry {
+  pc?: { font?: TextFont; size?: number; color?: string; bold?: boolean; italic?: boolean }
+  mobile?: { size?: number }
+}
+
+export type SectionStyle = Partial<Record<StyleDevice, DeviceStyle>> & {
+  text?: Record<string, TextStyleEntry>
+}
+
+/** 글꼴 — 새로 내려받지 않고 기기에 있는 글꼴로 (명조는 없으면 기본 명조) */
+export const TEXT_FONTS: Record<TextFont, string> = {
+  sans: "'Pretendard Variable', Pretendard, 'Noto Sans KR', system-ui, sans-serif",
+  serif: "'Noto Serif KR', 'Nanum Myeongjo', AppleMyungjo, serif",
+  'serif-en': "Georgia, 'Times New Roman', serif",
+  mono: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+}
+
+/** 휴대폰 크기를 따로 안 정하면 PC 크기의 이만큼 (디자인의 PC:휴대폰 글자 비율) */
+export const MOBILE_TEXT_RATIO = 0.8
+
+/** 휴대폰에서 쓸 크기 — 정한 값, 없으면 PC 크기를 줄여서 (10px 아래로는 안 줄인다) */
+export const mobileTextSize = (entry: TextStyleEntry): number | null => {
+  if (typeof entry.mobile?.size === 'number') return entry.mobile.size
+  const pc = entry.pc?.size
+  return typeof pc === 'number' ? Math.max(10, Math.round(pc * MOBILE_TEXT_RATIO)) : null
+}
+
+// 서버 schemas/section_style.py 의 칸 경로 규칙과 같다 — CSS 선택자에 그대로 들어간다
+const FIELD_PATH = /^[a-z][a-z0-9_]{0,59}(?:\.\d{1,3}(?:\.[a-z][a-z0-9_]{0,59})?)?$/
 
 export const DEVICE_MEDIA: Record<StyleDevice, string | null> = {
   pc: null,
@@ -54,6 +84,35 @@ const SHADOWS: Record<string, string> = {
   sm: '0 1px 3px rgba(0,0,0,.12)',
   md: '0 6px 16px rgba(0,0,0,.14)',
   lg: '0 16px 40px rgba(0,0,0,.18)',
+}
+
+/** 글자 칸마다 규칙 — 템플릿 글자 규칙보다 앞서게 !important (서버가 값 모양을 검사한다) */
+function textCss(sectionId: string, text: unknown): string {
+  if (!text || typeof text !== 'object') return ''
+  const pcRules: string[] = []
+  const mobileRules: string[] = []
+  for (const [path, raw] of Object.entries(text as Record<string, TextStyleEntry>)) {
+    if (!FIELD_PATH.test(path) || !raw || typeof raw !== 'object') continue
+    const sel = `[data-section-id="${sectionId}"][data-field="${path}"]`
+    const pc = raw.pc ?? {}
+    const own: string[] = []
+    const inherited: string[] = []
+    const font = typeof pc.font === 'string' ? TEXT_FONTS[pc.font] : undefined
+    if (font) inherited.push(`font-family:${font} !important`)
+    const c = color(pc.color)
+    if (c) inherited.push(`color:${c} !important`, `-webkit-text-fill-color:${c} !important`)
+    const size = num(pc.size, 10, 120)
+    if (size !== null) own.push(`font-size:${size}px !important`)
+    if (typeof pc.bold === 'boolean') own.push(`font-weight:${pc.bold ? 700 : 400} !important`)
+    if (typeof pc.italic === 'boolean') inherited.push(`font-style:${pc.italic ? 'italic' : 'normal'} !important`)
+    if (own.length) pcRules.push(`${sel}{${own.join(';')}}`)
+    // 글꼴 · 색 · 기울임은 안의 글자(강조 · 줄 나눔 span)까지
+    if (inherited.length) pcRules.push(`${sel},${sel} *{${inherited.join(';')}}`)
+    const small = mobileTextSize(raw)
+    if (small !== null && num(small, 10, 120) !== null) mobileRules.push(`${sel}{font-size:${small}px !important}`)
+  }
+  const mobile = mobileRules.length ? `@media ${DEVICE_MEDIA.mobile}{${mobileRules.join('')}}` : ''
+  return pcRules.join('') + mobile
 }
 
 const num = (v: unknown, min: number, max: number): number | null =>
@@ -185,5 +244,6 @@ export function sectionStyleCss(
     const media = DEVICE_MEDIA[device]
     parts.push(media ? `@media ${media}{${css}}` : css)
   }
+  parts.push(textCss(sectionId, (style as SectionStyle).text))
   return parts.join('')
 }
