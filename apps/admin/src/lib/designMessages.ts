@@ -17,6 +17,7 @@ export type DesignMessageType =
   | 'insert'
   | 'locked'
   | 'flash'
+  | 'palette'
 
 export interface DesignMessage {
   source: typeof DESIGN_SOURCE
@@ -41,6 +42,7 @@ const TYPES: ReadonlySet<string> = new Set([
   'insert',
   'locked',
   'flash',
+  'palette',
 ])
 
 export const MAX_EDIT_VALUE = 20000

@@ -13,6 +13,8 @@ import {
   styleValueError,
 } from '@/lib/styleSchema'
 import { useDesignStore } from '@/stores/designStore'
+import { isTextField } from '@/lib/textStyle'
+import { LayoutIcons, type StyleChange, TextControls } from '@/components/design/TextStyleControls'
 
 interface StyleControlsProps {
   pageId: string
@@ -35,7 +37,13 @@ export function StyleControls({ pageId, section, renderer = 'theme' }: StyleCont
   const canEdit = useCanEdit()
   const { apply } = useDesignSession(pageId)
   const style = (section.style ?? {}) as SectionStyle
-  const fields = fieldsFor(section.section_type, device, renderer)
+  // 정렬은 위 배치 아이콘으로 (T-378b)
+  const fields = fieldsFor(section.section_type, device, renderer).filter((f) => f.key !== 'textAlign')
+  const selection = useDesignStore((s) => s.selection)
+  const exactField = useDesignStore((s) => s.exactField)
+  // 글자 스타일은 캔버스에서 누른 그 글(목록 안이면 slides.0.title)에
+  const textField =
+    selection.sectionId === section.id && isTextField(section, exactField) ? exactField : null
   const groups = [...new Set(fields.map((f) => f.group))]
 
   const change = (field: StyleField, value: unknown) => {
@@ -53,8 +61,13 @@ export function StyleControls({ pageId, section, renderer = 'theme' }: StyleCont
     )
   }
 
+  const changeStyle: StyleChange = (after, key, label) =>
+    apply({ kind: 'style', sectionId: section.id, key, label, before: style, after }, { reload: false })
+
   return (
     <fieldset disabled={!canEdit} className="min-w-0 space-y-5">
+      {textField && <TextControls section={section} field={textField} style={style} onChange={changeStyle} />}
+      <LayoutIcons style={style} onChange={changeStyle} />
       <p className="rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-600">
         <span className="font-semibold text-slate-800">{DEVICE_LABEL[device]}</span> 값을 고치고 있어요.
         {device === 'pc'

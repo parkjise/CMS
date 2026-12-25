@@ -1696,6 +1696,15 @@ class TestSectionStyle:
             {"desktop": {"paddingTop": 1}},
             {"pc": {"titleWeight": 650}},
             {"mobile": {"columns": 9}},
+            # 글자 스타일 (T-378b) — 칸 경로 · 글꼴 · 크기 · 색 · 모르는 칸
+            {"text": {'a"]{x}': {"pc": {"bold": True}}}},
+            {"text": {"Title": {"pc": {"bold": True}}}},
+            {"text": {"title": {"pc": {"font": "comic"}}}},
+            {"text": {"title": {"pc": {"size": 300}}}},
+            {"text": {"title": {"pc": {"color": "red"}}}},
+            {"text": {"title": {"mobile": {"color": "#ffffff"}}}},
+            {"text": {"title": {"tablet": {"size": 20}}}},
+            {"text": {f"f{i}": {"pc": {"bold": True}} for i in range(61)}},
         ],
     )
     async def test_rejects_bad_values(
@@ -1709,6 +1718,57 @@ class TestSectionStyle:
         assert resp.json()["error"]["code"] == "VALIDATION_ERROR"
         rows = await _sql("SELECT style FROM sections WHERE id = :id", {"id": sid})
         assert rows[0][0] == {}
+
+    async def test_text_style_saved_and_public(
+        self, client: AsyncClient, auth_headers: dict, pages_on: dict
+    ):
+        """글자 스타일 (T-378b) — 칸마다 PC 글꼴 · 크기 · 색 · 굵게 · 기울임,
+        휴대폰은 크기만"""
+        page = (await _create(client, auth_headers, "about")).json()["data"]
+        sid = await _add_section(pages_on["id"], "about")
+        style = {
+            "pc": {"paddingTop": 40},
+            "text": {
+                "main_title": {
+                    "pc": {
+                        "font": "serif",
+                        "size": 48,
+                        "color": "#112233",
+                        "bold": False,
+                    },
+                    "mobile": {"size": 30},
+                },
+                "slides.0.title": {"pc": {"italic": True}},
+                # 비운 칸은 빼고 저장
+                "sub_copy": {"pc": {"size": None}, "mobile": {}},
+            },
+        }
+        resp = await client.put(
+            f"/api/v1/sections/{sid}/style", headers=auth_headers, json={"style": style}
+        )
+        assert resp.status_code == 200, resp.text
+        draft = (
+            await client.get(f"{_URL}/{page['id']}/draft", headers=auth_headers)
+        ).json()["data"]
+        assert draft["sections"][0]["style"] == {
+            "pc": {"paddingTop": 40},
+            "text": {
+                "main_title": {
+                    "pc": {
+                        "font": "serif",
+                        "size": 48,
+                        "color": "#112233",
+                        "bold": False,
+                    },
+                    "mobile": {"size": 30},
+                },
+                "slides.0.title": {"pc": {"italic": True}},
+            },
+        }
+        await publish_all(pages_on["id"])
+        public = (await client.get(f"/api/public/site/{pages_on['slug']}")).json()
+        found = next(s for s in public["data"]["sections"] if s["id"] == sid)
+        assert found["style"]["text"]["main_title"]["mobile"] == {"size": 30}
 
     async def test_other_tenant_and_login(
         self,

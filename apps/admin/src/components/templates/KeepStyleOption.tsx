@@ -1,4 +1,5 @@
 import type { SwitchStyleMove } from '@/hooks/useTemplates'
+import { pathLabel } from '@/lib/fieldPath'
 import { DEVICE_LABEL, STYLE_FIELDS, type StyleDevice } from '@/lib/styleSchema'
 
 interface KeepStyleOptionProps {
@@ -13,8 +14,10 @@ interface KeepStyleOptionProps {
 const fieldLabel = (key: string): string =>
   STYLE_FIELDS.find((f) => f.key === key)?.label ?? key
 
+// 글자 스타일(T-378b)은 기기가 아니라 'text' — 칸 경로를 화면 이름으로
 const deviceLabel = (device: string): string =>
-  DEVICE_LABEL[device as StyleDevice] ?? device
+  device === 'text' ? '글자' : (DEVICE_LABEL[device as StyleDevice] ?? device)
+const keyLabel = (device: string, key: string): string => (device === 'text' ? pathLabel(key) : fieldLabel(key))
 
 /**
  * 내가 정한 디자인 유지 (T-373, QA P1-02)
@@ -72,7 +75,7 @@ const KeepStyleOption = ({
                         <ul className="ml-3">
                           {block.dropped.map((d) => (
                             <li key={`${d.device}-${d.key}`}>
-                              {deviceLabel(d.device)} {fieldLabel(d.key)} — {d.message}
+                              {deviceLabel(d.device)} {keyLabel(d.device, d.key)} — {d.message}
                             </li>
                           ))}
                         </ul>

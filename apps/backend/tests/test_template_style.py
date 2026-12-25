@@ -124,6 +124,35 @@ class TestRules:
         assert style == {}
         assert [(d["key"], d["reason"]) for d in dropped] == [("bgColor", "invalid")]
 
+    def test_text_styles_are_not_carried(self):
+        """글자 스타일 (T-378b) — 칸 경로가 템플릿마다 달라 옮기지 않고,
+        못 옮기는 칸으로 알린다"""
+        style, dropped = template_style.compute(
+            {
+                "pc": {"paddingTop": 80},
+                "text": {
+                    "main_title": {"pc": {"bold": True}},
+                    "slides.0.title": {"mobile": {"size": 20}},
+                },
+            },
+            "HERO_BANNER",
+            "HERO_BANNER",
+        )
+        assert style == {"pc": {"paddingTop": 80}}
+        assert [(d["device"], d["key"], d["reason"]) for d in dropped] == [
+            ("text", "main_title", "text"),
+            ("text", "slides.0.title", "text"),
+        ]
+        assert (
+            template_style.value_count(
+                {
+                    "pc": {"paddingTop": 80},
+                    "text": {"main_title": {"pc": {"bold": True}}},
+                }
+            )
+            == 2
+        )
+
     def test_empty_style(self):
         assert template_style.compute(None, "INTRO", "INTRO") == ({}, [])
         assert template_style.compute({}, "INTRO", "INTRO") == ({}, [])

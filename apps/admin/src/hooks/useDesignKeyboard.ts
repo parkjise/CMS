@@ -5,9 +5,12 @@ import type { DraftSection } from '@/hooks/usePageDraft'
 import { useSectionLimits } from '@/hooks/useSections'
 import { PAGE_SELECTION, moveBy, structureOf } from '@/lib/designTree'
 import { useDesignStore } from '@/stores/designStore'
+import { pathLabel } from '@/lib/fieldPath'
+import type { SectionStyle } from '@/lib/styleSchema'
+import { isTextField, toggleTextFlag } from '@/lib/textStyle'
 import { useFeatureStore } from '@/stores/featureStore'
 
-export type DesignKey = 'undo' | 'redo' | 'up' | 'down' | 'delete' | 'escape'
+export type DesignKey = 'undo' | 'redo' | 'up' | 'down' | 'delete' | 'escape' | 'bold' | 'italic'
 
 /** 키 → 편집기 명령 — 홈페이지 캔버스(designBridge)와 같은 규칙 */
 export function designKeyOf(e: Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'shiftKey' | 'altKey'>): DesignKey | null {
@@ -15,6 +18,9 @@ export function designKeyOf(e: Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey'
   const key = e.key.toLowerCase()
   if (mod && key === 'z') return e.shiftKey ? 'redo' : 'undo'
   if (e.ctrlKey && !e.metaKey && key === 'y') return 'redo'
+  // 고른 글 굵게 · 기울임 (T-378b)
+  if (mod && !e.shiftKey && !e.altKey && key === 'b') return 'bold'
+  if (mod && !e.shiftKey && !e.altKey && key === 'i') return 'italic'
   if (e.altKey && e.key === 'ArrowUp') return 'up'
   if (e.altKey && e.key === 'ArrowDown') return 'down'
   if (!mod && !e.altKey && (e.key === 'Delete' || e.key === 'Backspace')) return 'delete'
@@ -45,7 +51,7 @@ export function useDesignKeyboard(pageId: string, pageKey: string, sections: Dra
 
   const run = useCallback(
     (command: string) => {
-      const { selection, select, requestDelete, dialog, previewing } = useDesignStore.getState()
+      const { selection, select, requestDelete, dialog, previewing, exactField } = useDesignStore.getState()
       // 미리보기 중에는 편집 단축키를 막는다 (T-376)
       if (dialog || previewing) return
       const section = sections.find((s) => s.id === selection.sectionId)
@@ -63,6 +69,21 @@ export function useDesignKeyboard(pageId: string, pageKey: string, sections: Dra
             after: items,
           })
         }
+      }
+      // 고른 글 굵게 · 기울임 (T-378b) — 글자 칸을 골랐을 때만
+      if ((command === 'bold' || command === 'italic') && section && isTextField(section, exactField)) {
+        const before = (section.style ?? {}) as SectionStyle
+        apply(
+          {
+            kind: 'style',
+            sectionId: section.id,
+            key: `text.${exactField}.${command}`,
+            label: `${section.label} · ${pathLabel(exactField)} ${command === 'bold' ? '굵게' : '기울임'}`,
+            before,
+            after: toggleTextFlag(before, exactField, command),
+          },
+          { reload: false },
+        )
       }
       if (command === 'delete' && section && !selection.field) {
         const l = limits.data

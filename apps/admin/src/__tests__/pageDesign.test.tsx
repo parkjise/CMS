@@ -2117,3 +2117,120 @@ describe('블록 사이 ＋ · 잠긴 영역 · 깜빡임 (T-378a)', () => {
     expect(await within(tree).findByRole('button', { name: /^소개\s?숨김\s?잠김 · 지울 수 없음$/ })).toBeInTheDocument()
   })
 })
+
+describe('배치 아이콘 · 글자 스타일 (T-378b)', () => {
+  const ready = async () => {
+    renderAt('/admin/pages/about/design')
+    const frame = await canvas()
+    const post = vi.spyOn(frame.contentWindow!, 'postMessage')
+    fromCanvas(frame, designMessage('ready'))
+    return { frame, post }
+  }
+  const styleWrites = () => requests.filter((r) => r.url.endsWith('/style'))
+  const lastOp = () => useDesignSessionStore.getState().past.at(-1)?.op as { after: Record<string, unknown> } | undefined
+
+  it('정렬 · 위아래 여백 아이콘 — 지금 값 글자, 같은 것을 다시 누르면 기본', async () => {
+    const user = userEvent.setup()
+    await ready()
+    await user.click(within(screen.getByRole('tree')).getByRole('button', { name: /^메인 배너$/ }))
+    await user.click(screen.getByRole('tab', { name: '모양' }))
+    // 정렬 칸은 아이콘으로 옮겼다
+    expect(screen.queryByLabelText('글자 정렬')).toBeNull()
+    const layout = screen.getByRole('region', { name: '배치' })
+    expect(within(layout).getByText('정렬 · 디자인 기본')).toBeInTheDocument()
+    await user.click(within(layout).getByRole('button', { name: '가운데 정렬' }))
+    expect(within(layout).getByRole('button', { name: '가운데 정렬' })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(layout).getByText('정렬 · 가운데')).toBeInTheDocument()
+    await user.click(within(layout).getByRole('button', { name: /넓게/ }))
+    expect(within(layout).getByText('여백 · 넓게 (위 120px · 아래 120px)')).toBeInTheDocument()
+    expect(lastOp()?.after).toEqual({ pc: { textAlign: 'center', paddingTop: 120, paddingBottom: 120 } })
+    // 위 여백 숫자 칸은 그대로 — 아이콘 값과 같다
+    expect(screen.getByLabelText('위 여백')).toHaveValue(120)
+    await user.click(within(layout).getByRole('button', { name: /넓게/ }))
+    expect(within(layout).getByText('여백 · 디자인 기본')).toBeInTheDocument()
+
+    // 휴대폰은 PC 값을 따르다가 고르면 휴대폰에만
+    await user.click(screen.getByRole('radio', { name: '모바일' }))
+    expect(within(layout).getByText('정렬 · 가운데 (PC 값)')).toBeInTheDocument()
+    await user.click(within(layout).getByRole('button', { name: '왼쪽 정렬' }))
+    expect(lastOp()?.after).toEqual({ pc: { textAlign: 'center' }, mobile: { textAlign: 'left' } })
+    await waitFor(() => expect(styleWrites().length).toBeGreaterThan(0), { timeout: 3000 })
+  })
+
+  it('글 하나를 고르면 텍스트 — 굵게 · 글꼴 · 크기(PC · 휴대폰) · 템플릿 색 견본, 저장은 그 글에만', async () => {
+    const user = userEvent.setup()
+    const { frame, post } = await ready()
+    fromCanvas(frame, designMessage('palette', null, null, { value: JSON.stringify(['#0066ff', 'red', '#111111']) }))
+    // 블록만 고르면 텍스트 구역은 없다
+    await user.click(within(screen.getByRole('tree')).getByRole('button', { name: /^메인 배너$/ }))
+    await user.click(screen.getByRole('tab', { name: '모양' }))
+    expect(screen.queryByRole('region', { name: '텍스트' })).toBeNull()
+
+    fromCanvas(frame, designMessage('select', 'hero', 'main_title'))
+    await user.click(screen.getByRole('tab', { name: '모양' }))
+    const text = await screen.findByRole('region', { name: '텍스트' })
+    expect(within(text).getByText('메인 제목')).toBeInTheDocument()
+    await user.click(within(text).getByRole('button', { name: '굵게' }))
+    expect(within(text).getByRole('button', { name: '굵게' })).toHaveAttribute('aria-pressed', 'true')
+    await user.selectOptions(within(text).getByRole('combobox', { name: '글꼴' }), 'serif')
+    await user.type(within(text).getByLabelText('크기 (PC)'), '50')
+    // 견본은 #RRGGBB 만
+    const swatches = within(within(text).getByRole('group', { name: '글자색' })).getAllByRole('button')
+    expect(swatches.map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['기본', '색 #0066ff', '색 #111111'])
+    await user.click(within(text).getByRole('button', { name: '색 #0066ff' }))
+    expect(lastOp()?.after).toEqual({
+      text: { main_title: { pc: { bold: true, font: 'serif', size: 50, color: '#0066ff' } } },
+    })
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(
+        designMessage('style', 'hero', null, {
+          value: JSON.stringify({ text: { main_title: { pc: { bold: true, font: 'serif', size: 50, color: '#0066ff' } } } }),
+        }),
+        CLIENT
+      )
+    )
+
+    // 휴대폰 — PC 크기를 줄인 자동 값을 보여 주고, 정하면 휴대폰에만
+    await user.click(screen.getByRole('radio', { name: '모바일' }))
+    const mobileSize = within(screen.getByRole('region', { name: '텍스트' })).getByLabelText('크기 (휴대폰)')
+    expect(mobileSize).toHaveAttribute('placeholder', '40 (자동)')
+    await user.type(mobileSize, '28')
+    expect((lastOp()?.after.text as Record<string, unknown>).main_title).toMatchObject({ mobile: { size: 28 } })
+
+    // ⌘B 로 끄기 — 입력칸 밖에서만
+    await user.click(screen.getByRole('radio', { name: 'PC' }))
+    act(() => {
+      ;(document.activeElement as HTMLElement | null)?.blur()
+    })
+    fireEvent.keyDown(window, { key: 'b', metaKey: true })
+    expect((lastOp()?.after.text as Record<string, { pc: object }>).main_title.pc).toMatchObject({ bold: false })
+
+    await user.click(within(screen.getByRole('region', { name: '텍스트' })).getByRole('button', { name: '디자인 기본으로' }))
+    expect(lastOp()?.after).toEqual({})
+    await waitFor(() => expect(styleWrites().length).toBeGreaterThan(0), { timeout: 3000 })
+  })
+
+  it('사진 칸 · 목록 묶음을 고르면 텍스트 구역이 없다', async () => {
+    const user = userEvent.setup()
+    sections = [
+      section('hero', {
+        label: '메인 배너',
+        settings: [
+          setting('main_title', '안녕하세요'),
+          setting('hero_image_url', 'https://img.test/a.webp'),
+          setting('cards', JSON.stringify([{ title: '하나' }])),
+        ],
+      }),
+      INTRO,
+    ]
+    const { frame } = await ready()
+    for (const field of ['hero_image_url', 'cards']) {
+      fromCanvas(frame, designMessage('select', 'hero', field))
+      await user.click(screen.getByRole('tab', { name: '모양' }))
+      expect(screen.queryByRole('region', { name: '텍스트' })).toBeNull()
+    }
+    fromCanvas(frame, designMessage('select', 'hero', 'cards.0.title'))
+    await user.click(screen.getByRole('tab', { name: '모양' }))
+    expect(await screen.findByRole('region', { name: '텍스트' })).toHaveTextContent('카드 1 · 제목')
+  })
+})
