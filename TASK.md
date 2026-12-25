@@ -6210,7 +6210,12 @@ P1-04(올리바 전용 메뉴 합쳐짐)는 최신 코드에서 해결됨 — �
 
 ### T-379: 떠 있는 요소 저장 — ⚠️ DB 변경 · 머지 전 확인
 
-- [ ] 위치 값(PC · 휴대폰, 가장자리 기준)을 사이트 설정과 팝업에 저장 · 공개 API 에 내보내기 (기획 5장)
+- [x] 위치 값(PC · 휴대폰, 가장자리 기준)을 사이트 설정과 팝업에 저장 · 공개 API 에 내보내기 (기획 5장)
+  - DB 0091: `site_settings.floating_layout` · `floating_draft`, `popups.layout` · `layout_draft` (JSONB, 비면 템플릿 기본 자리 — 예전 사이트 그대로)
+  - 자리 = 가장자리 기준 `{x_edge, x, x_unit, y_edge, y, y_unit}`, 요소 = 퀵메뉴 · 버튼 묶음 · 카카오 · 맨 위로 · 전화 · 상담마다 PC · 휴대폰 · 숨길 페이지. 팝업 = PC 자리 · 크기 · 휴대폰 가운데/시트
+  - API `GET · PUT /site-settings/floating` · `DELETE /floating/draft` · `POST /floating/publish` — 옮기면 초안, [공개] 해야 홈페이지에. 공개 사이트 `site_settings.floating_layout` · `popups[].layout`, 초안 미리보기는 초안
+  - 쓰기는 사이트 설정과 같이 관리자만 (작성자 · 발행자 403). 관리자 훅 `useFloatingLayout` 등, 공통 타입 `@cms/types` floating. 그리기 · 끌기는 T-380 · T-381
+  - 테스트: 백엔드 9 · 관리자 6
 
 ### T-380: 떠 있는 버튼 · 퀵메뉴
 

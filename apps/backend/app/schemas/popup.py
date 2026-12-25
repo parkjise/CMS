@@ -6,13 +6,14 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.schemas.floating import MAX_POPUPS, PopupLayout
+
 # 사진: 올린 파일 · 공용 경로
 # 링크: 웹 주소 · 사이트 안 주소 · 전화 (스크립트 주소 막음)
 _IMAGE = re.compile(r"^(https?://|/(?!/))[^\s<>\"']{1,499}$", re.IGNORECASE)
 _LINK = re.compile(r"^(https?://|/(?!/)|#|tel:)[^\s<>\"']{0,499}$", re.IGNORECASE)
 
-# 사업체마다 팝업 수 한도 — 홈페이지에 한꺼번에 넘기는 장수
-MAX_POPUPS = 20
+# 팝업 수 한도 MAX_POPUPS 는 schemas/floating 에 — 위치 초안 한도와 같게
 
 
 class PopupBase(BaseModel):
@@ -93,6 +94,8 @@ class PopupResponse(BaseModel):
     ends_at: datetime | None
     display_order: int
     is_active: bool
+    # 공개된 위치 (T-379) — 고치기는 스튜디오 · /site-settings/floating
+    layout: PopupLayout | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -113,3 +116,5 @@ class PublicPopupResponse(BaseModel):
     new_window: bool
     starts_at: datetime | None
     ends_at: datetime | None
+    # 위치 · 크기 · 휴대폰 모양 (T-379) — 비면 가운데 · 보통 · 휴대폰 가운데
+    layout: PopupLayout | None = None

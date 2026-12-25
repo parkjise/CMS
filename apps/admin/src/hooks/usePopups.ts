@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { PopupLayout } from '@cms/types'
 import { api } from '@/lib/api'
 
 /** 홈페이지 팝업 (T-299) — 서버 `/site-settings/popups` */
@@ -13,6 +14,8 @@ export interface Popup {
   ends_at: string | null
   display_order: number
   is_active: boolean
+  /** 공개된 위치 (T-379) — 고치기는 스튜디오 · useFloatingLayout */
+  layout?: PopupLayout | null
   created_at: string
   updated_at: string
 }

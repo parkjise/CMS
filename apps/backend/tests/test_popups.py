@@ -236,6 +236,7 @@ class TestPublicPopups:
             "new_window",
             "starts_at",
             "ends_at",
+            "layout",
         }
 
         popup_id = popups[0]["id"]

@@ -64,6 +64,10 @@ class SiteSetting(Base, TimestampMixin):
     brand_voice: Mapped[dict] = mapped_column(
         JSONB, nullable=False, default=dict, server_default="{}"
     )
+    # 떠 있는 요소 위치 (T-379, 스튜디오 기획 5장) — 공개본 · [공개] 전 초안.
+    # 비어 있으면 템플릿 기본 자리 (schemas/floating.FloatingLayout 모양)
+    floating_layout: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    floating_draft: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     # 이용약관 · 개인정보처리방침 (T-200) — 비어 있으면 기본 문안을 그때그때 만든다
     terms_body: Mapped[str | None] = mapped_column(Text, nullable=True)
     privacy_body: Mapped[str | None] = mapped_column(Text, nullable=True)

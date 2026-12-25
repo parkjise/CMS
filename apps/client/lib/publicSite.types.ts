@@ -1,5 +1,7 @@
 import type { SectionStyle } from '@/lib/widgetStyle'
 import type {
+  FloatingLayout,
+  PopupLayout,
   PublicBoard,
   PublicFieldGroup,
   PublicGeo,
@@ -123,6 +125,8 @@ export type PublicSiteSettings = Pick<SiteInfoFields, LegacySiteField> &
     menu_hidden?: string[]
     /** 관리자가 숨긴 공개 항목 (T-222) — 값은 이미 null */
     hidden_fields?: PublicFieldGroup[]
+    /** 떠 있는 요소 위치 (T-379) — 없으면 템플릿 기본 자리, 미리보기는 초안 */
+    floating_layout?: FloatingLayout | null
   }
 
 /**
@@ -189,6 +193,8 @@ export interface PublicPopup {
   new_window: boolean
   starts_at: string | null
   ends_at: string | null
+  /** 위치 · 크기 · 휴대폰 모양 (T-379) — 없으면 가운데 · 보통 */
+  layout?: PopupLayout | null
 }
 
 /** 지금 보일 팝업 — 노출 기간 안 (시작 · 끝 시각은 비우면 제한 없음) */

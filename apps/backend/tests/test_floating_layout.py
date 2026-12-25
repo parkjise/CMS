@@ -1,0 +1,269 @@
+"""떠 있는 요소 위치 (T-379, 스튜디오 기획 5장 · 7장) — 초안 · 공개 · 공개 API."""
+
+# ruff: noqa: F811 (픽스처 인자)
+
+import uuid
+
+from httpx import AsyncClient
+from sqlalchemy import text
+
+from app.core.security import create_access_token
+from tests.conftest import _TestSession  # type: ignore
+from tests.test_content_types import contents_on  # noqa: F401 (픽스처)
+from tests.test_rls import tenant_b, tenant_b_headers  # noqa: F401 (픽스처)
+from tests.test_team_roles import _approval, _member
+
+URL = "/api/v1/site-settings/floating"
+POPUPS = "/api/v1/site-settings/popups"
+
+QUICK = {"x_edge": "right", "x": 24, "y_edge": "top", "y": 40, "y_unit": "%"}
+PHONE = {"x_edge": "right", "x": 12, "y_edge": "bottom", "y": 16}
+
+
+def _layout(**items) -> dict:
+    return {"grouped": True, "items": items}
+
+
+async def _popup(client: AsyncClient, headers: dict, title: str = "겨울") -> dict:
+    resp = await client.post(
+        POPUPS,
+        json={"title": title, "image_url": "https://cdn.example.com/p.webp"},
+        headers=headers,
+    )
+    assert resp.status_code == 201, resp.text
+    return resp.json()["data"]
+
+
+async def _public(client: AsyncClient, slug: str) -> dict:
+    resp = await client.get(f"/api/public/site/{slug}")
+    assert resp.status_code == 200, resp.text
+    return resp.json()["data"]
+
+
+async def _save(client: AsyncClient, headers: dict, body: dict) -> dict:
+    resp = await client.put(URL, json=body, headers=headers)
+    assert resp.status_code == 200, resp.text
+    return resp.json()["data"]
+
+
+class TestFloatingDraft:
+    async def test_empty_view_is_template_default(
+        self, client: AsyncClient, auth_headers: dict
+    ):
+        view = (await client.get(URL, headers=auth_headers)).json()["data"]
+        assert view == {
+            "layout": {"grouped": True, "items": {}},
+            "published": None,
+            "has_draft": False,
+            "popups": [],
+        }
+
+    async def test_draft_stays_off_public_until_publish(
+        self, client: AsyncClient, auth_headers: dict, test_tenant: dict
+    ):
+        slug = test_tenant["slug"]
+        popup = await _popup(client, auth_headers)
+        await _public(client, slug)  # 캐시에 넣어 둔다
+
+        view = await _save(
+            client,
+            auth_headers,
+            {
+                "layout": _layout(
+                    quick_menu={"pc": QUICK, "mobile": PHONE},
+                    buttons={"hidden_pages": ["about", "about"]},
+                ),
+                "popups": {
+                    popup["id"]: {
+                        "pc": {"x_edge": "left", "x": 40, "y_edge": "top", "y": 80},
+                        "size": "large",
+                        "mobile": "sheet",
+                    }
+                },
+            },
+        )
+        assert view["has_draft"] is True
+        assert view["published"] is None
+        quick = view["layout"]["items"]["quick_menu"]
+        assert quick["pc"] == {**QUICK, "x_unit": "px"}
+        assert quick["mobile"]["y"] == 16
+        # 같은 페이지는 한 번만
+        assert view["layout"]["items"]["buttons"]["hidden_pages"] == ["about"]
+        assert view["popups"][0]["layout"]["size"] == "large"
+        assert view["popups"][0]["published"] is None
+
+        # 공개 사이트는 그대로 — 템플릿 기본 자리 (초안 저장은 캐시도 그대로)
+        site = await _public(client, slug)
+        assert (site["site_settings"] or {}).get("floating_layout") is None
+        assert site["popups"][0]["layout"] is None
+
+        resp = await client.post(f"{URL}/publish", headers=auth_headers)
+        assert resp.status_code == 200, resp.text
+        assert resp.json()["data"] == {"changed": True}
+
+        # 공개하면 캐시를 비워 바로 보인다
+        site = await _public(client, slug)
+        floating = site["site_settings"]["floating_layout"]
+        assert floating["items"]["quick_menu"]["pc"]["x"] == 24
+        assert site["popups"][0]["layout"] == {
+            "pc": {
+                "x_edge": "left",
+                "x": 40,
+                "x_unit": "px",
+                "y_edge": "top",
+                "y": 80,
+                "y_unit": "px",
+            },
+            "size": "large",
+            "mobile": "sheet",
+        }
+        view = (await client.get(URL, headers=auth_headers)).json()["data"]
+        assert view["has_draft"] is False
+        assert view["published"] == view["layout"]
+
+        # 바뀐 게 없으면 changed False
+        await _save(client, auth_headers, {"layout": view["published"]})
+        again = await client.post(f"{URL}/publish", headers=auth_headers)
+        assert again.json()["data"] == {"changed": False}
+
+    async def test_discard_draft(self, client: AsyncClient, auth_headers: dict):
+        popup = await _popup(client, auth_headers)
+        await _save(client, auth_headers, {"layout": _layout(kakao={"pc": QUICK})})
+        await client.post(f"{URL}/publish", headers=auth_headers)
+        await _save(
+            client,
+            auth_headers,
+            {"layout": _layout(), "popups": {popup["id"]: {"size": "small"}}},
+        )
+        resp = await client.delete(f"{URL}/draft", headers=auth_headers)
+        assert resp.status_code == 200, resp.text
+        view = resp.json()["data"]
+        # 공개본으로 돌아간다
+        assert view["has_draft"] is False
+        assert view["layout"]["items"]["kakao"]["pc"]["x"] == 24
+        assert view["popups"][0]["layout"]["size"] == "medium"
+
+    async def test_draft_preview_draws_draft(
+        self,
+        client: AsyncClient,
+        auth_headers: dict,
+        test_tenant: dict,
+        test_section: dict,
+    ):
+        popup = await _popup(client, auth_headers)
+        await _save(
+            client,
+            auth_headers,
+            {
+                "layout": _layout(top={"mobile": PHONE}),
+                "popups": {popup["id"]: {"mobile": "sheet"}},
+            },
+        )
+        resp = await client.post(
+            f"/api/v1/sections/{test_section['id']}/preview",
+            json={"settings": []},
+            headers=auth_headers,
+        )
+        assert resp.status_code == 200, resp.text
+        token = resp.json()["data"]["token"]
+        site = (
+            await client.get(f"/api/public/site/{test_tenant['slug']}/draft/{token}")
+        ).json()["data"]
+        floating = site["site_settings"]["floating_layout"]
+        assert floating["items"]["top"]["mobile"]["x"] == 12
+        assert site["popups"][0]["layout"]["mobile"] == "sheet"
+
+    async def test_validation(self, client: AsyncClient, auth_headers: dict):
+        bad = [
+            {"layout": _layout(quick_menu={"pc": {**QUICK, "y": 140}})},  # % > 100
+            {"layout": _layout(quick_menu={"pc": {**QUICK, "x": -1}})},
+            {"layout": _layout(quick_menu={"pc": {**QUICK, "x": 5000}})},
+            {"layout": _layout(quick_menu={"pc": {**QUICK, "x_edge": "up"}})},
+            {"layout": _layout(sidebar={})},  # 모르는 요소
+            {"layout": _layout(kakao={"hidden_pages": ["../x"]})},
+            {"layout": {"items": {}, "color": "red"}},
+            {"layout": _layout(), "popups": {str(uuid.uuid4()): {"size": "huge"}}},
+        ]
+        for body in bad:
+            resp = await client.put(URL, json=body, headers=auth_headers)
+            assert resp.status_code in (400, 422), (body, resp.text)
+        # 없는 팝업
+        resp = await client.put(
+            URL,
+            json={"layout": _layout(), "popups": {str(uuid.uuid4()): {}}},
+            headers=auth_headers,
+        )
+        assert resp.status_code == 404
+
+
+class TestFloatingAccess:
+    async def test_unauthenticated(self, client: AsyncClient):
+        assert (await client.get(URL)).status_code == 401
+        assert (await client.post(f"{URL}/publish")).status_code == 401
+
+    async def test_viewer_read_only(
+        self, client: AsyncClient, test_user: dict, auth_headers: dict
+    ):
+        token = create_access_token(
+            user_id=uuid.UUID(test_user["id"]),
+            tenant_id=uuid.UUID(test_user["tenant_id"]),
+            role="TENANT_VIEWER",
+        )
+        viewer = {"Authorization": f"Bearer {token}"}
+        async with _TestSession() as session:
+            await session.execute(
+                text("SELECT set_config('app.is_super_admin', 'true', true)")
+            )
+            await session.execute(
+                text("UPDATE users SET role = 'TENANT_VIEWER' WHERE id = :i"),
+                {"i": test_user["id"]},
+            )
+            await session.commit()
+        assert (await client.get(URL, headers=viewer)).status_code == 200
+        resp = await client.put(URL, json={"layout": _layout()}, headers=viewer)
+        assert resp.status_code == 403
+
+    async def test_other_tenant_isolated(
+        self,
+        client: AsyncClient,
+        auth_headers: dict,
+        tenant_b_headers: dict,
+    ):
+        popup = await _popup(client, auth_headers)
+        await _save(client, auth_headers, {"layout": _layout(kakao={"pc": QUICK})})
+        others = (await client.get(URL, headers=tenant_b_headers)).json()["data"]
+        assert others["has_draft"] is False
+        assert others["popups"] == []
+        # 다른 사업체 팝업 id 로는 저장하지 못한다
+        resp = await client.put(
+            URL,
+            json={"layout": _layout(), "popups": {popup["id"]: {"size": "small"}}},
+            headers=tenant_b_headers,
+        )
+        assert resp.status_code == 404
+        # 다른 사업체가 공개해도 내 초안은 그대로
+        await client.post(f"{URL}/publish", headers=tenant_b_headers)
+        mine = (await client.get(URL, headers=auth_headers)).json()["data"]
+        assert mine["has_draft"] is True
+        assert mine["published"] is None
+
+    async def test_content_roles_cannot_move(
+        self, client: AsyncClient, auth_headers: dict, contents_on: dict
+    ):
+        """사이트 설정과 같이 관리자만 — 작성자 · 발행자는 보기만."""
+        for role in ("TENANT_EDITOR", "TENANT_PUBLISHER"):
+            member = await _member(client, auth_headers, contents_on, role)
+            resp = await client.put(
+                URL,
+                json={"layout": _layout(top={"pc": QUICK})},
+                headers=member["headers"],
+            )
+            assert resp.status_code == 403
+            assert resp.json()["error"]["code"] == "FORBIDDEN"
+            resp = await client.post(f"{URL}/publish", headers=member["headers"])
+            assert resp.status_code == 403
+        # 승인 흐름을 켜도 관리자는 공개한다
+        await _approval(client, auth_headers, True)
+        await _save(client, auth_headers, {"layout": _layout(top={"pc": QUICK})})
+        done = await client.post(f"{URL}/publish", headers=auth_headers)
+        assert done.json()["data"] == {"changed": True}
