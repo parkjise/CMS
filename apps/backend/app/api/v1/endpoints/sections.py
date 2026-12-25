@@ -16,6 +16,7 @@ from app.models.tenant import Tenant
 from app.models.user import User
 from app.schemas.common import ApiResponse
 from app.schemas.data_binding import (
+    BoundItemView,
     DataSourcePreviewResponse,
     DataSourceUpdate,
     DataSourceView,
@@ -277,6 +278,26 @@ async def create_content_from_section(
     return ApiResponse.ok(
         DataSourceView.model_validate(await data_binding.view(db, tenant_id, section))
     )
+
+
+@router.get(
+    "/{section_id}/data-source/items/{index}",
+    response_model=ApiResponse[BoundItemView],
+)
+async def get_bound_item(
+    section_id: UUID,
+    index: int,
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """연결된 블록의 index 번째 항목이 어느 콘텐츠 · 글인지 (T-378d) — 스튜디오 [내용].
+
+    연결이 아니거나 항목을 묶어 그리는 블록이면 400, 그 항목이 없으면 404.
+    """
+    section = await data_binding.get_section(db, tenant_id, section_id)
+    view = await data_binding.bound_item(db, tenant_id, section, index)
+    return ApiResponse.ok(BoundItemView.model_validate(view))
 
 
 @router.post(
