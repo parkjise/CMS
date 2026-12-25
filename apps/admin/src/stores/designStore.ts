@@ -54,6 +54,14 @@ interface DesignState {
   rightView: RightView
   /** 아래 도구 막대 [＋ 블록] — 숫자가 바뀌면 레이어 트리가 블록 추가 창을 연다 */
   addRequest: number
+  /**
+   * 넣을 자리 (T-378a) — 섹션 id 면 그 아래, null 이면 맨 위, undefined 면 고른 섹션 아래(없으면 맨 아래).
+   * 캔버스 블록 사이 ＋ 가 정한다
+   */
+  addAfter: string | null | undefined
+  /** 새로 넣은 섹션 — 캔버스가 그쪽으로 내리고 잠깐 깜빡인다 (n 이 바뀔 때마다) */
+  flashRequest: { id: string; n: number } | null
+  flashSection: (id: string) => void
   /** 왼쪽 세로 메뉴에서 연 패널 — null 이면 닫혀 캔버스가 넓어진다 (T-377) */
   leftPanel: LeftPanel | null
   /** 같은 메뉴를 다시 누르면 닫는다 (목업과 같다) */
@@ -77,7 +85,8 @@ interface DesignState {
   requestFit: () => void
   setPreviewing: (device: DesignDevice | null) => void
   setRightView: (view: RightView) => void
-  requestAdd: () => void
+  /** 블록 추가 창 열기 — 인자는 넣을 자리(addAfter). 버튼 onClick 에 그대로 걸어도 이벤트는 무시한다 */
+  requestAdd: (after?: unknown) => void
   setTab: (tab: InspectorTab) => void
   /**
    * 속성 패널 입력칸에 저장하지 않은 글이 있다 (T-328) — 폼은 [저장]을 눌러야 저장되므로
@@ -105,6 +114,9 @@ export const useDesignStore = create<DesignState>()((set) => ({
   previewing: null,
   rightView: 'page',
   addRequest: 0,
+  addAfter: undefined,
+  flashRequest: null,
+  flashSection: (id) => set((s) => ({ flashRequest: { id, n: (s.flashRequest?.n ?? 0) + 1 } })),
   leftPanel: 'layers',
   toggleLeftPanel: (panel) => set((s) => ({ leftPanel: s.leftPanel === panel ? null : panel })),
   openLeftPanel: (leftPanel) => set({ leftPanel }),
@@ -138,7 +150,11 @@ export const useDesignStore = create<DesignState>()((set) => ({
     set((s) =>
       s.formDirty && s.rightView !== rightView ? { pendingMove: { rightView } } : { rightView },
     ),
-  requestAdd: () => set((s) => ({ addRequest: s.addRequest + 1 })),
+  requestAdd: (after) =>
+    set((s) => ({
+      addRequest: s.addRequest + 1,
+      addAfter: typeof after === 'string' || after === null ? after : undefined,
+    })),
   setTab: (tab) =>
     set((s) => (s.formDirty && s.tab === 'content' && tab !== 'content' ? { pendingMove: { tab } } : { tab })),
   formDirty: false,

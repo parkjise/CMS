@@ -19,6 +19,8 @@ import {
   MoreHorizontal,
   Plus,
   Type,
+  Blocks,
+  Lock,
 } from 'lucide-react'
 import { toast } from '@cms/ui'
 import { useCanEdit } from '@/hooks/useCanEdit'
@@ -68,6 +70,8 @@ interface TreeActions {
   onSelect: (selection: DesignSelection) => void
   onToggle: (section: DraftSection) => void
   onMenu: (section: DraftSection, anchor: { x: number; y: number }) => void
+  /** 지울 수 없는 이 페이지의 기능 블록 (코드형 상단 제목 띠 · 게시판 · 예약) — 🔒 (T-378a) */
+  isFixed: (section: DraftSection) => boolean
 }
 
 /**
@@ -128,6 +132,8 @@ export function LayerTree({ page, sections }: LayerTreeProps) {
         after: !section.is_active,
       }),
     onMenu: (section, { x, y }) => setMenu({ section, x, y }),
+    isFixed: (section) =>
+      !!limits.data?.deletable_types && !limits.data.deletable_types.includes(section.section_type),
   }
 
   const runMenu = async (action: MenuAction, section: DraftSection) => {
@@ -177,7 +183,7 @@ export function LayerTree({ page, sections }: LayerTreeProps) {
         <div className="shrink-0 border-t border-slate-200 p-2">
           <button
             type="button"
-            onClick={requestAdd}
+            onClick={() => requestAdd()}
             className="flex w-full items-center justify-center gap-1.5 rounded-md border border-dashed border-slate-300 py-2 text-sm text-slate-600 hover:border-blue-400 hover:text-blue-600"
           >
             <Plus className="h-4 w-4" aria-hidden />
@@ -283,6 +289,21 @@ function SectionItem({ node, depth, selection, actions }: ItemProps) {
           <LayoutTemplate className="h-4 w-4 shrink-0" aria-hidden />
           <span className={`truncate ${hidden ? 'text-slate-400 line-through' : ''}`}>{section.label}</span>
           {hidden && <span className="sr-only">숨김</span>}
+          {section.block_id && (
+            <span title="공통 블록 — 고치면 이 블록을 쓰는 모든 페이지가 바뀌어요" className="ml-auto shrink-0 text-violet-500">
+              <Blocks className="h-3.5 w-3.5" aria-hidden />
+              <span className="sr-only">공통 블록</span>
+            </span>
+          )}
+          {actions.isFixed(section) && (
+            <span
+              title="이 페이지의 기능이라 지울 수 없어요 · 숨기기는 돼요"
+              className={`${section.block_id ? '' : 'ml-auto '}shrink-0 text-slate-400`}
+            >
+              <Lock className="h-3.5 w-3.5" aria-hidden />
+              <span className="sr-only">잠김 · 지울 수 없음</span>
+            </span>
+          )}
         </button>
         {actions.canEdit ? (
           <>

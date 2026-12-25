@@ -52,6 +52,12 @@ const typing = (target: EventTarget | null): boolean => {
  * T-376: 목업처럼 회색 바탕 위에 기기 화면을 띄우고 확대 · 이동한다. 상단 [나란히]면 PC · 모바일을
  * 같이 띄우고, 어느 쪽을 눌러도 같은 선택을 본다. 아래 도구 막대 · 오른쪽 아래 확대 상자.
  */
+/** 고정 영역을 눌렀을 때 (T-378a, 스튜디오 4장 잠긴 영역) — 캔버스 🔒 이름표와 같은 이유 */
+const LOCKED_HELP = {
+  header: '머리글은 모든 페이지에 같이 보여요. 메뉴는 왼쪽 [페이지]에서, 로고 · 연락처는 사이트 설정에서 바꿔요.',
+  footer: '바닥글은 모든 페이지에 같이 보여요. 회사 정보 · 연락처는 사이트 설정에서 바꿔요.',
+} as const
+
 export function CanvasFrame({ pageId, pageKey, pageTitle, sections }: CanvasFrameProps) {
   const tenantSlug = useAuthStore((s) => s.tenantSlug) ?? ''
   const view = useDesignStore((s) => s.view)
@@ -382,6 +388,10 @@ function DesignFrame({ device, src, pageId, title, sections, current, onExpired 
       if (canEdit && msg.type === 'key') handleEdit('', '', msg)
       else if (canEdit && msg.sectionId && msg.field) handleEdit(msg.sectionId, msg.field, msg)
       if (msg.type === 'expired') onExpired()
+      // 블록 사이 ＋ (T-378a) — 그 자리에 넣는 블록 고르기 창
+      if (canEdit && msg.type === 'insert') useDesignStore.getState().requestAdd(msg.sectionId)
+      // 고정 영역 (T-378a) — 고칠 곳 안내
+      if (msg.type === 'locked') toast.info(LOCKED_HELP[msg.value === 'footer' ? 'footer' : 'header'])
       if (msg.type === 'select') {
         // 나란히 볼 때 누른 화면이 고치는 기기가 된다 (태블릿은 PC 값을 따른다)
         if (view === 'both') setDevice(device)
@@ -429,6 +439,15 @@ function DesignFrame({ device, src, pageId, title, sections, current, onExpired 
       post(designMessage('style', s.id, null, { value: json }))
     }
   }, [ready, sections, post])
+
+  // 새로 넣은 블록 — 다시 그린 캔버스가 준비되면 그쪽으로 내리고 깜빡인다 (T-378a)
+  const flashRequest = useDesignStore((s) => s.flashRequest)
+  const flashed = useRef(0)
+  useEffect(() => {
+    if (!ready || !flashRequest || flashed.current === flashRequest.n) return
+    flashed.current = flashRequest.n
+    post(designMessage('flash', flashRequest.id))
+  }, [ready, flashRequest, post])
 
   // 캔버스가 준비되면 고칠 수 있는지 알리고, 다시 그린 뒤에도 고른 곳으로 돌아간다
   useEffect(() => {

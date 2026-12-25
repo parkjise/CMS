@@ -9,6 +9,9 @@
  *   mode(value 'edit' 면 캔버스에서 고칠 수 있다 — 보기 전용 계정은 'view') (T-270)
  * - 관리자 → 캔버스: style(value = 섹션 디자인 JSON — 저장 전에 바로 보이게, T-272)
  * - 캔버스 → 관리자: key(value = 'undo' · 'redo' · 'up' · 'down' · 'delete' · 'escape' — 캔버스 안에서 누른 단축키, T-271)
+ * - 캔버스 → 관리자: insert(블록 사이 ＋ — sectionId = 바로 위 섹션, 맨 위면 null) ·
+ *   locked(value 'header' · 'footer' — 고칠 수 없는 고정 영역을 누름) (T-378a)
+ * - 관리자 → 캔버스: flash(새로 넣은 섹션 — 보이게 내리고 잠깐 깜빡임) (T-378a)
  */
 export const DESIGN_SOURCE = 'cms-design'
 
@@ -22,6 +25,9 @@ export type DesignMessageType =
   | 'mode'
   | 'key'
   | 'style'
+  | 'insert'
+  | 'locked'
+  | 'flash'
 
 export interface DesignMessage {
   source: typeof DESIGN_SOURCE
@@ -46,6 +52,9 @@ const TYPES: ReadonlySet<string> = new Set([
   'mode',
   'key',
   'style',
+  'insert',
+  'locked',
+  'flash',
 ])
 
 /** 고친 글자 최대 길이 — 서버 목록 칸 한도(20000)와 같게, 넘으면 받지 않는다 */
@@ -231,3 +240,72 @@ export const rendererOf = (doc: Document, sectionId: string): 'theme' | 'code' =
   !doc.querySelector(`[data-section-wrapper="${sectionId.replace(/["\\]/g, '')}"]`)
     ? 'code'
     : 'theme'
+
+/** 맨 바깥 섹션 요소들 (화면 순서) — 테마형 감싸개 · 코드형 맨 바깥, 다른 섹션 안의 하위 섹션은 뺀다 */
+export function topSections(doc: Document): { id: string; el: Element }[] {
+  const all = Array.from(doc.querySelectorAll('[data-section-wrapper], [data-section-root]'))
+  const out: { id: string; el: Element }[] = []
+  for (const el of all) {
+    if (el.parentElement?.closest('[data-section-wrapper], [data-section-root]')) continue
+    const id = el.getAttribute('data-section-wrapper') ?? el.getAttribute('data-section-root') ?? ''
+    if (id && !out.some((s) => s.id === id)) out.push({ id, el })
+  }
+  return out
+}
+
+export interface InsertSlot {
+  /** 바로 위 섹션 — 맨 위 자리면 null */
+  after: string | null
+  y: number
+  left: number
+  width: number
+}
+
+/**
+ * 블록 사이 ＋ 자리 (T-378a) — 맨 위 · 섹션 사이(가운데) · 맨 아래.
+ * 상자가 없는 섹션(숨김 · 크기 없음)은 건너뛴다.
+ */
+export function insertSlots(
+  sections: { id: string; box: Pick<DOMRect, 'top' | 'bottom' | 'left' | 'right'> | null }[],
+): InsertSlot[] {
+  const shown = sections.filter(
+    (s): s is { id: string; box: Pick<DOMRect, 'top' | 'bottom' | 'left' | 'right'> } =>
+      !!s.box && s.box.bottom > s.box.top,
+  )
+  if (shown.length === 0) return []
+  const left = Math.min(...shown.map((s) => s.box.left))
+  const width = Math.max(...shown.map((s) => s.box.right)) - left
+  const slots: InsertSlot[] = [{ after: null, y: shown[0].box.top, left, width }]
+  shown.forEach((s, i) => {
+    const next = shown[i + 1]
+    // 겹치면(위 섹션이 고정 · 붙어 있고 다음 섹션이 그 위로 올라옴) 다음 섹션이 시작하는 곳
+    const y = !next ? s.box.bottom : s.box.bottom <= next.box.top ? (s.box.bottom + next.box.top) / 2 : next.box.top
+    slots.push({ after: s.id, y, left, width })
+  })
+  return slots
+}
+
+/** 마우스 높이에서 가까운 ＋ 자리 — range(px) 안에 없으면 null */
+export function nearestSlot(slots: InsertSlot[], y: number, range = 14): InsertSlot | null {
+  let best: InsertSlot | null = null
+  for (const slot of slots) {
+    const d = Math.abs(slot.y - y)
+    if (d <= range && (!best || d < Math.abs(best.y - y))) best = slot
+  }
+  return best
+}
+
+export type LockedArea = 'header' | 'footer'
+
+/** 고정 영역 (T-378a, 스튜디오 4장 잠긴 영역) — 섹션 밖의 머리글 · 바닥글. 섹션 안 header 태그는 아니다 */
+export function lockedAreaOf(el: Element | null): { kind: LockedArea; el: Element } | null {
+  const area = el?.closest('header, footer')
+  if (!area) return null
+  if (area.closest('[data-section-id], [data-section-wrapper], [data-section-root]')) return null
+  return { kind: area.tagName === 'FOOTER' ? 'footer' : 'header', el: area }
+}
+
+export const LOCKED_LABEL: Record<LockedArea, string> = {
+  header: '머리글 — 모든 페이지에 같이 보여요. 메뉴는 [페이지], 로고 · 연락처는 사이트 설정에서 바꿔요',
+  footer: '바닥글 — 모든 페이지에 같이 보여요. 회사 정보 · 연락처는 사이트 설정에서 바꿔요',
+}

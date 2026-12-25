@@ -127,7 +127,7 @@ function DesignPanel({ pageKey }: { pageKey: string }) {
       {canAdd && (
         <button
           type="button"
-          onClick={requestAdd}
+          onClick={() => requestAdd()}
           className="flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-[#0d99ff] text-[13px] font-semibold text-white hover:bg-[#0b8ae6]"
         >
           <Plus className="h-4 w-4" aria-hidden />

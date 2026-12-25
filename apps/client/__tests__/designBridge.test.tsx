@@ -7,10 +7,14 @@ import {
   designMessage,
   editKindOf,
   editedValue,
+  insertSlots,
+  lockedAreaOf,
+  nearestSlot,
   originOf,
   parseDesignMessage,
   resolveTarget,
   targetElements,
+  topSections,
   unionBox,
 } from '@/lib/designBridge'
 
@@ -336,5 +340,142 @@ describe('캔버스 단축키 (T-271)', () => {
     const inEdit = press({ key: 'Backspace' }, h2)
     expect(inEdit.defaultPrevented).toBe(false)
     expect(postMessage).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('블록 사이 ＋ · 잠긴 영역 · 깜빡임 (T-378a)', () => {
+  const postMessage = vi.fn()
+  const realParent = window.parent
+  const rect = (top: number, bottom: number) =>
+    ({ top, bottom, left: 0, right: 800, width: 800, height: bottom - top, x: 0, y: top, toJSON: () => ({}) }) as DOMRect
+
+  const layout = () => {
+    document.body.innerHTML = `
+      <header id="gnb"><a href="/x">메뉴</a></header>
+      <main>
+        <div data-section-wrapper="a"><h2 data-field="t" data-section-id="a">A</h2>
+          <div data-section-wrapper="a1">하위</div></div>
+        <section data-section-root="b"><header id="inner">섹션 안 머리</header></section>
+      </main>
+      <footer id="foot">바닥</footer>`
+    const boxes: Record<string, DOMRect> = {
+      a: rect(0, 300),
+      a1: rect(100, 200),
+      b: rect(320, 600),
+      gnb: rect(-60, 0),
+      foot: rect(600, 700),
+    }
+    for (const el of Array.from(document.querySelectorAll('[data-section-wrapper], [data-section-root], #gnb, #foot'))) {
+      const id = el.getAttribute('data-section-wrapper') ?? el.getAttribute('data-section-root') ?? el.id
+      el.getBoundingClientRect = () => boxes[id]
+    }
+  }
+  const fromAdmin = (data: unknown) =>
+    act(() => {
+      window.dispatchEvent(new MessageEvent('message', { origin: ADMIN, data }))
+    })
+  const move = (y: number, target: Element = document.body) =>
+    act(() => {
+      target.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientY: y }))
+    })
+
+  beforeEach(() => {
+    layout()
+    postMessage.mockClear()
+    Object.defineProperty(window, 'parent', { value: { postMessage }, configurable: true })
+  })
+  afterEach(() => {
+    Object.defineProperty(window, 'parent', { value: realParent, configurable: true })
+  })
+
+  it('맨 바깥 섹션만 화면 순서로, 자리는 맨 위 · 사이 가운데 · 맨 아래', () => {
+    expect(topSections(document).map((s) => s.id)).toEqual(['a', 'b'])
+    const slots = insertSlots(topSections(document).map(({ id, el }) => ({ id, box: el.getBoundingClientRect() })))
+    expect(slots.map((s) => [s.after, s.y])).toEqual([
+      [null, 0],
+      ['a', 310],
+      ['b', 600],
+    ])
+    expect(nearestSlot(slots, 305)?.after).toBe('a')
+    expect(nearestSlot(slots, 150)).toBeNull()
+    expect(insertSlots([{ id: 'x', box: null }])).toEqual([])
+    // 고정된 위 섹션 위로 다음 섹션이 올라오면 다음 섹션 시작점
+    const overlap = insertSlots([
+      { id: 'hero', box: rect(0, 900) },
+      { id: 'next', box: rect(400, 1300) },
+    ])
+    expect(overlap[1]).toMatchObject({ after: 'hero', y: 400 })
+  })
+
+  it('섹션 밖 머리글 · 바닥글만 잠긴 영역', () => {
+    expect(lockedAreaOf(document.querySelector('#gnb a'))?.kind).toBe('header')
+    expect(lockedAreaOf(document.querySelector('#foot'))?.kind).toBe('footer')
+    expect(lockedAreaOf(document.querySelector('#inner'))).toBeNull()
+    expect(lockedAreaOf(document.querySelector('h2'))).toBeNull()
+  })
+
+  it('고칠 수 있을 때만 섹션 사이에 ＋ — 누르면 바로 위 섹션을 보낸다', () => {
+    render(<DesignBridge adminUrl={ADMIN} />)
+    move(310)
+    expect(screen.queryByRole('button', { name: '여기에 블록 넣기' })).toBeNull()
+    fromAdmin(designMessage('mode', null, null, { value: 'edit' }))
+    move(310)
+    const plus = screen.getByRole('button', { name: '여기에 블록 넣기' })
+    act(() => {
+      plus.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+    })
+    expect(postMessage).toHaveBeenLastCalledWith(designMessage('insert', 'a'), ADMIN)
+
+    move(2)
+    act(() => {
+      screen
+        .getByRole('button', { name: '맨 위에 블록 넣기' })
+        .dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+    })
+    expect(postMessage).toHaveBeenLastCalledWith(designMessage('insert', null), ADMIN)
+
+    // 섹션 한가운데에서는 없다
+    move(450)
+    expect(screen.queryByRole('button', { name: /블록 넣기/ })).toBeNull()
+    // 머리글 위에서는 ＋ 가 아니라 🔒
+    move(310, document.querySelector('#gnb a')!)
+    expect(screen.queryByRole('button', { name: /블록 넣기/ })).toBeNull()
+  })
+
+  it('머리글에 올리면 🔒 이유, 누르면 선택을 풀고 locked 를 보낸다', () => {
+    render(<DesignBridge adminUrl={ADMIN} />)
+    act(() => {
+      document.querySelector('#gnb a')!.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
+    })
+    expect(document.querySelector('[data-design-locked="header"]')?.textContent).toContain('🔒 머리글')
+    act(() => {
+      document.querySelector('#gnb a')!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
+    })
+    expect(postMessage).toHaveBeenCalledWith(designMessage('select'), ADMIN)
+    expect(postMessage).toHaveBeenLastCalledWith(designMessage('locked', null, null, { value: 'header' }), ADMIN)
+  })
+
+  it('flash — 그 섹션으로 내리고 잠깐 깜빡인 뒤 사라진다', () => {
+    vi.useFakeTimers()
+    const scroll = vi.fn()
+    Element.prototype.scrollIntoView = scroll
+    render(<DesignBridge adminUrl={ADMIN} />)
+    fromAdmin(designMessage('flash', 'b'))
+    expect(scroll).toHaveBeenCalled()
+    act(() => {
+      vi.advanceTimersByTime(50)
+    })
+    expect(document.querySelector('[data-design-flash="b"]')).not.toBeNull()
+    act(() => {
+      vi.advanceTimersByTime(2000)
+    })
+    expect(document.querySelector('[data-design-flash="b"]')).toBeNull()
+    vi.useRealTimers()
+  })
+
+  it('새 메시지 종류도 받는다', () => {
+    expect(parseDesignMessage(designMessage('insert', 'a'))?.type).toBe('insert')
+    expect(parseDesignMessage(designMessage('locked', null, null, { value: 'footer' }))?.value).toBe('footer')
+    expect(parseDesignMessage(designMessage('flash', 'b'))?.sectionId).toBe('b')
   })
 })
