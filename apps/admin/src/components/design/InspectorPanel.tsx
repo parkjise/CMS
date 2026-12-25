@@ -1,6 +1,5 @@
 import { SAVED_DRAFT } from '@/lib/publishStatus'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router'
 import { EyeOff, FileText, SlidersHorizontal } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from '@cms/ui'
@@ -11,7 +10,7 @@ import { UnsavedFormDialog } from '@/components/layout/UnsavedFormDialog'
 import { MobileSettingsForm } from '@/components/content/forms/MobileSettingsForm'
 import { sectionTypeLabel } from '@/lib/sectionTypeLabels'
 import { useDirtyCapture } from '@/hooks/useDirtyCapture'
-import type { Page, PageAccessLevel } from '@/hooks/usePages'
+import type { Page } from '@/hooks/usePages'
 import { type DraftSection, pageDraftKey } from '@/hooks/usePageDraft'
 import { type SettingUpdate, useSection, useUpdateSection } from '@/hooks/useSection'
 import { useDesignSession } from '@/hooks/useDesignSession'
@@ -19,11 +18,10 @@ import { fieldValueOf } from '@/lib/designOps'
 import { useTemplates } from '@/hooks/useTemplates'
 import { SectionBlockBar } from '@/components/contents/SectionBlockBar'
 import { useSharedBlockConfirm } from '@/components/contents/SharedBlockConfirm'
-import { AiCopyHelper } from '@/components/design/AiCopyHelper'
 import { DataConnectionPanel } from '@/components/design/DataConnectionPanel'
 import { StyleControls } from '@/components/design/StyleControls'
 import { fieldLabel } from '@/lib/fieldLabels'
-import { adminPagePath, pagePath } from '@/lib/pageKey'
+import { PageSettingsPanel } from '@/components/design/PageSettingsPanel'
 import { type InspectorTab, type PendingMove, useDesignStore } from '@/stores/designStore'
 
 interface InspectorPanelProps {
@@ -40,7 +38,7 @@ const TABS: { key: InspectorTab; label: string }[] = [
 
 /**
  * 스튜디오 오른쪽 패널 (T-269 → T-376, 스튜디오 기획 3장 · 목업) — 위 [페이지] [디자인] 탭.
- * 아무것도 고르지 않으면 [페이지](이 페이지의 주소 · 검색 노출 · 공개 범위),
+ * 아무것도 고르지 않으면 [페이지](이름 · 주소 · 메뉴 · 공개 범위 · 검색 노출을 바로 고친다, T-377),
  * 블록을 고르면 [디자인]으로 — 안에서 [내용](기존 섹션 폼, 저장하면 캔버스를 다시 그린다) ·
  * [모양](PM-04, V3-08) · [데이터 연결](PM-05, T-282).
  */
@@ -110,7 +108,7 @@ export function InspectorPanel({ page, sections }: InspectorPanelProps) {
                 고르던 <b>{section.label}</b>은 그대로예요. 위 <b>디자인</b>을 누르면 돌아가요.
               </p>
             )}
-            <PageSummary page={page} count={sections.length} />
+            <PageSettingsPanel key={page.id} page={page} count={sections.length} />
           </div>
         ) : (
           section && (
@@ -172,58 +170,6 @@ export function InspectorPanel({ page, sections }: InspectorPanelProps) {
         )}
       </div>
     </aside>
-  )
-}
-
-const ACCESS_LABEL: Record<PageAccessLevel, string> = {
-  PUBLIC: '누구나',
-  MEMBERS: '회원만',
-  PASSWORD: '비밀번호',
-}
-
-/**
- * [페이지] 탭 (T-376) — 이 페이지의 주소 · 메뉴 · 공개 범위 · 검색 결과 모습을 보여 주고,
- * 고치는 곳(페이지 설정)으로 보낸다. 이 자리에서 바로 고치는 것은 T-377.
- */
-function PageSummary({ page, count }: { page: Page; count: number }) {
-  const seoTitle = page.seo_title || page.title
-  const settingsLink = adminPagePath(page.page_key, '?tab=settings')
-  return (
-    <div className="space-y-4 text-sm">
-      <div>
-        <p className="font-semibold text-slate-900">{page.title}</p>
-        <p className="text-xs text-slate-500">
-          블록 {count}개{page.is_public ? '' : ' · 숨김 페이지'}
-        </p>
-      </div>
-      <dl className="grid grid-cols-[4.5rem_1fr] gap-x-2 gap-y-2 text-xs">
-        <dt className="text-slate-500">주소</dt>
-        <dd className="break-all text-slate-800">{pagePath(page.page_key)}</dd>
-        <dt className="text-slate-500">메뉴</dt>
-        <dd className="text-slate-800">{page.show_in_menu ? '상단 메뉴에 보여요' : '메뉴에서 숨김'}</dd>
-        <dt className="text-slate-500">공개 범위</dt>
-        <dd className="text-slate-800">{ACCESS_LABEL[page.access_level ?? 'PUBLIC']}</dd>
-      </dl>
-      <section aria-label="검색 결과에 보이는 모습" className="space-y-1.5">
-        <p className="text-xs font-semibold text-slate-700">검색 결과에 보이는 모습</p>
-        <div className="rounded-lg border border-[#e6e6e6] p-3 text-xs">
-          <p className="truncate text-[13px] text-[#1a0dab]">{seoTitle}</p>
-          <p className="truncate text-[#006621]">{pagePath(page.page_key)}</p>
-          <p className="line-clamp-2 text-slate-600">
-            {page.seo_description || '설명이 없어요. 검색 엔진이 본문에서 골라 보여 줘요.'}
-          </p>
-        </div>
-      </section>
-      <Link
-        to={settingsLink}
-        className="inline-flex w-full items-center justify-center rounded-lg border border-[#e6e6e6] py-2 text-[13px] font-medium text-slate-800 hover:bg-slate-50"
-      >
-        페이지 설정 고치기 (이름 · 주소 · 검색 · 공개 범위)
-      </Link>
-      <p className="rounded-lg bg-slate-50 p-3 text-xs leading-relaxed text-slate-600">
-        캔버스나 왼쪽 레이어에서 블록을 누르면 여기에 그 블록의 설정이 나와요.
-      </p>
-    </div>
   )
 }
 
@@ -379,16 +325,6 @@ function SectionContent({ section, field, pageId }: SectionContentProps) {
       )}
       <SectionBlockBar section={sectionQuery.data} />
       {shared.dialog}
-      {/* AI 문구 도우미 (T-292, 원본 PM-03) — 넣으면 초안에만 */}
-      <AiCopyHelper
-        key={`${section.id}:${field ?? ''}`}
-        sectionType={section.section_type}
-        settings={sectionQuery.data.settings}
-        selectedField={field}
-        onApply={(fieldKey, value) =>
-          handleSubmit([{ field_key: fieldKey, field_value: value, value_type: 'STRING' }])
-        }
-      />
       {/* 속성 패널 안 폼은 저장 버튼을 제자리에 — 화면 아래 고정 막대로 옮기지 않는다 (T-337) */}
       <div ref={formRef} {...dirtyHandlers} data-save-bar-inline>
         <ReadOnlyFieldset>

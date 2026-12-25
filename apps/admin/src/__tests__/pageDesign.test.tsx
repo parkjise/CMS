@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { http, HttpResponse } from 'msw'
 import { server } from './server'
+import type { MenuNode } from '@cms/types'
 import type { Page } from '@/hooks/usePages'
 import type { DraftSection } from '@/hooks/usePageDraft'
 import {
@@ -127,6 +128,8 @@ beforeEach(() => {
   toastError.mockReset()
   useAuthStore.setState({ user: { role: 'TENANT_ADMIN' }, tenantSlug: 'hana' } as never)
   useDesignStore.getState().reset()
+  // 왼쪽 패널은 페이지를 옮겨도 그대로라 reset 이 건드리지 않는다 — 테스트마다 처음(레이어)으로
+  useDesignStore.setState({ leftPanel: 'layers' })
   useDesignSessionStore.getState().reset()
   requests = []
   previewCount = 0
@@ -371,7 +374,7 @@ describe('디자인 편집기 화면 (T-269, PM-03)', () => {
     expect(within(right).getByRole('tab', { name: '디자인' })).toHaveAttribute('aria-disabled', 'true')
     expect(screen.queryByRole('tablist', { name: '속성' })).toBeNull()
     expect(screen.getByText(/블록 2개/)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /페이지 설정 고치기/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /고급 설정/ })).toHaveAttribute(
       'href',
       '/admin/pages/about?tab=settings',
     )
@@ -1582,25 +1585,6 @@ describe('스튜디오 틀 (T-376, 스튜디오 기획 3장)', () => {
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
   })
 
-  it('[AI] — 블록을 안 골랐으면 안내, 고르면 [디자인] › [내용]의 AI 문구 도우미로', async () => {
-    useFeatureStore.setState({ loaded: true, flags: { DRAG_SECTION_ORDER: true, AI_COPY_SUGGEST: true } } as never)
-    const user = userEvent.setup()
-    await ready()
-    const ai = within(screen.getByRole('toolbar', { name: '캔버스 도구' })).getByRole('button', { name: 'AI' })
-    await user.click(ai)
-    expect(toastInfo).toHaveBeenCalledWith('AI 로 고칠 블록을 먼저 골라 주세요.')
-
-    await user.click(within(screen.getByRole('tree')).getByRole('button', { name: /^메인 배너$/ }))
-    await screen.findByDisplayValue('안녕하세요')
-    await user.click(screen.getByRole('tab', { name: '모양' }))
-    await user.click(ai)
-    expect(screen.getByRole('tab', { name: '내용' })).toHaveAttribute('aria-selected', 'true')
-    const helper = await screen.findByRole('region', { name: 'AI 문구 도우미' })
-    // 도우미로 옮겨 첫 칸에 초점 — 늦게 도는 일이 테스트 뒤에 남지 않게 기다린다
-    await waitFor(() => expect(helper.contains(document.activeElement)).toBe(true))
-    expect(toastInfo).toHaveBeenCalledTimes(1)
-  })
-
   it('[미리보기] — 화면 전체가 미리보기로, 기기 바꾸기 · Esc 로 돌아오면 고르던 블록 그대로', async () => {
     const user = userEvent.setup()
     await ready()
@@ -1658,5 +1642,375 @@ describe('스튜디오 틀 (T-376, 스튜디오 기획 3장)', () => {
     await user.click(screen.getByRole('button', { name: '머무르기' }))
     expect(screen.getByDisplayValue('새 문구')).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: '디자인' })).toHaveAttribute('aria-selected', 'true')
+  })
+})
+
+describe('왼쪽 메뉴 · 페이지 · AI (T-377, 스튜디오 기획 3장 · 목업)', () => {
+  const node = (id: string, label: string, target: string, over: Partial<MenuNode> = {}): MenuNode => ({
+    id,
+    label,
+    type: 'page',
+    target,
+    new_window: false,
+    visible: true,
+    children: [],
+    ...over,
+  })
+  const pageOf = (key: string, title: string, over: Partial<Page> = {}): Page => ({
+    ...PAGE,
+    id: `p-${key.replace('/', '-')}`,
+    page_key: key,
+    title,
+    slug: key.split('/').pop() ?? key,
+    ...over,
+  })
+  let menuNodes: MenuNode[]
+  let menuSaved: boolean
+  let puts: MenuNode[][]
+  let pagesList: Page[]
+  let canCreate: boolean
+  let customPages: boolean
+
+  beforeEach(() => {
+    menuNodes = [
+      node('n-about', '회사 소개', 'about'),
+      node('n-services', '서비스', 'services', { children: [node('n-team', '팀', 'services/team')] }),
+      { ...node('n-news', '소식', 'b1'), type: 'board' },
+    ]
+    menuSaved = true
+    puts = []
+    canCreate = true
+    customPages = true
+    pagesList = [
+      pageOf('home', '홈', { origin: 'TEMPLATE' }),
+      PAGE,
+      pageOf('services', '서비스'),
+      pageOf('services/team', '팀', { parent_key: 'services' }),
+      pageOf('event', '이벤트', { show_in_menu: false }),
+    ]
+    const menuBody = () => ({
+      mode: 'code',
+      reorderable: true,
+      saved: menuSaved,
+      max_depth: 3,
+      nodes: menuNodes,
+      pages: [],
+      boards: [],
+      items: [],
+    })
+    server.use(
+      http.get(`${BASE}/v1/pages`, () =>
+        HttpResponse.json({
+          success: true,
+          data: {
+            enabled: customPages,
+            pages: pagesList,
+            trash: [],
+            limits: { plan: 'STANDARD', limit: 10, used: 4, can_create: canCreate, reason: null },
+          },
+        }),
+      ),
+      http.get(`${BASE}/v1/site-settings/menu`, () => HttpResponse.json({ success: true, data: menuBody() })),
+      http.put(`${BASE}/v1/site-settings/menu`, async ({ request }) => {
+        const body = (await request.json()) as { nodes: MenuNode[] }
+        puts.push(body.nodes)
+        menuNodes = body.nodes
+        menuSaved = true
+        return HttpResponse.json({ success: true, data: menuBody() })
+      }),
+      http.post(`${BASE}/v1/pages`, async ({ request }) => {
+        const body = (await request.json()) as { title: string; page_key: string }
+        requests.push({ method: 'POST', url: '/v1/pages', body })
+        const created = pageOf(body.page_key, body.title)
+        pagesList = [...pagesList, created]
+        return HttpResponse.json({ success: true, data: created }, { status: 201 })
+      }),
+      http.patch(`${BASE}/v1/pages/:id`, async ({ request, params }) => {
+        const body = (await request.json()) as Partial<Page>
+        requests.push({ method: 'PATCH', url: `/v1/pages/${params.id}`, body })
+        const saved = { ...PAGE, ...body }
+        return HttpResponse.json({ success: true, data: saved })
+      }),
+      http.get(`${BASE}/v1/pages/check-key`, () =>
+        HttpResponse.json({ success: true, data: { available: true, reason: null } }),
+      ),
+      http.get(`${BASE}/v1/ai/usage`, () =>
+        HttpResponse.json({
+          success: true,
+          data: {
+            plan_type: 'STANDARD',
+            copy_suggest: { used: 2, limit: 20, remaining: 18, exceeded: false, supported: true },
+            chat_edit: { used: 0, limit: 0, remaining: 0, exceeded: false, supported: false },
+            estimated_cost_usd: 0,
+          },
+        }),
+      ),
+      http.post(`${BASE}/v1/ai/suggest-copy`, async ({ request }) => {
+        requests.push({ method: 'POST', url: '/v1/ai/suggest-copy', body: await request.json() })
+        return HttpResponse.json({
+          success: true,
+          data: { suggestions: ['따뜻한 첫인사', '반가워요, 하나입니다'], tokens_used: 1, usage: {}, prompt_version: 'v1' },
+        })
+      }),
+    )
+  })
+
+  const open = async () => {
+    const router = renderAt('/admin/pages/about/design')
+    const frame = await canvas()
+    fromCanvas(frame, designMessage('ready'))
+    return { router, frame }
+  }
+  const rail = () => screen.getByRole('navigation', { name: '스튜디오 메뉴' })
+  const openPanel = async (name: string) => {
+    const user = userEvent.setup()
+    await user.click(within(rail()).getByRole('button', { name }))
+    return user
+  }
+  const pagesTree = () => screen.findByRole('tree', { name: '페이지와 메뉴' })
+
+  it('세로 메뉴 7개 — 처음은 레이어, 같은 메뉴를 다시 누르거나 ✕ 면 닫혀 캔버스가 넓어진다', async () => {
+    await open()
+    const buttons = within(rail()).getAllByRole('button')
+    expect(buttons.map((b) => b.textContent)).toEqual(['페이지', '디자인', '요소', '레이어', '미디어', 'AI', '관리'])
+    expect(within(rail()).getByRole('button', { name: '레이어' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('tree', { name: '페이지 구조' })).toBeInTheDocument()
+
+    const user = await openPanel('레이어')
+    expect(screen.queryByRole('tree', { name: '페이지 구조' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '패널 닫기' })).toBeNull()
+
+    await user.click(within(rail()).getByRole('button', { name: '관리' }))
+    const admin = screen.getByRole('region', { name: '관리' })
+    expect(within(admin).getByRole('link', { name: /문의/ })).toHaveAttribute('target', '_blank')
+    await user.click(within(admin).getByRole('button', { name: '패널 닫기' }))
+    expect(screen.queryByRole('region', { name: '관리' })).toBeNull()
+  })
+
+  it('레이어를 닫아도 아래 [＋ 블록] · Delete 키가 된다', async () => {
+    await open()
+    await openPanel('레이어')
+    fireEvent.click(within(screen.getByRole('toolbar', { name: '캔버스 도구' })).getByRole('button', { name: '블록' }))
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('[페이지] — 홈 · 메뉴 트리(하위 메뉴 들여쓰기) · 메뉴에 없는 페이지, 누르면 그 페이지를 연다', async () => {
+    const { router } = await open()
+    await openPanel('페이지')
+    const tree = await pagesTree()
+    expect(screen.getByText('5개 페이지')).toBeInTheDocument()
+    const items = within(tree).getAllByRole('treeitem')
+    expect(items.map((i) => i.textContent?.replace(/\s+/g, ''))).toEqual([
+      '홈/',
+      '회사소개/about',
+      '서비스/services',
+      '팀/services/team',
+      '소식게시판',
+    ])
+    expect(items[1]).toHaveAttribute('aria-selected', 'true')
+    expect(items[3]).toHaveAttribute('aria-level', '2')
+    const outside = screen.getByRole('list', { name: '메뉴에 없는 페이지' })
+    expect(within(outside).getByText('이벤트')).toBeInTheDocument()
+
+    const user = userEvent.setup()
+    await user.click(within(items[2]).getAllByRole('button')[0])
+    expect(router.state.location.pathname).toBe('/admin/pages/services/design')
+  })
+
+  it('눈 아이콘 · [⋯] 메뉴 — 숨기기, 위 메뉴의 하위로 넣기 · 꺼내기, 메뉴에 없는 페이지 넣기 — 바로 저장', async () => {
+    await open()
+    const user = await openPanel('페이지')
+    const tree = await pagesTree()
+    await user.click(within(tree).getByRole('button', { name: '서비스 메뉴에서 숨기기' }))
+    await waitFor(() => expect(puts).toHaveLength(1))
+    expect(puts[0][1]).toMatchObject({ id: 'n-services', visible: false })
+    expect(toastSuccess).toHaveBeenCalledWith('메뉴에서 숨겼어요')
+
+    await user.click(within(tree).getByRole('button', { name: '서비스 메뉴' }))
+    await user.click(screen.getByRole('menuitem', { name: '위 메뉴의 하위 메뉴로 넣기' }))
+    await waitFor(() => expect(puts).toHaveLength(2))
+    expect(puts[1].map((n) => n.id)).toEqual(['n-about', 'n-news'])
+    expect(puts[1][0].children.map((n) => n.id)).toEqual(['n-services'])
+
+    await user.click(within(tree).getByRole('button', { name: '서비스 메뉴' }))
+    await user.click(screen.getByRole('menuitem', { name: '하위 메뉴에서 꺼내기' }))
+    await waitFor(() => expect(puts).toHaveLength(3))
+    expect(puts[2].map((n) => n.id)).toEqual(['n-about', 'n-services', 'n-news'])
+
+    await user.click(screen.getByRole('button', { name: '이벤트 메뉴에 보이기' }))
+    await waitFor(() => expect(puts).toHaveLength(4))
+    expect(puts[3].at(-1)).toMatchObject({ type: 'page', target: 'event', label: '이벤트', visible: true })
+  })
+
+  it('이름은 두 번 눌러 바꾸고 Enter 로 저장, Esc 는 취소', async () => {
+    await open()
+    const user = await openPanel('페이지')
+    const tree = await pagesTree()
+    await user.dblClick(within(within(tree).getAllByRole('treeitem')[1]).getAllByRole('button')[0])
+    const input = screen.getByRole('textbox', { name: '메뉴 이름' })
+    await user.clear(input)
+    await user.type(input, '우리 회사{Enter}')
+    await waitFor(() => expect(puts).toHaveLength(1))
+    expect(puts[0][0].label).toBe('우리 회사')
+    // 저장이 끝나야 다음 편집 — 저장 중에는 메뉴를 잠근다
+    await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith('메뉴 이름을 바꿨어요'))
+
+    await user.dblClick(within(within(tree).getAllByRole('treeitem')[1]).getAllByRole('button')[0])
+    await user.type(screen.getByRole('textbox', { name: '메뉴 이름' }), '바뀜{Escape}')
+    expect(screen.queryByRole('textbox', { name: '메뉴 이름' })).toBeNull()
+    expect(puts).toHaveLength(1)
+  })
+
+  it('[＋] — 새 페이지를 바로 만들어 메뉴 끝에 넣고 연다', async () => {
+    const { router } = await open()
+    const user = await openPanel('페이지')
+    await pagesTree()
+    await user.click(screen.getByRole('button', { name: '페이지 추가' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/pages/new-page/design'))
+    expect(requests.find((r) => r.url === '/v1/pages')?.body).toEqual({
+      title: '새 페이지',
+      page_key: 'new-page',
+      show_in_menu: true,
+    })
+    await waitFor(() => expect(puts).toHaveLength(1))
+    expect(puts[0].at(-1)).toMatchObject({ target: 'new-page', label: '새 페이지' })
+  })
+
+  it('보기 전용 · 페이지 추가가 막힌 사업체는 고치는 버튼이 없다', async () => {
+    useAuthStore.setState({ user: { role: 'TENANT_VIEWER' }, tenantSlug: 'hana' } as never)
+    canCreate = false
+    await open()
+    await openPanel('페이지')
+    const tree = await pagesTree()
+    expect(within(tree).queryByRole('button', { name: /메뉴에서 숨기기/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: '페이지 추가' })).toBeNull()
+    expect(screen.getByText(/보기 전용 계정은 메뉴를 바꿀 수 없어요/)).toBeInTheDocument()
+  })
+
+  it('오른쪽 [페이지] — 이름 · 주소 · 검색 설명을 [저장]으로, 메뉴 보이기는 바로, 주소가 바뀌면 새 주소로', async () => {
+    const { router } = await open()
+    const user = userEvent.setup()
+    const form = await screen.findByRole('form', { name: '페이지 설정' })
+    expect(within(form).queryByRole('button', { name: '저장' })).toBeNull()
+    await user.clear(within(form).getByRole('textbox', { name: '페이지 이름' }))
+    await user.type(within(form).getByRole('textbox', { name: '페이지 이름' }), '하나 소개')
+    await user.type(within(form).getByRole('textbox', { name: '검색 설명' }), '하나를 소개해요')
+    expect(within(form).getByLabelText('검색 결과 미리 보기')).toHaveTextContent('하나 소개')
+    await user.click(within(form).getByRole('button', { name: '저장' }))
+    await waitFor(() =>
+      expect(requests.find((r) => r.method === 'PATCH' && r.url === '/v1/pages/p-about')?.body).toEqual({
+        title: '하나 소개',
+        seo_description: '하나를 소개해요',
+      }),
+    )
+
+    // 메뉴 보이기 — 저장 버튼 없이 메뉴 트리로
+    await user.click(screen.getByRole('checkbox', { name: '상단 메뉴에 보이기' }))
+    await waitFor(() => expect(puts).toHaveLength(1))
+    expect(puts[0][0]).toMatchObject({ id: 'n-about', visible: false })
+
+    const key = screen.getByRole('textbox', { name: /주소/ })
+    await user.clear(key)
+    await user.type(key, 'company')
+    await user.click(within(form).getByRole('button', { name: '저장' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/pages/company/design'))
+  }, 20000)
+
+  it('페이지 직접 추가가 꺼진 사업체 — [페이지] 탭은 보기만, 메뉴 보이기는 바꿀 수 있다', async () => {
+    customPages = false
+    await open()
+    const form = await screen.findByRole('form', { name: '페이지 설정' })
+    expect(screen.getByText(/볼 수만 있어요/)).toBeInTheDocument()
+    expect(within(form).getByRole('textbox', { name: '페이지 이름' })).toBeDisabled()
+    expect(within(form).getByRole('textbox', { name: '검색 제목' })).toBeDisabled()
+    expect(screen.queryByRole('link', { name: /고급 설정/ })).toBeNull()
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('checkbox', { name: '상단 메뉴에 보이기' }))
+    await waitFor(() => expect(puts).toHaveLength(1))
+  })
+
+  it('[페이지] 탭에서 고친 채 블록을 고르면 먼저 묻는다', async () => {
+    await open()
+    const user = userEvent.setup()
+    const form = await screen.findByRole('form', { name: '페이지 설정' })
+    await user.type(within(form).getByRole('textbox', { name: '검색 제목' }), '제목')
+    await user.click(within(screen.getByRole('tree', { name: '페이지 구조' })).getByRole('button', { name: /^메인 배너$/ }))
+    expect(await screen.findByText('저장하지 않은 입력이 있어요')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '머무르기' }))
+    expect(useDesignStore.getState().selection.sectionId).toBeNull()
+    expect(within(form).getByRole('textbox', { name: '검색 제목' })).toHaveValue('제목')
+  })
+
+  it('[AI] — 블록을 고르고 빠른 요청을 누르면 제안 3개, [적용]은 초안에 넣고 ⌘Z 로 되돌린다', async () => {
+    useFeatureStore.setState({ loaded: true, flags: { DRAG_SECTION_ORDER: true, AI_COPY_SUGGEST: true } } as never)
+    await open()
+    const user = userEvent.setup()
+    // 아래 도구 막대 [AI] 도 이 패널을 연다
+    await user.click(within(screen.getByRole('toolbar', { name: '캔버스 도구' })).getByRole('button', { name: 'AI' }))
+    const panel = screen.getByRole('region', { name: 'AI 편집' })
+    expect(within(panel).getByText('무엇을 바꿀까요?')).toBeInTheDocument()
+    expect(within(panel).getByRole('button', { name: '따뜻한 말투로' })).toBeDisabled()
+    expect(within(panel).getByText(/블록을 먼저 골라 주세요/)).toBeInTheDocument()
+
+    act(() => useDesignStore.getState().select({ sectionId: 'hero', field: null }, 'canvas'))
+    expect(await within(panel).findByText(/이번 달 남은 횟수 18/)).toBeInTheDocument()
+    expect(within(panel).getByText(/메인 배너 ›/)).toBeInTheDocument()
+    await user.click(within(panel).getByRole('button', { name: '따뜻한 말투로' }))
+    const list = await within(panel).findByRole('list', { name: '제안 문구' })
+    expect(requests.find((r) => r.url === '/v1/ai/suggest-copy')?.body).toEqual({
+      section_type: 'HERO_BANNER',
+      field: 'main_title',
+      current_value: '안녕하세요',
+      tone: 'warm',
+      count: 3,
+    })
+    await user.click(within(list).getAllByRole('button', { name: '적용' })[0])
+    expect(toastSuccess).toHaveBeenCalledWith('적용했어요 · ⌘Z 로 되돌릴 수 있어요')
+    expect(useDesignSessionStore.getState().past.at(-1)?.op).toMatchObject({
+      kind: 'fields',
+      sectionId: 'hero',
+      after: { main_title: { value: '따뜻한 첫인사' } },
+    })
+  })
+
+  it('[미디어] — 이 페이지 사진 목록, 사진 칸을 고르고 누르면 그 사진으로', async () => {
+    sections = [
+      section('hero', {
+        label: '메인 배너',
+        settings: [
+          setting('main_title', '안녕하세요'),
+          setting('hero_image_url', 'https://img.test/a.webp'),
+          setting('side_image_url', 'https://img.test/c.webp'),
+          setting('cards', JSON.stringify([{ title: '하나', image_url: 'https://img.test/b.webp' }])),
+        ],
+      }),
+    ]
+    await open()
+    const user = await openPanel('미디어')
+    const photos = screen.getByRole('list', { name: '사진' })
+    expect(within(photos).getAllByRole('button')).toHaveLength(3)
+    await user.click(within(photos).getByRole('button', { name: /b\.webp/ }))
+    expect(toastInfo).toHaveBeenCalledWith('사진이 있는 블록을 먼저 골라 주세요.')
+
+    act(() => useDesignStore.getState().select({ sectionId: 'hero', field: 'hero_image_url' }, 'canvas'))
+    expect(within(photos).getAllByRole('button')[0]).toHaveAttribute('aria-pressed', 'true')
+    await user.click(within(photos).getByRole('button', { name: /b\.webp/ }))
+    expect(useDesignSessionStore.getState().past.at(-1)?.op).toMatchObject({
+      kind: 'fields',
+      after: { hero_image_url: { value: 'https://img.test/b.webp' } },
+    })
+
+    // 칸 표시가 없는 템플릿 — 블록만 골라도 사진 칸을 여기서 고른다 (목록 안 사진도)
+    act(() => useDesignStore.getState().select({ sectionId: 'hero', field: null }, 'tree'))
+    const choose = screen.getByRole('combobox', { name: '바꿀 사진 칸' })
+    expect(within(choose).getAllByRole('option').map((o) => o.getAttribute('value'))).toEqual([
+      'hero_image_url',
+      'side_image_url',
+      'cards.0.image_url',
+    ])
+    await user.selectOptions(choose, 'cards.0.image_url')
+    await user.click(within(photos).getByRole('button', { name: /c\.webp/ }))
+    expect(useDesignSessionStore.getState().past.at(-1)?.op).toMatchObject({ kind: 'fields', sectionId: 'hero' })
+    expect(Object.keys((useDesignSessionStore.getState().past.at(-1)?.op as { after: object }).after)).toEqual(['cards'])
   })
 })

@@ -9,6 +9,8 @@ export type DesignView = DesignDevice | 'both'
 export type CanvasTool = 'select' | 'hand'
 /** 오른쪽 [페이지] [디자인] (T-376) */
 export type RightView = 'page' | 'design'
+/** 왼쪽 세로 메뉴 7개 (T-377, 목업 RAIL) */
+export type LeftPanel = 'pages' | 'design' | 'elem' | 'layers' | 'media' | 'ai' | 'admin'
 
 /** 캔버스에서 두 번 눌러 연 바꾸기 창 (T-270) */
 export interface CanvasDialog {
@@ -52,6 +54,11 @@ interface DesignState {
   rightView: RightView
   /** 아래 도구 막대 [＋ 블록] — 숫자가 바뀌면 레이어 트리가 블록 추가 창을 연다 */
   addRequest: number
+  /** 왼쪽 세로 메뉴에서 연 패널 — null 이면 닫혀 캔버스가 넓어진다 (T-377) */
+  leftPanel: LeftPanel | null
+  /** 같은 메뉴를 다시 누르면 닫는다 (목업과 같다) */
+  toggleLeftPanel: (panel: LeftPanel) => void
+  openLeftPanel: (panel: LeftPanel | null) => void
   tab: InspectorTab
   /** 캔버스 다시 그리기 — 저장한 뒤 새 미리보기 주소로 */
   canvasVersion: number
@@ -98,6 +105,9 @@ export const useDesignStore = create<DesignState>()((set) => ({
   previewing: null,
   rightView: 'page',
   addRequest: 0,
+  leftPanel: 'layers',
+  toggleLeftPanel: (panel) => set((s) => ({ leftPanel: s.leftPanel === panel ? null : panel })),
+  openLeftPanel: (leftPanel) => set({ leftPanel }),
   tab: 'content',
   canvasVersion: 0,
   dialog: null,
@@ -123,12 +133,10 @@ export const useDesignStore = create<DesignState>()((set) => ({
   setTool: (tool) => set({ tool }),
   requestFit: () => set((s) => ({ fitVersion: s.fitVersion + 1 })),
   setPreviewing: (previewing) => set({ previewing }),
-  // [페이지]로 가면 고르던 섹션의 입력칸이 닫힌다 — 저장 안 한 글이 있으면 먼저 묻는다
+  // 탭을 바꾸면 그쪽 입력칸(섹션 폼 · 페이지 설정)이 닫힌다 — 저장 안 한 글이 있으면 먼저 묻는다
   setRightView: (rightView) =>
     set((s) =>
-      s.formDirty && s.rightView === 'design' && rightView === 'page'
-        ? { pendingMove: { rightView } }
-        : { rightView },
+      s.formDirty && s.rightView !== rightView ? { pendingMove: { rightView } } : { rightView },
     ),
   requestAdd: () => set((s) => ({ addRequest: s.addRequest + 1 })),
   setTab: (tab) =>

@@ -1,6 +1,5 @@
 import { useEffect } from 'react'
 import { Hand, MousePointer2, Plus, Sparkles } from 'lucide-react'
-import { toast } from '@cms/ui'
 import { useCanEdit } from '@/hooks/useCanEdit'
 import { useSectionLimits } from '@/hooks/useSections'
 import { type CanvasTool, useDesignStore } from '@/stores/designStore'
@@ -54,26 +53,8 @@ export function CanvasToolbar({ pageKey }: CanvasToolbarProps) {
     return () => window.removeEventListener('keydown', onKey)
   }, [canAdd, previewing, requestAdd])
 
-  const openAi = () => {
-    const { selection, setRightView, setTab } = useDesignStore.getState()
-    if (!selection.sectionId) {
-      toast.info('AI 로 고칠 블록을 먼저 골라 주세요.')
-      return
-    }
-    setRightView('design')
-    setTab('content')
-    // 속성 패널이 그린 뒤 AI 문구 도우미로
-    window.setTimeout(() => {
-      const helper = document.querySelector<HTMLElement>('[aria-label="AI 문구 도우미"]')
-      if (!helper) {
-        toast.info('이 블록에는 AI 로 바꿀 문구 칸이 없어요.')
-        return
-      }
-      // 테스트 화면(jsdom)처럼 스크롤 함수가 없는 곳에서도 멈추지 않게
-      helper.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
-      helper.querySelector<HTMLElement>('select, button')?.focus()
-    }, 50)
-  }
+  // [AI] — 왼쪽 AI 패널을 연다 (T-377). 블록을 아직 안 골랐으면 패널이 고르라고 안내한다
+  const openAi = () => useDesignStore.getState().openLeftPanel('ai')
 
   return (
     <div
