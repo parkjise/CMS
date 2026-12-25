@@ -464,3 +464,16 @@ $shadow: 0 0 15px rgba(0, 0, 0, 0.15);
     transition: none !important;
   }
 }
+
+// 스튜디오에서 왼쪽 · 위쪽에 놓으면 간편상담 창을 화면 안쪽으로 연다 (T-380a, PC 만)
+@media (min-width: 768px) {
+  .quick-menu[data-fe-x='left'] .quick-menu__panel {
+    right: auto;
+    left: calc(100% + 20px);
+    border-radius: 16px 0 16px 16px;
+  }
+  .quick-menu[data-fe-y='top'] .quick-menu__panel {
+    top: 0;
+    bottom: auto;
+  }
+}

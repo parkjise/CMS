@@ -18,6 +18,7 @@ import { cookies } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { EditToolbar } from '@/components/edit/EditToolbar'
 import { FloatingButtons } from '@/components/layout/FloatingButtons'
+import { floatingConfig } from '@/lib/floatingLayout'
 import { KAKAO_BUTTON_TEMPLATES, snsShown } from './shared/snsDisplay'
 import { isFormScreen, resolveBoardRoute } from '@/lib/boardRoute'
 import { buildLocalBusinessJsonLd, serializeJsonLd } from '@/lib/jsonLd'
@@ -273,6 +274,7 @@ export async function CodeRoutePage({
           kakaoPosition={site.sns_settings?.floating_position ?? 'BOTTOM_RIGHT'}
           withScrollTop={false}
           side="left"
+          floating={floatingConfig(site, pageKey, onCustomDomain ? '' : `/${params.tenant_slug}`)}
         />
       )}
     </>

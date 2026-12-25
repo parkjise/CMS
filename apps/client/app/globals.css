@@ -263,3 +263,32 @@ body.edit-mode .section-controls:focus-within {
 .rich-body table { width: 100%; border-collapse: collapse; }
 .rich-body th, .rich-body td { padding: 0.5rem 0.75rem; border: 1px solid var(--color-border); text-align: left; vertical-align: top; }
 .rich-body th { background: var(--color-surface); font-weight: 600; }
+
+/* 떠 있는 요소 자리 (T-380a, 스튜디오 기획 5.1) — lib/floatingLayout.ts 가 CSS 변수를 넘긴다.
+   utilities 레이어라 템플릿 스타일(template 레이어)보다 앞선다. 비킴(--fe-nx · --fe-ny)은
+   화면 밖 · 겹침을 피하려고 홈페이지가 잰 뒤 더한다. */
+@layer utilities {
+  [data-fe-nudged] {
+    translate: var(--fe-nx, 0px) var(--fe-ny, 0px);
+  }
+  @media (min-width: 768px) {
+    [data-fe-pc] {
+      position: fixed;
+      left: var(--fe-pc-l);
+      right: var(--fe-pc-r);
+      top: var(--fe-pc-t);
+      bottom: var(--fe-pc-b);
+      translate: calc(var(--fe-pc-tx) + var(--fe-nx, 0px)) calc(var(--fe-pc-ty) + var(--fe-ny, 0px));
+    }
+  }
+  @media (max-width: 767.98px) {
+    [data-fe-m] {
+      position: fixed;
+      left: var(--fe-m-l);
+      right: var(--fe-m-r);
+      top: var(--fe-m-t);
+      bottom: var(--fe-m-b);
+      translate: calc(var(--fe-m-tx) + var(--fe-nx, 0px)) calc(var(--fe-m-ty) + var(--fe-ny, 0px));
+    }
+  }
+}

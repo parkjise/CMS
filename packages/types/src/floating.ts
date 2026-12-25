@@ -20,6 +20,8 @@ export interface FloatingPlacement {
 export type FloatingKey = 'quick_menu' | 'buttons' | 'kakao' | 'top' | 'call' | 'consult'
 
 export interface FloatingItem {
+  /** 켜기 · 끄기 (T-380a) — 없으면 템플릿 기본: 카카오는 SNS 노출 설정, 전화 · 상담은 꺼짐 */
+  enabled?: boolean | null
   pc: FloatingPlacement | null
   /** 휴대폰에서 옮기기 전까지 null — 템플릿 기본 자리 */
   mobile: FloatingPlacement | null
@@ -31,6 +33,8 @@ export interface FloatingLayout {
   /** 떠 있는 버튼을 묶음으로 함께 옮긴다 (기본) */
   grouped: boolean
   items: Partial<Record<FloatingKey, FloatingItem>>
+  /** 상담 · 예약 버튼이 여는 곳 (T-380a) — page:{주소} · 외부 주소, 없으면 버튼을 그리지 않는다 */
+  consult_link?: string | null
 }
 
 export type PopupSize = 'small' | 'medium' | 'large'
@@ -46,5 +50,5 @@ export interface PopupLayout {
 /** 서버 한도 — 가장자리에서 거리 px (schemas/floating.py MAX_OFFSET_PX) */
 export const FLOATING_MAX_OFFSET_PX = 2000
 
-export const EMPTY_FLOATING_LAYOUT: FloatingLayout = { grouped: true, items: {} }
+export const EMPTY_FLOATING_LAYOUT: FloatingLayout = { grouped: true, items: {}, consult_link: null }
 export const DEFAULT_POPUP_LAYOUT: PopupLayout = { pc: null, size: 'medium', mobile: 'center' }

@@ -590,6 +590,7 @@ export default function DynaTemplate({
         phone={siteInfo.phone}
         kakaoUrl={quickKakaoUrl}
         locationHref={hrefFor('about-location')}
+        placement={{ item: site.site_settings?.floating_layout?.items.quick_menu, pageKey }}
       />
       <ScrollReveal templateKey={dynaManifest.key} />
       {/* 관리자 팝업 (T-299) — 메인 화면에서만 */}

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { publicApi } from '@/lib/api'
 import { executeRecaptcha } from '@/lib/recaptcha'
+import { hiddenOn, mobileOnly, openTowards, pcOnly, type QuickMenuPlacement } from '@/lib/floatingLayout'
 
 export interface QuickLink {
   href: string
@@ -17,6 +18,8 @@ interface Props {
   phone?: string
   kakaoUrl?: string
   locationHref: string
+  /** 스튜디오에서 저장한 자리 · 페이지마다 숨기기 (T-380a) */
+  placement?: QuickMenuPlacement
 }
 
 const TOPICS = ['서비스 안내', '예약 · 일정', '가격 · 결제', '기타 문의']
@@ -27,7 +30,7 @@ const PHONE_RE = /^01[016789]-?\d{3,4}-?\d{4}$/
  * - md 이상: 오른쪽 아래 세로 버튼 3개 / md 미만: 하단 고정 바
  * - 간편상담 접수: 문의 API (AD-04 로 들어감, ContactForm 과 같은 경로)
  */
-export function QuickMenu({ tenantSlug, links, phone, kakaoUrl, locationHref }: Props) {
+export function QuickMenu({ tenantSlug, links, phone, kakaoUrl, locationHref, placement }: Props) {
   const [shortcutOpen, setShortcutOpen] = useState(false)
   const [panelOpen, setPanelOpen] = useState(false)
   const [status, setStatus] = useState('')
@@ -121,9 +124,13 @@ export function QuickMenu({ tenantSlug, links, phone, kakaoUrl, locationHref }: 
   const telHref = phone ? `tel:${phone.replace(/[^0-9]/g, '')}` : undefined
   const shortcutStyle = { '--quick-menu-link-count': String(links.length) } as CSSProperties
 
+  if (hiddenOn(placement?.item, placement?.pageKey)) return null
+  const pcAttrs = pcOnly(placement?.item)
+  const mobileAttrs = mobileOnly(placement?.item)
+
   return (
-    <aside className="quick-menu" aria-label="빠른 메뉴">
-      <div className="quick-menu__rail">
+    <aside className="quick-menu" aria-label="빠른 메뉴" data-floating="" {...pcAttrs} {...openTowards(placement?.item)}>
+      <div className="quick-menu__rail" data-floating="" {...mobileAttrs}>
         <div
           className={`quick-menu__shortcut${shortcutOpen ? ' quick-menu__shortcut--open' : ''}`}
           style={shortcutStyle}

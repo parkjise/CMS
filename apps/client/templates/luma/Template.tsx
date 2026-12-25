@@ -430,7 +430,13 @@ export default function LumaTemplate({
         termsUrl={previewQuery ? undefined : `${siteBase}/terms`}
         privacyUrl={privacyHref}
       />
-      <QuickMenu tenantSlug={tenantSlug} links={quickLinks} topics={CONSULT_TOPICS} privacyHref={privacyHref} />
+      <QuickMenu
+        tenantSlug={tenantSlug}
+        links={quickLinks}
+        topics={CONSULT_TOPICS}
+        privacyHref={privacyHref}
+        placement={{ item: site.site_settings?.floating_layout?.items.quick_menu, pageKey }}
+      />
       <MobileBar phone={siteInfo.phone} reservationHref={reservationHref} locationHref={locationHref} />
       {/* 관리자 팝업 (T-299) — 메인 화면에서만 */}
       {onHome && !member && !policy && !board && <MainPopup popups={site.popups ?? []} tenantSlug={tenantSlug} />}

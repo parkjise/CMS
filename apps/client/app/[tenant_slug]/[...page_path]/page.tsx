@@ -4,6 +4,7 @@ import { cookies, headers } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { EditToolbar } from '@/components/edit/EditToolbar'
 import { FloatingButtons } from '@/components/layout/FloatingButtons'
+import { floatingConfig } from '@/lib/floatingLayout'
 import { Footer } from '@/components/layout/Footer'
 import { Navbar } from '@/components/layout/Navbar'
 import { SectionRenderer } from '@/components/sections/SectionRenderer'
@@ -157,6 +158,7 @@ export default async function ThemeCustomPage({ params }: Props) {
         kakaoUrl={site.sns_settings?.kakao_url ?? null}
         showKakao={site.sns_settings?.show_floating ?? true}
         kakaoPosition={site.sns_settings?.floating_position ?? 'BOTTOM_RIGHT'}
+        floating={floatingConfig(site, page_key, noSlug ? '' : `/${tenant_slug}`)}
       />
     </div>
   )
