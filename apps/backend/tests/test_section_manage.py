@@ -26,6 +26,14 @@ async def _sql(sql: str, params: dict | None = None) -> None:
         await session.commit()
 
 
+async def _rows(sql: str, params: dict) -> list[tuple]:
+    async with _TestSession() as session:
+        await session.execute(
+            text("SELECT set_config('app.is_super_admin', 'true', true)")
+        )
+        return [tuple(r) for r in (await session.execute(text(sql), params)).all()]
+
+
 async def _set_plan(tenant_id: str, plan: str) -> None:
     await _sql(
         "UPDATE tenants SET plan_type = :p WHERE id = :t", {"p": plan, "t": tenant_id}
@@ -100,6 +108,14 @@ async def other_tenant_headers():
     await _sql("DELETE FROM tenants WHERE id = :id", {"id": tenant_id})
 
 
+# 코드형 모든 페이지에 넣을 수 있는 기본 블록 (T-378c)
+_BASIC = [
+    ("CONTENT_BLOCK", "common-button"),
+    ("CONTENT_BLOCK", "common-divider"),
+    ("CONTENT_BLOCK", "common-image"),
+]
+
+
 async def _list(client: AsyncClient, headers: dict) -> list[dict]:
     resp = await client.get(_URL, headers=headers)
     return resp.json()["data"]
@@ -169,21 +185,33 @@ class TestLimits:
         test_tenant: dict,
         code_template: str,
     ):
-        """코드형 기본 페이지 — 정해진 구성 그대로, 연결 섹션만 더하고 지운다 (T-262)"""
+        """코드형 기본 페이지 — 정해진 구성 그대로, 기본 블록(T-378c) · 연결 섹션만
+        더하고 지운다 (T-262)"""
         await _set_plan(test_tenant["id"], "PREMIUM")
         await _switch_off(test_tenant["id"])
         data = (await client.get(f"{_URL}/limits", headers=auth_headers)).json()["data"]
         assert data["can_add"] is True
         assert data["can_delete"] is True
-        # 콘텐츠 관리 스위치가 꺼져 있으면 게시판 연결만
-        assert [t["section_type"] for t in data["addable_types"]] == ["BOARD_LATEST"]
-        assert data["deletable_types"] == ["BOARD_LATEST", "CONTENT_LIST"]
+        # 기본 블록 셋 + 콘텐츠 관리 스위치가 꺼져 있으면 게시판 연결만
+        assert [
+            (t["section_type"], t["variant"]) for t in data["addable_types"]
+        ] == _BASIC + [("BOARD_LATEST", None)]
+        assert [t["label"] for t in data["addable_types"][:3]] == [
+            "버튼",
+            "구분선",
+            "이미지",
+        ]
+        assert data["deletable_types"] == [
+            "CONTENT_BLOCK",
+            "BOARD_LATEST",
+            "CONTENT_LIST",
+        ]
         await _enable(test_tenant["id"])
         try:
             data = (await client.get(f"{_URL}/limits", headers=auth_headers)).json()[
                 "data"
             ]
-            assert [t["section_type"] for t in data["addable_types"]] == [
+            assert [t["section_type"] for t in data["addable_types"]][3:] == [
                 "BOARD_LATEST",
                 "CONTENT_LIST",
             ]
@@ -331,6 +359,64 @@ class TestCreate:
         assert "지울 수 없" in blocked.json()["error"]["message"]
         ok = await client.delete(f"{_URL}/{added}", headers=auth_headers)
         assert ok.status_code == 200, ok.text
+
+    async def test_code_template_basic_blocks(
+        self,
+        client: AsyncClient,
+        auth_headers: dict,
+        test_tenant: dict,
+        code_template: str,
+    ):
+        """기본 블록(T-378c) — 처음 값으로 맨 뒤에, 공통 블록이라 지울 수 있다"""
+        await _set_plan(test_tenant["id"], "PREMIUM")
+        # 실제 템플릿 코드 — 공통 블록 표시(COMMON)는 코드가 있을 때 붙는다
+        await _sql(
+            "UPDATE templates SET code = 'TPL_DYNA' WHERE id = :t", {"t": code_template}
+        )
+        added: dict[str, str] = {}
+        for _, variant in _BASIC:
+            resp = await client.post(
+                _URL,
+                headers=auth_headers,
+                json={"section_type": "CONTENT_BLOCK", "variant": variant},
+            )
+            assert resp.status_code == 201, resp.text
+            added[variant] = resp.json()["data"]["id"]
+        sections = {s["id"]: s for s in await _list(client, auth_headers)}
+
+        def values(variant: str) -> dict:
+            return {
+                x["field_key"]: x["field_value"]
+                for x in sections[added[variant]]["settings"]
+            }
+
+        assert values("common-button") == {
+            "layout": "common-button",
+            "button_label": "자세히 보기",
+            "button_url": "/",
+            "button_size": "md",
+            "button_width": "auto",
+            "button_shape": "fill",
+        }
+        assert values("common-divider") == {
+            "layout": "common-divider",
+            "divider_weight": "thin",
+            "divider_length": "full",
+        }
+        image = values("common-image")
+        assert image["photo_ratio"] == "4:3"
+        assert image["photo_width"] == "full"
+        assert image["image_url"] == ""
+        assert sections[added["common-image"]]["label"] == "이미지"
+        # 공통 블록 — 템플릿을 바꿔도 남는다 (T-359)
+        rows = await _rows(
+            "SELECT template_code FROM sections WHERE id = :i",
+            {"i": added["common-image"]},
+        )
+        assert rows == [("COMMON",)]
+        for section_id in added.values():
+            resp = await client.delete(f"{_URL}/{section_id}", headers=auth_headers)
+            assert resp.status_code == 200, resp.text
 
     async def test_other_page_sections_not_counted(
         self, client: AsyncClient, auth_headers: dict, test_tenant: dict

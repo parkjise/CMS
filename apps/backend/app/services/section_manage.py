@@ -236,7 +236,24 @@ COMMON_LAYOUTS: tuple[str, ...] = (
     "common-form",
     "common-org",
     "common-team",
+    # 구분선 · 이미지 (T-378c, 스튜디오 기획 4장)
+    "common-divider",
+    "common-image",
 )
+
+# 기본 블록 (T-378c) — 버튼 · 구분선 · 이미지. 코드형 템플릿의 모든 페이지(기본 · 직접 ·
+# 공통)에 넣을 수 있다. 공통 블록이라 템플릿을 바꿔도 남는다 (T-359)
+BASIC_LAYOUTS: tuple[str, ...] = ("common-button", "common-divider", "common-image")
+
+# 기본 블록 칸 값 — 홈페이지 CommonBasic.tsx · 관리자 basicBlock.ts 와 같게
+BUTTON_SIZES = ("sm", "md", "lg", "xl")
+BUTTON_WIDTHS = ("auto", "wide", "full")
+BUTTON_SHAPES = ("fill", "outline")
+DIVIDER_WEIGHTS = ("thin", "thick")
+DIVIDER_LENGTHS = ("short", "full")
+PHOTO_RATIOS = ("16:9", "4:3", "1:1", "3:4")
+PHOTO_WIDTHS = ("full", "wide", "center", "small")
+PHOTO_FOCUSES = ("top", "center", "bottom")
 
 
 def is_common_layout(layout: str | None) -> bool:
@@ -278,7 +295,24 @@ COMMON_STARTERS: dict[str, dict[str, Any]] = {
         "body": "여기에 내용을 적어 주세요.",
         "image_side": "right",
     },
-    "common-button": {"button_label": "자세히 보기", "button_url": "/"},
+    "common-button": {
+        "button_label": "자세히 보기",
+        "button_url": "/",
+        "button_size": "md",
+        "button_width": "auto",
+        "button_shape": "fill",
+    },
+    # 칸 이름에 image 를 넣지 않는다 — 서버가 사진 주소 칸으로 본다 (edit._value_type)
+    "common-divider": {"divider_weight": "thin", "divider_length": "full"},
+    "common-image": {
+        "image_url": "",
+        "image_alt": "",
+        "caption": "",
+        "photo_ratio": "4:3",
+        "photo_width": "full",
+        "photo_focus": "center",
+        "photo_radius": "0",
+    },
     "common-cards": {
         "title": "카드",
         "items": [
@@ -351,6 +385,11 @@ COMMON_STARTERS: dict[str, dict[str, Any]] = {
 }
 
 
+def basic_kinds() -> list[dict]:
+    """코드형 모든 페이지에 넣을 기본 블록 (T-378c) — 버튼 · 구분선 · 이미지"""
+    return [k for k in common_kinds() if k["variant"] in BASIC_LAYOUTS]
+
+
 def common_kinds() -> list[dict]:
     """공통 페이지에 넣을 수 있는 공통 블록 (T-359c) — 배치마다 하나"""
     return [
@@ -381,6 +420,8 @@ LAYOUT_LABELS: dict[str, str] = {
     "common-form": "문의 폼",
     "common-org": "조직도",
     "common-team": "직원 소개",
+    "common-divider": "구분선",
+    "common-image": "이미지",
     "page-intro": "소개 문구",
     "media-row": "사진 + 글",
     "strength-list": "강점 목록",
@@ -543,6 +584,8 @@ def code_deletable_types(code: str) -> list[str]:
         for sections in (load_sample(code).get("pages") or {}).values()
         for sample in sections
     }
+    # 기본 블록(T-378c, CONTENT_BLOCK)은 어느 페이지에서나 지운다
+    types.add("CONTENT_BLOCK")
     return sorted(
         t for t in types if t and t not in code_layout.UNDELETABLE_TYPES
     ) + list(LINKED_SECTION_TYPES)
@@ -671,7 +714,7 @@ async def get_limits(
                 "label": k["label"],
                 "variant": k["variant"],
             }
-            for k in code_default_kinds(code, page_key)
+            for k in code_default_kinds(code, page_key) + basic_kinds()
         ] + linked
         deletable = code_deletable_types(code)
     elif code is not None:
@@ -681,7 +724,7 @@ async def get_limits(
                 "label": k["label"],
                 "variant": k["variant"],
             }
-            for k in code_page_kinds(code)
+            for k in code_page_kinds(code) + basic_kinds()
         ] + linked
     else:
         types = [

@@ -16,6 +16,10 @@ export type SectionSketchShape =
   | 'map'
   | 'timeline'
   | 'circles'
+  // 기본 블록 (T-378c)
+  | 'button'
+  | 'divider'
+  | 'image'
 
 export interface SectionTileInfo {
   shape: SectionSketchShape
@@ -68,6 +72,10 @@ const BY_VARIANT: Record<string, SectionTileInfo> = {
   'corp-faq': { shape: 'faq', description: '질문을 누르면 답이 펼쳐져요' },
   'corp-jobs': { shape: 'list', description: '채용 공고와 지원 버튼' },
   'corp-inquiry': { shape: 'form', description: '회사 · 담당자 문의 폼과 상담 안내' },
+  // 기본 블록 (T-378c) — 코드형 모든 페이지
+  'common-button': { shape: 'button', description: '버튼 한 줄 (1~2개)' },
+  'common-divider': { shape: 'divider', description: '블록 사이 가로선' },
+  'common-image': { shape: 'image', description: '사진 한 장과 설명' },
 }
 
 const FALLBACK: SectionTileInfo = { shape: 'text', description: '내용을 넣어 꾸며요' }

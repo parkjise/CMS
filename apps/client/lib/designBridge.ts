@@ -30,6 +30,8 @@ export type DesignMessageType =
   | 'locked'
   | 'flash'
   | 'palette'
+  // 캔버스 → 관리자: 손잡이로 바꾼 칸 값 (field · value, T-378c) — 저장 뒤 캔버스를 다시 그린다
+  | 'setting'
 
 export interface DesignMessage {
   source: typeof DESIGN_SOURCE
@@ -58,6 +60,7 @@ const TYPES: ReadonlySet<string> = new Set([
   'locked',
   'flash',
   'palette',
+  'setting',
 ])
 
 /** 고친 글자 최대 길이 — 서버 목록 칸 한도(20000)와 같게, 넘으면 받지 않는다 */

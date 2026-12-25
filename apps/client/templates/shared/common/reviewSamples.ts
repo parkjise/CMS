@@ -58,6 +58,8 @@ export const REVIEW_SAMPLES: Record<CommonLayout, Record<string, unknown>> = {
     button_url: '/contact',
     secondary_label: '새 창 링크',
     secondary_url: 'https://example.com',
+    button_size: 'lg',
+    button_width: 'wide',
     secondary_new_window: 'true',
   },
   'common-cards': {
@@ -182,6 +184,17 @@ export const REVIEW_SAMPLES: Record<CommonLayout, Record<string, unknown>> = {
       image_url: `${L}/doctor-${(i % 3) + 1}.webp`,
       image_alt: '',
     })),
+  },
+  // 기본 블록 (T-378c)
+  'common-divider': { divider_weight: 'thick', divider_length: 'short' },
+  'common-image': {
+    image_url: `${L}/doctor-1.webp`,
+    image_alt: '진료실',
+    caption: '사진 설명',
+    photo_ratio: '16:9',
+    photo_width: 'center',
+    photo_focus: 'top',
+    photo_radius: '12',
   },
 }
 

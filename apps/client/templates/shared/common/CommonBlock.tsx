@@ -6,6 +6,7 @@ import { Body, Buttons, Byline, Heading, alignClass } from './CommonParts'
 import { CommonCards, CommonFaq, CommonGallery, CommonList, CommonTimeline } from './CommonList'
 import { CommonForm } from './CommonForm'
 import { CommonMap, CommonOrg, CommonTable, CommonTeam } from './CommonMore'
+import { CommonButtonRow, CommonDivider, CommonImage } from './CommonBasic'
 import { type CommonLayout, isCommonLayout } from './layouts'
 import './common.scss'
 
@@ -17,7 +18,8 @@ import './common.scss'
  * - common-heading: 작은 제목 · 제목 · 부제목
  * - common-richtext: 제목 · 서식 본문(글 본문과 같은 노드 JSON — RichBody)
  * - common-media: 사진 · 대체 텍스트 · 제목 · 본문 · 사진 위치 · 버튼
- * - common-button: 주 버튼 · 보조 버튼
+ * - common-button: 주 버튼 · 보조 버튼 — 크기 · 폭 · 모양 (T-378c, CommonBasic.tsx)
+ * - common-divider · image: 구분선 · 이미지 (T-378c, CommonBasic.tsx)
  * - common-cards · list · gallery · timeline · faq: 반복 블록 (T-357, CommonList.tsx)
  * - common-table · map · form · org · team: 표 · 지도 · 문의 폼 · 조직도 · 직원 소개 (T-358, CommonMore.tsx)
  */
@@ -56,7 +58,7 @@ const RENDER: Record<CommonLayout, (props: CodeSectionProps) => ReactNode> = {
     </div>
   ),
   'common-media': (props) => <Media {...props} />,
-  'common-button': (props) => <Buttons {...props} />,
+  'common-button': (props) => <CommonButtonRow {...props} />,
   'common-cards': (props) => <CommonCards {...props} />,
   'common-list': (props) => <CommonList {...props} />,
   'common-gallery': (props) => <CommonGallery {...props} />,
@@ -67,6 +69,8 @@ const RENDER: Record<CommonLayout, (props: CodeSectionProps) => ReactNode> = {
   'common-form': (props) => <CommonForm {...props} />,
   'common-org': (props) => <CommonOrg {...props} />,
   'common-team': (props) => <CommonTeam {...props} />,
+  'common-divider': (props) => <CommonDivider {...props} />,
+  'common-image': (props) => <CommonImage {...props} />,
 }
 
 export const CommonBlock = (props: CodeSectionProps) => {
@@ -76,6 +80,8 @@ export const CommonBlock = (props: CodeSectionProps) => {
     <section
       className={`cb cb--${layout.replace('common-', '')}${alignClass(props)}`}
       data-common-block={layout}
+      // 스튜디오 캔버스가 이 섹션으로 고르고 ＋ 삽입선을 단다 (T-378c — 전에는 없어 고를 수 없었다)
+      data-section-root={props.section.id}
     >
       <div className="cb-inner">{RENDER[layout](props)}</div>
     </section>

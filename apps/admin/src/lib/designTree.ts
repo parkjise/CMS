@@ -1,4 +1,5 @@
 import type { DraftSection } from '@/hooks/usePageDraft'
+import { BASIC_SHAPE_KEYS } from '@/lib/basicBlock'
 import { fieldLabel } from '@/lib/fieldLabels'
 
 /**
@@ -30,7 +31,9 @@ export interface SectionNode {
 
 // 화면 요소가 아닌 칸 — 휴대폰 설정(T-037-D)은 기기별 디자인(V3-08)으로, 게시판 샘플 글 · 종류는 고치지 않는다
 const HIDDEN_FIELDS = new Set(['mobile_hidden', 'sample_posts', 'board', 'post_count', 'items'])
-const isWidgetField = (key: string) => !HIDDEN_FIELDS.has(key) && !key.startsWith('mobile_')
+// 기본 블록 모양 칸(T-378c)은 [모양] 단추로 — 화면 요소가 아니다
+const isWidgetField = (key: string) =>
+  !HIDDEN_FIELDS.has(key) && !BASIC_SHAPE_KEYS.has(key) && !key.startsWith('mobile_')
 
 const widgetsOf = (section: DraftSection): WidgetNode[] =>
   section.settings

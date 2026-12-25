@@ -206,3 +206,25 @@ describe('GenericForm — 코드형 최신 공지', () => {
     ])
   })
 })
+
+describe('GenericForm — 기본 블록 (T-378c)', () => {
+  it('모양 칸 · 배치 이름은 [내용] 에 없다 — 버튼 문구 · 주소만', async () => {
+    renderWithQuery(
+      <GenericForm
+        section={section('CONTENT_BLOCK', [
+          setting('layout', 'common-button'),
+          setting('button_label', '자세히 보기'),
+          setting('button_url', '/'),
+          setting('button_size', 'lg'),
+          setting('button_shape', 'fill'),
+        ])}
+        isSaving={false}
+        onSubmit={vi.fn()}
+      />,
+    )
+    expect(await screen.findByDisplayValue('자세히 보기')).toBeInTheDocument()
+    expect(screen.queryByDisplayValue('common-button')).toBeNull()
+    expect(screen.queryByDisplayValue('lg')).toBeNull()
+    expect(screen.queryByDisplayValue('fill')).toBeNull()
+  })
+})
