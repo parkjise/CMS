@@ -177,6 +177,12 @@ export function PlacedDrag({ editable, selected, adminOrigin, post }: Props) {
       setView(null)
       send(d.sectionId, d.box, d.last, d.host.clientWidth)
     }
+    // 얹은 버튼 · 이미지는 브라우저가 링크 · 그림째 끌어 가며 포인터를 끊는다 — 고른 상자에서는 막는다
+    const onDragStart = (e: DragEvent) => {
+      const target = selectedRef.current
+      const box = (e.target as Element | null)?.closest?.('[data-placed]')
+      if (drag.current || (target && box?.getAttribute('data-placed') === target.sectionId)) e.preventDefault()
+    }
     const onKey = (e: KeyboardEvent) => {
       const target = selectedRef.current
       const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]
@@ -195,11 +201,15 @@ export function PlacedDrag({ editable, selected, adminOrigin, post }: Props) {
     document.addEventListener('pointerdown', onDown, true)
     document.addEventListener('pointermove', onMove, true)
     document.addEventListener('pointerup', onUp, true)
+    document.addEventListener('pointercancel', onUp, true)
+    document.addEventListener('dragstart', onDragStart, true)
     document.addEventListener('keydown', onKey)
     return () => {
       document.removeEventListener('pointerdown', onDown, true)
       document.removeEventListener('pointermove', onMove, true)
       document.removeEventListener('pointerup', onUp, true)
+      document.removeEventListener('pointercancel', onUp, true)
+      document.removeEventListener('dragstart', onDragStart, true)
       document.removeEventListener('keydown', onKey)
     }
   }, [active, begin, send])

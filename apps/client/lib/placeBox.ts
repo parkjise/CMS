@@ -117,10 +117,13 @@ export function placeFitX(left: number, width: number, hostWidth: number): numbe
   return 0
 }
 
-/** 상위 섹션을 늘릴 높이 — 얹은 요소 아래 끝 중 가장 아래 + 여백 (요소가 없으면 0) */
-export function placedMinHeight(bottoms: number[]): number {
+/** 상위 섹션을 늘릴 높이 — 얹은 요소 아래 끝 중 가장 아래 + 여백. 요소가 없거나 섹션 원래 높이(natural)로 충분하면 0 */
+export function placedMinHeight(bottoms: number[], natural = 0): number {
   const lowest = bottoms.filter((b) => Number.isFinite(b) && b > 0)
-  return lowest.length ? Math.ceil(Math.max(...lowest) + PLACE_GUTTER) : 0
+  if (!lowest.length) return 0
+  const need = Math.ceil(Math.max(...lowest) + PLACE_GUTTER)
+  // 섹션이 원래 그만큼 높으면 늘리지 않는다 — 템플릿이 정한 높이를 그대로 둔다
+  return need > natural ? need : 0
 }
 
 /** 섹션 가운데 · 다른 얹은 요소 끝에 이만큼 가까우면 붙는다 */

@@ -123,6 +123,19 @@ describe('PlacedDrag', () => {
     expect(placed.style.left).toBe('')
   })
 
+  it('얹은 버튼 · 이미지는 브라우저 링크 끌기를 막고, 포인터가 끊겨도 놓은 자리까지 보낸다 (T-384c)', () => {
+    const { post, title } = setup()
+    const drag = new Event('dragstart', { bubbles: true, cancelable: true })
+    title.dispatchEvent(drag)
+    expect(drag.defaultPrevented).toBe(true)
+    fireEvent.pointerDown(title, { button: 0, clientX: 600, clientY: 160 })
+    act(() => {
+      fireEvent.pointerMove(document, { clientX: 640, clientY: 160 })
+      fireEvent.pointerCancel(document)
+    })
+    expect(sent(post)).toEqual({ x: 520, y: 40, w: 480, device: 'pc' })
+  })
+
   it('끄기 전에는 끌리지 않는다', () => {
     const post = vi.fn()
     render(<PlacedDrag editable={false} selected={{ sectionId: CHILD, field: null }} adminOrigin={ADMIN} post={post} />)

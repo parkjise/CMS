@@ -22,10 +22,10 @@ export type MoveDevice = 'pc' | 'mobile'
 export const MOVE_LIMIT = 1440
 
 /**
- * 끌어 옮기기를 켠 템플릿 — 올리바로 먼저 시험하고 확인받은 뒤 다이나 · 루마 (T-384c,
- * 2026-12-26 사용자 결정)
+ * 끌어 옮기기 · 얹기를 켠 템플릿 — 올리바로 먼저 시험하고(T-384a · b) 다이나 · 루마로 넓혔다
+ * (T-384c, 2026-12-26 사용자 결정). 새 코드형 템플릿은 화면 확인 뒤 여기에 넣는다
  */
-const FREE_MOVE_TEMPLATES = new Set(['TPL_OLIVA'])
+const FREE_MOVE_TEMPLATES = new Set(['TPL_OLIVA', 'TPL_DYNA', 'TPL_LUMA'])
 export const canFreeMove = (templateCode: string | null | undefined): boolean =>
   Boolean(templateCode && FREE_MOVE_TEMPLATES.has(templateCode))
 

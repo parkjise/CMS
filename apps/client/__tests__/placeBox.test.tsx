@@ -77,6 +77,9 @@ describe('얹은 자리 CSS', () => {
     expect(placeFitX(40, 100, 390)).toBe(0)
     expect(placedMinHeight([120, 380.2])).toBe(397)
     expect(placedMinHeight([])).toBe(0)
+    // 템플릿이 원래 더 높게 그린 섹션(루마 메인 비주얼 등)은 덮지 않는다 (T-384c)
+    expect(placedMinHeight([120, 380.2], 900)).toBe(0)
+    expect(placedMinHeight([120, 380.2], 300)).toBe(397)
   })
 })
 

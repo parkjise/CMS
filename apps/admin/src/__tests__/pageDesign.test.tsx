@@ -2443,7 +2443,8 @@ describe('템플릿 안 글 · 버튼 옮기기 (T-384a, 스튜디오 기획 2�
 
   it('다른 템플릿 · 옮길 수 없는 칸 · 틀린 값은 저장하지 않는다', async () => {
     templateRenderer = 'code'
-    templateCode = 'TPL_DYNA'
+    // 켜지 않은 코드형 템플릿 (새로 들어온 템플릿은 화면 확인 뒤 켠다)
+    templateCode = 'TPL_NEW'
     toastInfo.mockClear()
     const user = userEvent.setup()
     const { frame, post } = await ready()
@@ -2451,11 +2452,20 @@ describe('템플릿 안 글 · 버튼 옮기기 (T-384a, 스튜디오 기획 2�
     fromCanvas(frame, moved(10, 0))
     expect(toastInfo).toHaveBeenCalledWith('이 칸은 옮길 수 없어요. 연결한 콘텐츠 · 게시판 글은 제자리에 둬요.')
     expect(useDesignSessionStore.getState().past).toHaveLength(0)
-    // 다이나는 아직 위치 구역이 없다
+    // 켜지 않은 템플릿은 위치 구역이 없다
     fromCanvas(frame, designMessage('select', 'hero', 'main_title'))
     await user.click(screen.getByRole('tab', { name: '모양' }))
     await screen.findByRole('region', { name: '텍스트' })
     expect(screen.queryByRole('region', { name: '위치' })).toBeNull()
+  })
+
+  it.each(['TPL_DYNA', 'TPL_LUMA'])('%s 도 켜져 있다 (T-384c)', async (code) => {
+    templateRenderer = 'code'
+    templateCode = code
+    const { frame, post } = await ready()
+    await waitFor(() => expect(post).toHaveBeenCalledWith(designMessage('move', null, null, { value: 'on' }), CLIENT))
+    fromCanvas(frame, moved(24, -12))
+    expect(lastOp()?.after).toEqual({ move: { main_title: { pc: { x: 24, y: -12 } } } })
   })
 
   it('올리바여도 너무 먼 거리 · 사진 칸은 받지 않는다', async () => {
@@ -2563,7 +2573,7 @@ describe('섹션 위에 얹은 요소 (T-384b, 스튜디오 기획 2장 2번)', 
 
   it('켜지 않은 템플릿은 얹기 대신 안내', async () => {
     templateRenderer = 'code'
-    templateCode = 'TPL_DYNA'
+    templateCode = 'TPL_NEW'
     useDesignStore.setState({ leftPanel: 'elem' })
     await ready()
     expect(await screen.findByText(/지금 디자인\(템플릿\)에서는 아직 쓸 수 없어요/)).toBeInTheDocument()

@@ -169,6 +169,13 @@ function setup({ on = true, editable = true, field = 'main_title' }: { on?: bool
 }
 
 describe('FieldMoveDrag', () => {
+  it('고른 버튼 글은 브라우저 링크 끌기를 막는다 (T-384c)', () => {
+    const { title } = setup()
+    const drag = new Event('dragstart', { bubbles: true, cancelable: true })
+    title.dispatchEvent(drag)
+    expect(drag.defaultPrevented).toBe(true)
+  })
+
   it('끌면 따라오고 거리를 보여 주며, 놓으면 옮긴 거리를 보낸다', () => {
     const { post, title } = setup()
     fireEvent.pointerDown(title, { button: 0, clientX: 150, clientY: 120 })
