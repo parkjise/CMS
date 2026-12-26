@@ -98,17 +98,18 @@ export function useFloatingEditor({ onSaved, onError }: { onSaved?: () => void; 
   const view = useFloatingLayout()
   const save = useSaveFloatingDraft()
   const timer = useRef<number | undefined>(undefined)
-  const pending = useRef<FloatingLayout | null>(null)
+  // 보낼 값 — 배치 전체와 바꾼 팝업만 (팝업은 T-381)
+  const pending = useRef<{ layout: FloatingLayout; popups: Record<string, PopupLayout> } | null>(null)
   const callbacks = useRef({ onSaved, onError })
   callbacks.current = { onSaved, onError }
 
   const flush = useCallback(async () => {
     window.clearTimeout(timer.current)
-    const layout = pending.current
+    const draft = pending.current
     pending.current = null
-    if (!layout) return
+    if (!draft) return
     try {
-      await save.mutateAsync({ layout })
+      await save.mutateAsync(draft)
       callbacks.current.onSaved?.()
     } catch {
       callbacks.current.onError?.()
@@ -118,21 +119,43 @@ export function useFloatingEditor({ onSaved, onError }: { onSaved?: () => void; 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [queryClient, save.mutateAsync])
 
-  const change = useCallback(
-    (layout: FloatingLayout) => {
-      queryClient.setQueryData<FloatingView>(FLOATING_KEY, (prev) =>
-        prev ? { ...prev, layout, has_draft: true } : prev
-      )
+  const schedule = useCallback(
+    (layout: FloatingLayout, popups: Record<string, PopupLayout>) => {
       window.clearTimeout(timer.current)
       // 열 곳을 넣기 전인 퀵메뉴 버튼 — 다 채우면 그때 저장
       if (!savable(layout)) {
         pending.current = null
         return
       }
-      pending.current = layout
+      pending.current = { layout, popups: { ...pending.current?.popups, ...popups } }
       timer.current = window.setTimeout(() => void flush(), FLOATING_SAVE_DELAY)
     },
-    [queryClient, flush]
+    [flush]
+  )
+
+  const change = useCallback(
+    (layout: FloatingLayout) => {
+      queryClient.setQueryData<FloatingView>(FLOATING_KEY, (prev) =>
+        prev ? { ...prev, layout, has_draft: true } : prev
+      )
+      schedule(layout, {})
+    },
+    [queryClient, schedule]
+  )
+
+  /** 팝업 하나의 위치 · 크기 (T-381) */
+  const changePopup = useCallback(
+    (id: string, popupLayout: PopupLayout) => {
+      const prev = queryClient.getQueryData<FloatingView>(FLOATING_KEY)
+      if (!prev) return
+      queryClient.setQueryData<FloatingView>(FLOATING_KEY, {
+        ...prev,
+        has_draft: true,
+        popups: prev.popups.map((p) => (p.id === id ? { ...p, layout: popupLayout, has_draft: true } : p)),
+      })
+      schedule(pending.current?.layout ?? prev.layout, { [id]: popupLayout })
+    },
+    [queryClient, schedule]
   )
 
   // 화면을 떠날 때 기다리던 값도 저장
@@ -143,5 +166,13 @@ export function useFloatingEditor({ onSaved, onError }: { onSaved?: () => void; 
     [flush]
   )
 
-  return { view, layout: view.data?.layout ?? null, change, flush, saving: save.isPending }
+  return {
+    view,
+    layout: view.data?.layout ?? null,
+    popups: view.data?.popups ?? [],
+    change,
+    changePopup,
+    flush,
+    saving: save.isPending,
+  }
 }

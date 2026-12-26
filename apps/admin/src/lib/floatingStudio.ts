@@ -274,3 +274,25 @@ export function droppedBox(
     return null
   }
 }
+
+// ── 팝업 (T-381, 기획 5.3) ───────────────────────────────────────────
+
+export const POPUP_PREFIX = 'popup:'
+export const popupTarget = (id: string) => `${POPUP_PREFIX}${id}` as const
+/** `popup:{id}` 면 id, 아니면 null */
+export const popupIdOf = (target: string | null | undefined): string | null =>
+  target?.startsWith(POPUP_PREFIX) ? target.slice(POPUP_PREFIX.length) || null : null
+
+export const POPUP_SIZE_LABELS = { small: '작게', medium: '보통', large: '크게' } as const
+export const POPUP_MOBILE_LABELS = { center: '가운데', sheet: '아래 시트' } as const
+
+/** 지금 홈페이지에 보일 기간인지 — 꺼져 있거나 기간 밖이면 안내 */
+export function popupLiveNow(
+  popup: { is_active: boolean; starts_at: string | null; ends_at: string | null },
+  now: number = Date.now()
+): boolean {
+  if (!popup.is_active) return false
+  if (popup.starts_at && Date.parse(popup.starts_at) > now) return false
+  if (popup.ends_at && Date.parse(popup.ends_at) < now) return false
+  return true
+}

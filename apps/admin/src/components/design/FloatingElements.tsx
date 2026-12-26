@@ -1,8 +1,8 @@
 import type { FloatingKey } from '@cms/types'
-import { Lock, MousePointerClick, PanelRight } from 'lucide-react'
+import { Lock, MousePointerClick, PanelRight, SquareStack } from 'lucide-react'
 import { useFloatingLayout } from '@/hooks/useFloatingLayout'
 import { useFloatingTemplate } from '@/hooks/useFloatingTemplate'
-import { FLOATING_LABELS, buttonTargets } from '@/lib/floatingStudio'
+import { FLOATING_LABELS, buttonTargets, popupTarget } from '@/lib/floatingStudio'
 import { useDesignStore } from '@/stores/designStore'
 
 const NOTE = 'rounded-lg bg-[#f5f6f8] p-2.5 text-xs leading-relaxed text-slate-600'
@@ -13,7 +13,9 @@ const NOTE = 'rounded-lg bg-[#f5f6f8] p-2.5 text-xs leading-relaxed text-slate-6
  */
 export function FloatingElements() {
   const tpl = useFloatingTemplate()
-  const layout = useFloatingLayout().data?.layout
+  const view = useFloatingLayout().data
+  const layout = view?.layout
+  const popups = view?.popups ?? []
   const target = useDesignStore((s) => s.floatingTarget)
   const setTarget = useDesignStore((s) => s.setFloatingTarget)
 
@@ -49,6 +51,25 @@ export function FloatingElements() {
           </li>
         )}
         {items.map(row)}
+        {/* 팝업 (T-381) — 누르면 캔버스 가운데에 띄워 끌어 옮긴다 */}
+        {popups.map((popup) => {
+          const key = popupTarget(popup.id)
+          return (
+            <li key={key}>
+              <button
+                type="button"
+                onClick={() => setTarget(key)}
+                aria-pressed={target === key}
+                className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] font-medium ${
+                  target === key ? 'bg-[#e5f4ff] text-[#005fb0]' : 'text-slate-800 hover:bg-[#f5f6f8]'
+                }`}
+              >
+                <SquareStack className="h-4 w-4 shrink-0" aria-hidden />
+                <span className="truncate">팝업 · {popup.title}</span>
+              </button>
+            </li>
+          )
+        })}
         <li
           className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] text-slate-400"
           title="편집 모드 버튼은 늘 오른쪽 아래에 있어요"

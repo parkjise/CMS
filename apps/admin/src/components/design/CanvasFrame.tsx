@@ -23,7 +23,8 @@ import {
 import { buildDesignCanvasUrl, clientOrigin } from '@/lib/previewUrl'
 import type { FloatingKey } from '@cms/types'
 import { useFloatingEditor } from '@/hooks/useFloatingLayout'
-import { FLOATING_KEYS, droppedBox, placementFromBox, setPlacement } from '@/lib/floatingStudio'
+import { DEFAULT_POPUP_LAYOUT } from '@cms/types'
+import { FLOATING_KEYS, droppedBox, placementFromBox, popupIdOf, popupTarget, setPlacement } from '@/lib/floatingStudio'
 import { useAuthStore } from '@/stores/authStore'
 import { type DesignDevice, useDesignStore } from '@/stores/designStore'
 import { CanvasToolbar } from '@/components/design/CanvasToolbar'
@@ -388,7 +389,7 @@ function DesignFrame({ device, src, pageId, title, sections, current, onExpired 
   }, [sections])
 
   // 떠 있는 요소 끌어 놓기 (T-380c) — 초안에 저장한 뒤 캔버스를 다시 그린다
-  const { layout: floatingLayout, change: changeFloating } = useFloatingEditor({
+  const { layout: floatingLayout, popups: floatingPopups, change: changeFloating, changePopup } = useFloatingEditor({
     onSaved: reloadCanvas,
     onError: () => {
       toast.error('위치를 저장하지 못했어요. 다시 시도해 주세요.')
@@ -396,9 +397,11 @@ function DesignFrame({ device, src, pageId, title, sections, current, onExpired 
     },
   })
   const floatingRef = useRef(floatingLayout)
+  const popupsRef = useRef(floatingPopups)
   useEffect(() => {
     floatingRef.current = floatingLayout
-  }, [floatingLayout])
+    popupsRef.current = floatingPopups
+  }, [floatingLayout, floatingPopups])
 
   // 새 주소면 다시 준비를 기다린다
   useEffect(() => setReady(false), [src])
@@ -434,6 +437,21 @@ function DesignFrame({ device, src, pageId, title, sections, current, onExpired 
         else reloadCanvas()
       }
       // 떠 있는 요소 (T-380c) — 누르면 고르기, 끌어 놓으면 그 자리를 초안에
+      // 팝업 끌어 놓기 (T-381) — PC 자리만 (휴대폰은 가운데 · 아래 시트)
+      const popupId = msg.type === 'floating' ? popupIdOf(msg.field) : null
+      if (popupId) {
+        if (view === 'both') setDevice(device)
+        useDesignStore.getState().setFloatingTarget(popupTarget(popupId))
+        const box = canEdit && device !== 'mobile' ? droppedBox(msg.value) : null
+        const entry = popupsRef.current.find((p) => p.id === popupId)
+        if (box && entry) {
+          changePopup(popupId, {
+            ...DEFAULT_POPUP_LAYOUT,
+            ...entry.layout,
+            pc: placementFromBox(box, { width: box.vw, height: box.vh }),
+          })
+        }
+      }
       if (msg.type === 'floating' && msg.field && FLOATING_KEYS.has(msg.field)) {
         const current = floatingRef.current
         const raw = msg.field as FloatingKey
@@ -480,7 +498,7 @@ function DesignFrame({ device, src, pageId, title, sections, current, onExpired 
     }
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
-  }, [select, setDevice, view, device, canEdit, openDialog, apply, reloadCanvas, onExpired, changeFloating])
+  }, [select, setDevice, view, device, canEdit, openDialog, apply, reloadCanvas, onExpired, changeFloating, changePopup])
 
   // 디자인 탭 값은 저장 전에도 캔버스에 바로 (T-272) — 준비되면 전부, 그 뒤엔 바뀐 섹션만
   const postedStyles = useRef(new Map<string, string>())
@@ -513,6 +531,13 @@ function DesignFrame({ device, src, pageId, title, sections, current, onExpired 
     const { selection: now } = useDesignStore.getState()
     if (now.sectionId) post(designMessage('select', now.sectionId, now.field))
   }, [ready, canEdit, post])
+
+  // 고른 팝업을 캔버스에 띄운다 (T-381) — 다시 그린 뒤에도
+  const floatingTarget = useDesignStore((s) => s.floatingTarget)
+  useEffect(() => {
+    if (!ready) return
+    post(designMessage('popup', null, popupIdOf(floatingTarget)))
+  }, [ready, floatingTarget, post])
 
   // 다른 곳에서 고른 선택을 이 화면에 — 테두리 · 그 위치로 스크롤.
   // 이 화면에서 누른 선택은 되돌리지 않는다 (나란히 볼 때 다른 화면은 따라온다)

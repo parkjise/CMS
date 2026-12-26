@@ -97,7 +97,7 @@ interface PopupFormProps {
   onClose: () => void
 }
 
-const PopupForm = ({ popup, onClose }: PopupFormProps) => {
+export const PopupForm = ({ popup, onClose }: PopupFormProps) => {
   const [form, setForm] = useState<FormState>(popup ? toForm(popup) : EMPTY)
   const save = useSavePopup()
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>

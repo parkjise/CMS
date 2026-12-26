@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { FloatingDrag } from '@/components/design/FloatingDrag'
+import { useDesignCanvas } from '@/lib/designCanvas'
 import { sectionStyleCss } from '@/lib/widgetStyle'
 import { BasicHandles } from './BasicHandles'
 import {
@@ -81,6 +82,8 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
 
   useEffect(() => {
     if (!framed || !adminOrigin) return
+    // 팝업은 저절로 띄우지 않고 스튜디오에서 고른 것만 (T-381)
+    useDesignCanvas.getState().setActive(true)
     post(designMessage(expired ? 'expired' : 'ready'))
     if (expired) return
     // 글자색 견본 — 이 템플릿 색 (T-378b)
@@ -153,6 +156,7 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
       if (e.origin !== adminOrigin) return
       const msg = parseDesignMessage(e.data)
       if (msg?.type === 'mode') setEditable(msg.value === 'edit')
+      if (msg?.type === 'popup') useDesignCanvas.getState().showPopup(msg.field ?? null)
       if (msg?.type === 'flash' && msg.sectionId) {
         const id = msg.sectionId
         targetElements(document, { sectionId: id, field: null })[0]?.scrollIntoView({

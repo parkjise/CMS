@@ -10,6 +10,8 @@ export type DesignView = DesignDevice | 'both'
 export type CanvasTool = 'select' | 'hand'
 /** 오른쪽 [페이지] [디자인] (T-376) */
 export type RightView = 'page' | 'design'
+/** 고른 떠 있는 요소 — 팝업은 `popup:{id}` (T-381) */
+export type FloatingTarget = FloatingKey | `popup:${string}`
 /** 왼쪽 세로 메뉴 7개 (T-377, 목업 RAIL) */
 export type LeftPanel = 'pages' | 'design' | 'elem' | 'layers' | 'media' | 'ai' | 'admin'
 
@@ -41,8 +43,8 @@ export interface PendingMove {
 interface DesignState {
   selection: DesignSelection
   /** 고른 떠 있는 요소 (T-380c) — 있으면 오른쪽 패널이 그 요소 설정을 보여 준다 */
-  floatingTarget: FloatingKey | null
-  setFloatingTarget: (key: FloatingKey | null) => void
+  floatingTarget: FloatingTarget | null
+  setFloatingTarget: (key: FloatingTarget | null) => void
   /** 선택을 바꾼 곳 — 캔버스에서 누른 선택은 캔버스로 되돌려 스크롤하지 않는다 */
   selectedFrom: 'tree' | 'canvas'
   /** 캔버스에서 누른 선택이 온 화면 — 나란히 볼 때 다른 화면에는 선택을 알려 준다 */
