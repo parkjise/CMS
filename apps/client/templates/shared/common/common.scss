@@ -45,6 +45,17 @@
     padding-top: 0;
   }
 
+  // 섹션 위에 얹은 요소 (T-384b) — 상자 배경 · 위아래 여백 없이 내용만. 아래 섹션 글을 가리지 않게
+  [data-placed] > .cb {
+    background: transparent;
+    padding: 0;
+
+    .cb-inner {
+      max-width: none;
+      margin: 0;
+    }
+  }
+
   .cb-inner {
     max-width: var(--cb-content-width);
     margin-inline: auto;

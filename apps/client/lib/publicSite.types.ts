@@ -43,6 +43,8 @@ export interface PublicSection {
   data_source?: { mode?: string; empty_text?: string; display?: string } | null
   /** 데이터 연결 결과로 채운 칸 (T-310) — 편집 모드에서 잠근다 */
   bound_keys?: string[]
+  /** 상위 섹션 (V3-06 위젯 계층) — style.place 가 있으면 그 섹션 위에 얹는다 (T-384b) */
+  parent_section_id?: string | null
 }
 
 export interface PublicSnsSettings {

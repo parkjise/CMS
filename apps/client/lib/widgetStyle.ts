@@ -10,6 +10,7 @@
  * 사진+글 줄 `data-style-media-row` · 버튼 `data-style-button`(인라인 편집 버튼은 `data-editable="button"`).
  */
 import { type FieldMove, moveCss } from '@/lib/fieldMove'
+import type { Place } from '@/lib/placeBox'
 
 export type StyleDevice = 'pc' | 'tablet' | 'mobile'
 
@@ -50,6 +51,8 @@ export type SectionStyle = Partial<Record<StyleDevice, DeviceStyle>> & {
   text?: Record<string, TextStyleEntry>
   /** 옮긴 거리 (T-384a) — lib/fieldMove.ts */
   move?: Record<string, FieldMove>
+  /** 얹은 자리 (T-384b) — lib/placeBox.ts, 하위 블록만 */
+  place?: Place
 }
 
 /** 글꼴 — 새로 내려받지 않고 기기에 있는 글꼴로 (명조는 없으면 기본 명조) */

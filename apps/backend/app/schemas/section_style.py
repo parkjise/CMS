@@ -14,6 +14,12 @@ PC 가 기본, 태블릿 · 휴대폰은 바꾼 칸만 덮어쓴다. 칸 이름 
 `move` = {칸 경로: {"pc": {"x", "y"}, "mobile": {"x", "y"}}}. 원래 자리에서 옮긴
 가로 · 세로 px. 휴대폰을 안 정하면 홈페이지가 PC 거리를 화면 폭 비율로 줄여 쓴다.
 템플릿을 바꾸면 옮기지 않는다 (칸 자리가 템플릿마다 달라서, 2026-12-26 사용자 결정).
+
+얹은 자리 (T-384b, 스튜디오 기획 2장 2번 — 섹션 위에 얹는 요소)
+`place` = {"pc": {"x", "y", "w", "h"}, "mobile": {...}} — 하위 블록
+(parent_section_id)에만 의미가 있다. 상위 섹션 왼쪽 위에서 잰 px(PC 는 1440
+캔버스 기준), w · h 는 없으면 내용만큼.
+휴대폰을 안 정하면 홈페이지가 PC 자리를 화면 폭 비율로 줄여 쓴다.
 """
 
 import re
@@ -129,6 +135,27 @@ class FieldMove(BaseModel):
     mobile: MoveOffset | None = None
 
 
+PLACE_LEFT = 1440  # px — 가로는 PC 캔버스 폭 안
+PLACE_TOP = 4000  # px — 세로는 섹션이 늘어나니 넉넉히
+PLACE_MIN_SIZE = 16
+
+
+class PlaceBox(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    x: int = Field(0, ge=-PLACE_LEFT, le=PLACE_LEFT)
+    y: int = Field(0, ge=-PLACE_TOP, le=PLACE_TOP)
+    w: int | None = Field(None, ge=PLACE_MIN_SIZE, le=PLACE_LEFT)
+    h: int | None = Field(None, ge=PLACE_MIN_SIZE, le=PLACE_TOP)
+
+
+class Place(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    pc: PlaceBox | None = None
+    mobile: PlaceBox | None = None
+
+
 def _check_paths(value: dict | None, limit: int, label: str) -> None:
     if value is None:
         return
@@ -147,6 +174,7 @@ class SectionStyle(BaseModel):
     mobile: DeviceStyle | None = None
     text: dict[str, TextStyle] | None = None
     move: dict[str, FieldMove] | None = None
+    place: Place | None = None
 
     @field_validator("text")
     @classmethod
@@ -193,6 +221,10 @@ class SectionStyle(BaseModel):
                 move[path] = kept_move
         if move:
             out["move"] = move
+        if self.place is not None:
+            place = self.place.model_dump(exclude_none=True)
+            if place:
+                out["place"] = place
         return out
 
 
