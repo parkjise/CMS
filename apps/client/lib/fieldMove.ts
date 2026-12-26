@@ -1,0 +1,187 @@
+/**
+ * 템플릿 안 글 · 버튼 옮기기 (T-384a, 스튜디오 기획 2장 2번).
+ *
+ * `sections.style.move[칸 경로] = { pc: { x, y }, mobile: { x, y } }` — 원래 자리에서 옮긴 px.
+ * 서버 `schemas/section_style.py` · 관리자 `lib/fieldMove.ts` 와 같은 모양.
+ * - 홈페이지는 CSS `translate` 로 그린다 — 다른 글을 밀지 않고, 템플릿 마크업을 고치지 않는다
+ * - 휴대폰을 따로 안 정하면 PC 거리를 화면 폭 비율(화면 폭 / 1440)로 줄여서 따라간다
+ * - 옮긴 글이 있는 섹션은 가로로 넘친 부분을 자른다 (휴대폰 가로 스크롤 막기)
+ * - 휴대폰은 그린 뒤 화면 밖으로 나간 글을 안으로 당기고, PC 를 따라 자동으로 줄어든 글이 다른 글과
+ *   겹치면 원래 자리 쪽으로 되돌려 빈자리를 찾는다 (`MoveFit`, 2026-12-26 사용자 결정). 저장 값은 그대로,
+ *   보정은 `--move-fit-x` · `--move-fit-y` 로만
+ */
+
+export interface MoveOffset {
+  x: number
+  y: number
+}
+export interface FieldMove {
+  pc?: MoveOffset
+  mobile?: MoveOffset
+}
+
+/** 옮길 수 있는 최대 거리(px) — 서버 MOVE_LIMIT 와 같다 */
+export const MOVE_LIMIT = 1440
+/** 휴대폰이 PC 거리를 줄이는 기준 폭 — PC 캔버스 폭 */
+export const MOVE_BASE_WIDTH = 1440
+/** 섹션 가운데 · 다른 글 줄에 이만큼 가까우면 붙는다 */
+export const SNAP_PX = 6
+
+const FIELD_PATH = /^[a-z][a-z0-9_]{0,59}(?:\.\d{1,3}(?:\.[a-z][a-z0-9_]{0,59})?)?$/
+const SECTION_ID = /^[0-9a-fA-F-]{8,64}$/
+
+const offsetOf = (raw: unknown): MoveOffset | null => {
+  if (!raw || typeof raw !== 'object') return null
+  const { x = 0, y = 0 } = raw as Record<string, unknown>
+  const ok = (v: unknown): v is number =>
+    typeof v === 'number' && Number.isInteger(v) && Math.abs(v) <= MOVE_LIMIT
+  return ok(x) && ok(y) ? { x, y } : null
+}
+
+/** 저장된 move 를 검사해 쓸 수 있는 것만 — CSS 선택자에 그대로 들어간다 */
+export function readMoves(move: unknown): Record<string, FieldMove> {
+  if (!move || typeof move !== 'object') return {}
+  const out: Record<string, FieldMove> = {}
+  for (const [path, raw] of Object.entries(move as Record<string, unknown>)) {
+    if (!FIELD_PATH.test(path) || !raw || typeof raw !== 'object') continue
+    const pc = offsetOf((raw as FieldMove).pc)
+    const mobile = offsetOf((raw as FieldMove).mobile)
+    if (pc || mobile) out[path] = { ...(pc ? { pc } : {}), ...(mobile ? { mobile } : {}) }
+  }
+  return out
+}
+
+const FIT_X = 'var(--move-fit-x, 0px)'
+const FIT_Y = 'var(--move-fit-y, 0px)'
+
+/** 휴대폰 거리 — 따로 정한 값, 없으면 PC 거리를 화면 폭 비율로 (CSS 식). 화면에 맞춘 보정을 더한다 */
+const mobileRule = (entry: FieldMove): string | null => {
+  if (entry.mobile) return `translate:calc(${entry.mobile.x}px + ${FIT_X}) calc(${entry.mobile.y}px + ${FIT_Y}) !important`
+  if (!entry.pc) return null
+  const scaled = (v: number, fit: string) => `calc(100vw * ${v} / ${MOVE_BASE_WIDTH} + ${fit})`
+  // PC 를 따라 자동으로 줄어든 글 — 겹치면 피해도 된다는 표시
+  return `translate:${scaled(entry.pc.x, FIT_X)} ${scaled(entry.pc.y, FIT_Y)} !important;--move-auto:1`
+}
+
+/**
+ * 옮긴 거리 스타일시트. root 는 섹션 맨 바깥 선택자 — 가로로 넘친 부분을 자른다.
+ * 템플릿 SCSS 보다 앞서게 !important (스튜디오가 끄는 동안은 요소에 직접 !important 로 덮는다)
+ */
+export function moveCss(sectionId: string, move: unknown, root: string, mobileMedia: string): string {
+  if (!SECTION_ID.test(sectionId)) return ''
+  const moves = readMoves(move)
+  const pcRules: string[] = []
+  const mobileRules: string[] = []
+  for (const [path, entry] of Object.entries(moves)) {
+    const sel = `[data-section-id="${sectionId}"][data-field="${path}"]`
+    if (entry.pc) pcRules.push(`${sel}{translate:${entry.pc.x}px ${entry.pc.y}px !important}`)
+    const small = mobileRule(entry)
+    if (small) mobileRules.push(`${sel}{${small}}`)
+  }
+  if (!pcRules.length && !mobileRules.length) return ''
+  const clip = `${root}{overflow-x:clip !important}`
+  const mobile = mobileRules.length ? `@media ${mobileMedia}{${mobileRules.join('')}}` : ''
+  return clip + pcRules.join('') + mobile
+}
+
+export interface Rect {
+  left: number
+  top: number
+  width: number
+  height: number
+}
+
+export interface Guide {
+  axis: 'x' | 'y'
+  /** 캔버스 좌표 — x 면 세로선의 가로 위치, y 면 가로선의 세로 위치 */
+  pos: number
+}
+
+/**
+ * 끄는 거리 → 섹션 안에 머무는 거리 + 붙는 선.
+ * base = 옮기기 전(원래 자리) 상자, section = 섹션 상자, others = 같은 섹션 다른 글 상자
+ */
+export function placeMove(
+  base: Rect,
+  section: Rect,
+  others: Rect[],
+  dx: number,
+  dy: number,
+): { x: number; y: number; guides: Guide[] } {
+  const clamp = (v: number, min: number, max: number) => (min > max ? 0 : Math.min(max, Math.max(min, v)))
+  let x = clamp(dx, section.left - base.left, section.left + section.width - (base.left + base.width))
+  let y = clamp(dy, section.top - base.top, section.top + section.height - (base.top + base.height))
+  const guides: Guide[] = []
+
+  // 가로: 섹션 가운데, 다른 글의 왼쪽 · 가운데 · 오른쪽 줄
+  const xLines = [section.left + section.width / 2, ...others.flatMap((o) => [o.left, o.left + o.width / 2, o.left + o.width])]
+  const yLines = [section.top + section.height / 2, ...others.flatMap((o) => [o.top, o.top + o.height / 2, o.top + o.height])]
+  const snap = (start: number, size: number, offset: number, lines: number[]) => {
+    let best: { offset: number; line: number; gap: number } | null = null
+    for (const edge of [start + offset, start + offset + size / 2, start + offset + size]) {
+      for (const line of lines) {
+        const gap = Math.abs(edge - line)
+        if (gap <= SNAP_PX && (!best || gap < best.gap)) best = { offset: offset + line - edge, line, gap }
+      }
+    }
+    return best
+  }
+  const sx = snap(base.left, base.width, x, xLines)
+  if (sx) {
+    x = clamp(Math.round(sx.offset), section.left - base.left, section.left + section.width - (base.left + base.width))
+    guides.push({ axis: 'x', pos: sx.line })
+  }
+  const sy = snap(base.top, base.height, y, yLines)
+  if (sy) {
+    y = clamp(Math.round(sy.offset), section.top - base.top, section.top + section.height - (base.top + base.height))
+    guides.push({ axis: 'y', pos: sy.line })
+  }
+  return { x: Math.round(x), y: Math.round(y), guides }
+}
+
+/** 지금 화면이 휴대폰 폭인지 — 홈페이지 휴대폰 미디어 쿼리(767px)와 같다 */
+export const isMobileWidth = (width: number): boolean => width <= 767
+
+/** 이 간격(원래 거리의 10%)씩 원래 자리 쪽으로 되돌려 보며 빈자리를 찾는다 */
+const BACK_STEPS = [1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1, 0]
+
+const overlaps = (a: Rect, b: Rect) =>
+  a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height
+
+/**
+ * 휴대폰 화면 맞춤 (2026-12-26 사용자 결정) — 보정 거리를 돌려준다.
+ * - 화면 밖으로 나가면 나간 만큼 안으로 (글이 화면보다 넓으면 왼쪽에 맞춘다)
+ * - auto(PC 를 따라 자동으로 줄어든 글)면 다른 글과 안 겹치는 자리까지 원래 자리 쪽으로 되돌린다.
+ *   원래 자리는 템플릿이 정한 자리라 겹치지 않는다. 휴대폰에서 직접 옮긴 글은 고객이 본 자리라 그대로
+ * offset = 지금 옮겨진 거리, base = 원래 자리 상자, width = 화면 폭
+ */
+export function fitOffset(
+  offset: MoveOffset,
+  base: Rect,
+  width: number,
+  others: Rect[],
+  auto: boolean,
+): MoveOffset {
+  const steps = auto ? BACK_STEPS : [1]
+  let chosen: MoveOffset = offset
+  for (const t of steps) {
+    let x = offset.x * t
+    const y = offset.y * t
+    const left = base.left + x
+    if (base.width >= width) x -= left
+    else if (left < 0) x -= left
+    else if (left + base.width > width) x -= left + base.width - width
+    chosen = { x, y }
+    const box = { ...base, left: base.left + x, top: base.top + y }
+    if (!auto || !others.some((o) => overlaps(box, o))) break
+  }
+  return { x: Math.round(chosen.x - offset.x), y: Math.round(chosen.y - offset.y) }
+}
+
+/** 계산된 translate 글 → 거리 ('none' · 빈 값은 0) */
+export function parseTranslate(raw: string | null | undefined): MoveOffset {
+  if (!raw || raw === 'none') return { x: 0, y: 0 }
+  const [x = '0', y = '0'] = raw.trim().split(/\s+/)
+  const px = (v: string) => (Number.isFinite(parseFloat(v)) ? Math.round(parseFloat(v)) : 0)
+  return { x: px(x), y: px(y) }
+}

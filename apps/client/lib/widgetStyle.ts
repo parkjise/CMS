@@ -9,6 +9,8 @@
  * 섹션 컴포넌트는 이 칸이 닿을 곳에 표시를 단다: 목록 `data-style-grid` · 카드 `data-style-card` ·
  * 사진+글 줄 `data-style-media-row` · 버튼 `data-style-button`(인라인 편집 버튼은 `data-editable="button"`).
  */
+import { type FieldMove, moveCss } from '@/lib/fieldMove'
+
 export type StyleDevice = 'pc' | 'tablet' | 'mobile'
 
 export interface DeviceStyle {
@@ -46,6 +48,8 @@ export interface TextStyleEntry {
 
 export type SectionStyle = Partial<Record<StyleDevice, DeviceStyle>> & {
   text?: Record<string, TextStyleEntry>
+  /** 옮긴 거리 (T-384a) — lib/fieldMove.ts */
+  move?: Record<string, FieldMove>
 }
 
 /** 글꼴 — 새로 내려받지 않고 기기에 있는 글꼴로 (명조는 없으면 기본 명조) */
@@ -245,5 +249,7 @@ export function sectionStyleCss(
     parts.push(media ? `@media ${media}{${css}}` : css)
   }
   parts.push(textCss(sectionId, (style as SectionStyle).text))
+  // 옮긴 글 · 버튼 (T-384a)
+  parts.push(moveCss(sectionId, (style as SectionStyle).move, target.root, DEVICE_MEDIA.mobile as string))
   return parts.join('')
 }

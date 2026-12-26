@@ -53,6 +53,8 @@ REASON_CONTRAST = "contrast"
 REASON_INVALID = "invalid"
 # 글자 스타일 (T-378b) — 칸 경로가 템플릿마다 달라 옮기지 않는다
 REASON_TEXT = "text"
+# 옮긴 거리 (T-384a) — 칸 자리가 템플릿마다 달라 옮기지 않고 새 템플릿 원래 자리로
+REASON_MOVE = "move"
 REASON_MESSAGES = {
     REASON_SHAPE: "블록 모양이 달라 옮기지 않아요",
     REASON_CODE: "새 템플릿이 쓰지 않는 칸이에요",
@@ -61,6 +63,7 @@ REASON_MESSAGES = {
     REASON_TEXT: (
         "글자마다 정한 글꼴 · 크기 · 색은 새 템플릿 글 칸과 달라 옮기지 않아요"
     ),
+    REASON_MOVE: "옮긴 글 · 버튼은 새 템플릿의 원래 자리에 놓여요",
 }
 
 
@@ -134,6 +137,8 @@ def compute(
             out[device] = kept
     for path in clean.get("text") or {}:
         dropped.append(_dropped("text", path, REASON_TEXT))
+    for path in clean.get("move") or {}:
+        dropped.append(_dropped("move", path, REASON_MOVE))
     return out, dropped
 
 
@@ -213,6 +218,29 @@ async def apply_moves(db: AsyncSession, tenant_id: UUID, moves: list[StyleMove])
     return count
 
 
+async def clear_moves(db: AsyncSession, tenant_id: UUID, ids: list[UUID]) -> int:
+    """되살린 블록의 옮긴 거리를 지운다 (T-384a) — 예전 템플릿으로 돌아가도 원래 자리.
+
+    다른 템플릿을 쓰는 동안 그 칸 자리와 맞춰 볼 수 없었으니 겹침 · 넘침을 피한다
+    (2026-12-26 사용자 결정). commit 은 부른 쪽에서. 지운 블록 수
+    """
+    if not ids:
+        return 0
+    rows = (
+        await db.execute(
+            select(Section).where(Section.tenant_id == tenant_id, Section.id.in_(ids))
+        )
+    ).scalars()
+    count = 0
+    for section in rows:
+        style = section.style or {}
+        if "move" in style:
+            section.style = {k: v for k, v in style.items() if k != "move"}
+            count += 1
+    await db.flush()
+    return count
+
+
 # 바꾸면 고객이 정한 디자인이 새 템플릿 디자인으로 바뀌는 블록 (T-374, QA P2-01)
 RESET_NOT_KEPT = "not_kept"
 RESET_NO_PAIR = "no_pair"
@@ -228,12 +256,15 @@ def value_count(style: dict[str, Any] | None) -> int:
     """기기별로 정한 칸 수"""
     if not isinstance(style, dict):
         return 0
-    text = style.get("text")
     return sum(
         len(values)
         for device in DEVICES
         if isinstance(values := style.get(device), dict)
-    ) + (len(text) if isinstance(text, dict) else 0)
+    ) + sum(
+        len(values)
+        for part in ("text", "move")
+        if isinstance(values := style.get(part), dict)
+    )
 
 
 def design_resets(

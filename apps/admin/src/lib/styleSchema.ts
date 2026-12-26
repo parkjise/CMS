@@ -33,6 +33,8 @@ export interface DeviceStyle {
 /** 기기별 섹션 디자인 + 글자마다 스타일(T-378b, `lib/textStyle.ts`) */
 export type SectionStyle = Partial<Record<StyleDevice, DeviceStyle>> & {
   text?: Record<string, import('@/lib/textStyle').TextStyleEntry>
+  /** 옮긴 거리 (T-384a) — lib/fieldMove.ts */
+  move?: Record<string, import('@/lib/fieldMove').FieldMove>
 }
 export type StyleKey = keyof DeviceStyle
 type StyleValue = DeviceStyle[StyleKey]

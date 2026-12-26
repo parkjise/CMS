@@ -122,6 +122,7 @@ let previewCount: number
 let sections: DraftSection[]
 let limits: Record<string, unknown>
 let templateRenderer: 'theme' | 'code'
+let templateCode: string | undefined
 let checkResult: { errors: unknown[]; warnings: unknown[] }
 
 beforeEach(() => {
@@ -136,6 +137,7 @@ beforeEach(() => {
   previewCount = 0
   sections = [HERO, INTRO]
   templateRenderer = 'theme'
+  templateCode = undefined
   checkResult = { errors: [], warnings: [] }
   limits = {
     plan_type: 'STANDARD',
@@ -261,7 +263,7 @@ beforeEach(() => {
       HttpResponse.json({
         success: true,
         data: {
-          templates: [{ id: 'tpl', renderer: templateRenderer }],
+          templates: [{ id: 'tpl', renderer: templateRenderer, code: templateCode }],
           current_template_id: 'tpl',
         },
       })
@@ -2383,5 +2385,86 @@ describe('기본 블록 버튼 · 구분선 · 이미지 (T-378c)', () => {
     await user.click(within(screen.getByRole('tree')).getByRole('button', { name: /^메인 배너$/ }))
     await user.click(screen.getByRole('tab', { name: '모양' }))
     expect(screen.queryByRole('group', { name: '블록 모양' })).toBeNull()
+  })
+})
+
+describe('템플릿 안 글 · 버튼 옮기기 (T-384a, 스튜디오 기획 2장 2번)', () => {
+  const ready = async () => {
+    renderAt('/admin/pages/about/design')
+    const frame = await canvas()
+    const post = vi.spyOn(frame.contentWindow!, 'postMessage')
+    fromCanvas(frame, designMessage('ready'))
+    return { frame, post }
+  }
+  const lastOp = () =>
+    useDesignSessionStore.getState().past.at(-1)?.op as { label: string; after: Record<string, unknown> } | undefined
+  const moved = (x: number, y: number, device: 'pc' | 'mobile' = 'pc') =>
+    designMessage('move', 'hero', 'main_title', { value: JSON.stringify({ x, y, device }) })
+
+  it('올리바 — 캔버스에 끌기를 켜고, 끌어 놓은 거리를 그 글에 저장 · ⌘Z', async () => {
+    templateRenderer = 'code'
+    templateCode = 'TPL_OLIVA'
+    const user = userEvent.setup()
+    const { frame, post } = await ready()
+    await waitFor(() => expect(post).toHaveBeenCalledWith(designMessage('move', null, null, { value: 'on' }), CLIENT))
+
+    fromCanvas(frame, moved(24, -12))
+    expect(lastOp()).toMatchObject({ label: '메인 배너 · 메인 제목 옮김', after: { move: { main_title: { pc: { x: 24, y: -12 } } } } })
+    // 저장 전에도 캔버스에 바로
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(
+        designMessage('style', 'hero', null, { value: JSON.stringify({ move: { main_title: { pc: { x: 24, y: -12 } } } }) }),
+        CLIENT
+      )
+    )
+    // 오른쪽 위치 — 지금 거리, 휴대폰은 PC 를 따라 줄어든다 (모의 서버 저장 응답에는 모양이 없어 저장 전에 본다)
+    fromCanvas(frame, designMessage('select', 'hero', 'main_title'))
+    await user.click(screen.getByRole('tab', { name: '모양' }))
+    const place = await screen.findByRole('region', { name: '위치' })
+    expect(within(place).getByText(/옮김 · 오른쪽 24 · 위 12px/)).toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: '모바일' }))
+    const mobile = screen.getByRole('region', { name: '위치' })
+    expect(within(mobile).getByText(/PC 배치를 따라 화면 폭만큼 줄여서/)).toBeInTheDocument()
+    expect(within(mobile).queryByRole('button', { name: 'PC 배치 따르기' })).toBeNull()
+    await user.click(within(mobile).getByRole('button', { name: /원래 자리로/ }))
+    expect(lastOp()?.after).toEqual({ move: { main_title: { pc: { x: 24, y: -12 }, mobile: { x: 0, y: 0 } } } })
+    expect(within(mobile).getByText('휴대폰에서는 원래 자리')).toBeInTheDocument()
+    await user.click(within(mobile).getByRole('button', { name: 'PC 배치 따르기' }))
+    expect(lastOp()?.after).toEqual({ move: { main_title: { pc: { x: 24, y: -12 } } } })
+
+    // PC [원래 자리로] 는 그 글의 거리를 모두 지운다
+    await user.click(screen.getByRole('radio', { name: 'PC' }))
+    await user.click(within(screen.getByRole('region', { name: '위치' })).getByRole('button', { name: /원래 자리로/ }))
+    expect(lastOp()?.after).toEqual({})
+    expect(within(screen.getByRole('region', { name: '위치' })).getByText('원래 자리')).toBeInTheDocument()
+    await waitFor(() => expect(requests.some((r) => r.url === '/v1/sections/hero/style')).toBe(true), { timeout: 3000 })
+  })
+
+  it('다른 템플릿 · 옮길 수 없는 칸 · 틀린 값은 저장하지 않는다', async () => {
+    templateRenderer = 'code'
+    templateCode = 'TPL_DYNA'
+    toastInfo.mockClear()
+    const user = userEvent.setup()
+    const { frame, post } = await ready()
+    await waitFor(() => expect(post).toHaveBeenCalledWith(designMessage('move', null, null, { value: 'off' }), CLIENT))
+    fromCanvas(frame, moved(10, 0))
+    expect(toastInfo).toHaveBeenCalledWith('이 칸은 옮길 수 없어요. 연결한 콘텐츠 · 게시판 글은 제자리에 둬요.')
+    expect(useDesignSessionStore.getState().past).toHaveLength(0)
+    // 다이나는 아직 위치 구역이 없다
+    fromCanvas(frame, designMessage('select', 'hero', 'main_title'))
+    await user.click(screen.getByRole('tab', { name: '모양' }))
+    await screen.findByRole('region', { name: '텍스트' })
+    expect(screen.queryByRole('region', { name: '위치' })).toBeNull()
+  })
+
+  it('올리바여도 너무 먼 거리 · 사진 칸은 받지 않는다', async () => {
+    templateRenderer = 'code'
+    templateCode = 'TPL_OLIVA'
+    toastInfo.mockClear()
+    const { frame } = await ready()
+    fromCanvas(frame, moved(5000, 0))
+    fromCanvas(frame, designMessage('move', 'hero', 'hero_image_url', { value: JSON.stringify({ x: 1, y: 1, device: 'pc' }) }))
+    expect(toastInfo).toHaveBeenCalledTimes(2)
+    expect(useDesignSessionStore.getState().past).toHaveLength(0)
   })
 })

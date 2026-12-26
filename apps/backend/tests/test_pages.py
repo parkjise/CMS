@@ -1713,6 +1713,14 @@ class TestSectionStyle:
             {"text": {"title": {"mobile": {"color": "#ffffff"}}}},
             {"text": {"title": {"tablet": {"size": 20}}}},
             {"text": {f"f{i}": {"pc": {"bold": True}} for i in range(61)}},
+            # 옮긴 거리 (T-384a) — 칸 경로 · 범위 · 정수 · 모르는 칸 · 기기
+            {"move": {'a"]{x}': {"pc": {"x": 1}}}},
+            {"move": {"title": {"pc": {"x": 1441}}}},
+            {"move": {"title": {"mobile": {"y": -1441}}}},
+            {"move": {"title": {"pc": {"x": 1.5}}}},
+            {"move": {"title": {"pc": {"z": 1}}}},
+            {"move": {"title": {"tablet": {"x": 1}}}},
+            {"move": {f"f{i}": {"pc": {"x": 1}} for i in range(61)}},
         ],
     )
     async def test_rejects_bad_values(
@@ -1777,6 +1785,41 @@ class TestSectionStyle:
         public = (await client.get(f"/api/public/site/{pages_on['slug']}")).json()
         found = next(s for s in public["data"]["sections"] if s["id"] == sid)
         assert found["style"]["text"]["main_title"]["mobile"] == {"size": 30}
+
+    async def test_field_move_saved_and_public(
+        self, client: AsyncClient, auth_headers: dict, pages_on: dict
+    ):
+        """옮긴 거리 (T-384a) — 칸마다 PC · 휴대폰 따로, PC 0 · 0 은 원래 자리라 뺀다"""
+        page = (await _create(client, auth_headers, "about")).json()["data"]
+        sid = await _add_section(pages_on["id"], "about")
+        style = {
+            "move": {
+                "main_title": {"pc": {"x": 24, "y": -12}},
+                "slides.0.button_text": {"pc": {"x": -8}, "mobile": {"x": 0, "y": 0}},
+                "sub_copy": {"pc": {"x": 0, "y": 0}},
+            }
+        }
+        resp = await client.put(
+            f"/api/v1/sections/{sid}/style", headers=auth_headers, json={"style": style}
+        )
+        assert resp.status_code == 200, resp.text
+        draft = (
+            await client.get(f"{_URL}/{page['id']}/draft", headers=auth_headers)
+        ).json()["data"]
+        assert draft["sections"][0]["style"] == {
+            "move": {
+                "main_title": {"pc": {"x": 24, "y": -12}},
+                # 휴대폰 0 · 0 은 "휴대폰에선 그대로" 라 남긴다
+                "slides.0.button_text": {
+                    "pc": {"x": -8, "y": 0},
+                    "mobile": {"x": 0, "y": 0},
+                },
+            }
+        }
+        await publish_all(pages_on["id"])
+        public = (await client.get(f"/api/public/site/{pages_on['slug']}")).json()
+        found = next(s for s in public["data"]["sections"] if s["id"] == sid)
+        assert found["style"]["move"]["main_title"]["pc"] == {"x": 24, "y": -12}
 
     async def test_other_tenant_and_login(
         self,

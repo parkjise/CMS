@@ -16,8 +16,9 @@ const fieldLabel = (key: string): string =>
 
 // 글자 스타일(T-378b)은 기기가 아니라 'text' — 칸 경로를 화면 이름으로
 const deviceLabel = (device: string): string =>
-  device === 'text' ? '글자' : (DEVICE_LABEL[device as StyleDevice] ?? device)
-const keyLabel = (device: string, key: string): string => (device === 'text' ? pathLabel(key) : fieldLabel(key))
+  device === 'text' ? '글자' : device === 'move' ? '옮긴 자리' : (DEVICE_LABEL[device as StyleDevice] ?? device)
+const keyLabel = (device: string, key: string): string =>
+  device === 'text' || device === 'move' ? pathLabel(key) : fieldLabel(key)
 
 /**
  * 내가 정한 디자인 유지 (T-373, QA P1-02)

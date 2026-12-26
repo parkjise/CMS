@@ -7,7 +7,9 @@ import { usePreviewPage } from '@/hooks/usePages'
 import type { DraftSection } from '@/hooks/usePageDraft'
 import { type DesignMessage, designMessage, parseDesignMessage } from '@/lib/designMessages'
 import { fieldLabel } from '@/lib/fieldLabels'
-import { listKeyOf } from '@/lib/fieldPath'
+import { listKeyOf, pathLabel } from '@/lib/fieldPath'
+import { isMovableField, parseMove, setMove } from '@/lib/fieldMove'
+import { useFreeMove } from '@/hooks/useFreeMove'
 import { knownSelection } from '@/lib/designTree'
 import { basicChangeLabel, basicLayoutOf, handleValue } from '@/lib/basicBlock'
 import {
@@ -396,6 +398,11 @@ function DesignFrame({ device, src, pageId, title, sections, current, onExpired 
       reloadCanvas()
     },
   })
+  // 글 · 버튼 끌어 옮기기 (T-384a) — 켠 템플릿(올리바 먼저)에서, 고칠 수 있는 계정만
+  const freeMove = useFreeMove()
+  const movable = canEdit && freeMove
+  const movableRef = useRef(movable)
+  movableRef.current = movable
   const floatingRef = useRef(floatingLayout)
   const popupsRef = useRef(floatingPopups)
   useEffect(() => {
@@ -464,6 +471,30 @@ function DesignFrame({ device, src, pageId, title, sections, current, onExpired 
           changeFloating(setPlacement(current, key, device === 'mobile' ? 'mobile' : 'pc', placement))
         }
       }
+      // 끌어 옮긴 글 · 버튼 (T-384a) — 그 화면(PC · 휴대폰) 거리를 초안에, ⌘Z 로 되돌린다
+      if (msg.type === 'move' && msg.sectionId && msg.field) {
+        const section = sectionsRef.current.find((s) => s.id === msg.sectionId)
+        const moved = parseMove(msg.value)
+        if (!movableRef.current || !section || !moved || !isMovableField(section, msg.field)) {
+          toast.info('이 칸은 옮길 수 없어요. 연결한 콘텐츠 · 게시판 글은 제자리에 둬요.')
+          reloadCanvas()
+        } else {
+          if (view === 'both') setDevice(device)
+          const before = section.style ?? {}
+          const after = setMove(before, msg.field, moved.device, { x: moved.x, y: moved.y })
+          apply(
+            {
+              kind: 'style',
+              sectionId: section.id,
+              key: `move.${msg.field}.${moved.device}`,
+              label: `${section.label} · ${pathLabel(msg.field)} 옮김`,
+              before,
+              after,
+            },
+            { reload: false },
+          )
+        }
+      }
       // 템플릿 색 — 글자색 견본 (T-378b)
       if (msg.type === 'palette') useDesignStore.getState().setPalette(paletteOf(msg.value))
       if (msg.type === 'select') {
@@ -528,9 +559,10 @@ function DesignFrame({ device, src, pageId, title, sections, current, onExpired 
   useEffect(() => {
     if (!ready) return
     post(designMessage('mode', null, null, { value: canEdit ? 'edit' : 'view' }))
+    post(designMessage('move', null, null, { value: movable ? 'on' : 'off' }))
     const { selection: now } = useDesignStore.getState()
     if (now.sectionId) post(designMessage('select', now.sectionId, now.field))
-  }, [ready, canEdit, post])
+  }, [ready, canEdit, movable, post])
 
   // 고른 팝업을 캔버스에 띄운다 (T-381) — 다시 그린 뒤에도
   const floatingTarget = useDesignStore((s) => s.floatingTarget)
