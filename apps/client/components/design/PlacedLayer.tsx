@@ -32,11 +32,16 @@ function writeHeights(doc: Document) {
 
 /** 같은 상위 섹션에 얹은 요소 아래 끝으로 섹션 높이를 다시 잰다 */
 export function measureHost(host: Element, parentId: string, doc: Document = document) {
-  const top = host.getBoundingClientRect().top
+  // 템플릿이 정한 높이(예: 루마 메인 비주얼 화면 가득)를 덮지 않게 — 늘린 높이를 잠깐 끄고 원래
+  // 높이를 잰 뒤, 얹은 요소가 그보다 내려갈 때만 늘린다 (T-384c). 그리기 전이라 깜박이지 않는다
+  const sheet = (doc.getElementById(TAG_ID) as HTMLStyleElement | null)?.sheet
+  if (sheet) sheet.disabled = true
+  const rect = host.getBoundingClientRect()
+  if (sheet) sheet.disabled = false
   const bottoms = Array.from(host.querySelectorAll(`[data-placed-parent="${parentId}"]`)).map(
-    (el) => el.getBoundingClientRect().bottom - top,
+    (el) => el.getBoundingClientRect().bottom - rect.top,
   )
-  heights.set(parentId, placedMinHeight(bottoms))
+  heights.set(parentId, placedMinHeight(bottoms, rect.height))
   writeHeights(doc)
 }
 

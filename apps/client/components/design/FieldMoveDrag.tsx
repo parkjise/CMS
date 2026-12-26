@@ -154,6 +154,13 @@ export function FieldMoveDrag({ editable, selected, adminOrigin, post }: Props) 
       send(done.target, done.last.x, done.last.y)
     }
 
+    // 버튼 · 링크 글은 브라우저가 링크째 끌어 가며 포인터를 끊는다 — 고른 칸에서는 막는다
+    const onDragStart = (e: DragEvent) => {
+      const target = selectedRef.current
+      const el = (e.target as Element | null)?.closest?.('[data-field][data-section-id]')
+      if (drag || (target?.field && el?.getAttribute('data-section-id') === target.sectionId)) e.preventDefault()
+    }
+
     // 화살표 1px · Shift 10px — 고른 글이 있고 글자를 고치는 중이 아닐 때
     const onKey = (e: KeyboardEvent) => {
       const target = selectedRef.current
@@ -174,11 +181,15 @@ export function FieldMoveDrag({ editable, selected, adminOrigin, post }: Props) 
     document.addEventListener('pointerdown', onDown, true)
     document.addEventListener('pointermove', onMove, true)
     document.addEventListener('pointerup', onUp, true)
+    document.addEventListener('pointercancel', onUp, true)
+    document.addEventListener('dragstart', onDragStart, true)
     document.addEventListener('keydown', onKey)
     return () => {
       document.removeEventListener('pointerdown', onDown, true)
       document.removeEventListener('pointermove', onMove, true)
       document.removeEventListener('pointerup', onUp, true)
+      document.removeEventListener('pointercancel', onUp, true)
+      document.removeEventListener('dragstart', onDragStart, true)
       document.removeEventListener('keydown', onKey)
     }
   }, [active, post])
