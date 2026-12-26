@@ -13,6 +13,8 @@
  *   locked(value 'header' · 'footer' — 고칠 수 없는 고정 영역을 누름) (T-378a)
  * - 관리자 → 캔버스: flash(새로 넣은 섹션 — 보이게 내리고 잠깐 깜빡임) (T-378a)
  * - 캔버스 → 관리자: palette(value = 이 템플릿 색 JSON 배열 — 글자색 견본, T-378b)
+ * - 관리자 → 캔버스: move(value 'on' · 'off' — 이 템플릿은 글 · 버튼을 끌어 옮긴다, T-384a)
+ * - 캔버스 → 관리자: move(sectionId · field, value = {x, y, device} JSON — 옮긴 거리, T-384a)
  */
 export const DESIGN_SOURCE = 'cms-design'
 
@@ -36,6 +38,8 @@ export type DesignMessageType =
   | 'floating'
   // 관리자 → 캔버스: 스튜디오에서 고른 팝업 띄우기 (field 가 팝업 id, 없으면 닫기, T-381)
   | 'popup'
+  // 글 · 버튼 옮기기 켜기 / 옮긴 거리 (T-384a)
+  | 'move'
 
 export interface DesignMessage {
   source: typeof DESIGN_SOURCE
@@ -67,6 +71,7 @@ const TYPES: ReadonlySet<string> = new Set([
   'setting',
   'floating',
   'popup',
+  'move',
 ])
 
 /** 고친 글자 최대 길이 — 서버 목록 칸 한도(20000)와 같게, 넘으면 받지 않는다 */

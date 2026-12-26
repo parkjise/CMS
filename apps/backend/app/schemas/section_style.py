@@ -9,6 +9,11 @@ PC 가 기본, 태블릿 · 휴대폰은 바꾼 칸만 덮어쓴다. 칸 이름 
 `text` = {칸 경로: {"pc": {...}, "mobile": {"size"}}}. 칸 경로는 캔버스 글의
 `data-field` 그대로(목록 안이면 `slides.0.title`). 글꼴 · 색 · 굵게 · 기울임은 모든
 화면, 크기만 PC · 휴대폰 따로 (휴대폰을 안 정하면 홈페이지가 PC 크기를 줄여 쓴다).
+
+옮긴 거리 (T-384a, 스튜디오 기획 2장 2번 — 템플릿 안 글 · 버튼)
+`move` = {칸 경로: {"pc": {"x", "y"}, "mobile": {"x", "y"}}}. 원래 자리에서 옮긴
+가로 · 세로 px. 휴대폰을 안 정하면 홈페이지가 PC 거리를 화면 폭 비율로 줄여 쓴다.
+템플릿을 바꾸면 옮기지 않는다 (칸 자리가 템플릿마다 달라서, 2026-12-26 사용자 결정).
 """
 
 import re
@@ -106,6 +111,34 @@ class TextStyle(BaseModel):
     mobile: TextMobileStyle | None = None
 
 
+MOVE_LIMIT = 1440  # px — PC 캔버스 폭, 섹션 밖으로는 스튜디오가 막는다
+MOVE_MAX = 60
+
+
+class MoveOffset(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    x: int = Field(0, ge=-MOVE_LIMIT, le=MOVE_LIMIT)
+    y: int = Field(0, ge=-MOVE_LIMIT, le=MOVE_LIMIT)
+
+
+class FieldMove(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    pc: MoveOffset | None = None
+    mobile: MoveOffset | None = None
+
+
+def _check_paths(value: dict | None, limit: int, label: str) -> None:
+    if value is None:
+        return
+    if len(value) > limit:
+        raise ValueError(f"{label}은 블록마다 {limit}칸까지예요.")
+    for path in value:
+        if not _FIELD_PATH.match(path):
+            raise ValueError("글자 칸 이름 형식이 올바르지 않습니다.")
+
+
 class SectionStyle(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -113,17 +146,18 @@ class SectionStyle(BaseModel):
     tablet: DeviceStyle | None = None
     mobile: DeviceStyle | None = None
     text: dict[str, TextStyle] | None = None
+    move: dict[str, FieldMove] | None = None
 
     @field_validator("text")
     @classmethod
     def _text(cls, value: dict[str, TextStyle] | None) -> dict[str, TextStyle] | None:
-        if value is None:
-            return value
-        if len(value) > TEXT_STYLE_MAX:
-            raise ValueError(f"글자 스타일은 블록마다 {TEXT_STYLE_MAX}칸까지예요.")
-        for path in value:
-            if not _FIELD_PATH.match(path):
-                raise ValueError("글자 칸 이름 형식이 올바르지 않습니다.")
+        _check_paths(value, TEXT_STYLE_MAX, "글자 스타일")
+        return value
+
+    @field_validator("move")
+    @classmethod
+    def _move(cls, value: dict[str, FieldMove] | None) -> dict[str, FieldMove] | None:
+        _check_paths(value, MOVE_MAX, "옮긴 글")
         return value
 
     def stored(self) -> dict:
@@ -147,6 +181,18 @@ class SectionStyle(BaseModel):
                 text[path] = kept_entry
         if text:
             out["text"] = text
+        move: dict = {}
+        for path, moved in (self.move or {}).items():
+            kept_move: dict = {}
+            # PC 0 · 0 은 원래 자리라 뺀다. 휴대폰 0 · 0 은 "휴대폰은 그대로" 라 남김
+            if moved.pc is not None and (moved.pc.x or moved.pc.y):
+                kept_move["pc"] = moved.pc.model_dump()
+            if moved.mobile is not None:
+                kept_move["mobile"] = moved.mobile.model_dump()
+            if kept_move:
+                move[path] = kept_move
+        if move:
+            out["move"] = move
         return out
 
 

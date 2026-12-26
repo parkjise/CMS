@@ -24,6 +24,8 @@ export type DesignMessageType =
   | 'floating'
   // 관리자 → 캔버스: 스튜디오에서 고른 팝업 띄우기 (field 가 팝업 id, 없으면 닫기, T-381)
   | 'popup'
+  // 글 · 버튼 옮기기 켜기 'on' · 'off' / 캔버스가 보낸 옮긴 거리 {x, y, device} (T-384a)
+  | 'move'
 
 export interface DesignMessage {
   source: typeof DESIGN_SOURCE
@@ -52,6 +54,7 @@ const TYPES: ReadonlySet<string> = new Set([
   'setting',
   'floating',
   'popup',
+  'move',
 ])
 
 export const MAX_EDIT_VALUE = 20000

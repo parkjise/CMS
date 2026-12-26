@@ -461,6 +461,8 @@ async def _switch_changes(
     unarchived_ids = (
         [] if replace else await code_layout.restore_archived(db, tenant_id, code)
     )
+    # 돌아온 템플릿 블록도 옮긴 글 · 버튼은 원래 자리로 (T-384a)
+    await template_style.clear_moves(db, tenant_id, unarchived_ids)
     hidden_ids: list[uuid.UUID] = []
     if replace:
         # 샘플로 교체: 지금 섹션은 숨기고(휴지통) 전체를 샘플로 — 되돌리면 복원

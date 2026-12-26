@@ -153,6 +153,24 @@ class TestRules:
             == 2
         )
 
+    def test_moves_are_not_carried(self):
+        """옮긴 거리 (T-384a) — 새 템플릿 원래 자리로, 못 옮기는 칸으로 알린다"""
+        style, dropped = template_style.compute(
+            {"pc": {"paddingTop": 80}, "move": {"main_title": {"pc": {"x": 10}}}},
+            "HERO_BANNER",
+            "HERO_BANNER",
+        )
+        assert style == {"pc": {"paddingTop": 80}}
+        assert [(d["device"], d["key"], d["reason"]) for d in dropped] == [
+            ("move", "main_title", "move")
+        ]
+        assert (
+            template_style.value_count(
+                {"pc": {"paddingTop": 80}, "move": {"main_title": {"pc": {"x": 1}}}}
+            )
+            == 2
+        )
+
     def test_empty_style(self):
         assert template_style.compute(None, "INTRO", "INTRO") == ({}, [])
         assert template_style.compute({}, "INTRO", "INTRO") == ({}, [])
@@ -233,6 +251,28 @@ class TestApply:
             hero = _home(await _sections(client, auth_headers), "HERO_SLIDER")
             assert hero["id"] == before["hero"]
             assert await _style(hero["id"]) == HERO_STYLE
+
+    async def test_moves_reset_when_returning_but_kept_on_rollback(
+        self, client: AsyncClient, auth_headers, two_code_templates
+    ):
+        """옮긴 거리 (T-384a, 2026-12-26 사용자 결정) — 다른 템플릿에 갔다가 돌아오면
+        원래 자리, 방금 전환을 되돌리기는 그대로"""
+        moved = {**HERO_STYLE, "move": {"main_title": {"pc": {"x": 30, "y": 0}}}}
+        before = await _styled_a(client, auth_headers, two_code_templates)
+        await _set_style(client, auth_headers, before["hero"], moved)
+        await _apply_keep(client, auth_headers, two_code_templates["b"], True)
+        new_hero = _home(await _sections(client, auth_headers), "HERO_SLIDER")
+        # 새 템플릿 블록에는 옮기지 않는다
+        assert "move" not in await _style(new_hero["id"])
+        resp = await client.post("/api/v1/templates/rollback", headers=auth_headers)
+        assert resp.status_code == 200, resp.text
+        assert await _style(before["hero"]) == moved
+
+        await _apply_keep(client, auth_headers, two_code_templates["b"], False)
+        await _apply_keep(client, auth_headers, two_code_templates["a"], False)
+        hero = _home(await _sections(client, auth_headers), "HERO_SLIDER")
+        assert hero["id"] == before["hero"]
+        assert await _style(hero["id"]) == HERO_STYLE
 
     async def test_style_only_edit_is_paired(
         self, client: AsyncClient, auth_headers, two_code_templates
