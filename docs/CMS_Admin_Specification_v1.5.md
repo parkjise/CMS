@@ -2895,9 +2895,12 @@ useEffect(() => {
     "keywords": ["강남", "통증의학과", "비수술"]
   },
   "tone": "professional",    // professional / warm / energetic
-  "count": 3
+  "count": 3,
+  "instruction": "주말 브런치를 강조해서 짧게"  // 선택, 직접 쓴 요청 (T-385)
 }
 ```
+
+- `instruction` (T-385, 2026-12-26): 스튜디오 AI 패널 아래 칸에 쓴 요청 문장. 500자까지(대화형 편집 메시지와 같다), 앞뒤 빈칸은 지운다. 넘으면 400 `VALIDATION_ERROR` (`field: instruction`). 횟수는 문구 추천 월 한도를 같이 쓴다. 프롬프트에는 따옴표로 묶어 붙이고, 요청은 문구의 내용 · 말투 방향으로만 따르며 길이 · JSON 형식 규칙은 바꾸지 않는다 (프롬프트 v3). 같은 칸이라도 요청이 다르면 캐시도 따로.
 
 **FastAPI 구현:**
 

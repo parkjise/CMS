@@ -15,7 +15,10 @@ export const copyFields = <T extends CopyField>(settings: T[]): T[] =>
     (s) => s.value_type === 'STRING' && COPY_FIELD.test(s.field_key) && !NOT_COPY.test(s.field_key)
   )
 
-/** 빠른 요청 — 지금 서버가 받는 말투 셋 (직접 쓴 요청은 나중 작업) */
+/** 직접 쓴 요청 글자 수 (T-385) — 서버 `instruction` 칸과 같다 */
+export const INSTRUCTION_MAX = 500
+
+/** 빠른 요청 — 서버가 받는 말투 셋. 직접 쓴 요청은 말투 없이(기본 전문적인) 요청 문장으로 보낸다 */
 export const TONES: { key: 'professional' | 'warm' | 'energetic'; label: string }[] = [
   { key: 'professional', label: '전문적인 말투로' },
   { key: 'warm', label: '따뜻한 말투로' },

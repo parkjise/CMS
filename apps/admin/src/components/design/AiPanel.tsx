@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Sparkles } from 'lucide-react'
+import { ArrowUp, Sparkles } from 'lucide-react'
 import { toast } from '@cms/ui'
 import { useAiUsage } from '@/hooks/useAiUsage'
 import { useCanEdit } from '@/hooks/useCanEdit'
 import { fieldsOp } from '@/hooks/useDesignEdit'
 import { useDesignSession } from '@/hooks/useDesignSession'
 import type { DraftSection } from '@/hooks/usePageDraft'
-import { TONES, copyFields } from '@/lib/aiCopy'
+import { INSTRUCTION_MAX, TONES, copyFields } from '@/lib/aiCopy'
 import { api } from '@/lib/api'
 import { pickErrorMessage } from '@/lib/errorMessages'
 import { fieldLabel } from '@/lib/fieldLabels'
@@ -33,8 +33,9 @@ let turnId = 0
 
 /**
  * 스튜디오 왼쪽 [AI] 패널 (T-377, 목업 AI 편집 · 기획 3장) — 위에 대화가 쌓이고 아래 입력칸이 붙어 있다.
- * 캔버스에서 블록 · 글을 고르고 빠른 요청(말투)을 누르면 문구 3개를 받는다. [적용]은 초안에 넣고
- * ⌘Z 로 되돌린다 — 발행해야 홈페이지에 보인다. 직접 쓴 요청은 서버가 받게 된 뒤(나중 작업).
+ * 캔버스에서 블록 · 글을 고르고 빠른 요청(말투)을 누르거나 아래 칸에 요청을 써서 Enter 로 보내면
+ * 문구 3개를 받는다 (직접 쓴 요청 T-385 — 500자, 문구 추천과 같은 월 횟수). [적용]은 초안에 넣고
+ * ⌘Z 로 되돌린다 — 발행해야 홈페이지에 보인다.
  */
 export function AiPanel({ pageId, pageTitle, sections }: AiPanelProps) {
   const queryClient = useQueryClient()
@@ -46,6 +47,7 @@ export function AiPanel({ pageId, pageTitle, sections }: AiPanelProps) {
   const fields = section ? copyFields(section.settings) : []
   const [field, setField] = useState('')
   const [turns, setTurns] = useState<Turn[]>([])
+  const [draft, setDraft] = useState('')
   const { apply } = useDesignSession(pageId)
   const endRef = useRef<HTMLDivElement>(null)
 
@@ -61,13 +63,25 @@ export function AiPanel({ pageId, pageTitle, sections }: AiPanelProps) {
   }, [turns])
 
   const suggest = useMutation({
-    mutationFn: async ({ target, tone, key }: { target: DraftSection; tone: string; key: string; id: number }) => {
+    mutationFn: async ({
+      target,
+      tone,
+      key,
+      instruction,
+    }: {
+      target: DraftSection
+      tone: string
+      key: string
+      instruction?: string
+      id: number
+    }) => {
       const { data } = await api.post('/v1/ai/suggest-copy', {
         section_type: target.section_type,
         field: key,
         current_value: target.settings.find((s) => s.field_key === key)?.field_value ?? '',
         tone,
         count: 3,
+        ...(instruction ? { instruction } : {}),
       })
       return data.data.suggestions as string[]
     },
@@ -88,6 +102,16 @@ export function AiPanel({ pageId, pageTitle, sections }: AiPanelProps) {
       { id, sectionId: section.id, field, ask: `${fieldLabel(field)} 문구를 ${tone.label}`, suggestions: null },
     ])
     suggest.mutate({ target: section, tone: tone.key, key: field, id })
+  }
+
+  /** 직접 쓴 요청 (T-385) — 말투는 기본(전문적인), 요청 문장이 방향을 정한다 */
+  const send = () => {
+    const text = draft.trim()
+    if (!section || !field || !text || suggest.isPending) return
+    const id = ++turnId
+    setTurns((list) => [...list, { id, sectionId: section.id, field, ask: text, suggestions: null }])
+    suggest.mutate({ target: section, tone: 'professional', key: field, instruction: text, id })
+    setDraft('')
   }
 
   const applyText = (turn: Turn, text: string) => {
@@ -115,14 +139,14 @@ export function AiPanel({ pageId, pageTitle, sections }: AiPanelProps) {
             </span>
             <b className="text-[13px] text-slate-900">무엇을 바꿀까요?</b>
             <p className="leading-[18px]">
-              캔버스에서 블록이나 글을 고른 뒤 아래 요청을 눌러 주세요. 바꿀 문구 3개를 제안해 드려요.
+              캔버스에서 블록이나 글을 고른 뒤 아래 칸에 원하는 것을 쓰거나 빠른 요청을 눌러 주세요. 바꿀 문구 3개를 제안해 드려요.
             </p>
           </div>
         ) : (
           <ol aria-label="AI 대화" className="space-y-3">
             {turns.map((turn) => (
               <li key={turn.id} className="space-y-2">
-                <p className="ml-auto w-fit max-w-[85%] rounded-xl rounded-br-sm bg-[#f1f2f5] px-3 py-2 text-[13px] text-slate-800">
+                <p className="ml-auto w-fit max-w-[85%] whitespace-pre-wrap break-words rounded-xl rounded-br-sm bg-[#f1f2f5] px-3 py-2 text-[13px] text-slate-800">
                   {turn.ask}
                 </p>
                 <div className="rounded-xl border border-[#ece8ff] bg-white p-2.5 text-[13px]">
@@ -203,7 +227,35 @@ export function AiPanel({ pageId, pageTitle, sections }: AiPanelProps) {
                   ))}
                 </select>
               )}
-              <p className="mt-1.5 text-[11px] text-slate-400">
+              <div className="mt-1.5 flex items-end gap-1.5">
+                <textarea
+                  aria-label="AI 에게 요청"
+                  value={draft}
+                  maxLength={INSTRUCTION_MAX}
+                  rows={2}
+                  disabled={!ready}
+                  placeholder={ready ? '예) 주말 브런치를 강조해서 짧게' : ''}
+                  onChange={(e) => setDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    // Enter 로 보내기 · Shift+Enter 는 줄 바꿈 · 한글 조합 중 Enter 는 글자 확정만
+                    if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return
+                    e.preventDefault()
+                    send()
+                  }}
+                  className="min-h-[40px] flex-1 resize-none rounded-md border-0 px-1 py-1 text-[13px] leading-[18px] outline-none placeholder:text-slate-400 disabled:bg-transparent"
+                />
+                <button
+                  type="button"
+                  aria-label="보내기"
+                  disabled={!ready || !draft.trim() || suggest.isPending}
+                  onClick={send}
+                  className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#7b61ff] text-white hover:bg-[#6a50f0] disabled:opacity-40"
+                >
+                  <ArrowUp className="h-4 w-4" aria-hidden />
+                </button>
+              </div>
+              <p className="mt-1.5 flex justify-between gap-2 text-[11px] text-slate-400">
+                <span>
                 {!section
                   ? '캔버스나 레이어에서 블록을 먼저 골라 주세요.'
                   : !field
@@ -212,7 +264,13 @@ export function AiPanel({ pageId, pageTitle, sections }: AiPanelProps) {
                       ? '이번 달 남은 횟수 · 무제한'
                       : remaining !== undefined
                         ? `이번 달 남은 횟수 ${remaining}`
-                        : '위 요청을 누르면 제안을 받아요'}
+                        : '요청을 쓰고 Enter 로 보내 주세요'}
+                </span>
+                {draft && (
+                  <span aria-label="글자 수" className="shrink-0 tabular-nums">
+                    {draft.length}/{INSTRUCTION_MAX}
+                  </span>
+                )}
               </p>
             </div>
           </>

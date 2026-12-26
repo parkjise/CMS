@@ -156,6 +156,7 @@ async def generate_suggestions(
         current_value=request.current_value,
         count=request.count,
         max_length=field_max_length(request.field),
+        instruction=request.instruction,
     )
 
     last_error: Exception | None = None
@@ -263,6 +264,7 @@ def _copy_cache_key(tenant_id: uuid.UUID, request: CopySuggestRequest) -> str:
             "current_value": request.current_value,
             "tone": request.tone,
             "count": request.count,
+            "instruction": request.instruction,
             "keywords": sorted(request.tenant_context.keywords),
             "business_name": request.tenant_context.business_name,
             "template_type": request.tenant_context.template_type,
