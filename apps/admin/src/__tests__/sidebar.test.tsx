@@ -16,7 +16,7 @@ function renderSidebar(path = '/') {
   return renderWithQuery(
     <MemoryRouter initialEntries={[path]}>
       <Sidebar />
-    </MemoryRouter>,
+    </MemoryRouter>
   )
 }
 
@@ -39,21 +39,19 @@ describe('Sidebar 기능 게이팅', () => {
   it('loaded 전에는 게이팅 메뉴도 모두 노출된다 (graceful)', () => {
     renderSidebar()
     expect(screen.getByText('대시보드')).toBeInTheDocument()
-    expect(screen.getByText('페이지 관리')).toBeInTheDocument()
-    expect(screen.getByText('방문자 분석')).toBeInTheDocument()
+    expect(screen.getByText('디자인 편집')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '분석' })).toBeInTheDocument()
   })
 
-  it('페이지 직접 추가(CUSTOM_PAGES)가 꺼져 있으면 [페이지 추가] 하위 메뉴만 숨긴다 (T-339)', () => {
-    for (const on of [false, true]) {
-      useFeatureStore.setState({
-        loaded: true,
-        flags: { SECTION_EDITOR: true, CUSTOM_PAGES: on },
-        features: [],
-      })
-      const view = renderSidebar('/admin/pages')
+  it('[디자인 편집] 한 줄 — 페이지 · 스튜디오 화면에서 켜지고, 페이지 하위 메뉴는 없다 (T-383)', () => {
+    for (const path of ['/admin/pages', '/admin/pages/about/design', '/admin/pages/_new']) {
+      const view = renderSidebar(path)
       const nav = screen.getByRole('navigation')
-      expect(within(nav).getByRole('link', { name: '디자인 편집' })).toBeInTheDocument()
-      expect(within(nav).queryAllByRole('link', { name: '페이지 추가' })).toHaveLength(on ? 1 : 0)
+      const design = within(nav).getByRole('link', { name: '디자인 편집' })
+      expect(design).toHaveAttribute('href', '/admin/pages/_design')
+      expect(design).toHaveAttribute('aria-current', 'page')
+      expect(within(nav).queryByRole('link', { name: '페이지 추가' })).not.toBeInTheDocument()
+      expect(within(nav).queryByRole('link', { name: '페이지 목록' })).not.toBeInTheDocument()
       view.unmount()
     }
   })
@@ -65,10 +63,10 @@ describe('Sidebar 기능 게이팅', () => {
       features: [],
     })
     renderSidebar()
-    // NAVER_ANALYTICS 미배포 → 방문자 분석 숨김
-    expect(screen.queryByText('방문자 분석')).not.toBeInTheDocument()
-    // 페이지 관리(섹션 편집 기능)는 켜져 있으므로 노출
-    expect(screen.getByText('페이지 관리')).toBeInTheDocument()
+    // NAVER_ANALYTICS · AI_MONTHLY_REPORT 미배포 → 분석 묶음째 숨김 (T-383)
+    expect(screen.queryByRole('button', { name: '분석' })).not.toBeInTheDocument()
+    // 디자인 편집(섹션 편집 기능)은 켜져 있으므로 노출
+    expect(screen.getByText('디자인 편집')).toBeInTheDocument()
     // 대시보드는 always
     expect(screen.getByText('대시보드')).toBeInTheDocument()
   })
@@ -83,14 +81,16 @@ describe('Sidebar 기능 게이팅', () => {
     expect(screen.getByText('BETA')).toBeInTheDocument()
   })
 
-  it('2뎁스 메뉴에도 뱃지 — 사이트 관리 → SEO 설정 (T-221)', () => {
+  it('2뎁스 메뉴에도 뱃지 — 사이트 설정 → SEO 설정 (T-221)', () => {
     useFeatureStore.setState({
       loaded: true,
       flags: { SEO_WIZARD: true },
       features: [meta({ key: 'SEO_WIZARD', is_beta: true })],
     })
     renderSidebar('/admin/site/seo')
-    expect(within(screen.getByRole('link', { name: /SEO 설정/ })).getByText('BETA')).toBeInTheDocument()
+    expect(
+      within(screen.getByRole('link', { name: /SEO 설정/ })).getByText('BETA')
+    ).toBeInTheDocument()
   })
 
   it('NEW 뱃지 노출 (released_at 7일 이내)', () => {
@@ -109,11 +109,11 @@ describe('Sidebar 기능 게이팅', () => {
   })
 })
 
-describe('게시판 관리 2뎁스 메뉴', () => {
+describe('게시판 2뎁스 메뉴', () => {
   beforeEach(() => useFeatureStore.getState().reset())
   afterEach(() => useFeatureStore.getState().reset())
 
-  const group = () => screen.getByRole('button', { name: '게시판 관리' })
+  const group = () => screen.getByRole('button', { name: '게시판' })
 
   it('다른 화면에서는 접혀 있고, 누르면 하위 메뉴가 나온다 (누르기만 해서는 이동하지 않음)', async () => {
     renderSidebar('/admin/dashboard')
@@ -123,15 +123,21 @@ describe('게시판 관리 2뎁스 메뉴', () => {
     await userEvent.click(group())
 
     expect(group()).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getByRole('link', { name: '게시판 목록' })).toHaveAttribute('href', '/admin/boards')
-    expect(screen.getByRole('link', { name: '게시글 관리' })).toHaveAttribute('href', '/admin/posts')
+    expect(screen.getByRole('link', { name: '게시판 목록' })).toHaveAttribute(
+      'href',
+      '/admin/boards'
+    )
+    expect(screen.getByRole('link', { name: '게시글 관리' })).toHaveAttribute(
+      'href',
+      '/admin/posts'
+    )
     // 지금 화면은 그대로
     expect(screen.getByRole('link', { name: '대시보드' })).toHaveAttribute('aria-current', 'page')
   })
 
   it('한 번에 하나만 펼친다 — 다른 메뉴를 펼치면 앞의 것은 닫힌다 (T-323)', async () => {
     renderSidebar('/admin/boards')
-    const site = () => screen.getByRole('button', { name: '사이트 관리' })
+    const site = () => screen.getByRole('button', { name: '사이트 설정' })
     expect(group()).toHaveAttribute('aria-expanded', 'true')
     expect(site()).toHaveAttribute('aria-expanded', 'false')
 
@@ -179,14 +185,11 @@ describe('게시판 관리 2뎁스 메뉴', () => {
   it('하위 메뉴는 6개 — 게시판별 화면은 게시판을 고른 뒤 탭으로 (T-229)', () => {
     renderSidebar('/admin/boards')
     const list = screen.getByRole('link', { name: '게시판 목록' }).closest('ul')!
-    expect(within(list).getAllByRole('link').map((a) => a.textContent)).toEqual([
-      '게시판 목록',
-      '게시판 만들기',
-      '게시글 관리',
-      '신고된 글',
-      '휴지통',
-      '변경 기록',
-    ])
+    expect(
+      within(list)
+        .getAllByRole('link')
+        .map((a) => a.textContent)
+    ).toEqual(['게시판 목록', '게시판 만들기', '게시글 관리', '신고된 글', '휴지통', '변경 기록'])
   })
 
   it('처리 안 한 신고가 있으면 신고된 글 옆에 수를 보인다 (T-229)', async () => {
@@ -202,7 +205,7 @@ describe('게시판 관리 2뎁스 메뉴', () => {
     renderWithQuery(
       <MemoryRouter initialEntries={['/admin/boards']}>
         <Sidebar onClose={onClose} />
-      </MemoryRouter>,
+      </MemoryRouter>
     )
     await userEvent.click(screen.getByRole('link', { name: '게시글 관리' }))
     expect(onClose).toHaveBeenCalled()
@@ -211,38 +214,35 @@ describe('게시판 관리 2뎁스 메뉴', () => {
   it('기능이 꺼지면 메뉴째 숨긴다', () => {
     useFeatureStore.setState({ loaded: true, flags: {}, features: [] })
     renderSidebar('/admin/dashboard')
-    expect(screen.queryByRole('button', { name: '게시판 관리' })).not.toBeInTheDocument()
-    expect(within(screen.getByRole('navigation')).queryByText('게시판 목록')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '게시판' })).not.toBeInTheDocument()
+    expect(
+      within(screen.getByRole('navigation')).queryByText('게시판 목록')
+    ).not.toBeInTheDocument()
   })
 })
 
-describe('사이트 관리 2뎁스 메뉴 (T-221)', () => {
+describe('사이트 설정 2뎁스 메뉴 (T-221)', () => {
   beforeEach(() => useFeatureStore.getState().reset())
   afterEach(() => useFeatureStore.getState().reset())
 
-  const group = () => screen.getByRole('button', { name: '사이트 관리' })
+  const group = () => screen.getByRole('button', { name: '사이트 설정' })
+  // 메뉴 관리는 스튜디오 페이지 탭으로, SNS 설정은 여기로 (T-383)
   const SITE_MENU = [
     ['사이트 기본정보', '/admin/site/info'],
-    ['메뉴 관리', '/admin/site/menu'],
     ['약관 · 정책 관리', '/admin/site/policies'],
     // 홈페이지 팝업 (T-299)
     ['팝업 관리', '/admin/site/popups'],
+    ['SNS 설정', '/admin/sns'],
     ['SEO 설정', '/admin/site/seo'],
     ['AEO 설정', '/admin/site/aeo'],
     ['GEO 설정', '/admin/site/geo'],
   ]
 
-  it('대시보드 바로 아래에 있고, 하위 메뉴 7개를 기획 순서대로', async () => {
+  it('하위 메뉴 7개를 순서대로', async () => {
     renderSidebar('/admin/dashboard')
-    const nav = screen.getByRole('navigation')
-    // 문서 순서대로 찾는다
-    const top = within(nav).getAllByText(/^(대시보드|사이트 관리|페이지 관리)$/)
-    expect(top.map((el) => el.textContent)).toEqual(['대시보드', '사이트 관리', '페이지 관리'])
-
     await userEvent.click(group())
-    const links = within(nav)
-      .getAllByRole('link')
-      .filter((a) => a.getAttribute('href')?.startsWith('/admin/site/'))
+    const list = screen.getByRole('link', { name: '사이트 기본정보' }).closest('ul')!
+    const links = within(list).getAllByRole('link')
     expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual(SITE_MENU)
   })
 
@@ -260,7 +260,7 @@ describe('사이트 관리 2뎁스 메뉴 (T-221)', () => {
       'title',
       'AI 답변 서비스에 브랜드 소개'
     )
-    expect(screen.getByRole('link', { name: '메뉴 관리' })).not.toHaveAttribute('title')
+    expect(screen.getByRole('link', { name: '팝업 관리' })).not.toHaveAttribute('title')
   })
 
   it('예전 단독 메뉴 SEO 설정 · 약관 · 방침은 없다', () => {

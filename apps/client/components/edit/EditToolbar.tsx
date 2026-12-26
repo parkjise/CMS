@@ -10,7 +10,7 @@ import {
   Sparkles,
   X,
 } from 'lucide-react'
-import { useRouter } from 'next/navigation'
+import { useParams, useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { featureOn, useClientAuthStore } from '@/lib/authStore'
 import { useEditStore } from '@/lib/editStore'
@@ -22,6 +22,16 @@ import { PreviewBarHeight } from '@/components/preview/PreviewBarHeight'
 const EDIT_BAR_ID = 'edit-bar'
 
 const ADMIN_URL = process.env.NEXT_PUBLIC_ADMIN_URL ?? 'http://localhost:3001'
+
+/**
+ * 스튜디오에서 열기 (T-383, 스튜디오 기획 6장) — 지금 보는 홈페이지 주소를 페이지 주소로 넘긴다.
+ * 관리자 쪽이 페이지가 아닌 주소(글 상세 등)는 홈으로 연다.
+ */
+export const studioUrl = (path: string[] | string | undefined): string => {
+  const parts = (Array.isArray(path) ? path : path ? [path] : []).map((s) => decodeURIComponent(s))
+  const key = parts.length ? parts.join('/') : 'home'
+  return `${ADMIN_URL}/admin/pages/_design?page=${encodeURIComponent(key)}`
+}
 
 interface EditToolbarProps {
   /** 아직 바꾸지 않은 템플릿 샘플 값 개수 — 0 이면 표시 안 함 (기획서 11.8) */
@@ -35,6 +45,7 @@ export function EditToolbar({ sampleCount = 0 }: EditToolbarProps = {}) {
   const isDirty = useEditStore((s) => s.isDirty)
   const saveAll = useEditStore((s) => s.saveAll)
   const router = useRouter()
+  const params = useParams<{ page_path?: string[]; path?: string[] }>()
   const exitEditMode = useEditStore((s) => s.exitEditMode)
   const isAiPanelOpen = useEditStore((s) => s.isAiPanelOpen)
   const toggleAiPanel = useEditStore((s) => s.toggleAiPanel)
@@ -178,6 +189,15 @@ export function EditToolbar({ sampleCount = 0 }: EditToolbarProps = {}) {
             className="inline-flex items-center gap-1 rounded-[var(--border-radius-base)] px-2 py-1 text-xs hover:bg-black/10"
           >
             <span>관리자 페이지</span>
+            <ExternalLink className="h-3 w-3" />
+          </a>
+          <a
+            href={studioUrl(params?.page_path ?? params?.path)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 rounded-[var(--border-radius-base)] px-2 py-1 text-xs hover:bg-black/10"
+          >
+            <span>스튜디오에서 열기</span>
             <ExternalLink className="h-3 w-3" />
           </a>
           {sampleCount > 0 && (

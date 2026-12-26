@@ -1,8 +1,13 @@
 import { useEffect, useState } from 'react'
-import { Link, NavLink, useLocation } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { ChevronDown, X, ExternalLink, LogOut, Layers } from 'lucide-react'
-import { REPORTS_PATH, isChildActive } from './navigation'
-import type { LucideIcon } from 'lucide-react'
+import {
+  type AdminNavChild,
+  type AdminNavItem,
+  REPORTS_PATH,
+  isChildActive,
+  isTopActive,
+} from './navigation'
 import { useReportedPosts } from '@/hooks/useBoards'
 import { useAuthStore } from '@/stores/authStore'
 import { type NavBadge, useNavBadge, useVisibleNavigation } from '@/lib/navItems'
@@ -10,20 +15,9 @@ import { appPath } from '@/lib/appPath'
 
 const CLIENT_BASE_URL = import.meta.env.VITE_CLIENT_BASE_URL ?? 'http://localhost:3000'
 
-interface NavChild {
-  to: string
-  label: string
-  /** 마우스를 올리면 보이는 한 줄 설명 (T-230) */
-  hint?: string
-}
-
-interface NavItem {
-  to: string
-  icon: LucideIcon
-  label: string
-  /** 있으면 눌러서 펼치는 2뎁스 메뉴 — 항목 자체는 이동하지 않는다 */
-  children?: NavChild[]
-}
+type NavChild = AdminNavChild
+/** children 이 있으면 눌러서 펼치는 2뎁스 메뉴 — 항목 자체는 이동하지 않는다 */
+type NavItem = AdminNavItem
 
 interface SidebarProps {
   onClose?: () => void
@@ -88,6 +82,14 @@ function NavGroup({ item, children, open, onToggle, onNavigate }: NavGroupProps)
   const inside = isInside(pathname, children)
   const Icon = item.icon
   const listId = `nav-group-${item.to.replaceAll('/', '-')}`
+  const basic = children.filter((child) => !child.advanced)
+  const advanced = children.filter((child) => child.advanced)
+  // 지금 화면이 고급 메뉴 안이면 펼쳐 둔다
+  const [advancedOpen, setAdvancedOpen] = useState(() => isInside(pathname, advanced))
+  useEffect(() => {
+    if (isInside(pathname, advanced)) setAdvancedOpen(true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname])
 
   return (
     <div>
@@ -100,6 +102,8 @@ function NavGroup({ item, children, open, onToggle, onNavigate }: NavGroupProps)
       >
         <Icon size={18} aria-hidden="true" />
         <span className="flex-1 text-left">{item.label}</span>
+        {/* 접혀 있을 때는 하위 메뉴 뱃지를 묶음에 (월간 리포트 BETA 등, T-383) */}
+        {!open && <Badge badge={children.map(({ to }) => badgeOf(to)).find(Boolean) ?? null} />}
         <ChevronDown
           size={16}
           aria-hidden="true"
@@ -108,7 +112,7 @@ function NavGroup({ item, children, open, onToggle, onNavigate }: NavGroupProps)
       </button>
       {open && (
         <ul id={listId} className="mt-0.5 space-y-0.5">
-          {children.map(({ to, label, hint }) => (
+          {basic.map(({ to, label, hint }) => (
             <li key={to}>
               {/* NavLink 는 주소 앞부분만 맞아도 켜져서, 켜짐은 isChildActive 로만 정한다 (T-187) */}
               <Link
@@ -129,6 +133,48 @@ function NavGroup({ item, children, open, onToggle, onNavigate }: NavGroupProps)
               </Link>
             </li>
           ))}
+          {/* [고급] — 자주 안 쓰는 메뉴를 접는다 (T-383) */}
+          {advanced.length > 0 && (
+            <li>
+              <button
+                type="button"
+                aria-expanded={advancedOpen}
+                aria-controls={`${listId}-advanced`}
+                onClick={() => setAdvancedOpen((v) => !v)}
+                className="flex w-full items-center gap-2 rounded-lg py-2 pl-10 pr-3 text-left text-xs font-semibold text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+              >
+                <span className="flex-1">고급</span>
+                <ChevronDown
+                  size={14}
+                  aria-hidden="true"
+                  className={`transition-transform ${advancedOpen ? 'rotate-180' : ''}`}
+                />
+              </button>
+              {advancedOpen && (
+                <ul id={`${listId}-advanced`} className="space-y-0.5">
+                  {advanced.map(({ to, label, hint }) => (
+                    <li key={to}>
+                      <Link
+                        to={to}
+                        title={hint}
+                        onClick={onNavigate}
+                        aria-current={isChildActive(pathname, to, children) ? 'page' : undefined}
+                        className={[
+                          'flex items-center gap-2 rounded-lg py-2 pl-10 pr-3 text-sm transition-colors',
+                          isChildActive(pathname, to, children)
+                            ? 'bg-blue-50 font-medium text-blue-700'
+                            : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+                        ].join(' ')}
+                      >
+                        <span className="flex-1">{label}</span>
+                        <Badge badge={badgeOf(to)} />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          )}
         </ul>
       )}
     </div>
@@ -201,16 +247,18 @@ export function Sidebar({ onClose }: SidebarProps) {
             )
           const badge = badgeOf(to)
           return (
-            <NavLink
+            // 켜짐은 isTopActive 로 — [디자인 편집]은 스튜디오 화면 전부에서 켠다 (T-383)
+            <Link
               key={to}
               to={to}
               onClick={onClose}
-              className={({ isActive }) => itemClass(isActive)}
+              aria-current={isTopActive(pathname, to) ? 'page' : undefined}
+              className={itemClass(isTopActive(pathname, to))}
             >
               <Icon size={18} aria-hidden="true" />
               <span className="flex-1">{label}</span>
               <Badge badge={badge} />
-            </NavLink>
+            </Link>
           )
         })}
       </nav>

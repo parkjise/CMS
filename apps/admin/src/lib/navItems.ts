@@ -1,4 +1,5 @@
 import { ADMIN_NAVIGATION } from '@/components/layout/navigation'
+import { PAGES_DESIGN_PATH } from '@/lib/pageKey'
 import { useAuthStore } from '@/stores/authStore'
 import { useFeatureStore } from '@/stores/featureStore'
 
@@ -9,6 +10,8 @@ import { useFeatureStore } from '@/stores/featureStore'
  */
 export const NAV_FEATURE_MAP: Record<string, string> = {
   '/admin/pages': 'SECTION_EDITOR',
+  // 왼쪽 메뉴 [디자인 편집] — 스튜디오 (T-383)
+  [PAGES_DESIGN_PATH]: 'SECTION_EDITOR',
   // 페이지 추가 하위 메뉴 — 직접 만든 페이지 스위치가 꺼져 있으면 숨긴다 (T-339)
   '/admin/pages/_new': 'CUSTOM_PAGES',
   '/admin/contents': 'CONTENT_MANAGE',
@@ -51,12 +54,14 @@ export function useNavVisibility(): (to: string) => boolean {
   }
 }
 
-/** 사이드바에 보이는 메뉴 — 2뎁스까지 거른다 (T-221) */
+/** 사이드바에 보이는 메뉴 — 2뎁스까지 거르고, 다 숨은 묶음(분석 등)은 뺀다 (T-221 · T-383) */
 export function useVisibleNavigation() {
   const isVisible = useNavVisibility()
-  return ADMIN_NAVIGATION.filter(({ to }) => isVisible(to)).map((item) =>
-    item.children ? { ...item, children: item.children.filter(({ to }) => isVisible(to)) } : item
-  )
+  return ADMIN_NAVIGATION.filter(({ to }) => isVisible(to))
+    .map((item) =>
+      item.children ? { ...item, children: item.children.filter(({ to }) => isVisible(to)) } : item
+    )
+    .filter((item) => !item.children || item.children.length > 0)
 }
 
 /** 기능이 켜져 있는지 — 불러오기 전 · 실패 시에는 켜진 것으로 (서버가 다시 막는다) */

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
-import { ADMIN_NAVIGATION, isChildActive } from '@/components/layout/navigation'
+import { ADMIN_NAVIGATION } from '@/components/layout/navigation'
 import { lastPageKey, rememberLastPage } from '@/lib/pageKey'
 
 // 페이지 관리 하위 메뉴 (T-338, 2026-12-17 사용자 요청) — 페이지 추가 · 디자인 편집 · 버전 관리 · 발행 이력
@@ -32,12 +32,10 @@ vi.mock('@/hooks/usePublish', async (importOriginal) => ({
 }))
 vi.mock('@/components/pages/PublishControls', () => ({ PublishControls: () => null }))
 
-import { DesignPickerPage, VersionsPickerPage } from '@/pages/PagePickerPage'
+import { DesignPickerPage, OpenStudioPage, VersionsPickerPage } from '@/pages/PagePickerPage'
 import { PublishHistoryPage } from '@/pages/PublishHistoryPage'
 
 const Where = () => <p data-testid="where">{useLocation().pathname}</p>
-
-const pagesGroup = ADMIN_NAVIGATION.find((item) => item.to === '/admin/pages')
 
 describe('페이지 관리 하위 메뉴 (T-338)', () => {
   beforeEach(() => {
@@ -45,29 +43,53 @@ describe('페이지 관리 하위 메뉴 (T-338)', () => {
     publications.mockReset().mockReturnValue([])
   })
 
-  it('페이지 목록 · 페이지 추가 · 디자인 편집 · 버전 관리 · 발행 이력', () => {
-    expect(pagesGroup?.children?.map((c) => c.label)).toEqual([
-      '페이지 목록',
-      '페이지 추가',
+  it('왼쪽 메뉴는 스튜디오 기획 6장대로 — 페이지 관리 묶음 대신 [디자인 편집] 한 줄 (T-383)', () => {
+    expect(ADMIN_NAVIGATION.map((item) => item.label)).toEqual([
+      '대시보드',
       '디자인 편집',
-      '버전 관리',
-      '발행 이력',
+      '콘텐츠',
+      '게시판',
+      '문의',
+      '사이트 설정',
+      '템플릿',
+      '분석',
+      '요금제',
+      '팀원',
     ])
+    const design = ADMIN_NAVIGATION.find((item) => item.label === '디자인 편집')
+    expect(design).toMatchObject({ to: '/admin/pages/_design' })
+    expect(design?.children).toBeUndefined()
+  })
+
+  it('[디자인 편집]은 고르는 화면 없이 마지막으로 연 페이지의 스튜디오를 연다 (T-383)', () => {
+    rememberLastPage('about')
+    render(
+      <MemoryRouter initialEntries={['/admin/pages/_design']}>
+        <Routes>
+          <Route path="/admin/pages/_design" element={<OpenStudioPage />} />
+          <Route path="*" element={<Where />} />
+        </Routes>
+      </MemoryRouter>
+    )
+    expect(screen.getByTestId('where')).toHaveTextContent('/admin/pages/about/design')
   })
 
   it.each([
-    ['/admin/pages', '/admin/pages'],
-    ['/admin/pages/about', '/admin/pages'],
-    ['/admin/pages/about/sections/s1', '/admin/pages'],
-    ['/admin/pages/about/design', '/admin/pages/_design'],
-    ['/admin/pages/about/versions', '/admin/pages/_versions'],
-    ['/admin/pages/_new', '/admin/pages/_new'],
-    ['/admin/pages/_history', '/admin/pages/_history'],
-  ])('%s 에서는 %s 하나만 켜진다', (path, active) => {
-    const children = pagesGroup?.children ?? []
-    expect(children.filter((c) => isChildActive(path, c.to, children)).map((c) => c.to)).toEqual([
-      active,
-    ])
+    ['?page=about', '/admin/pages/about/design'],
+    // 페이지가 아닌 홈페이지 주소(글 상세 등)는 홈
+    ['?page=notice%2F12', '/admin/pages/home/design'],
+    ['', '/admin/pages/home/design'],
+  ])('홈페이지 [스튜디오에서 열기] %s → %s (T-383)', (search, path) => {
+    rememberLastPage('gone')
+    render(
+      <MemoryRouter initialEntries={[`/admin/pages/_design${search}`]}>
+        <Routes>
+          <Route path="/admin/pages/_design" element={<OpenStudioPage />} />
+          <Route path="*" element={<Where />} />
+        </Routes>
+      </MemoryRouter>
+    )
+    expect(screen.getByTestId('where')).toHaveTextContent(path)
   })
 
   it('페이지 고르기는 목록형 · 카드형 — 위쪽 아이콘으로 바꾸고 기억한다 (T-341)', async () => {
