@@ -139,7 +139,7 @@ export function DesignToolbar({ page, version }: DesignToolbarProps) {
           <span className="max-[1440px]:hidden">미리보기</span>
         </button>
         {/* 발행 (T-275) — 기다리던 변경을 먼저 저장하고 발행 */}
-        <PublishControls page={page} beforePublish={flush} size="sm" collapseOnMobile />
+        <PublishControls page={page} beforePublish={flush} size="sm" collapseOnMobile withFloating />
       </div>
     </header>
   )

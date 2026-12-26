@@ -206,6 +206,7 @@ export function QuickMenu({ tenantSlug, links, topics, privacyHref, placement }:
         className={`luma-float-quick${custom && placement?.direction === 'horizontal' ? ' luma-float-quick--row' : ''}`}
         aria-label="빠른 메뉴 및 상단 이동"
         data-floating=""
+        data-floating-key="quick_menu"
         {...floatingAttrs(placement?.item)}
       >
         <div className="luma-float-quick__box">

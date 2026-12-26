@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { FloatingDrag } from '@/components/design/FloatingDrag'
 import { sectionStyleCss } from '@/lib/widgetStyle'
 import { BasicHandles } from './BasicHandles'
 import {
@@ -90,6 +91,12 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
       if ((e.target as Element | null)?.closest?.('[data-design-editing]')) return
       // 손잡이는 끄는 것 — 선택을 바꾸지 않는다 (T-378c)
       if ((e.target as Element | null)?.closest?.('[data-design-handle]')) return
+      // 떠 있는 요소 — 고르기 · 끌기는 FloatingDrag 가 (T-380c), 링크는 열지 않는다
+      if ((e.target as Element | null)?.closest?.('[data-floating-key]')) {
+        e.preventDefault()
+        e.stopPropagation()
+        return
+      }
       e.preventDefault()
       e.stopPropagation()
       const insert = (e.target as Element | null)?.closest?.('[data-design-insert]')
@@ -264,6 +271,7 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
       {locked && <Locked area={locked.kind} box={locked.box} />}
       {editable && slot && <InsertLine slot={slot} />}
       {/* 기본 블록 손잡이 (T-378c) — 고칠 수 있을 때, 고른 블록이 버튼 · 이미지면 */}
+      <FloatingDrag editable={editable} post={post} />
       {editable && selected && <BasicHandles key={selected.sectionId} sectionId={selected.sectionId} post={post} />}
     </>
   )

@@ -127,6 +127,7 @@ export function FloatingButtons({
     <>
       <div
         data-testid="floating-buttons"
+        data-floating-key="buttons"
         className={`pointer-events-none fixed bottom-6 z-50 flex flex-col gap-3 ${
           side === 'left' ? 'left-6 items-start' : 'right-6 items-end'
         }`}
@@ -152,6 +153,7 @@ export function FloatingButtons({
         <div
           className={`pointer-events-none fixed bottom-6 z-50 ${kakaoSide === 'left' ? 'left-6' : 'right-6'}`}
           data-testid={`kakao-${kakaoSide}`}
+          data-floating-key="kakao"
         >
           {kakaoButton}
         </div>
@@ -275,6 +277,7 @@ function PlacedButtons({
       key={key}
       data-testid={`floating-${key}`}
       data-floating=""
+      data-floating-key={key}
       {...attrs}
       className={`pointer-events-none fixed bottom-6 z-50 flex flex-col gap-3 ${corner(cornerSide)}`}
     >

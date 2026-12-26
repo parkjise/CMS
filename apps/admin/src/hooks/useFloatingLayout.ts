@@ -1,7 +1,9 @@
+import { useCallback, useEffect, useRef } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { FloatingLayout, PopupLayout } from '@cms/types'
 import { POPUPS_KEY } from '@/hooks/usePopups'
 import { api } from '@/lib/api'
+import { savable } from '@/lib/floatingStudio'
 
 /**
  * 떠 있는 요소 위치 (T-379, 스튜디오 기획 5장 · 7장) — 서버 `/site-settings/floating`.
@@ -82,4 +84,64 @@ export function usePublishFloating() {
       void queryClient.invalidateQueries({ queryKey: POPUPS_KEY })
     },
   })
+}
+
+/** 저장 뒤 초안이 캔버스에 보이기까지 — 거리 칸을 연달아 고칠 때 한 번만 저장 */
+export const FLOATING_SAVE_DELAY = 400
+
+/**
+ * 스튜디오에서 떠 있는 요소 고치기 (T-380c) — 화면 값은 바로 바꾸고, 서버 초안은 잠깐 뒤 한 번에.
+ * 저장되면 `onSaved` (캔버스 다시 그리기), 실패하면 `onError` 뒤 서버 값으로 되돌린다.
+ */
+export function useFloatingEditor({ onSaved, onError }: { onSaved?: () => void; onError?: () => void } = {}) {
+  const queryClient = useQueryClient()
+  const view = useFloatingLayout()
+  const save = useSaveFloatingDraft()
+  const timer = useRef<number | undefined>(undefined)
+  const pending = useRef<FloatingLayout | null>(null)
+  const callbacks = useRef({ onSaved, onError })
+  callbacks.current = { onSaved, onError }
+
+  const flush = useCallback(async () => {
+    window.clearTimeout(timer.current)
+    const layout = pending.current
+    pending.current = null
+    if (!layout) return
+    try {
+      await save.mutateAsync({ layout })
+      callbacks.current.onSaved?.()
+    } catch {
+      callbacks.current.onError?.()
+      void queryClient.invalidateQueries({ queryKey: FLOATING_KEY })
+    }
+    // save 는 매번 새 객체 — mutateAsync 만 쓴다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [queryClient, save.mutateAsync])
+
+  const change = useCallback(
+    (layout: FloatingLayout) => {
+      queryClient.setQueryData<FloatingView>(FLOATING_KEY, (prev) =>
+        prev ? { ...prev, layout, has_draft: true } : prev
+      )
+      window.clearTimeout(timer.current)
+      // 열 곳을 넣기 전인 퀵메뉴 버튼 — 다 채우면 그때 저장
+      if (!savable(layout)) {
+        pending.current = null
+        return
+      }
+      pending.current = layout
+      timer.current = window.setTimeout(() => void flush(), FLOATING_SAVE_DELAY)
+    },
+    [queryClient, flush]
+  )
+
+  // 화면을 떠날 때 기다리던 값도 저장
+  useEffect(
+    () => () => {
+      if (pending.current) void flush()
+    },
+    [flush]
+  )
+
+  return { view, layout: view.data?.layout ?? null, change, flush, saving: save.isPending }
 }

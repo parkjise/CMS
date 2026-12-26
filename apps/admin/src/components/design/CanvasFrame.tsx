@@ -21,6 +21,9 @@ import {
   zoomAround,
 } from '@/lib/designCanvas'
 import { buildDesignCanvasUrl, clientOrigin } from '@/lib/previewUrl'
+import type { FloatingKey } from '@cms/types'
+import { useFloatingEditor } from '@/hooks/useFloatingLayout'
+import { FLOATING_KEYS, droppedBox, placementFromBox, setPlacement } from '@/lib/floatingStudio'
 import { useAuthStore } from '@/stores/authStore'
 import { type DesignDevice, useDesignStore } from '@/stores/designStore'
 import { CanvasToolbar } from '@/components/design/CanvasToolbar'
@@ -384,6 +387,19 @@ function DesignFrame({ device, src, pageId, title, sections, current, onExpired 
     sectionsRef.current = sections
   }, [sections])
 
+  // 떠 있는 요소 끌어 놓기 (T-380c) — 초안에 저장한 뒤 캔버스를 다시 그린다
+  const { layout: floatingLayout, change: changeFloating } = useFloatingEditor({
+    onSaved: reloadCanvas,
+    onError: () => {
+      toast.error('위치를 저장하지 못했어요. 다시 시도해 주세요.')
+      reloadCanvas()
+    },
+  })
+  const floatingRef = useRef(floatingLayout)
+  useEffect(() => {
+    floatingRef.current = floatingLayout
+  }, [floatingLayout])
+
   // 새 주소면 다시 준비를 기다린다
   useEffect(() => setReady(false), [src])
 
@@ -416,6 +432,19 @@ function DesignFrame({ device, src, pageId, title, sections, current, onExpired 
             : null
         if (op) apply(op, { reload: true })
         else reloadCanvas()
+      }
+      // 떠 있는 요소 (T-380c) — 누르면 고르기, 끌어 놓으면 그 자리를 초안에
+      if (msg.type === 'floating' && msg.field && FLOATING_KEYS.has(msg.field)) {
+        const current = floatingRef.current
+        const raw = msg.field as FloatingKey
+        const key: FloatingKey = current?.grouped && raw !== 'quick_menu' ? 'buttons' : raw
+        if (view === 'both') setDevice(device)
+        useDesignStore.getState().setFloatingTarget(key)
+        const box = canEdit && current ? droppedBox(msg.value) : null
+        if (box && current) {
+          const placement = placementFromBox(box, { width: box.vw, height: box.vh })
+          changeFloating(setPlacement(current, key, device === 'mobile' ? 'mobile' : 'pc', placement))
+        }
       }
       // 템플릿 색 — 글자색 견본 (T-378b)
       if (msg.type === 'palette') useDesignStore.getState().setPalette(paletteOf(msg.value))
@@ -451,7 +480,7 @@ function DesignFrame({ device, src, pageId, title, sections, current, onExpired 
     }
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
-  }, [select, setDevice, view, device, canEdit, openDialog, apply, reloadCanvas, onExpired])
+  }, [select, setDevice, view, device, canEdit, openDialog, apply, reloadCanvas, onExpired, changeFloating])
 
   // 디자인 탭 값은 저장 전에도 캔버스에 바로 (T-272) — 준비되면 전부, 그 뒤엔 바뀐 섹션만
   const postedStyles = useRef(new Map<string, string>())
