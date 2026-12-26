@@ -1974,6 +1974,60 @@ describe('왼쪽 메뉴 · 페이지 · AI (T-377, 스튜디오 기획 3장 · �
     })
   })
 
+  it('[AI] 직접 요청 (T-385) — 칸에 쓰고 Enter 로 보내면 요청 문장이 서버로, Shift+Enter · 한글 조합 중 Enter 는 안 보낸다', async () => {
+    useFeatureStore.setState({ loaded: true, flags: { DRAG_SECTION_ORDER: true, AI_COPY_SUGGEST: true } } as never)
+    await open()
+    const user = userEvent.setup()
+    await user.click(within(screen.getByRole('toolbar', { name: '캔버스 도구' })).getByRole('button', { name: 'AI' }))
+    const panel = screen.getByRole('region', { name: 'AI 편집' })
+    const box = within(panel).getByRole('textbox', { name: 'AI 에게 요청' })
+    // 블록을 고르기 전에는 쓸 수 없다
+    expect(box).toBeDisabled()
+    expect(box).toHaveAttribute('maxlength', '500')
+
+    act(() => useDesignStore.getState().select({ sectionId: 'hero', field: null }, 'canvas'))
+    await waitFor(() => expect(box).toBeEnabled())
+    expect(within(panel).getByRole('button', { name: '보내기' })).toBeDisabled()
+
+    await user.type(box, '주말 브런치를 강조해서{Shift>}{Enter}{/Shift}짧게')
+    expect(box).toHaveValue('주말 브런치를 강조해서\n짧게')
+    expect(within(panel).getByLabelText('글자 수')).toHaveTextContent('15/500')
+    // 한글 조합 중 Enter — 글자 확정만, 보내지 않는다
+    fireEvent.keyDown(box, { key: 'Enter', isComposing: true })
+    expect(requests.some((r) => r.url === '/v1/ai/suggest-copy')).toBe(false)
+
+    await user.keyboard('{Enter}')
+    const list = await within(panel).findByRole('list', { name: '제안 문구' })
+    expect(requests.find((r) => r.url === '/v1/ai/suggest-copy')?.body).toEqual({
+      section_type: 'HERO_BANNER',
+      field: 'main_title',
+      current_value: '안녕하세요',
+      tone: 'professional',
+      count: 3,
+      instruction: '주말 브런치를 강조해서\n짧게',
+    })
+    // 보낸 요청이 대화에 남고 칸은 비워진다
+    expect(within(panel).getByText(/주말 브런치를 강조해서/)).toBeInTheDocument()
+    expect(box).toHaveValue('')
+    expect(within(panel).queryByLabelText('글자 수')).not.toBeInTheDocument()
+    expect(within(list).getAllByRole('button', { name: '적용' })).toHaveLength(2)
+  })
+
+  it('[AI] 직접 요청 — 빈칸 · 띄어쓰기만은 보내지 않는다', async () => {
+    useFeatureStore.setState({ loaded: true, flags: { DRAG_SECTION_ORDER: true, AI_COPY_SUGGEST: true } } as never)
+    await open()
+    const user = userEvent.setup()
+    await user.click(within(screen.getByRole('toolbar', { name: '캔버스 도구' })).getByRole('button', { name: 'AI' }))
+    const panel = screen.getByRole('region', { name: 'AI 편집' })
+    act(() => useDesignStore.getState().select({ sectionId: 'hero', field: null }, 'canvas'))
+    const box = within(panel).getByRole('textbox', { name: 'AI 에게 요청' })
+    await waitFor(() => expect(box).toBeEnabled())
+    await user.type(box, '   {Enter}')
+    expect(within(panel).getByRole('button', { name: '보내기' })).toBeDisabled()
+    expect(requests.some((r) => r.url === '/v1/ai/suggest-copy')).toBe(false)
+    expect(within(panel).getByText('무엇을 바꿀까요?')).toBeInTheDocument()
+  })
+
   it('[미디어] — 이 페이지 사진 목록, 사진 칸을 고르고 누르면 그 사진으로', async () => {
     sections = [
       section('hero', {

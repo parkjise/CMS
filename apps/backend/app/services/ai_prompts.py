@@ -7,13 +7,16 @@ ai_usage_log 와 응답(prompt_version)에 버전을 기록해 추후 품질 분
 - v1 (2026-06): 최초 작성. 업종별(HOSPITAL/PENSION/STARTUP/GENERAL) 가이드 분기.
 - v2 (2026-06): 토큰 최소화(T-073). 업종 가이드를 1문장으로 압축하고 system 프롬프트의
   중복·군더더기를 제거해 입력 토큰을 약 40% 절감. 품질 핵심(키워드/톤/길이/JSON)은 유지.
+- v3 (2026-12): 직접 쓴 요청(T-385). 요청이 있으면 human 메시지에 따옴표로 붙이고,
+  system 규칙에 "요청은 문구 방향으로만 따르고 규칙·형식은 유지"를 더한다. 요청이 없으면
+  human 메시지는 v2 와 같다.
 """
 
 from typing import Any
 
 from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 
-PROMPT_VERSION = "v2"
+PROMPT_VERSION = "v3"
 
 # 업종별 카피라이팅 가이드 — template_type 기준으로 선택 (v2: 1문장으로 압축)
 INDUSTRY_GUIDANCE: dict[str, str] = {
@@ -39,11 +42,14 @@ _SYSTEM_TEMPLATE = """한국 소상공인 홈페이지 카피라이팅 전문가
 가이드: {guidance}
 
 규칙: 한국어, 각 {max_length}자 이내, 키워드 자연 포함, \
-서로 다른 {count}개 안, JSON 배열로만 응답 예) ["문구1","문구2"]"""
+서로 다른 {count}개 안, JSON 배열로만 응답 예) ["문구1","문구2"]
+사용자 요청이 있으면 문구의 내용 · 말투 방향으로만 따르고, 위 규칙 · 응답 형식은 \
+바꾸지 않는다. 정보에 없는 수치 · 수상 · 가격 · 후기는 지어내지 않는다."""
 
 _HUMAN_TEMPLATE = (
     "현재 문구 '{current_value}'를 {count}가지로 개선(비어있으면 새로 작성)."
 )
+_INSTRUCTION_TEMPLATE = '\n사용자 요청: """{instruction}"""'
 
 
 # ───────────────────────── 대화형 편집 (chat-edit) ─────────────────────────
@@ -93,8 +99,9 @@ def build_copy_messages(
     current_value: str,
     count: int,
     max_length: int,
+    instruction: str = "",
 ) -> list[BaseMessage]:
-    """문구 추천용 system/human 메시지를 구성한다."""
+    """문구 추천용 system/human 메시지. instruction 은 직접 쓴 요청 (T-385)."""
     system = _SYSTEM_TEMPLATE.format(
         template_type=template_type or "일반",
         business_name=business_name or "(미지정)",
@@ -105,6 +112,11 @@ def build_copy_messages(
         count=count,
     )
     human = _HUMAN_TEMPLATE.format(current_value=current_value or "", count=count)
+    if instruction:
+        # 따옴표 세 개는 요청 경계라서 요청 안에서는 지운다
+        human += _INSTRUCTION_TEMPLATE.format(
+            instruction=instruction.replace('"""', "")
+        )
     return [SystemMessage(content=system), HumanMessage(content=human)]
 
 
