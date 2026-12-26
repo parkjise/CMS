@@ -15,11 +15,14 @@ export const DRAG_SNAP = 8
 /** 이만큼 안 움직였으면 끌기가 아니라 고르기 */
 export const DRAG_THRESHOLD = 4
 
-/** 누른 곳에서 옮길 떠 있는 요소 — 이름이 있는 조상 중 화면에 고정된 것 (편집 모드 버튼은 빼고) */
+/**
+ * 누른 곳에서 옮길 떠 있는 요소 — 이름이 있는 조상 중 화면에 고정된 것 (편집 모드 버튼은 빼고).
+ * 가운데 나란히 놓인 팝업처럼 고정된 줄 안에 있는 것은 `data-floating-drag` 로 표시한다 (T-381)
+ */
 export function floatingElementOf(target: Element | null, win: Window): HTMLElement | null {
   let el = target?.closest?.<HTMLElement>('[data-floating-key]') ?? null
   while (el) {
-    if (win.getComputedStyle(el).position === 'fixed') return el
+    if (el.hasAttribute('data-floating-drag') || win.getComputedStyle(el).position === 'fixed') return el
     el = el.parentElement?.closest<HTMLElement>('[data-floating-key]') ?? null
   }
   return null

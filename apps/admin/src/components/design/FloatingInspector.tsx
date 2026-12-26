@@ -9,28 +9,25 @@ import {
   type ButtonKey,
   FLOATING_LABELS,
   type FloatingDevice,
-  GRID,
   QUICK_BUTTON_KEYS,
   QUICK_BUTTON_LABELS,
   STARTER_QUICK,
-  cellOf,
   duplicatedInQuickMenu,
   isOn,
   itemOf,
   moveQuickButton,
-  placementAt,
   placementOf,
   quickButtonProblem,
   setConsultLink,
   setEnabled,
   setGrouped,
-  setOffset,
   setPlacement,
   setQuickMenu,
   setVisibleOn,
   toggleQuickButton,
   updateQuickButton,
 } from '@/lib/floatingStudio'
+import { PlacementEditor } from '@/components/design/PlacementEditor'
 import { useDesignStore } from '@/stores/designStore'
 
 interface FloatingInspectorProps {
@@ -52,6 +49,10 @@ export function FloatingInspector({ floatingKey, pageKey, pageTitle }: FloatingI
   const tpl = useFloatingTemplate()
   const device = useDesignStore((s) => s.device)
   const setDevice = useDesignStore((s) => s.setDevice)
+  const view = useDesignStore((s) => s.view)
+  const setView = useDesignStore((s) => s.setView)
+  // 나란히 볼 때는 고칠 기기만, 아니면 캔버스도 그 화면으로
+  const pickDevice = (d: 'pc' | 'mobile') => (view === 'both' ? setDevice(d) : setView(d))
   const setTarget = useDesignStore((s) => s.setFloatingTarget)
   const reloadCanvas = useDesignStore((s) => s.reloadCanvas)
   const { layout, change } = useFloatingEditor({
@@ -64,7 +65,6 @@ export function FloatingInspector({ floatingKey, pageKey, pageTitle }: FloatingI
 
   const item = itemOf(layout, floatingKey)
   const placement = placementOf(item, dev)
-  const cell = cellOf(placement)
   const isButton = (BUTTON_KEYS as readonly string[]).includes(floatingKey)
   const visibleHere = !item.hidden_pages.includes(pageKey)
   const dupes = duplicatedInQuickMenu(layout, tpl)
@@ -91,7 +91,7 @@ export function FloatingInspector({ floatingKey, pageKey, pageTitle }: FloatingI
             type="button"
             role="radio"
             aria-checked={dev === d}
-            onClick={() => setDevice(d)}
+            onClick={() => pickDevice(d)}
             className={`h-7 rounded-md text-xs font-semibold ${dev === d ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}
           >
             {d === 'pc' ? 'PC' : '모바일'}
@@ -99,85 +99,12 @@ export function FloatingInspector({ floatingKey, pageKey, pageTitle }: FloatingI
         ))}
       </div>
 
-      <section aria-labelledby="fe-place">
-        <span id="fe-place" className={LABEL}>
-          위치
-        </span>
-        <div role="radiogroup" aria-label="9칸 위치" className="grid w-28 grid-cols-3 gap-1">
-          {GRID.map((g) => {
-            const checked = cell?.x === g.x && cell?.y === g.y
-            return (
-              <button
-                key={g.label}
-                type="button"
-                role="radio"
-                aria-checked={checked}
-                aria-label={g.label}
-                title={g.label}
-                onClick={() => change(setPlacement(layout, floatingKey, dev, placementAt(g.x, g.y, placement)))}
-                className={`h-8 rounded-md border text-sm ${
-                  checked ? 'border-blue-600 bg-blue-50 text-blue-700' : 'border-[#e6e6e6] text-slate-500 hover:bg-slate-50'
-                }`}
-              >
-                {g.arrow}
-              </button>
-            )
-          })}
-        </div>
-        {placement ? (
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <label className="text-xs text-slate-600">
-              {placement.x_edge === 'right' ? '오른쪽에서' : placement.x_edge === 'left' ? '왼쪽에서' : '가로 가운데'}
-              <input
-                type="number"
-                min={0}
-                max={2000}
-                disabled={placement.x_edge === 'center'}
-                value={placement.x}
-                onChange={(e) => change(setPlacement(layout, floatingKey, dev, setOffset(placement, 'x', Number(e.target.value))))}
-                className={`${INPUT} mt-1 disabled:bg-slate-50`}
-              />
-            </label>
-            <label className="text-xs text-slate-600">
-              {placement.y_unit === '%'
-                ? '위에서 (%)'
-                : placement.y_edge === 'bottom'
-                  ? '아래에서'
-                  : placement.y_edge === 'top'
-                    ? '위에서'
-                    : '세로 가운데'}
-              <input
-                type="number"
-                min={0}
-                max={placement.y_unit === '%' ? 100 : 2000}
-                disabled={placement.y_edge === 'middle'}
-                value={placement.y}
-                onChange={(e) => {
-                  const v = Number(e.target.value)
-                  const next =
-                    placement.y_unit === '%'
-                      ? { ...placement, y: Math.max(0, Math.min(100, Math.round(v || 0))) }
-                      : setOffset(placement, 'y', v)
-                  change(setPlacement(layout, floatingKey, dev, next))
-                }}
-                className={`${INPUT} mt-1 disabled:bg-slate-50`}
-              />
-            </label>
-            <button
-              type="button"
-              onClick={() => change(setPlacement(layout, floatingKey, dev, null))}
-              className="col-span-2 h-8 rounded-md border border-[#e6e6e6] text-xs font-medium text-slate-700 hover:bg-slate-50"
-            >
-              템플릿 기본 자리로
-            </button>
-          </div>
-        ) : (
-          <p className="mt-2 text-xs text-slate-500">지금은 템플릿 기본 자리예요. 9칸을 누르거나 캔버스에서 끌어 옮겨요.</p>
-        )}
-        <p className="mt-2 text-xs text-slate-500">
-          화면 밖으로 나가면 가장자리 8px 안으로 들어오고, 다른 요소와 겹치면 가까운 빈자리로 비켜서요.
-        </p>
-      </section>
+      <PlacementEditor
+        placement={placement}
+        onChange={(next) => change(setPlacement(layout, floatingKey, dev, next))}
+        emptyText="지금은 템플릿 기본 자리예요. 9칸을 누르거나 캔버스에서 끌어 옮겨요."
+        resetLabel="템플릿 기본 자리로"
+      />
 
       <section aria-labelledby="fe-show" className="space-y-2">
         <span id="fe-show" className={LABEL}>

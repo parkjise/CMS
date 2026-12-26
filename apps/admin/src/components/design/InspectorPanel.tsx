@@ -1,5 +1,8 @@
 import { SAVED_DRAFT } from '@/lib/publishStatus'
+import type { FloatingKey } from '@cms/types'
 import { FloatingInspector } from '@/components/design/FloatingInspector'
+import { PopupInspector } from '@/components/design/PopupInspector'
+import { popupIdOf } from '@/lib/floatingStudio'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { EyeOff, FileText, SlidersHorizontal } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
@@ -64,7 +67,11 @@ export function InspectorPanel({ page, sections }: InspectorPanelProps) {
   if (floatingTarget) {
     return (
       <aside aria-label="속성" className="flex h-full flex-col bg-white">
-        <FloatingInspector floatingKey={floatingTarget} pageKey={page.page_key} pageTitle={page.title} />
+        {popupIdOf(floatingTarget) ? (
+          <PopupInspector key={floatingTarget} popupId={popupIdOf(floatingTarget) as string} />
+        ) : (
+          <FloatingInspector floatingKey={floatingTarget as FloatingKey} pageKey={page.page_key} pageTitle={page.title} />
+        )}
       </aside>
     )
   }

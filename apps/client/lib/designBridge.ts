@@ -34,6 +34,8 @@ export type DesignMessageType =
   | 'setting'
   // 캔버스 → 관리자: 떠 있는 요소 고르기 · 끌어 놓기 (field 가 요소 이름, value 가 놓은 상자 JSON, T-380c)
   | 'floating'
+  // 관리자 → 캔버스: 스튜디오에서 고른 팝업 띄우기 (field 가 팝업 id, 없으면 닫기, T-381)
+  | 'popup'
 
 export interface DesignMessage {
   source: typeof DESIGN_SOURCE
@@ -64,6 +66,7 @@ const TYPES: ReadonlySet<string> = new Set([
   'palette',
   'setting',
   'floating',
+  'popup',
 ])
 
 /** 고친 글자 최대 길이 — 서버 목록 칸 한도(20000)와 같게, 넘으면 받지 않는다 */

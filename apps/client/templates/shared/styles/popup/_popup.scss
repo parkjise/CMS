@@ -55,6 +55,56 @@
   }
 }
 
+// ── 위치 · 크기 (T-381) — PC 팝업마다 따로, 휴대폰 아래 시트 ──
+.main-popup-place {
+  position: fixed;
+  z-index: 910;
+}
+
+.main-popup-row {
+  position: fixed;
+  inset: 0;
+  z-index: 910;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 20px;
+  padding: 20px;
+  pointer-events: none;
+
+  &__item {
+    pointer-events: auto;
+  }
+}
+
+.main-popup-wrap--placed {
+  position: relative;
+  top: auto;
+  left: auto;
+  width: 100%;
+  transform: none;
+
+  &.is-visible {
+    transform: none;
+  }
+}
+
+.main-popup-wrap--sheet {
+  @media (max-width: 767.98px) {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    border-radius: 20px 20px 0 0;
+    transform: none;
+
+    &.is-visible {
+      transform: none;
+    }
+  }
+}
+
 .main-popup {
   display: flex;
   flex-direction: column;
