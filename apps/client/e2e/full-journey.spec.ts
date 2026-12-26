@@ -726,6 +726,8 @@ test.describe('T-078 전체 통합 시나리오', () => {
     await page.getByRole('button', { name: '로그인' }).click()
     await expect(page).toHaveURL(/\/admin\/dashboard/)
 
+    // 월간 리포트는 [분석] 묶음 안 (T-383)
+    await page.getByRole('button', { name: /^분석/ }).click()
     await page.getByRole('link', { name: '월간 리포트' }).click()
     await expect(page.getByRole('heading', { name: '월간 리포트' })).toBeVisible()
 
