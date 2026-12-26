@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { type DesignMessage, type DesignTarget, designMessage, editKindOf, parseDesignMessage } from '@/lib/designBridge'
 import { DRAG_THRESHOLD, overlapsOther } from '@/lib/floatingDrag'
-import { type Guide, isMobileWidth, placeMove, type Rect } from '@/lib/fieldMove'
+import { type Guide, isMobileWidth, parseTranslate, placeMove, type Rect } from '@/lib/fieldMove'
 
 interface Props {
   /** 관리자가 고칠 수 있다고 알렸는지 (mode 'edit') */
@@ -37,13 +37,7 @@ const rectOf = (el: Element): Rect => {
 }
 
 /** 지금 옮겨진 거리 — 계산된 translate (휴대폰 자동 축소도 px 로 풀려 있다) */
-export function currentOffset(el: HTMLElement): { x: number; y: number } {
-  const raw = getComputedStyle(el).translate
-  if (!raw || raw === 'none') return { x: 0, y: 0 }
-  const [x = '0', y = '0'] = raw.split(/\s+/)
-  const px = (v: string) => (Number.isFinite(parseFloat(v)) ? Math.round(parseFloat(v)) : 0)
-  return { x: px(x), y: px(y) }
-}
+export const currentOffset = (el: HTMLElement): { x: number; y: number } => parseTranslate(getComputedStyle(el).translate)
 
 const fieldElement = (doc: Document, target: DesignTarget): HTMLElement | null =>
   target.field

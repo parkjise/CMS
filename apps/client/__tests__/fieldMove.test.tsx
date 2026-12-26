@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { FieldMoveDrag } from '@/components/design/FieldMoveDrag'
 import { DESIGN_SOURCE } from '@/lib/designBridge'
-import { moveCss, placeMove, readMoves } from '@/lib/fieldMove'
+import { fitOffset, moveCss, parseTranslate, placeMove, readMoves } from '@/lib/fieldMove'
+import { fitMoves } from '@/components/design/MoveFit'
 import { sectionStyleCss } from '@/lib/widgetStyle'
 
 // 템플릿 안 글 · 버튼 옮기기 (T-384a, 스튜디오 기획 2장 2번)
@@ -25,11 +26,14 @@ describe('옮긴 거리 CSS', () => {
     )
     expect(css).toContain(`${ROOT}{overflow-x:clip !important}`)
     expect(css).toContain(`[data-section-id="${SID}"][data-field="main_title"]{translate:24px -12px !important}`)
+    // 휴대폰 자동 — 화면 폭 비율 + 화면 맞춤 보정, 겹치면 피해도 된다는 표시
     expect(css).toContain(
-      `@media (max-width: 767px){[data-section-id="${SID}"][data-field="main_title"]{translate:calc(100vw * 24 / 1440) calc(100vw * -12 / 1440) !important}`,
+      `@media (max-width: 767px){[data-section-id="${SID}"][data-field="main_title"]{translate:calc(100vw * 24 / 1440 + var(--move-fit-x, 0px)) calc(100vw * -12 / 1440 + var(--move-fit-y, 0px)) !important;--move-auto:1}`,
     )
-    // 휴대폰에서 그대로 두기로 정했으면 0 · 0
-    expect(css).toContain(`[data-field="slides.0.button_text"]{translate:0px 0px !important}`)
+    // 휴대폰에서 그대로 두기로 정했으면 0 · 0 (보정은 받고, 겹침 피하기 표시는 없다)
+    expect(css).toContain(
+      `[data-field="slides.0.button_text"]{translate:calc(0px + var(--move-fit-x, 0px)) calc(0px + var(--move-fit-y, 0px)) !important}`,
+    )
   })
 
   it('모양이 틀린 값 · 칸 경로는 쓰지 않는다 — CSS 선택자에 들어가서', () => {
@@ -50,6 +54,53 @@ describe('옮긴 거리 CSS', () => {
     const css = sectionStyleCss(SID, { move: { main_title: { pc: { x: 5, y: 5 } } } }, 'code')
     expect(css).toContain('overflow-x:clip')
     expect(css).toContain('translate:5px 5px !important')
+  })
+})
+
+describe('휴대폰 화면 맞춤 (2026-12-26 사용자 결정)', () => {
+  const base = { left: 300, top: 100, width: 80, height: 30 }
+
+  it('화면 밖으로 나가면 나간 만큼 안으로 — 왼쪽 · 오른쪽 · 화면보다 넓은 글', () => {
+    // 300+20+80 = 400 → 390 화면에서 10 넘침
+    expect(fitOffset({ x: 20, y: 5 }, base, 390, [], false)).toEqual({ x: -10, y: 0 })
+    expect(fitOffset({ x: -320, y: 0 }, base, 390, [], false)).toEqual({ x: 20, y: 0 })
+    expect(fitOffset({ x: 10, y: 0 }, { ...base, left: 0, width: 500 }, 390, [], false)).toEqual({ x: -10, y: 0 })
+    expect(fitOffset({ x: 5, y: 5 }, base, 390, [], false)).toEqual({ x: 0, y: 0 })
+  })
+
+  it('자동으로 따라간 글이 겹치면 원래 자리 쪽으로 되돌려 빈자리를 찾는다', () => {
+    const other = { left: 300, top: 150, width: 80, height: 30 }
+    // 아래로 40 → 140~170 이 다른 글(150~180)과 겹침, 50% 되돌린 20 이면 120~150 → 안 겹침
+    expect(fitOffset({ x: 0, y: 40 }, base, 390, [other], true)).toEqual({ x: 0, y: -20 })
+    // 휴대폰에서 직접 옮긴 글은 고객이 본 자리라 겹쳐도 그대로
+    expect(fitOffset({ x: 0, y: 40 }, base, 390, [other], false)).toEqual({ x: 0, y: 0 })
+  })
+
+  it('계산된 translate 읽기', () => {
+    expect(parseTranslate('28.17px 9.4px')).toEqual({ x: 28, y: 9 })
+    expect(parseTranslate('none')).toEqual({ x: 0, y: 0 })
+    expect(parseTranslate('5px')).toEqual({ x: 5, y: 0 })
+  })
+
+  it('fitMoves — 휴대폰 폭에서 넘친 글에 보정을 달고, PC 폭이면 뗀다', () => {
+    document.body.innerHTML = `
+      <section data-section-root="${SID}">
+        <h2 data-section-id="${SID}" data-field="title" style="translate: 20px 0px">제목</h2>
+        <p data-section-id="${SID}" data-field="sub">부제</p>
+      </section>`
+    const title = document.querySelector<HTMLElement>('[data-field="title"]')!
+    vi.spyOn(title, 'getBoundingClientRect').mockReturnValue(rect(320, 100, 80, 30))
+    vi.spyOn(document.querySelector('[data-field="sub"]')!, 'getBoundingClientRect').mockReturnValue(rect(0, 300, 100, 20))
+    Object.defineProperty(document.documentElement, 'clientWidth', { configurable: true, value: 390 })
+    fitMoves(document)
+    // 글자 칸에 직접 달지 않고 머리의 스타일시트로 (하이드레이션과 안 부딪치게)
+    const tag = document.getElementById('cms-move-fit')
+    expect(tag?.textContent).toBe(`[data-section-id="${SID}"][data-field="title"]{--move-fit-x:-10px;--move-fit-y:0px}`)
+    expect(title.getAttribute('style')).toBe('translate: 20px 0px')
+    Object.defineProperty(document.documentElement, 'clientWidth', { configurable: true, value: 1440 })
+    fitMoves(document)
+    expect(tag?.textContent).toBe('')
+    document.body.innerHTML = ''
   })
 })
 

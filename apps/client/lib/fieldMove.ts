@@ -6,6 +6,9 @@
  * - 홈페이지는 CSS `translate` 로 그린다 — 다른 글을 밀지 않고, 템플릿 마크업을 고치지 않는다
  * - 휴대폰을 따로 안 정하면 PC 거리를 화면 폭 비율(화면 폭 / 1440)로 줄여서 따라간다
  * - 옮긴 글이 있는 섹션은 가로로 넘친 부분을 자른다 (휴대폰 가로 스크롤 막기)
+ * - 휴대폰은 그린 뒤 화면 밖으로 나간 글을 안으로 당기고, PC 를 따라 자동으로 줄어든 글이 다른 글과
+ *   겹치면 원래 자리 쪽으로 되돌려 빈자리를 찾는다 (`MoveFit`, 2026-12-26 사용자 결정). 저장 값은 그대로,
+ *   보정은 `--move-fit-x` · `--move-fit-y` 로만
  */
 
 export interface MoveOffset {
@@ -48,12 +51,16 @@ export function readMoves(move: unknown): Record<string, FieldMove> {
   return out
 }
 
-/** 휴대폰 거리 — 따로 정한 값, 없으면 PC 거리를 화면 폭 비율로 (CSS 식) */
-const mobileTranslate = (entry: FieldMove): string | null => {
-  if (entry.mobile) return `${entry.mobile.x}px ${entry.mobile.y}px`
+const FIT_X = 'var(--move-fit-x, 0px)'
+const FIT_Y = 'var(--move-fit-y, 0px)'
+
+/** 휴대폰 거리 — 따로 정한 값, 없으면 PC 거리를 화면 폭 비율로 (CSS 식). 화면에 맞춘 보정을 더한다 */
+const mobileRule = (entry: FieldMove): string | null => {
+  if (entry.mobile) return `translate:calc(${entry.mobile.x}px + ${FIT_X}) calc(${entry.mobile.y}px + ${FIT_Y}) !important`
   if (!entry.pc) return null
-  const scaled = (v: number) => (v === 0 ? '0px' : `calc(100vw * ${v} / ${MOVE_BASE_WIDTH})`)
-  return `${scaled(entry.pc.x)} ${scaled(entry.pc.y)}`
+  const scaled = (v: number, fit: string) => `calc(100vw * ${v} / ${MOVE_BASE_WIDTH} + ${fit})`
+  // PC 를 따라 자동으로 줄어든 글 — 겹치면 피해도 된다는 표시
+  return `translate:${scaled(entry.pc.x, FIT_X)} ${scaled(entry.pc.y, FIT_Y)} !important;--move-auto:1`
 }
 
 /**
@@ -68,8 +75,8 @@ export function moveCss(sectionId: string, move: unknown, root: string, mobileMe
   for (const [path, entry] of Object.entries(moves)) {
     const sel = `[data-section-id="${sectionId}"][data-field="${path}"]`
     if (entry.pc) pcRules.push(`${sel}{translate:${entry.pc.x}px ${entry.pc.y}px !important}`)
-    const small = mobileTranslate(entry)
-    if (small) mobileRules.push(`${sel}{translate:${small} !important}`)
+    const small = mobileRule(entry)
+    if (small) mobileRules.push(`${sel}{${small}}`)
   }
   if (!pcRules.length && !mobileRules.length) return ''
   const clip = `${root}{overflow-x:clip !important}`
@@ -134,3 +141,47 @@ export function placeMove(
 
 /** 지금 화면이 휴대폰 폭인지 — 홈페이지 휴대폰 미디어 쿼리(767px)와 같다 */
 export const isMobileWidth = (width: number): boolean => width <= 767
+
+/** 이 간격(원래 거리의 10%)씩 원래 자리 쪽으로 되돌려 보며 빈자리를 찾는다 */
+const BACK_STEPS = [1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1, 0]
+
+const overlaps = (a: Rect, b: Rect) =>
+  a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height
+
+/**
+ * 휴대폰 화면 맞춤 (2026-12-26 사용자 결정) — 보정 거리를 돌려준다.
+ * - 화면 밖으로 나가면 나간 만큼 안으로 (글이 화면보다 넓으면 왼쪽에 맞춘다)
+ * - auto(PC 를 따라 자동으로 줄어든 글)면 다른 글과 안 겹치는 자리까지 원래 자리 쪽으로 되돌린다.
+ *   원래 자리는 템플릿이 정한 자리라 겹치지 않는다. 휴대폰에서 직접 옮긴 글은 고객이 본 자리라 그대로
+ * offset = 지금 옮겨진 거리, base = 원래 자리 상자, width = 화면 폭
+ */
+export function fitOffset(
+  offset: MoveOffset,
+  base: Rect,
+  width: number,
+  others: Rect[],
+  auto: boolean,
+): MoveOffset {
+  const steps = auto ? BACK_STEPS : [1]
+  let chosen: MoveOffset = offset
+  for (const t of steps) {
+    let x = offset.x * t
+    const y = offset.y * t
+    const left = base.left + x
+    if (base.width >= width) x -= left
+    else if (left < 0) x -= left
+    else if (left + base.width > width) x -= left + base.width - width
+    chosen = { x, y }
+    const box = { ...base, left: base.left + x, top: base.top + y }
+    if (!auto || !others.some((o) => overlaps(box, o))) break
+  }
+  return { x: Math.round(chosen.x - offset.x), y: Math.round(chosen.y - offset.y) }
+}
+
+/** 계산된 translate 글 → 거리 ('none' · 빈 값은 0) */
+export function parseTranslate(raw: string | null | undefined): MoveOffset {
+  if (!raw || raw === 'none') return { x: 0, y: 0 }
+  const [x = '0', y = '0'] = raw.trim().split(/\s+/)
+  const px = (v: string) => (Number.isFinite(parseFloat(v)) ? Math.round(parseFloat(v)) : 0)
+  return { x: px(x), y: px(y) }
+}
