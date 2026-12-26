@@ -35,6 +35,8 @@ export type SectionStyle = Partial<Record<StyleDevice, DeviceStyle>> & {
   text?: Record<string, import('@/lib/textStyle').TextStyleEntry>
   /** 옮긴 거리 (T-384a) — lib/fieldMove.ts */
   move?: Record<string, import('@/lib/fieldMove').FieldMove>
+  /** 얹은 자리 (T-384b) — lib/placeBox.ts, 하위 블록만 */
+  place?: import('@/lib/placeBox').Place
 }
 export type StyleKey = keyof DeviceStyle
 type StyleValue = DeviceStyle[StyleKey]

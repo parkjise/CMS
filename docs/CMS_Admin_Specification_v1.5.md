@@ -2393,6 +2393,7 @@ export interface TemplateManifest {
   - 옮기지 않음: 버튼 색 · FAQ 열기 설정 — 코드형이 쓰지 않는 칸 (`code`). 글자색은 원본에 배경(그 기기 또는 따르는 기기)이 있을 때만 — 없으면 새 배경에서 안 보일 수 있어 뺀다 (`contrast`). 검사를 통과하지 못한 값은 하나도 옮기지 않는다 (`invalid`)
   - 옮긴 글 · 버튼 (T-384a, `sections.style.move`) 은 유지와 상관없이 옮기지 않는다 — 새 템플릿 원래 자리 (`move`). 예전 템플릿으로 돌아가 되살린 블록도 옮긴 거리를 지운다 (`template_style.clear_moves`, 2026-12-26 사용자 결정). 방금 전환을 되돌리기는 그대로
   - 섹션 위에 얹은 요소 (T-384b, 하위 블록 + `style.place`) 는 섹션을 따라간다 — 섹션이 보관되면 함께 보관, 그 템플릿으로 돌아와 섹션이 되살아나면 함께 되살림, 섹션이 공통 블록 사본으로 남으면 사본 위로 옮긴다. 전환을 되돌리면 원래 섹션 위로 (`code_layout.follow_parents`, 2026-12-26 사용자 결정)
+  - 섹션 위에 요소 얹기 API (T-384b2): `POST /api/v1/sections/{id}/placed` `{layout: common-heading|common-richtext|common-button|common-image|common-divider, place: {pc: {x, y, w?, h?}, mobile?}}` → 201, 그 섹션 바로 뒤 하위 블록으로 만든다. 400 VALIDATION_ERROR(배치 · 자리 틀림 · pc 없음), 404(섹션 없음 · 하위 블록 · 얹은 요소 위), 422 PLAN_LIMIT_EXCEEDED(요금제 블록 한도 · 한 섹션 20개). 코드형 템플릿에서만. 기본 블록에 빈 섹션 `common-spacer`(`spacer_height` sm · md · lg) 추가
   - 전환 확인(`GET /templates/{id}/switch-detail`)의 `styles` — 블록별 옮길 칸 수 · 못 옮기는 칸과 이유. 적용과 같은 계산이다. 적용 요청은 `POST /templates/apply` 의 `keep_style`, 전환안은 `PATCH /transition-plans/{id}` 의 `keep_style` 로 저장해 미리보기 · 적용이 함께 따른다
   - 예전에 쓰던 템플릿으로 돌아갈 때 되살린 블록은 그 블록 디자인 그대로. 되돌리기(롤백)는 고른 것과 상관없이 원래 디자인 — 원본 블록이 디자인째 보관된다
   - 글은 그대로 두고 디자인만 바꾼 블록도 '손댄 블록'이라, 새 템플릿에 없는 페이지는 빠지지 않고 공통 페이지로 남는다

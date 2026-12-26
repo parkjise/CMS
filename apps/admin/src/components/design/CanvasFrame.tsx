@@ -9,6 +9,7 @@ import { type DesignMessage, designMessage, parseDesignMessage } from '@/lib/des
 import { fieldLabel } from '@/lib/fieldLabels'
 import { listKeyOf, pathLabel } from '@/lib/fieldPath'
 import { isMovableField, parseMove, setMove } from '@/lib/fieldMove'
+import { isPlacedSection, parsePlace, setPlace } from '@/lib/placeBox'
 import { useFreeMove } from '@/hooks/useFreeMove'
 import { knownSelection } from '@/lib/designTree'
 import { basicChangeLabel, basicLayoutOf, handleValue } from '@/lib/basicBlock'
@@ -490,6 +491,29 @@ function DesignFrame({ device, src, pageId, title, sections, current, onExpired 
               label: `${section.label} · ${pathLabel(msg.field)} 옮김`,
               before,
               after,
+            },
+            { reload: false },
+          )
+        }
+      }
+      // 섹션 위에 얹은 요소 자리 (T-384b) — 끌기 · 폭 · 높이 · 화살표
+      if (msg.type === 'place' && msg.sectionId) {
+        const section = sectionsRef.current.find((s) => s.id === msg.sectionId)
+        const placed = parsePlace(msg.value)
+        if (!movableRef.current || !section || !placed || !isPlacedSection(section)) {
+          reloadCanvas()
+        } else {
+          if (view === 'both') setDevice(device)
+          const before = section.style ?? {}
+          const { device: placeDevice, ...box } = placed
+          apply(
+            {
+              kind: 'style',
+              sectionId: section.id,
+              key: `place.${placeDevice}`,
+              label: `${section.label} 옮김`,
+              before,
+              after: setPlace(before, placeDevice, box),
             },
             { reload: false },
           )

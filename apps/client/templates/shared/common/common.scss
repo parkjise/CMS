@@ -939,6 +939,35 @@
     padding-block: 12px;
   }
 
+  // 빈 섹션 (T-384b) — 위아래 여백 없이 높이만. 휴대폰은 조금 낮게
+  .cb--spacer {
+    padding-block: 0;
+  }
+
+  .cb-spacer {
+    height: 240px;
+
+    &[data-height='sm'] {
+      height: 120px;
+    }
+
+    &[data-height='lg'] {
+      height: 400px;
+    }
+
+    @media (max-width: $bp-md) {
+      height: 160px;
+
+      &[data-height='sm'] {
+        height: 80px;
+      }
+
+      &[data-height='lg'] {
+        height: 240px;
+      }
+    }
+  }
+
   .cb-divider {
     margin: 0 auto;
     border: 0;

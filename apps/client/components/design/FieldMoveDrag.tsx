@@ -115,7 +115,8 @@ export function FieldMoveDrag({ editable, selected, adminOrigin, post }: Props) 
       const target = selectedRef.current
       if (e.button !== 0 || !target?.field) return
       const el = (e.target as Element | null)?.closest<HTMLElement>('[data-field][data-section-id]')
-      if (!el || el.closest('[data-design-editing]')) return
+      // 섹션 위에 얹은 요소 안 글은 상자째 옮긴다 (PlacedDrag, T-384b)
+      if (!el || el.closest('[data-design-editing], [data-placed]')) return
       if (el.getAttribute('data-section-id') !== target.sectionId || el.getAttribute('data-field') !== target.field) return
       if (editKindOf(el)?.kind === 'image') return
       const ready = prepare(el, target)
@@ -160,7 +161,7 @@ export function FieldMoveDrag({ editable, selected, adminOrigin, post }: Props) 
       if (!step || !target?.field || e.altKey || e.metaKey || e.ctrlKey) return
       if ((e.target as Element | null)?.closest?.('[data-design-editing], input, textarea, select')) return
       const el = fieldElement(document, target)
-      if (!el || editKindOf(el)?.kind === 'image') return
+      if (!el || el.closest('[data-placed]') || editKindOf(el)?.kind === 'image') return
       const ready = prepare(el, target)
       if (!ready) return
       e.preventDefault()

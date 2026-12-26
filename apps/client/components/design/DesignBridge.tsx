@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { FieldMoveDrag } from '@/components/design/FieldMoveDrag'
+import { PlacedDrag } from '@/components/design/PlacedDrag'
+import { livePlaceCss } from '@/lib/placeBox'
 import { FloatingDrag } from '@/components/design/FloatingDrag'
 import { useDesignCanvas } from '@/lib/designCanvas'
 import { sectionStyleCss } from '@/lib/widgetStyle'
@@ -178,7 +180,8 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
         applyLiveStyle(
           document,
           msg.sectionId,
-          sectionStyleCss(msg.sectionId, style, rendererOf(document, msg.sectionId)),
+          sectionStyleCss(msg.sectionId, style, rendererOf(document, msg.sectionId)) +
+            livePlaceCss(document, msg.sectionId, style),
         )
       }
       if (msg?.type !== 'select') return
@@ -279,6 +282,7 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
       <FloatingDrag editable={editable} post={post} />
       {/* 템플릿 안 글 · 버튼 끌어 옮기기 (T-384a) — 관리자가 켠 템플릿에서, 고른 글만 */}
       <FieldMoveDrag editable={editable} selected={selected} adminOrigin={adminOrigin} post={post} />
+      <PlacedDrag editable={editable} selected={selected} adminOrigin={adminOrigin} post={post} />
       {editable && selected && <BasicHandles key={selected.sectionId} sectionId={selected.sectionId} post={post} />}
     </>
   )

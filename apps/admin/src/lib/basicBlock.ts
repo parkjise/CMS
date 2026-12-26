@@ -1,10 +1,10 @@
 import type { DraftSection } from '@/hooks/usePageDraft'
 
 /**
- * 기본 블록 (T-378c, 스튜디오 기획 4장) — 버튼 · 구분선 · 이미지. 칸 값은 서버
+ * 기본 블록 (T-378c, 스튜디오 기획 4장) — 버튼 · 구분선 · 이미지 · 빈 섹션(T-384b). 칸 값은 서버
  * `section_manage.BUTTON_SIZES …` · 홈페이지 `lib/basicBlock.ts` 와 같다.
  */
-export type BasicLayout = 'common-button' | 'common-divider' | 'common-image'
+export type BasicLayout = 'common-button' | 'common-divider' | 'common-image' | 'common-spacer'
 
 export interface BasicOption {
   value: string
@@ -119,6 +119,19 @@ export const BASIC_FIELDS: Record<BasicLayout, BasicField[]> = {
       ]),
     },
   ],
+  // 빈 섹션 (T-384b) — 높이만, 요소를 얹는 바탕
+  'common-spacer': [
+    {
+      key: 'spacer_height',
+      label: '높이',
+      fallback: 'md',
+      options: opts([
+        ['sm', '낮게'],
+        ['md', '보통'],
+        ['lg', '높게'],
+      ]),
+    },
+  ],
 }
 
 /** 모양 칸 — 디자인 › [모양] 에서 단추로 고른다. 레이어 · [내용] 에는 보이지 않는다 */
@@ -133,6 +146,7 @@ export const BASIC_LAYOUT_LABEL: Record<BasicLayout, string> = {
   'common-button': '버튼',
   'common-divider': '구분선',
   'common-image': '이미지',
+  'common-spacer': '빈 섹션',
 }
 
 const valueOf = (section: DraftSection, key: string): string =>

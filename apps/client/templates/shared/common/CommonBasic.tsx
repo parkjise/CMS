@@ -9,6 +9,7 @@ import {
   PHOTO_RATIOS,
   PHOTO_WIDTHS,
   pick,
+  SPACER_HEIGHTS,
   radiusOf,
 } from '@/lib/basicBlock'
 import type { CodeSectionProps } from '../contracts'
@@ -67,6 +68,11 @@ export const CommonDivider = ({ section }: CodeSectionProps) => {
     />
   )
 }
+
+/** 빈 섹션 (T-384b) — 높이만 있는 빈 자리. 섹션 위에 요소를 얹는 바탕이 된다 */
+export const CommonSpacer = ({ section }: CodeSectionProps) => (
+  <div className="cb-spacer" data-height={pick(SPACER_HEIGHTS, getString(section.settings, 'spacer_height'), 'md')} />
+)
 
 /** 이미지 — 사진 한 장, 비율 · 폭 · 보일 부분 · 모서리 · 사진 설명. 휴대폰은 같은 비율로 줄어든다 */
 export const CommonImage = (props: CodeSectionProps) => {
