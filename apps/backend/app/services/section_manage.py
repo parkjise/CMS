@@ -132,6 +132,10 @@ class SectionTypeError(ValueError):
     """지원하지 않는 섹션 종류 · 템플릿 — 400."""
 
 
+class PlacedParentError(LookupError):
+    """얹을 섹션이 없거나 얹을 수 없는 섹션 (T-384b)"""
+
+
 class PageNotFoundError(LookupError):
     """섹션을 넣을 페이지가 없다 (지운 · 없는 · 스위치 꺼짐) — 404."""
 
@@ -239,11 +243,18 @@ COMMON_LAYOUTS: tuple[str, ...] = (
     # 구분선 · 이미지 (T-378c, 스튜디오 기획 4장)
     "common-divider",
     "common-image",
+    # 빈 섹션 (T-384b, 스튜디오 기획 2장 2번) — 높이만 있는 빈 자리, 요소를 얹는 바탕
+    "common-spacer",
 )
 
 # 기본 블록 (T-378c) — 버튼 · 구분선 · 이미지. 코드형 템플릿의 모든 페이지(기본 · 직접 ·
 # 공통)에 넣을 수 있다. 공통 블록이라 템플릿을 바꿔도 남는다 (T-359)
-BASIC_LAYOUTS: tuple[str, ...] = ("common-button", "common-divider", "common-image")
+BASIC_LAYOUTS: tuple[str, ...] = (
+    "common-button",
+    "common-divider",
+    "common-image",
+    "common-spacer",
+)
 
 # 기본 블록 칸 값 — 홈페이지 CommonBasic.tsx · 관리자 basicBlock.ts 와 같게
 BUTTON_SIZES = ("sm", "md", "lg", "xl")
@@ -254,6 +265,18 @@ DIVIDER_LENGTHS = ("short", "full")
 PHOTO_RATIOS = ("16:9", "4:3", "1:1", "3:4")
 PHOTO_WIDTHS = ("full", "wide", "center", "small")
 PHOTO_FOCUSES = ("top", "center", "bottom")
+SPACER_HEIGHTS = ("sm", "md", "lg")
+
+# 섹션 위에 얹는 요소 (T-384b) — 제목 · 텍스트 · 버튼 · 이미지 · 구분선. 상위 섹션의
+# 하위 블록이고 자리는 style.place. 한 섹션에 이만큼까지
+PLACED_LAYOUTS: tuple[str, ...] = (
+    "common-heading",
+    "common-richtext",
+    "common-button",
+    "common-image",
+    "common-divider",
+)
+PLACED_MAX = 20
 
 
 def is_common_layout(layout: str | None) -> bool:
@@ -304,6 +327,7 @@ COMMON_STARTERS: dict[str, dict[str, Any]] = {
     },
     # 칸 이름에 image 를 넣지 않는다 — 서버가 사진 주소 칸으로 본다 (edit._value_type)
     "common-divider": {"divider_weight": "thin", "divider_length": "full"},
+    "common-spacer": {"spacer_height": "md"},
     "common-image": {
         "image_url": "",
         "image_alt": "",
@@ -422,6 +446,7 @@ LAYOUT_LABELS: dict[str, str] = {
     "common-team": "직원 소개",
     "common-divider": "구분선",
     "common-image": "이미지",
+    "common-spacer": "빈 섹션",
     "page-intro": "소개 문구",
     "media-row": "사진 + 글",
     "strength-list": "강점 목록",
@@ -1153,3 +1178,89 @@ async def reset_page_sections(
     await db.commit()
     await site_cache.purge_site(db, tenant_id)
     return created
+
+
+MSG_PLACED_PARENT = "요소를 얹을 섹션을 찾을 수 없어요."
+MSG_PLACED_LAYOUT = (
+    "섹션 위에는 제목 · 텍스트 · 버튼 · 이미지 · 구분선만 얹을 수 있어요."
+)
+MSG_PLACED_NESTED = "얹은 요소 위에는 다시 얹을 수 없어요."
+MSG_PLACED_MAX = f"한 섹션에 요소는 {PLACED_MAX}개까지 얹을 수 있어요."
+MSG_PLACED_CODE = "코드형 템플릿에서만 섹션 위에 요소를 얹을 수 있어요."
+
+
+async def add_placed(
+    db: AsyncSession,
+    tenant_id: UUID,
+    parent_id: UUID,
+    layout: str,
+    place: dict[str, Any],
+) -> UUID:
+    """섹션 위에 요소 하나 얹기 (T-384b, 스튜디오 기획 2장 2번).
+
+    상위 섹션의 하위 공통 블록으로, 자리는 style.place. 상위 섹션(과 그 하위) 바로
+    아래 순서 — 차례대로 그릴 때도 그 섹션 곁. place 는 SectionStyle 로 검사한 값.
+    """
+    if layout not in PLACED_LAYOUTS:
+        raise SectionTypeError(MSG_PLACED_LAYOUT)
+    code = await _code_template(db, tenant_id)
+    if not code:
+        raise SectionTypeError(MSG_PLACED_CODE)
+    parent = (
+        await db.execute(
+            select(Section).where(
+                Section.id == parent_id,
+                Section.tenant_id == tenant_id,
+                Section.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+    if parent is None:
+        raise PlacedParentError(MSG_PLACED_PARENT)
+    if parent.parent_section_id is not None or "place" in (parent.style or {}):
+        raise SectionTypeError(MSG_PLACED_NESTED)
+    limits = await get_limits(db, tenant_id, parent.page_key)
+    if not limits.can_add:
+        raise SectionLimitError(limits.reason or "PLAN_LIMIT_EXCEEDED")
+    count = (
+        await db.execute(
+            select(func.count(Section.id)).where(
+                Section.tenant_id == tenant_id,
+                Section.parent_section_id == parent.id,
+                Section.deleted_at.is_(None),
+                Section.style.has_key("place"),
+            )
+        )
+    ).scalar_one()
+    if count >= PLACED_MAX:
+        raise SectionLimitError(MSG_PLACED_MAX)
+    after = await _subtree_last_order(db, tenant_id, parent)
+    await db.execute(
+        update(Section)
+        .where(
+            Section.tenant_id == tenant_id,
+            Section.page_key == parent.page_key,
+            Section.deleted_at.is_(None),
+            Section.display_order > after,
+        )
+        .values(display_order=Section.display_order + 1)
+    )
+    section_id = await add_starter_section(
+        db,
+        tenant_id,
+        "CONTENT_BLOCK",
+        LAYOUT_LABELS.get(layout, layout),
+        after + 1,
+        page_key=parent.page_key,
+        settings={"layout": layout, **COMMON_STARTERS[layout]},
+        template_code=code,
+    )
+    await db.flush()
+    await db.execute(
+        update(Section)
+        .where(Section.id == section_id, Section.tenant_id == tenant_id)
+        .values(parent_section_id=parent.id, style={"place": place})
+    )
+    await db.commit()
+    await site_cache.purge_site(db, tenant_id)
+    return section_id

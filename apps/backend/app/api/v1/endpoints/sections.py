@@ -22,6 +22,7 @@ from app.schemas.data_binding import (
     DataSourceView,
 )
 from app.schemas.section import (
+    PlacedCreate,
     SectionCreate,
     SectionLimitsResponse,
     SectionOrderUpdate,
@@ -43,6 +44,8 @@ from app.services import (
 )
 from app.services import feature as feature_service
 from app.services import section as section_service
+
+MSG_PLACE_PC_REQUIRED = "얹을 자리(PC)가 필요해요."
 
 router = APIRouter(prefix="/sections", tags=["sections"])
 
@@ -199,6 +202,43 @@ async def duplicate_section(
     if copy_id is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
     section = await section_service.get_section_by_id(db, copy_id, tenant_id)
+    return ApiResponse.ok(_response(section))
+
+
+@router.post(
+    "/{section_id}/placed",
+    response_model=ApiResponse[SectionResponse],
+    status_code=status.HTTP_201_CREATED,
+)
+async def add_placed(
+    section_id: UUID,
+    body: PlacedCreate,
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """섹션 위에 요소 얹기 (T-384b) — 한도 422 · 못 얹는 배치 400 · 섹션 없음 404."""
+    if body.place.pc is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=MSG_PLACE_PC_REQUIRED
+        )
+    try:
+        child_id = await section_manage.add_placed(
+            db,
+            tenant_id,
+            section_id,
+            body.layout,
+            body.place.model_dump(exclude_none=True),
+        )
+    except section_manage.PlacedParentError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
+    except section_manage.SectionLimitError as e:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(e)
+        )
+    except section_manage.SectionTypeError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    section = await section_service.get_section_by_id(db, child_id, tenant_id)
     return ApiResponse.ok(_response(section))
 
 

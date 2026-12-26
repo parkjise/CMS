@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react'
 import { FloatingElements } from '@/components/design/FloatingElements'
+import { PlaceElements } from '@/components/design/PlaceElements'
 import { Link } from 'react-router'
 import {
   ArrowUpRight,
@@ -108,7 +109,7 @@ export function StudioLeft({ page, sections }: StudioLeftProps) {
           <div className="min-h-0 flex-1 overflow-y-auto">
             {leftPanel === 'pages' && <PagesPanel currentKey={page.page_key} />}
             {leftPanel === 'design' && <DesignLibraryPanel page={page} sections={sections} />}
-            {leftPanel === 'elem' && <ElementsPanel />}
+            {leftPanel === 'elem' && <ElementsPanel page={page} sections={sections} />}
             {leftPanel === 'layers' && <LayerTree page={page} sections={sections} />}
             {leftPanel === 'media' && <MediaPanel pageId={page.id} sections={sections} />}
             {leftPanel === 'ai' && (
@@ -124,14 +125,12 @@ export function StudioLeft({ page, sections }: StudioLeftProps) {
 
 const NOTE = 'rounded-lg bg-[#f5f6f8] p-2.5 text-xs leading-relaxed text-slate-600'
 
-/** [요소] — 떠 있는 요소(T-380c) · 기본 요소 얹기(T-384)는 다음 단계 */
-function ElementsPanel() {
+/** [요소] — 섹션 위에 얹기(T-384b) · 떠 있는 요소(T-380c) */
+function ElementsPanel({ page, sections }: { page: Page; sections: DraftSection[] }) {
   return (
     <div className="space-y-3 px-3 pb-3">
+      <PlaceElements page={page} sections={sections} />
       <FloatingElements />
-      <p className={NOTE}>
-        제목 · 텍스트 · 버튼 · 이미지 같은 요소를 섹션 위에 얹고 끌어서 옮기는 기능은 다음 단계에서 열려요.
-      </p>
       <p className={NOTE}>
         사진 + 글 · 카드 · 지도 같은 완성 블록은 아래 도구 막대의 <b>＋ 블록</b>으로 넣어요.
       </p>

@@ -41,14 +41,15 @@ import {
 
 // 비주얼 디자인 편집기 ① 틀 (T-269, 페이지 기획서 PM-03) — 3단 · 툴바 · 트리 · 캔버스 · 선택 동기화
 
-const { toastSuccess, toastError, toastInfo } = vi.hoisted(() => ({
+const { toastSuccess, toastError, toastInfo, toastAction } = vi.hoisted(() => ({
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
   toastInfo: vi.fn(),
+  toastAction: vi.fn(),
 }))
 vi.mock('@cms/ui', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@cms/ui')>()
-  return { ...actual, toast: { success: toastSuccess, error: toastError, info: toastInfo } }
+  return { ...actual, toast: { success: toastSuccess, error: toastError, info: toastInfo, action: toastAction } }
 })
 
 const BASE = 'http://localhost:8000/api'
@@ -2466,5 +2467,106 @@ describe('템플릿 안 글 · 버튼 옮기기 (T-384a, 스튜디오 기획 2�
     fromCanvas(frame, designMessage('move', 'hero', 'hero_image_url', { value: JSON.stringify({ x: 1, y: 1, device: 'pc' }) }))
     expect(toastInfo).toHaveBeenCalledTimes(2)
     expect(useDesignSessionStore.getState().past).toHaveLength(0)
+  })
+})
+
+describe('섹션 위에 얹은 요소 (T-384b, 스튜디오 기획 2장 2번)', () => {
+  const PLACED = section('placed', {
+    label: '제목',
+    section_type: 'CONTENT_BLOCK',
+    parent_section_id: 'hero',
+    display_order: 1,
+    settings: [setting('layout', 'common-heading'), setting('title', '얹은 제목')],
+    style: { place: { pc: { x: 480, y: 40, w: 480 } } },
+  })
+  const ready = async () => {
+    renderAt('/admin/pages/about/design')
+    const frame = await canvas()
+    const post = vi.spyOn(frame.contentWindow!, 'postMessage')
+    fromCanvas(frame, designMessage('ready'))
+    return { frame, post }
+  }
+  const lastOp = () =>
+    useDesignSessionStore.getState().past.at(-1)?.op as { label: string; key: string; after: Record<string, unknown> } | undefined
+  const placed = (id: string, box: Record<string, unknown>) =>
+    designMessage('place', id, null, { value: JSON.stringify(box) })
+
+  it('올리바 — 끌어 놓은 자리를 그 요소에 저장 · 휴대폰은 따로, 위치 구역에 보인다', async () => {
+    templateRenderer = 'code'
+    templateCode = 'TPL_OLIVA'
+    sections = [HERO, PLACED, INTRO]
+    const user = userEvent.setup()
+    const { frame } = await ready()
+    fromCanvas(frame, placed('placed', { x: 600, y: 80, w: 360, device: 'pc' }))
+    expect(lastOp()).toMatchObject({
+      key: 'place.pc',
+      label: '제목 옮김',
+      after: { place: { pc: { x: 600, y: 80, w: 360 } } },
+    })
+    fromCanvas(frame, placed('placed', { x: 16, y: 20, w: 200, device: 'mobile' }))
+    expect(lastOp()?.after).toEqual({ place: { pc: { x: 600, y: 80, w: 360 }, mobile: { x: 16, y: 20, w: 200 } } })
+
+    // 오른쪽 위치 — 얹은 요소 안 글을 골라도 글 옮기기 대신 상자 자리
+    fromCanvas(frame, designMessage('select', 'placed', 'title'))
+    await user.click(screen.getByRole('tab', { name: '모양' }))
+    const region = await screen.findByRole('region', { name: '위치' })
+    expect(within(region).getByText('X 600 · Y 80 · 폭 360')).toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: /^모바일$/ }))
+    const mobile = screen.getByRole('region', { name: '위치' })
+    expect(within(mobile).getByText(/휴대폰에서 따로 놓음/)).toBeInTheDocument()
+    await user.click(within(mobile).getByRole('button', { name: 'PC 배치 따르기' }))
+    expect(lastOp()?.after).toEqual({ place: { pc: { x: 600, y: 80, w: 360 } } })
+  })
+
+  it('얹은 요소가 아니거나 · 다른 템플릿 · 틀린 값은 저장하지 않는다', async () => {
+    templateRenderer = 'code'
+    templateCode = 'TPL_OLIVA'
+    sections = [HERO, PLACED, INTRO]
+    const { frame } = await ready()
+    fromCanvas(frame, placed('hero', { x: 1, y: 1, device: 'pc' }))
+    fromCanvas(frame, placed('placed', { x: 5000, y: 1, device: 'pc' }))
+    fromCanvas(frame, placed('placed', { x: 1, y: 1, w: 4, device: 'pc' }))
+    expect(useDesignSessionStore.getState().past).toHaveLength(0)
+  })
+
+  it('[요소] 탭 — 고른 섹션 위에 얹고 [되돌리기]', async () => {
+    templateRenderer = 'code'
+    templateCode = 'TPL_OLIVA'
+    toastAction.mockClear()
+    const user = userEvent.setup()
+    let body: unknown = null
+    server.use(
+      http.post(`${BASE}/v1/sections/:id/placed`, async ({ request, params }) => {
+        body = { parent: params.id, ...((await request.json()) as object) }
+        sections = [HERO, PLACED, INTRO]
+        return HttpResponse.json({ success: true, data: PLACED }, { status: 201 })
+      })
+    )
+    useDesignStore.setState({ leftPanel: 'elem' })
+    const { frame } = await ready()
+    const panel = await screen.findByRole('region', { name: '섹션 위에 얹기' })
+    // 섹션을 고르기 전에는 못 누른다
+    expect(within(panel).getByRole('button', { name: '제목' })).toBeDisabled()
+    fromCanvas(frame, designMessage('select', 'hero', null))
+    expect(await within(panel).findByText('‘메인 배너’')).toBeInTheDocument()
+    await user.click(within(panel).getByRole('button', { name: '제목' }))
+    await waitFor(() =>
+      expect(body).toEqual({ parent: 'hero', layout: 'common-heading', place: { pc: { x: 480, y: 40, w: 480 } } })
+    )
+    await waitFor(() => expect(useDesignStore.getState().selection.sectionId).toBe('placed'))
+    expect(toastAction).toHaveBeenCalledWith(
+      '‘메인 배너’ 위에 제목 요소를 얹었어요. 캔버스에서 끌어 옮겨요.',
+      expect.objectContaining({ label: '되돌리기' }),
+      expect.anything()
+    )
+  })
+
+  it('켜지 않은 템플릿은 얹기 대신 안내', async () => {
+    templateRenderer = 'code'
+    templateCode = 'TPL_DYNA'
+    useDesignStore.setState({ leftPanel: 'elem' })
+    await ready()
+    expect(await screen.findByText(/지금 디자인\(템플릿\)에서는 아직 쓸 수 없어요/)).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: '섹션 위에 얹기' })).toBeNull()
   })
 })

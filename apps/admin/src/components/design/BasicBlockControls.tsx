@@ -6,6 +6,7 @@ import type { DraftSection } from '@/hooks/usePageDraft'
 import { usePages } from '@/hooks/usePages'
 import {
   BASIC_FIELDS,
+  BASIC_LAYOUT_LABEL,
   type BasicLayout,
   LINK_KIND_LABEL,
   type LinkKind,
@@ -45,7 +46,7 @@ export function BasicBlockControls({ pageId, section, layout }: Props) {
   return (
     <fieldset disabled={!canEdit} className="min-w-0 space-y-3" aria-label="블록 모양">
       <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-        {layout === 'common-button' ? '버튼' : layout === 'common-divider' ? '구분선' : '이미지'}
+        {BASIC_LAYOUT_LABEL[layout]}
       </h3>
       {BASIC_FIELDS[layout].map((field) => {
         const current = basicValue(section, field)

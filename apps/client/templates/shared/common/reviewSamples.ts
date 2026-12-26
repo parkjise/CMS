@@ -196,6 +196,8 @@ export const REVIEW_SAMPLES: Record<CommonLayout, Record<string, unknown>> = {
     photo_focus: 'top',
     photo_radius: '12',
   },
+  // 빈 섹션 (T-384b)
+  'common-spacer': { spacer_height: 'sm' },
 }
 
 /** 검수용 섹션 — 실제 섹션과 같은 모양 (값은 글자 그대로, 목록은 JSON) */

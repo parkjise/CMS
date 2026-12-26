@@ -960,6 +960,7 @@ class TestPageSections:
             ("CONTENT_BLOCK", "common-button", "버튼"),
             ("CONTENT_BLOCK", "common-divider", "구분선"),
             ("CONTENT_BLOCK", "common-image", "이미지"),
+            ("CONTENT_BLOCK", "common-spacer", "빈 섹션"),
             # 연결 섹션은 어느 페이지에나 (T-262) — 콘텐츠 연결은 스위치가 켜졌을 때만
             # (STANDARD 는 기본 켜짐 — T-366)
             ("BOARD_LATEST", None, "게시판 연결"),
@@ -995,6 +996,7 @@ class TestPageSections:
             ("CONTENT_BLOCK", "common-button"),
             ("CONTENT_BLOCK", "common-divider"),
             ("CONTENT_BLOCK", "common-image"),
+            ("CONTENT_BLOCK", "common-spacer"),
             ("BOARD_LATEST", None),
             ("CONTENT_LIST", None),
         ]

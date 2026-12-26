@@ -74,7 +74,7 @@ const RULES: [LibraryGroup, RegExp][] = [
   ['map', /MAP|map|location|transit|visit-info|지도|오시는 길|위치|찾아오는/],
   ['cta', /CTA|cta|consult|예약 안내|안내 배너|바로가기/],
   ['photos', /GALLERY|gallery|photo|tour|갤러리|사진 모음|사진 넘기기/],
-  ['button', /common-button|common-divider|버튼|구분선/],
+  ['button', /common-button|common-divider|common-spacer|버튼|구분선|빈 섹션/],
   ['image', /common-image|common-media|사진과 글/],
   ['text', /TEXT|heading|richtext|page-intro|detail-list|제목|본문|소개 문구|번호 붙은/],
   [

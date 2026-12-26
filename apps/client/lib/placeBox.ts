@@ -122,3 +122,66 @@ export function placedMinHeight(bottoms: number[]): number {
   const lowest = bottoms.filter((b) => Number.isFinite(b) && b > 0)
   return lowest.length ? Math.ceil(Math.max(...lowest) + PLACE_GUTTER) : 0
 }
+
+/** 섹션 가운데 · 다른 얹은 요소 끝에 이만큼 가까우면 붙는다 */
+export const PLACE_SNAP = 6
+
+export interface PlaceDraft {
+  left: number
+  top: number
+  width: number
+  height: number
+}
+
+/**
+ * 끌거나 폭을 바꾼 상자를 섹션 안에 맞춘다 (T-384b) — 왼쪽 · 오른쪽 · 위는 섹션 안, 아래는 섹션이
+ * 늘어나니 막지 않는다. 섹션 가운데 · 다른 요소 왼쪽 끝 · 위 끝에 가까우면 붙고, 붙은 선을 돌려준다.
+ * 좌표는 섹션 왼쪽 위 기준 px
+ */
+export function clampPlace(
+  box: PlaceDraft,
+  hostWidth: number,
+  others: PlaceDraft[],
+): { box: PlaceDraft; guides: { axis: 'x' | 'y'; pos: number }[] } {
+  const width = Math.min(Math.max(MIN_SIZE, box.width), hostWidth)
+  let left = Math.min(Math.max(0, box.left), Math.max(0, hostWidth - width))
+  let top = Math.max(0, box.top)
+  const guides: { axis: 'x' | 'y'; pos: number }[] = []
+  const center = hostWidth / 2
+  if (Math.abs(left + width / 2 - center) <= PLACE_SNAP) {
+    left = center - width / 2
+    guides.push({ axis: 'x', pos: center })
+  } else {
+    const edge = others.find((o) => Math.abs(o.left - left) <= PLACE_SNAP)
+    if (edge) {
+      left = edge.left
+      guides.push({ axis: 'x', pos: edge.left })
+    }
+  }
+  const line = others.find((o) => Math.abs(o.top - top) <= PLACE_SNAP)
+  if (line) {
+    top = line.top
+    guides.push({ axis: 'y', pos: line.top })
+  }
+  return { box: { left: Math.round(left), top: Math.round(top), width: Math.round(width), height: Math.round(box.height) }, guides }
+}
+
+/** 화면 좌표 상자 → 저장할 자리. PC 는 가로를 1440 캔버스 기준으로, 휴대폰은 px 그대로 */
+export function toPlaceBox(box: PlaceDraft, hostWidth: number, device: 'pc' | 'mobile', keep: { w: boolean; h: boolean }): PlaceBox {
+  const scale = device === 'pc' && hostWidth > 0 ? PLACE_BASE_WIDTH / hostWidth : 1
+  const x = Math.round(box.left * scale)
+  const out: PlaceBox = {
+    x: Math.min(PLACE_BASE_WIDTH, Math.max(-PLACE_BASE_WIDTH, x)),
+    y: Math.min(PLACE_TOP, Math.max(-PLACE_TOP, Math.round(box.top))),
+  }
+  if (keep.w) out.w = Math.min(PLACE_BASE_WIDTH, Math.max(MIN_SIZE, Math.round(box.width)))
+  if (keep.h) out.h = Math.min(PLACE_TOP, Math.max(MIN_SIZE, Math.round(box.height)))
+  return out
+}
+
+/** 스튜디오 바로 보기 — 얹은 요소면 새 자리 CSS 도 (상위는 화면의 상자에서 읽는다) */
+export function livePlaceCss(doc: Document, sectionId: string, style: unknown): string {
+  const box = doc.querySelector(`[data-placed="${sectionId.replace(/["\\]/g, '')}"]`)
+  const parent = box?.getAttribute('data-placed-parent')
+  return parent ? placeCss(sectionId, parent, readPlace(style), '(max-width: 767px)') : ''
+}

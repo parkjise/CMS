@@ -113,6 +113,8 @@ _BASIC = [
     ("CONTENT_BLOCK", "common-button"),
     ("CONTENT_BLOCK", "common-divider"),
     ("CONTENT_BLOCK", "common-image"),
+    # 빈 섹션 (T-384b)
+    ("CONTENT_BLOCK", "common-spacer"),
 ]
 
 
@@ -196,10 +198,11 @@ class TestLimits:
         assert [
             (t["section_type"], t["variant"]) for t in data["addable_types"]
         ] == _BASIC + [("BOARD_LATEST", None)]
-        assert [t["label"] for t in data["addable_types"][:3]] == [
+        assert [t["label"] for t in data["addable_types"][:4]] == [
             "버튼",
             "구분선",
             "이미지",
+            "빈 섹션",
         ]
         assert data["deletable_types"] == [
             "CONTENT_BLOCK",
@@ -211,7 +214,7 @@ class TestLimits:
             data = (await client.get(f"{_URL}/limits", headers=auth_headers)).json()[
                 "data"
             ]
-            assert [t["section_type"] for t in data["addable_types"]][3:] == [
+            assert [t["section_type"] for t in data["addable_types"]][4:] == [
                 "BOARD_LATEST",
                 "CONTENT_LIST",
             ]

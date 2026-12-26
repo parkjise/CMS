@@ -11,6 +11,8 @@ export const DIVIDER_LENGTHS = ['short', 'full'] as const
 export const PHOTO_RATIOS = ['16:9', '4:3', '1:1', '3:4'] as const
 export const PHOTO_WIDTHS = ['full', 'wide', 'center', 'small'] as const
 export const PHOTO_FOCUSES = ['top', 'center', 'bottom'] as const
+/** 빈 섹션 높이 (T-384b) — 서버 SPACER_HEIGHTS */
+export const SPACER_HEIGHTS = ['sm', 'md', 'lg'] as const
 
 export type ButtonSize = (typeof BUTTON_SIZES)[number]
 export type PhotoRatio = (typeof PHOTO_RATIOS)[number]

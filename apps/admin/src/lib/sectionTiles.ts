@@ -90,6 +90,7 @@ const BY_VARIANT: Record<string, SectionTileInfo> = {
   'common-button': { shape: 'button', description: '버튼 한 줄 (1~2개)' },
   'common-divider': { shape: 'divider', description: '블록 사이 가로선' },
   'common-image': { shape: 'image', description: '사진 한 장과 설명' },
+  'common-spacer': { shape: 'divider', description: '높이만 있는 빈 자리 — 위에 요소를 얹어요' },
 }
 
 const FALLBACK: SectionTileInfo = { shape: 'text', description: '내용을 넣어 꾸며요' }

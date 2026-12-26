@@ -18,6 +18,8 @@ import { LayoutIcons, type StyleChange, TextControls } from '@/components/design
 import { BasicBlockControls } from '@/components/design/BasicBlockControls'
 import { basicLayoutOf } from '@/lib/basicBlock'
 import { MoveControls } from '@/components/design/MoveControls'
+import { PlaceControls } from '@/components/design/PlaceControls'
+import { isPlacedSection } from '@/lib/placeBox'
 import { isMovableField } from '@/lib/fieldMove'
 import { useFreeMove } from '@/hooks/useFreeMove'
 
@@ -54,7 +56,10 @@ export function StyleControls({ pageId, section, renderer = 'theme' }: StyleCont
   const basic = basicLayoutOf(section)
   // 글 · 버튼 위치 (T-384a) — 켠 템플릿에서, 옮길 수 있는 칸이면
   const freeMove = useFreeMove()
-  const moveField = freeMove && textField && isMovableField(section, textField) ? textField : null
+  // 섹션 위에 얹은 요소 (T-384b) — 안의 글은 따로 옮기지 않고 상자째
+  const placed = isPlacedSection(section)
+  const moveField =
+    freeMove && !placed && textField && isMovableField(section, textField) ? textField : null
 
   const change = (field: StyleField, value: unknown) => {
     const after = setStyleValue(style, device, field.key, value as never)
@@ -79,6 +84,7 @@ export function StyleControls({ pageId, section, renderer = 'theme' }: StyleCont
       {basic && <BasicBlockControls pageId={pageId} section={section} layout={basic} />}
       {textField && <TextControls section={section} field={textField} style={style} onChange={changeStyle} />}
       {moveField && <MoveControls section={section} field={moveField} style={style} onChange={changeStyle} />}
+      {placed && <PlaceControls section={section} style={style} onChange={changeStyle} />}
       <LayoutIcons style={style} onChange={changeStyle} />
       <p className="rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-600">
         <span className="font-semibold text-slate-800">{DEVICE_LABEL[device]}</span> 값을 고치고 있어요.

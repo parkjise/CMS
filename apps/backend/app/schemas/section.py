@@ -3,6 +3,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field
 
+from app.schemas.section_style import Place
+
 
 class SectionSettingResponse(BaseModel):
     id: uuid.UUID
@@ -68,6 +70,13 @@ class SectionCreate(BaseModel):
     page_key: str = Field("home", min_length=1, max_length=200)
     # 코드형 사진+글 배치 (layout) — GET /sections/limits 의 addable_types 그대로
     variant: str | None = Field(None, max_length=50)
+
+
+class PlacedCreate(BaseModel):
+    """섹션 위에 요소 얹기 (T-384b) — 배치 + 처음 자리 (style.place 와 같은 모양)"""
+
+    layout: str = Field(..., min_length=1, max_length=50)
+    place: Place
 
 
 class AddableSectionType(BaseModel):

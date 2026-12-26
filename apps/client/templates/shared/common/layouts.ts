@@ -22,6 +22,8 @@ export const COMMON_LAYOUTS = [
   // 구분선 · 이미지 (T-378c) — 버튼과 함께 코드형 모든 페이지에 넣는 기본 블록
   'common-divider',
   'common-image',
+  // 빈 섹션 (T-384b) — 높이만 있는 빈 자리, 요소를 얹는 바탕
+  'common-spacer',
 ] as const
 
 export type CommonLayout = (typeof COMMON_LAYOUTS)[number]

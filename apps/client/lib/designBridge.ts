@@ -40,6 +40,8 @@ export type DesignMessageType =
   | 'popup'
   // 글 · 버튼 옮기기 켜기 / 옮긴 거리 (T-384a)
   | 'move'
+  // 캔버스 → 관리자: 섹션 위에 얹은 요소 자리 (sectionId, value = {x, y, w?, h?, device} JSON, T-384b)
+  | 'place'
 
 export interface DesignMessage {
   source: typeof DESIGN_SOURCE
@@ -72,6 +74,7 @@ const TYPES: ReadonlySet<string> = new Set([
   'floating',
   'popup',
   'move',
+  'place',
 ])
 
 /** 고친 글자 최대 길이 — 서버 목록 칸 한도(20000)와 같게, 넘으면 받지 않는다 */
