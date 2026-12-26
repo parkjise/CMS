@@ -102,11 +102,32 @@ $shadow: 0 0 15px rgba(0, 0, 0, 0.15);
       }
     }
 
-    // 모바일: 퀵메뉴·간편상담은 하단 바로 대체, 상단으로만 작게
+    // 고른 링크 버튼 (T-380b) — 예약 · 전화 · 카카오 · 오시는 길 · 직접 링크
+    &--link {
+      background: var(--color-primary);
+      color: var(--color-on-primary);
+      text-decoration: none;
+
+      @include hover {
+        background: #fff;
+        color: var(--color-primary);
+      }
+    }
+
+    // 모바일: 퀵메뉴·간편상담은 하단 바로 대체, 상단으로만 작게 (고른 링크 버튼도 작은 원)
     @include down(md) {
       &--toggle,
       &--consult {
         display: none;
+      }
+      &--link {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        font-size: 0;
+        i {
+          font-size: 1.25rem;
+        }
       }
       &--top {
         width: 44px;
@@ -462,6 +483,17 @@ $shadow: 0 0 15px rgba(0, 0, 0, 0.15);
   .quick-menu *,
   .quick-menu__shortcut {
     transition: none !important;
+  }
+}
+
+// 가로 방향 (T-380b, PC 만) — 버튼을 옆으로 나란히
+@media (min-width: 768px) {
+  .quick-menu--row .quick-menu__rail {
+    flex-direction: row;
+    width: auto;
+  }
+  .quick-menu--row .quick-menu__button {
+    width: $size;
   }
 }
 

@@ -52,7 +52,12 @@ class TestFloatingDraft:
     ):
         view = (await client.get(URL, headers=auth_headers)).json()["data"]
         assert view == {
-            "layout": {"grouped": True, "items": {}, "consult_link": None},
+            "layout": {
+                "grouped": True,
+                "items": {},
+                "consult_link": None,
+                "quick_menu": None,
+            },
             "published": None,
             "has_draft": False,
             "popups": [],
@@ -306,3 +311,60 @@ class TestFloatingButtons:
             client, auth_headers, {"layout": {**_layout(), "consult_link": "  "}}
         )
         assert view["layout"]["consult_link"] is None
+
+
+class TestQuickMenuButtons:
+    """퀵메뉴 버튼 고르기 · 순서 · 방향 (T-380b)."""
+
+    def _body(self, **quick) -> dict:
+        return {"layout": {**_layout(), "quick_menu": quick}}
+
+    async def test_save_and_public(
+        self, client: AsyncClient, auth_headers: dict, test_tenant: dict
+    ):
+        quick = {
+            "direction": "horizontal",
+            "buttons": [
+                {"key": "consult", "label": " 상담 "},
+                {"key": "reserve", "href": "page:reservation"},
+                {"key": "link", "label": "블로그", "href": "https://blog.example.com"},
+                {"key": "top"},
+            ],
+        }
+        view = await _save(client, auth_headers, self._body(**quick))
+        saved = view["layout"]["quick_menu"]
+        assert saved["direction"] == "horizontal"
+        assert [b["key"] for b in saved["buttons"]] == [
+            "consult",
+            "reserve",
+            "link",
+            "top",
+        ]
+        assert saved["buttons"][0]["label"] == "상담"
+        await client.post(f"{URL}/publish", headers=auth_headers)
+        site = await _public(client, test_tenant["slug"])
+        public = site["site_settings"]["floating_layout"]["quick_menu"]
+        assert public["buttons"][1]["href"] == "page:reservation"
+
+    async def test_validation(self, client: AsyncClient, auth_headers: dict):
+        bad = [
+            {"buttons": []},
+            {"buttons": [{"key": "top"}] * 2},  # 같은 버튼 두 번
+            {"buttons": [{"key": "reserve"}]},  # 열 곳 없음
+            {"buttons": [{"key": "link", "href": "/x"}]},  # 이름 없음
+            {"buttons": [{"key": "link", "label": "x", "href": "javascript:1"}]},
+            {"buttons": [{"key": "chat"}]},
+            {"buttons": [{"key": "call", "label": "열한글자가넘는긴이름이에요"}]},
+            {"buttons": [{"key": "call"}], "direction": "diagonal"},
+            {
+                "buttons": [
+                    {"key": "link", "label": str(i), "href": "/x"} for i in range(9)
+                ]
+            },
+        ]
+        for quick in bad:
+            resp = await client.put(URL, json=self._body(**quick), headers=auth_headers)
+            assert resp.status_code in (400, 422), (quick, resp.text)
+        # 직접 링크는 여러 개 된다
+        links = [{"key": "link", "label": str(i), "href": "/x"} for i in range(3)]
+        await _save(client, auth_headers, self._body(buttons=links))

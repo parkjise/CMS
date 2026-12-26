@@ -1,5 +1,11 @@
 import type { CSSProperties } from 'react'
-import type { FloatingItem, FloatingLayout, FloatingPlacement } from '@cms/types'
+import type {
+  FloatingItem,
+  FloatingLayout,
+  FloatingPlacement,
+  QuickButtonKey,
+  QuickMenuConfig,
+} from '@cms/types'
 
 /**
  * 떠 있는 요소 자리 (T-380a, 스튜디오 기획 5.1) — 관리자가 저장한 자리(T-379)대로 그린다.
@@ -58,15 +64,19 @@ export const enabledOr = (item: FloatingItem | null | undefined, fallback: boole
   item?.enabled ?? fallback
 
 /** 상담 버튼 링크 — page:{주소} 는 사이트 페이지 주소로, 그 밖에는 그대로 */
-export function consultHref(
+/** 사이트 링크 — page:{주소} 는 사이트 페이지 주소로, 그 밖에는 그대로 */
+export function siteLink(link: string | null | undefined, toPage: (key: string) => string): string | null {
+  const value = link?.trim()
+  if (!value) return null
+  if (value.startsWith('page:')) return toPage(value.slice('page:'.length))
+  return value
+}
+
+/** 상담 버튼 링크 */
+export const consultHref = (
   layout: FloatingLayout | null | undefined,
   toPage: (key: string) => string
-): string | null {
-  const link = layout?.consult_link?.trim()
-  if (!link) return null
-  if (link.startsWith('page:')) return toPage(link.slice('page:'.length))
-  return link
-}
+): string | null => siteLink(layout?.consult_link, toPage)
 
 export const isExternal = (href: string): boolean => /^https?:\/\//i.test(href)
 
@@ -223,4 +233,89 @@ export const openTowards = (item: FloatingItem | null | undefined) => ({
 export interface QuickMenuPlacement {
   item?: FloatingItem | null
   pageKey?: string
+  /** 고른 버튼 (T-380b, quickButtons 결과) — 없으면 템플릿 기본 구성 */
+  buttons?: ResolvedQuickButton[] | null
+  direction?: 'vertical' | 'horizontal'
 }
+
+// ── 퀵메뉴 버튼 고르기 (T-380b, 기획 5.2) ─────────────────────────────
+
+/** 템플릿 기본 이름 — 템플릿이 자기 이름으로 덮어쓸 수 있다 */
+export const QUICK_LABELS: Record<QuickButtonKey, string> = {
+  consult: '간편상담',
+  reserve: '예약',
+  call: '전화',
+  kakao: '카카오톡',
+  top: '맨 위로',
+  location: '오시는 길',
+  link: '링크',
+}
+
+export interface ResolvedQuickButton {
+  key: QuickButtonKey
+  label: string
+  /** 링크 버튼 — 상담(창 열기) · 맨 위로(스크롤)는 없다 */
+  href?: string
+  external?: boolean
+}
+
+export interface QuickButtonContext {
+  toPage: (key: string) => string
+  phone?: string | null
+  kakaoUrl?: string | null
+  locationHref?: string | null
+  /** 템플릿 기본 이름 */
+  labels?: Partial<Record<QuickButtonKey, string>>
+}
+
+/**
+ * 고른 버튼 → 그릴 버튼 — 순서 그대로, 그릴 수 없는 버튼(전화번호 · 카카오 주소 · 열 곳이 없음)은 뺀다.
+ * 고른 값이 없으면 null — 템플릿 기본 구성을 그린다.
+ */
+export function quickButtons(
+  config: QuickMenuConfig | null | undefined,
+  ctx: QuickButtonContext,
+): ResolvedQuickButton[] | null {
+  if (!config?.buttons?.length) return null
+  const label = (key: QuickButtonKey, own?: string | null) => own?.trim() || ctx.labels?.[key] || QUICK_LABELS[key]
+  const out: ResolvedQuickButton[] = []
+  for (const button of config.buttons) {
+    const name = label(button.key, button.label)
+    const link = (href: string | null | undefined) => {
+      const value = siteLink(href, ctx.toPage)
+      if (value) out.push({ key: button.key, label: name, href: value, external: isExternal(value) })
+    }
+    switch (button.key) {
+      case 'consult':
+      case 'top':
+        out.push({ key: button.key, label: name })
+        break
+      case 'call': {
+        const tel = ctx.phone?.replace(/[^0-9+]/g, '')
+        if (tel) out.push({ key: 'call', label: name, href: `tel:${tel}` })
+        break
+      }
+      case 'kakao':
+        link(ctx.kakaoUrl)
+        break
+      case 'location':
+        link(ctx.locationHref)
+        break
+      default:
+        link(button.href)
+    }
+  }
+  return out
+}
+
+/** 템플릿이 퀵메뉴에 넘길 값 — 저장한 자리 · 지금 페이지 · 고른 버튼 */
+export const quickMenuPlacement = (
+  layout: FloatingLayout | null | undefined,
+  pageKey: string,
+  ctx: QuickButtonContext,
+): QuickMenuPlacement => ({
+  item: layout?.items.quick_menu,
+  pageKey,
+  buttons: quickButtons(layout?.quick_menu, ctx),
+  direction: layout?.quick_menu?.direction ?? 'vertical',
+})

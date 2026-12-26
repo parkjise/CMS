@@ -18,8 +18,8 @@ MAX_POPUPS = 20
 MAX_OFFSET_PX = 2000
 MAX_HIDDEN_PAGES = 200
 _PAGE_KEY = re.compile(r"^[a-z0-9]+(?:[-/][a-z0-9]+)*$")
-# 상담 버튼 링크 — page:{주소} · 웹 주소 · 사이트 안 주소 (스크립트 막음)
-_CONSULT_LINK = re.compile(
+# 상담 · 예약 · 직접 링크 — page:{주소} · 웹 주소 · 사이트 안 주소 (스크립트 막음)
+_SITE_LINK = re.compile(
     r"^(page:[a-z0-9]+(?:[-/][a-z0-9]+)*|https?://[^\s<>\"']{1,490}|/(?!/)[^\s<>\"']{0,490})$",
     re.IGNORECASE,
 )
@@ -38,6 +38,18 @@ PopupMobile = Literal["center", "sheet"]
 MSG_PERCENT = "% 거리는 0 에서 100 사이여야 해요."
 MSG_PAGE_KEY = "숨길 페이지 주소가 올바르지 않아요."
 MSG_CONSULT_LINK = "상담 버튼 링크는 사이트 페이지나 https:// 주소만 쓸 수 있어요."
+MSG_QUICK_LINK = "퀵메뉴 링크는 사이트 페이지나 https:// 주소만 쓸 수 있어요."
+MSG_QUICK_NEEDS_LINK = "예약 · 직접 링크 버튼은 열 곳을 골라 주세요."
+MSG_QUICK_NEEDS_LABEL = "직접 링크 버튼은 이름을 넣어 주세요."
+MSG_QUICK_DUPLICATE = "같은 버튼을 두 번 넣을 수 없어요."
+
+# 퀵메뉴 버튼 (T-380b) — 상담(간편상담 창) · 예약 · 전화 · 카카오 · 맨 위로 ·
+# 오시는 길 · 직접 링크
+QuickButtonKey = Literal[
+    "consult", "reserve", "call", "kakao", "top", "location", "link"
+]
+MAX_QUICK_BUTTONS = 8
+MAX_QUICK_LABEL = 10
 
 
 class Placement(BaseModel):
@@ -83,6 +95,55 @@ class FloatingItem(BaseModel):
         return list(dict.fromkeys(value))
 
 
+class QuickButton(BaseModel):
+    """퀵메뉴 버튼 하나 — 이름을 비우면 템플릿 기본 이름."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    key: QuickButtonKey
+    label: str | None = Field(default=None, max_length=MAX_QUICK_LABEL)
+    # 예약 · 직접 링크가 여는 곳 — page:{주소} · 외부 주소
+    href: str | None = Field(default=None, max_length=500)
+
+    @field_validator("label")
+    @classmethod
+    def _label(cls, value: str | None) -> str | None:
+        return (value or "").strip() or None
+
+    @field_validator("href")
+    @classmethod
+    def _href(cls, value: str | None) -> str | None:
+        if value is None or not value.strip():
+            return None
+        if not _SITE_LINK.match(value.strip()):
+            raise ValueError(MSG_QUICK_LINK)
+        return value.strip()
+
+    @model_validator(mode="after")
+    def _needs(self) -> "QuickButton":
+        if self.key in ("reserve", "link") and not self.href:
+            raise ValueError(MSG_QUICK_NEEDS_LINK)
+        if self.key == "link" and not self.label:
+            raise ValueError(MSG_QUICK_NEEDS_LABEL)
+        return self
+
+
+class QuickMenuConfig(BaseModel):
+    """퀵메뉴에 넣을 버튼 · 순서 · 방향 (T-380b, 기획 5.2) — 비면 템플릿 기본 구성."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    direction: Literal["vertical", "horizontal"] = "vertical"
+    buttons: list[QuickButton] = Field(min_length=1, max_length=MAX_QUICK_BUTTONS)
+
+    @model_validator(mode="after")
+    def _unique(self) -> "QuickMenuConfig":
+        keys = [b.key for b in self.buttons if b.key != "link"]
+        if len(keys) != len(set(keys)):
+            raise ValueError(MSG_QUICK_DUPLICATE)
+        return self
+
+
 class FloatingLayout(BaseModel):
     """사이트 공통 — 페이지마다 다르게 하지 않는다 (기획 5.1 6번)."""
 
@@ -93,13 +154,15 @@ class FloatingLayout(BaseModel):
     items: dict[FloatingKey, FloatingItem] = Field(default_factory=dict)
     # 상담 · 예약 버튼이 여는 곳 (T-380a) — page:{주소} · 외부 주소, 비면 버튼 없음
     consult_link: str | None = Field(default=None, max_length=500)
+    # 퀵메뉴 버튼 고르기 (T-380b) — 비면 템플릿 기본 구성
+    quick_menu: QuickMenuConfig | None = None
 
     @field_validator("consult_link")
     @classmethod
     def _consult(cls, value: str | None) -> str | None:
         if value is None or not value.strip():
             return None
-        if not _CONSULT_LINK.match(value.strip()):
+        if not _SITE_LINK.match(value.strip()):
             raise ValueError(MSG_CONSULT_LINK)
         return value.strip()
 

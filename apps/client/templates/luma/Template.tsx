@@ -32,6 +32,7 @@ import { lumaManifest } from './manifest'
 import { Header, type LumaNavLink } from './components/Header'
 import { Footer } from './components/Footer'
 import { QuickMenu, type QuickLink } from './components/QuickMenu'
+import { quickMenuPlacement } from '@/lib/floatingLayout'
 import { MobileBar } from './components/MobileBar'
 import { PageTitle } from './components/PageTitle'
 import { Hero } from './components/sections/Hero'
@@ -435,7 +436,13 @@ export default function LumaTemplate({
         links={quickLinks}
         topics={CONSULT_TOPICS}
         privacyHref={privacyHref}
-        placement={{ item: site.site_settings?.floating_layout?.items.quick_menu, pageKey }}
+        placement={quickMenuPlacement(site.site_settings?.floating_layout, pageKey, {
+          toPage: hrefFor,
+          phone: siteInfo.phone,
+          kakaoUrl: snsShow.floating ? kakaoUrl : undefined,
+          locationHref,
+          labels: { consult: '간편예약', kakao: '카톡상담', location: '오시는길' },
+        })}
       />
       <MobileBar phone={siteInfo.phone} reservationHref={reservationHref} locationHref={locationHref} />
       {/* 관리자 팝업 (T-299) — 메인 화면에서만 */}
