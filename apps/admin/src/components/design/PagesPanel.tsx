@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import {
   DndContext,
   type DragEndEvent,
@@ -21,6 +21,9 @@ import {
   LayoutList,
   MoreHorizontal,
   Plus,
+  ArrowUpRight,
+  List,
+  ListTree,
 } from 'lucide-react'
 import { toast } from '@cms/ui'
 import { useCanEdit } from '@/hooks/useCanEdit'
@@ -72,7 +75,9 @@ export function PagesPanel({ currentKey }: { currentKey: string }) {
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
 
   if (isLoading || pages.isLoading) {
-    return <div className="m-3 h-40 animate-pulse rounded-lg bg-slate-100" aria-label="불러오는 중" />
+    return (
+      <div className="m-3 h-40 animate-pulse rounded-lg bg-slate-100" aria-label="불러오는 중" />
+    )
   }
   if (isError || !menu || !pages.data) {
     return <p className="m-3 text-sm text-rose-600">메뉴를 불러오지 못했어요.</p>
@@ -106,14 +111,14 @@ export function PagesPanel({ currentKey }: { currentKey: string }) {
           navigate(designPagePath(page.page_key))
         },
         onError: (err) => toast.error(pickErrorMessage(err, '페이지를 만들지 못했어요.')),
-      },
+      }
     )
   }
 
   const toggle = (node: MenuNode) =>
     commit(
       updateNode(nodes, node.id, { visible: !node.visible }),
-      node.visible ? '메뉴에서 숨겼어요' : '메뉴에 보여요',
+      node.visible ? '메뉴에서 숨겼어요' : '메뉴에 보여요'
     )
 
   const run = (action: RowAction, node: MenuNode) => {
@@ -123,19 +128,27 @@ export function PagesPanel({ currentKey }: { currentKey: string }) {
     if (action === 'toggle') toggle(node)
     if (action === 'up') commit(shiftNode(nodes, node.id, -1))
     if (action === 'down') commit(shiftNode(nodes, node.id, 1))
-    if (action === 'indent') commit(indentNode(nodes, node.id, max), `'${node.label}' 메뉴를 하위 메뉴로 넣었어요`)
-    if (action === 'outdent') commit(outdentNode(nodes, node.id, max), `'${node.label}' 메뉴를 위 단계로 꺼냈어요`)
+    if (action === 'indent')
+      commit(indentNode(nodes, node.id, max), `'${node.label}' 메뉴를 하위 메뉴로 넣었어요`)
+    if (action === 'outdent')
+      commit(outdentNode(nodes, node.id, max), `'${node.label}' 메뉴를 위 단계로 꺼냈어요`)
     if (action === 'remove')
-      commit(removeNode(nodes, node.id, true), `'${node.label}' 메뉴를 뺐어요 · 페이지는 그대로예요`)
+      commit(
+        removeNode(nodes, node.id, true),
+        `'${node.label}' 메뉴를 뺐어요 · 페이지는 그대로예요`
+      )
   }
 
   const rename = (node: MenuNode, label: string) => {
     setRenaming(null)
     const next = label.trim().slice(0, MENU_LABEL_MAX)
-    if (next && next !== node.label) commit(updateNode(nodes, node.id, { label: next }), '메뉴 이름을 바꿨어요')
+    if (next && next !== node.label)
+      commit(updateNode(nodes, node.id, { label: next }), '메뉴 이름을 바꿨어요')
   }
 
-  const placeOf = (event: DragMoveEvent | DragEndEvent): { id: string; place: DropPlace } | null => {
+  const placeOf = (
+    event: DragMoveEvent | DragEndEvent
+  ): { id: string; place: DropPlace } | null => {
     const { active, over } = event
     const moving = active.rect.current.translated
     if (!over || !moving || over.id === active.id) return null
@@ -155,7 +168,10 @@ export function PagesPanel({ currentKey }: { currentKey: string }) {
       return
     }
     const parent = flatten(nodes).find((f) => f.node.id === target.id)?.node
-    commit(next, target.place === 'inside' && parent ? `'${parent.label}' 하위 메뉴로 넣었어요` : undefined)
+    commit(
+      next,
+      target.place === 'inside' && parent ? `'${parent.label}' 하위 메뉴로 넣었어요` : undefined
+    )
   }
 
   return (
@@ -218,7 +234,9 @@ export function PagesPanel({ currentKey }: { currentKey: string }) {
       </ul>
       {outside.length > 0 && (
         <>
-          <p className="mt-3 px-2.5 pb-1 text-xs font-semibold text-slate-500">메뉴에 없는 페이지</p>
+          <p className="mt-3 px-2.5 pb-1 text-xs font-semibold text-slate-500">
+            메뉴에 없는 페이지
+          </p>
           <ul aria-label="메뉴에 없는 페이지" className="space-y-px">
             {outside.map((page) => (
               <li key={page.id} className={`${ROW} pl-2 text-slate-400`}>
@@ -231,7 +249,9 @@ export function PagesPanel({ currentKey }: { currentKey: string }) {
                 >
                   <FileText className="h-4 w-4 shrink-0" aria-hidden />
                   <span className="flex-1 truncate">{page.title}</span>
-                  <span className="max-w-[40%] shrink-0 truncate text-[11px]">{pagePath(page.page_key)}</span>
+                  <span className="max-w-[40%] shrink-0 truncate text-[11px]">
+                    {pagePath(page.page_key)}
+                  </span>
                 </button>
                 {editable && (
                   <button
@@ -240,7 +260,10 @@ export function PagesPanel({ currentKey }: { currentKey: string }) {
                     aria-label={`${page.title} 메뉴에 보이기`}
                     title="메뉴에 보이기"
                     onClick={() =>
-                      commit(addPageNode(nodes, page.page_key, page.title, page.parent_key), '메뉴에 보여요')
+                      commit(
+                        addPageNode(nodes, page.page_key, page.title, page.parent_key),
+                        '메뉴에 보여요'
+                      )
                     }
                   >
                     <EyeOff className="h-3.5 w-3.5" aria-hidden />
@@ -266,6 +289,27 @@ export function PagesPanel({ currentKey }: { currentKey: string }) {
           onClose={() => setMenuFor(null)}
         />
       )}
+      {/* 왼쪽 메뉴에서 빠진 화면 (T-383) — 휴지통 · 언어 버전 · 외부 링크 · 묶음 메뉴는 아직 여기에만 */}
+      <div className="mt-auto space-y-1 px-1 pt-4">
+        <Link
+          to="/admin/pages"
+          target="_blank"
+          className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-slate-600 hover:bg-[#f5f6f8]"
+        >
+          <List className="h-4 w-4 shrink-0" aria-hidden />
+          <span className="flex-1">전체 페이지 목록 · 휴지통 · 언어 버전</span>
+          <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden />
+        </Link>
+        <Link
+          to="/admin/site/menu"
+          target="_blank"
+          className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-slate-600 hover:bg-[#f5f6f8]"
+        >
+          <ListTree className="h-4 w-4 shrink-0" aria-hidden />
+          <span className="flex-1">메뉴 자세히 (외부 링크 · 묶음)</span>
+          <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden />
+        </Link>
+      </div>
     </div>
   )
 }
@@ -307,7 +351,14 @@ function MenuRow({
 }: MenuRowProps) {
   const drag = useDraggable({ id: node.id, disabled: !editable || renaming })
   const dropZone = useDroppable({ id: node.id, disabled: !editable })
-  const Icon = node.type === 'page' ? FileText : node.type === 'group' ? Folder : node.type === 'url' ? ExternalLink : LayoutList
+  const Icon =
+    node.type === 'page'
+      ? FileText
+      : node.type === 'group'
+        ? Folder
+        : node.type === 'url'
+          ? ExternalLink
+          : LayoutList
   const meta =
     node.type === 'page'
       ? page
@@ -357,7 +408,9 @@ function MenuRow({
         >
           <Icon className="h-4 w-4 shrink-0" aria-hidden />
           <span className="flex-1 truncate">{node.label}</span>
-          <span className="max-w-[40%] shrink-0 truncate text-[11px] font-normal text-slate-400">{meta}</span>
+          <span className="max-w-[40%] shrink-0 truncate text-[11px] font-normal text-slate-400">
+            {meta}
+          </span>
         </button>
       )}
       {editable && !renaming && (
@@ -369,7 +422,11 @@ function MenuRow({
             title={node.visible ? '메뉴에서 숨기기' : '메뉴에 보이기'}
             onClick={onToggle}
           >
-            {node.visible ? <Eye className="h-3.5 w-3.5" aria-hidden /> : <EyeOff className="h-3.5 w-3.5" aria-hidden />}
+            {node.visible ? (
+              <Eye className="h-3.5 w-3.5" aria-hidden />
+            ) : (
+              <EyeOff className="h-3.5 w-3.5" aria-hidden />
+            )}
           </button>
           <button
             type="button"

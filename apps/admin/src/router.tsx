@@ -28,7 +28,7 @@ const PageDetailPage = lazyPage(() => import('@/pages/PageDetailPage'), 'PageDet
 const SectionEditorPage = lazyPage(() => import('@/pages/SectionEditorPage'), 'SectionEditorPage')
 const PageDesignPage = lazyPage(() => import('@/pages/PageDesignPage'), 'PageDesignPage')
 const PageVersionsPage = lazyPage(() => import('@/pages/PageVersionsPage'), 'PageVersionsPage')
-const DesignPickerPage = lazyPage(() => import('@/pages/PagePickerPage'), 'DesignPickerPage')
+const OpenStudioPage = lazyPage(() => import('@/pages/PagePickerPage'), 'OpenStudioPage')
 const VersionsPickerPage = lazyPage(
   () => import('@/pages/PagePickerPage'),
   'VersionsPickerPage'
@@ -211,7 +211,7 @@ export const router = createBrowserRouter([
           },
           {
             path: PAGES_DESIGN_PATH,
-            element: withFeature('SECTION_EDITOR', <DesignPickerPage />),
+            element: withFeature('SECTION_EDITOR', <OpenStudioPage />),
           },
           {
             path: PAGES_VERSIONS_PATH,

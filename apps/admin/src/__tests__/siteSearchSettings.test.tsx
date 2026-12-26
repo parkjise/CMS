@@ -106,9 +106,9 @@ beforeEach(() => {
 })
 
 describe('사이트 관리 경로 (T-221)', () => {
-  it('헤더 경로는 사이트 관리 / 화면 이름', () => {
+  it('헤더 경로는 사이트 설정 / 화면 이름', () => {
     expect(breadcrumbsFor('/admin/site/aeo')).toEqual([
-      { label: '사이트 관리', to: '/admin/site' },
+      { label: '사이트 설정', to: '/admin/site' },
       { label: 'AEO 설정' },
     ])
     expect(breadcrumbsFor('/admin/site/policies').at(-1)).toEqual({ label: '약관 · 정책 관리' })

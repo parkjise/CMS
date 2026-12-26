@@ -148,7 +148,7 @@ describe('신고된 글 (T-151-B)', () => {
 
   it('위치 표시', () => {
     expect(breadcrumbsFor('/admin/posts/reports')).toEqual([
-      { label: '게시판 관리', to: '/admin/boards' },
+      { label: '게시판', to: '/admin/boards' },
       { label: '신고된 글' },
     ])
   })

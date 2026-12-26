@@ -19,8 +19,7 @@ import { useNavVisibility } from '@/lib/navItems'
 import { SITE_HOME } from './navigation'
 import { appPath } from '@/lib/appPath'
 
-const CLIENT_BASE_URL =
-  import.meta.env.VITE_CLIENT_BASE_URL ?? 'http://localhost:3000'
+const CLIENT_BASE_URL = import.meta.env.VITE_CLIENT_BASE_URL ?? 'http://localhost:3000'
 
 const PRIMARY = [
   { to: '/admin/dashboard', icon: LayoutDashboard, label: '대시보드' },
@@ -29,8 +28,8 @@ const PRIMARY = [
 ] as const
 
 const OVERFLOW = [
-  { to: SITE_HOME, icon: Globe, label: '사이트 관리' },
-  { to: '/admin/boards', icon: ClipboardList, label: '게시판 관리' },
+  { to: SITE_HOME, icon: Globe, label: '사이트 설정' },
+  { to: '/admin/boards', icon: ClipboardList, label: '게시판' },
   { to: '/admin/sns', icon: Share2, label: 'SNS 설정' },
   { to: '/admin/templates', icon: Layers, label: '템플릿' },
   { to: '/admin/billing', icon: CreditCard, label: '요금제' },
@@ -109,9 +108,7 @@ export function BottomTabBar() {
                   className={({ isActive }) =>
                     [
                       'flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium transition-colors',
-                      isActive
-                        ? 'bg-blue-50 text-blue-700'
-                        : 'text-slate-700 hover:bg-slate-100',
+                      isActive ? 'bg-blue-50 text-blue-700' : 'text-slate-700 hover:bg-slate-100',
                     ].join(' ')
                   }
                 >
@@ -130,8 +127,7 @@ export function BottomTabBar() {
                   className="flex items-center gap-3 rounded-lg px-3 py-3 text-sm text-blue-600 hover:bg-blue-50"
                   onClick={() => setMoreOpen(false)}
                 >
-                  <ExternalLink size={18} />
-                  내 홈페이지 바로가기
+                  <ExternalLink size={18} />내 홈페이지 바로가기
                 </a>
               )}
               <button

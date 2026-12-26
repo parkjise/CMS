@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, Navigate, useSearchParams } from 'react-router'
 import {
   ChevronRight,
   History,
@@ -12,7 +12,7 @@ import {
 import dayjs from 'dayjs'
 import { PageTitle } from '@/components/layout/PageTitle'
 import { type Page, usePages } from '@/hooks/usePages'
-import { adminPagePath, lastPageKey, pagePath, treeOrder } from '@/lib/pageKey'
+import { adminPagePath, designPagePath, lastPageKey, pagePath, treeOrder } from '@/lib/pageKey'
 import { PUBLISH_LABEL } from '@/lib/publishStatus'
 
 interface PagePickerProps {
@@ -322,4 +322,28 @@ function PagePicker({ kind }: PagePickerProps) {
 
 /** 라우터용 — 지연 로딩 페이지는 props 를 넘기지 않아 둘로 나눈다 */
 export const DesignPickerPage = () => <PagePicker kind="design" />
+
+/**
+ * 왼쪽 메뉴 [디자인 편집] (T-383, 스튜디오 기획 6장) — 고르는 화면 없이 마지막으로 연 페이지의
+ * 스튜디오를 연다. 그 페이지가 없어졌으면 홈. 페이지 바꾸기는 스튜디오 왼쪽 페이지 탭에서.
+ * 홈페이지 편집 모드의 [스튜디오에서 열기]는 ?page=주소 로 그 페이지를 연다 (페이지가 아니면 홈).
+ * 페이지 목록을 못 불러오면 예전처럼 고르는 화면을 보인다.
+ */
+export const OpenStudioPage = () => {
+  const { data, isError } = usePages()
+  const [params] = useSearchParams()
+  if (isError) return <PagePicker kind="design" />
+  if (!data)
+    return (
+      <div className="p-8 text-sm text-slate-500" role="status">
+        스튜디오를 여는 중…
+      </div>
+    )
+  const exists = (key: string | null): key is string =>
+    !!key && data.pages.some((p) => p.page_key === key)
+  const asked = params.get('page')
+  const last = lastPageKey()
+  const key = asked !== null ? (exists(asked) ? asked : 'home') : exists(last) ? last : 'home'
+  return <Navigate to={designPagePath(key)} replace />
+}
 export const VersionsPickerPage = () => <PagePicker kind="versions" />
