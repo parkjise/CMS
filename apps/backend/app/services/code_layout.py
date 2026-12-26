@@ -521,3 +521,105 @@ async def fill_tenant(db: AsyncSession, tenant_id: UUID) -> dict[str, int]:
         "published": len(done),
         "drafts": len(changed - clean),
     }
+
+
+async def _placed_children(
+    db: AsyncSession, tenant_id: UUID, parent_ids: list[UUID], archived: bool
+) -> list[Section]:
+    """섹션 위에 얹은 요소 (T-384b) — 상위가 parent_ids, style.place 가 있는 블록"""
+    if not parent_ids:
+        return []
+    alive = (
+        Section.archived.is_(True) & Section.deleted_at.is_not(None)
+        if archived
+        else Section.deleted_at.is_(None)
+    )
+    rows = await db.execute(
+        select(Section).where(
+            Section.tenant_id == tenant_id,
+            Section.parent_section_id.in_(parent_ids),
+            Section.style.has_key("place"),
+            alive,
+        )
+    )
+    return list(rows.scalars().all())
+
+
+async def follow_parents(
+    db: AsyncSession,
+    tenant_id: UUID,
+    archived_ids: list[UUID],
+    unarchived_ids: list[UUID],
+    converted: dict[UUID, list[UUID]],
+) -> tuple[list[UUID], list[UUID], dict[str, dict[str, str]]]:
+    """템플릿 전환 때 얹은 요소가 섹션을 따라간다 (T-384b, 2026-12-26 사용자 결정).
+
+    - 섹션이 공통 블록 사본으로 남으면 사본 위로 옮긴다
+    - 섹션이 보관되면 함께 보관, 섹션이 되살아나면 함께 되살린다
+    → (보관한 id, 되살린 id, {옮긴 요소 id: 전 상위 · 페이지}) — 되돌리기용.
+    commit 은 부른 쪽
+    """
+    now = datetime.now(UTC)
+    archived: list[UUID] = []
+    parent_before: dict[str, dict[str, str]] = {}
+    copies = {source: made[0] for source, made in converted.items() if made}
+    copy_rows = (
+        {
+            s.id: s
+            for s in (
+                await db.execute(
+                    select(Section).where(
+                        Section.tenant_id == tenant_id,
+                        Section.id.in_(list(copies.values())),
+                    )
+                )
+            ).scalars()
+        }
+        if copies
+        else {}
+    )
+    for child in await _placed_children(db, tenant_id, archived_ids, archived=False):
+        parent_id = child.parent_section_id
+        copy_id = copies.get(parent_id) if parent_id is not None else None
+        copy = copy_rows.get(copy_id) if copy_id is not None else None
+        if copy is not None and parent_id is not None:
+            parent_before[str(child.id)] = {
+                "parent": str(parent_id),
+                "page_key": child.page_key,
+            }
+            child.parent_section_id = copy.id
+            child.page_key = copy.page_key
+        else:
+            child.archived = True
+            child.deleted_at = now
+            archived.append(child.id)
+        child.updated_at = now
+    restored: list[UUID] = []
+    for child in await _placed_children(db, tenant_id, unarchived_ids, archived=True):
+        child.archived = False
+        child.deleted_at = None
+        child.updated_at = now
+        restored.append(child.id)
+    await db.flush()
+    return archived, restored, parent_before
+
+
+async def restore_parents(
+    db: AsyncSession, tenant_id: UUID, parent_before: dict[str, dict[str, str]]
+) -> None:
+    """되돌리기 — 공통 블록 사본 위로 옮긴 얹은 요소를 원래 섹션 위로 (T-384b)"""
+    if not parent_before:
+        return
+    rows = await db.execute(
+        select(Section).where(
+            Section.tenant_id == tenant_id,
+            Section.id.in_([UUID(i) for i in parent_before]),
+        )
+    )
+    now = datetime.now(UTC)
+    for child in rows.scalars().all():
+        before = parent_before[str(child.id)]
+        child.parent_section_id = UUID(before["parent"])
+        child.page_key = before["page_key"]
+        child.updated_at = now
+    await db.flush()

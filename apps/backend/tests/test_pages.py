@@ -1721,6 +1721,14 @@ class TestSectionStyle:
             {"move": {"title": {"pc": {"z": 1}}}},
             {"move": {"title": {"tablet": {"x": 1}}}},
             {"move": {f"f{i}": {"pc": {"x": 1}} for i in range(61)}},
+            # 얹은 자리 (T-384b) — 범위 · 정수 · 크기 · 모르는 칸 · 기기
+            {"place": {"pc": {"x": 1441, "y": 0}}},
+            {"place": {"pc": {"x": 0, "y": 4001}}},
+            {"place": {"pc": {"x": 0, "y": 0, "w": 15}}},
+            {"place": {"mobile": {"x": 0, "y": 0, "h": 4001}}},
+            {"place": {"pc": {"x": 1.5, "y": 0}}},
+            {"place": {"pc": {"x": 0, "y": 0, "z": 1}}},
+            {"place": {"tablet": {"x": 0, "y": 0}}},
         ],
     )
     async def test_rejects_bad_values(
@@ -1820,6 +1828,31 @@ class TestSectionStyle:
         public = (await client.get(f"/api/public/site/{pages_on['slug']}")).json()
         found = next(s for s in public["data"]["sections"] if s["id"] == sid)
         assert found["style"]["move"]["main_title"]["pc"] == {"x": 24, "y": -12}
+
+    async def test_place_saved_and_public(
+        self, client: AsyncClient, auth_headers: dict, pages_on: dict
+    ):
+        """얹은 자리 (T-384b) — PC · 휴대폰 따로, 폭 · 높이는 없으면 내용만큼"""
+        page = (await _create(client, auth_headers, "about")).json()["data"]
+        sid = await _add_section(pages_on["id"], "about")
+        style = {
+            "place": {
+                "pc": {"x": 640, "y": 120, "w": 320},
+                "mobile": {"x": 16, "y": 80, "w": 200, "h": 48},
+            }
+        }
+        resp = await client.put(
+            f"/api/v1/sections/{sid}/style", headers=auth_headers, json={"style": style}
+        )
+        assert resp.status_code == 200, resp.text
+        draft = (
+            await client.get(f"{_URL}/{page['id']}/draft", headers=auth_headers)
+        ).json()["data"]
+        assert draft["sections"][0]["style"] == style
+        await publish_all(pages_on["id"])
+        public = (await client.get(f"/api/public/site/{pages_on['slug']}")).json()
+        found = next(s for s in public["data"]["sections"] if s["id"] == sid)
+        assert found["style"]["place"]["pc"] == {"x": 640, "y": 120, "w": 320}
 
     async def test_other_tenant_and_login(
         self,

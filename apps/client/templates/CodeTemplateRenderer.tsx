@@ -10,6 +10,12 @@ import { commonStyleCss, commonStyleOf } from './shared/common/commonStyle'
 import { sampleSiteInfo, sampleSiteView } from './shared/sampleSite'
 import { CodeSectionControls } from '@/components/edit/CodeSectionControls'
 import { codeSectionControls } from '@/lib/codeSectionControls'
+import { Fragment } from 'react'
+import { isPlaced, placeCss, readPlace } from '@/lib/placeBox'
+import { sectionStyleCss } from '@/lib/widgetStyle'
+import { PlacedLayer } from '@/components/design/PlacedLayer'
+import { CommonBlock } from './shared/common/CommonBlock'
+import type { ResolvedSection } from './shared/contracts'
 
 const LATEST_NOTICE_COUNT = 4
 
@@ -64,12 +70,14 @@ export async function CodeTemplateRenderer({
 }: Props) {
   const { default: Template } = await entry.load()
   const useSample = contentSource === 'sample'
-  const sections = resolvePageSections(
+  const drawn = resolvePageSections(
     entry.manifest,
     entry.sample,
     useSample ? [] : site.sections,
     pageKey,
   )
+  // 섹션 위에 얹은 요소 (T-384b) — 차례대로 그리지 않고 상위 섹션 위에. 상위도 얹은 요소면 차례대로
+  const { sections, placed } = splitPlaced(drawn)
   const siteInfo = useSample ? sampleSiteInfo(entry.sample.site) : resolveSiteInfo(entry.sample, site)
   // 예시 미리보기는 고객이 입력한 SNS · 요일별 운영시간 대신 예시 값 (T-321)
   const viewSite = useSample ? sampleSiteView(site) : site
@@ -125,8 +133,29 @@ export async function CodeTemplateRenderer({
         draftToken={draftToken}
         locked={locked}
       />
+      {placed.map(({ section, editable }) => (
+        <Fragment key={section.id}>
+          <style data-placed-style={section.id}>
+            {placeCss(section.id, section.parent_section_id ?? '', readPlace(section.style), '(max-width: 767px)') +
+              sectionStyleCss(section.id, section.style, 'code')}
+          </style>
+          <PlacedLayer childId={section.id} parentId={section.parent_section_id ?? ''}>
+            <CommonBlock section={section} editable={editable} tenantSlug={tenantSlug} />
+          </PlacedLayer>
+        </Fragment>
+      ))}
       {/* 편집 모드 섹션 위/아래 · 숨기기 (T-308) — 실제 사업체 섹션일 때만 */}
       {!preview && !locked && <CodeSectionControls sections={codeSectionControls(sections)} />}
     </div>
   )
+}
+
+/** 차례대로 그릴 섹션 · 상위 섹션 위에 얹을 요소로 나눈다 (T-384b) */
+export function splitPlaced(drawn: ResolvedSection[]): { sections: ResolvedSection[]; placed: ResolvedSection[] } {
+  const ids = new Set(drawn.map(({ section }) => section.id))
+  const candidates = new Set(drawn.filter(({ section }) => isPlaced(section, ids)).map(({ section }) => section.id))
+  const top = new Set([...ids].filter((id) => !candidates.has(id)))
+  const placed = drawn.filter(({ section }) => candidates.has(section.id) && top.has(section.parent_section_id ?? ''))
+  const placedIds = new Set(placed.map(({ section }) => section.id))
+  return { sections: drawn.filter(({ section }) => !placedIds.has(section.id)), placed }
 }

@@ -532,6 +532,10 @@ async def _switch_changes(
     else:
         # 테마형: 홈에 보일 섹션이 없는 종류만 시작 문구로 (T-055-A)
         created_ids, filled_count = await ensure_theme_sections(db, tenant_id, template)
+    # 섹션 위에 얹은 요소는 섹션을 따라간다 — 사본 위로 · 함께 보관 · 되살림 (T-384b)
+    placed_archived, placed_restored, placed_before = await code_layout.follow_parents(
+        db, tenant_id, archived_ids, unarchived_ids, kept.converted
+    )
     # 고객이 정한 디자인 — 계획은 늘, 넣기는 유지를 골랐을 때만 (T-373)
     style_moves = await template_style.plan_moves(db, tenant_id, style_pairs)
     if keep_style and not replace:
@@ -545,10 +549,15 @@ async def _switch_changes(
             "restored_section_ids": [str(i) for i in hidden_ids],
             "created_section_ids": [str(i) for i in created_ids],
             "archived_section_ids": [
-                str(i) for i in archived_ids + kept.archived_copy_ids
+                str(i) for i in archived_ids + kept.archived_copy_ids + placed_archived
             ],
-            "unarchived_section_ids": [str(i) for i in unarchived_ids],
+            "unarchived_section_ids": [
+                str(i) for i in unarchived_ids + placed_restored
+            ],
         }
+    if placed_before:
+        content_snapshot = content_snapshot or {}
+        content_snapshot["placed_parent_before"] = placed_before
     if kept.pages_before or kept.created_page_ids:
         # 공통 페이지로 바꾼 페이지 · 새로 만든 공통 페이지 — 되돌리면 전으로 (T-359)
         content_snapshot = content_snapshot or {}
@@ -930,6 +939,11 @@ async def rollback_template(
         from app.services import site_settings as site_service
 
         await site_service.restore_menu(db, snapshot["menu_items_before"])
+    if snapshot.get("placed_parent_before"):
+        # 공통 블록 사본 위로 옮긴 얹은 요소 — 원래 섹션 위로 (T-384b)
+        await code_layout.restore_parents(
+            db, tenant_id, snapshot["placed_parent_before"]
+        )
     if snapshot.get("data_source_before"):
         from app.services import template_relink
 
