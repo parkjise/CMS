@@ -143,10 +143,11 @@ export function QuickMenu({ tenantSlug, links, phone, kakaoUrl, locationHref, pl
       className={`quick-menu${custom && placement?.direction === 'horizontal' ? ' quick-menu--row' : ''}`}
       aria-label="빠른 메뉴"
       data-floating=""
+      data-floating-key="quick_menu"
       {...pcAttrs}
       {...openTowards(placement?.item)}
     >
-      <div className="quick-menu__rail" data-floating="" {...mobileAttrs}>
+      <div className="quick-menu__rail" data-floating="" data-floating-key="quick_menu" {...mobileAttrs}>
         {custom ? (
           custom.map((button, i) => {
             const key = `${button.key}-${i}`

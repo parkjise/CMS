@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import type { FloatingKey } from '@cms/types'
 import { type DesignSelection, PAGE_SELECTION } from '@/lib/designTree'
 
 export type DesignDevice = 'pc' | 'tablet' | 'mobile'
@@ -39,6 +40,9 @@ export interface PendingMove {
 
 interface DesignState {
   selection: DesignSelection
+  /** 고른 떠 있는 요소 (T-380c) — 있으면 오른쪽 패널이 그 요소 설정을 보여 준다 */
+  floatingTarget: FloatingKey | null
+  setFloatingTarget: (key: FloatingKey | null) => void
   /** 선택을 바꾼 곳 — 캔버스에서 누른 선택은 캔버스로 되돌려 스크롤하지 않는다 */
   selectedFrom: 'tree' | 'canvas'
   /** 캔버스에서 누른 선택이 온 화면 — 나란히 볼 때 다른 화면에는 선택을 알려 준다 */
@@ -124,6 +128,10 @@ interface DesignState {
 /** 디자인 편집기 (T-269, PM-03) — 트리 · 캔버스 · 속성 패널이 같은 선택을 본다 */
 export const useDesignStore = create<DesignState>()((set) => ({
   selection: PAGE_SELECTION,
+  floatingTarget: null,
+  // 떠 있는 요소를 고르면 블록 선택은 페이지로 — 오른쪽 패널이 하나만 보여 준다
+  setFloatingTarget: (floatingTarget) =>
+    set(floatingTarget ? { floatingTarget, selection: PAGE_SELECTION, exactField: null } : { floatingTarget }),
   selectedFrom: 'tree',
   selectedFrame: null,
   device: 'pc',
@@ -160,6 +168,7 @@ export const useDesignStore = create<DesignState>()((set) => ({
         ? { pendingMove: { selection, selectedFrom: from, selectedFrame: frame } }
         : {
             selection,
+            floatingTarget: null,
             selectedFrom: from,
             selectedFrame: frame,
             // 목록 안 그 칸일 때만 — 나머지는 고른 칸 그대로
@@ -206,6 +215,7 @@ export const useDesignStore = create<DesignState>()((set) => ({
   reset: () =>
     set((s) => ({
       selection: PAGE_SELECTION,
+      floatingTarget: null,
       exactField: null,
       selectedFrom: 'tree',
       selectedFrame: null,

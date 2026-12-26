@@ -20,6 +20,8 @@ export type DesignMessageType =
   | 'palette'
   // 캔버스 → 관리자: 손잡이로 바꾼 칸 값 (field · value, T-378c) — 저장 뒤 캔버스를 다시 그린다
   | 'setting'
+  // 캔버스 → 관리자: 떠 있는 요소 고르기 · 끌어 놓기 (field 가 요소 이름, value 가 놓은 상자 JSON, T-380c)
+  | 'floating'
 
 export interface DesignMessage {
   source: typeof DESIGN_SOURCE
@@ -46,6 +48,7 @@ const TYPES: ReadonlySet<string> = new Set([
   'flash',
   'palette',
   'setting',
+  'floating',
 ])
 
 export const MAX_EDIT_VALUE = 20000

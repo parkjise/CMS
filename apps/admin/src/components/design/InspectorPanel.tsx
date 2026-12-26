@@ -1,4 +1,5 @@
 import { SAVED_DRAFT } from '@/lib/publishStatus'
+import { FloatingInspector } from '@/components/design/FloatingInspector'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { EyeOff, FileText, SlidersHorizontal } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
@@ -57,6 +58,16 @@ export function InspectorPanel({ page, sections }: InspectorPanelProps) {
   )
   const isCodeTemplate = current?.renderer === 'code'
   const pageView = !section || rightView === 'page'
+  const floatingTarget = useDesignStore((s) => s.floatingTarget)
+
+  // 떠 있는 요소를 골랐으면 그 설정 (T-380c)
+  if (floatingTarget) {
+    return (
+      <aside aria-label="속성" className="flex h-full flex-col bg-white">
+        <FloatingInspector floatingKey={floatingTarget} pageKey={page.page_key} pageTitle={page.title} />
+      </aside>
+    )
+  }
 
   return (
     <aside aria-label="속성" className="flex h-full flex-col bg-white">

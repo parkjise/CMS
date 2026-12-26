@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react'
+import { FloatingElements } from '@/components/design/FloatingElements'
 import { Link } from 'react-router'
 import {
   ArrowUpRight,
@@ -123,13 +124,13 @@ export function StudioLeft({ page, sections }: StudioLeftProps) {
 
 const NOTE = 'rounded-lg bg-[#f5f6f8] p-2.5 text-xs leading-relaxed text-slate-600'
 
-/** [요소] — 기본 요소 얹기(T-384) · 떠 있는 요소(T-380~382)는 다음 단계 */
+/** [요소] — 떠 있는 요소(T-380c) · 기본 요소 얹기(T-384)는 다음 단계 */
 function ElementsPanel() {
   return (
-    <div className="space-y-2 px-3 pb-3">
+    <div className="space-y-3 px-3 pb-3">
+      <FloatingElements />
       <p className={NOTE}>
-        제목 · 텍스트 · 버튼 · 이미지 같은 요소를 섹션 위에 얹고 끌어서 옮기는 기능, 전화 · 상담
-        버튼과 퀵메뉴 같은 떠 있는 요소는 다음 단계에서 열려요.
+        제목 · 텍스트 · 버튼 · 이미지 같은 요소를 섹션 위에 얹고 끌어서 옮기는 기능은 다음 단계에서 열려요.
       </p>
       <p className={NOTE}>
         사진 + 글 · 카드 · 지도 같은 완성 블록은 아래 도구 막대의 <b>＋ 블록</b>으로 넣어요.
