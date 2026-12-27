@@ -26,6 +26,9 @@ import { topAncestor } from '@/lib/designTree'
 import { sectionTileInfo } from '@/lib/sectionTiles'
 import { useAuthStore } from '@/stores/authStore'
 import { useDesignStore } from '@/stores/designStore'
+import { ChromeLookPicker } from '@/components/design/ChromeLookPicker'
+import { LibraryLookSwap } from '@/components/design/LibraryLookSwap'
+import { useTemplates } from '@/hooks/useTemplates'
 
 type Filter = 'all' | 'favorites'
 
@@ -85,6 +88,7 @@ function useLibrary({ page, sections }: LibraryProps) {
     startGroup,
     defaultPlace: (picked ?? undefined) as Place,
     canAdd,
+    pickedSection,
     reason: canEdit ? (limits.data?.reason ?? null) : '볼 수만 있는 계정이에요.',
     isLoading: limits.isLoading,
   }
@@ -273,9 +277,29 @@ function FixedGroupNote({ group }: { group: LibraryGroup }) {
   return (
     <p className="rounded-lg bg-[#f5f6f8] p-2.5 text-xs leading-relaxed text-slate-600" role="note">
       지금 쓰는 <b>{groupLabel(group)}</b>는 모든 페이지에 같이 보여요. 글 · 메뉴는 사이트 설정에서
-      고치고, 다른 {groupLabel(group)} 디자인 고르기는 다음 단계에서 열려요.
+      고쳐요.
     </p>
   )
+}
+
+/** 헤더 · 푸터 묶음 (T-388b) — 고를 모양이 있으면 고르기(확인 창), 없으면 안내만 */
+function FixedGroup({ group, isCode }: { group: LibraryGroup; isCode: boolean }) {
+  const part = group === 'footer' ? 'footer' : 'header'
+  return (
+    <div className="space-y-3">
+      <FixedGroupNote group={group} />
+      {isCode && <ChromeLookPicker only={part} />}
+    </div>
+  )
+}
+
+/** 지금 템플릿이 코드형인지 — 모양 고르기는 코드형만 (T-387) */
+function useIsCodeTemplate(): boolean {
+  const templates = useTemplates()
+  const current = templates.data?.templates?.find(
+    (t) => t.id === templates.data?.current_template_id
+  )
+  return current?.renderer === 'code'
 }
 
 /** 넣기 + 알림 [되돌리기] 5초 */
@@ -307,6 +331,10 @@ export function DesignLibraryPanel({ page, sections }: LibraryProps) {
   const shown = visibleKinds(lib.kinds, group, filter, query, lib.favorites)
   const where = placeLabel(sections, lib.defaultPlace)
   const fixed = filter === 'all' && query.trim() === '' && FIXED_GROUPS.includes(group)
+  // 고른 블록과 같은 종류를 볼 때 — 그 블록의 다른 모양 [교체] (T-388b)
+  const isCode = useIsCodeTemplate()
+  const swap =
+    isCode && filter === 'all' && query.trim() === '' && group === lib.startGroup
 
   return (
     <div className="space-y-3 px-3 pb-3">
@@ -334,7 +362,7 @@ export function DesignLibraryPanel({ page, sections }: LibraryProps) {
         </p>
       )}
       {fixed ? (
-        <FixedGroupNote group={group} />
+        <FixedGroup group={group} isCode={isCode} />
       ) : lib.isLoading ? (
         <div
           className="h-32 animate-pulse rounded-lg bg-slate-100"
@@ -347,20 +375,31 @@ export function DesignLibraryPanel({ page, sections }: LibraryProps) {
             : '맞는 디자인이 없어요.'}
         </p>
       ) : (
-        <ul className="grid grid-cols-1 gap-2" aria-label="디자인 목록">
-          {shown.map((kind) => (
-            <li key={kindKey(kind)}>
-              <DesignCard
-                kind={kind}
-                favorite={lib.favorites.includes(kindKey(kind))}
-                onFavorite={() => lib.favorite(kindKey(kind))}
-                onPick={() => void add(kind, lib.defaultPlace)}
-                hint={`눌러서 ${where}에 넣어요`}
-                disabled={!lib.canAdd || busy}
-              />
-            </li>
-          ))}
-        </ul>
+        <>
+          {swap && lib.pickedSection && (
+            <LibraryLookSwap
+              key={lib.pickedSection.id}
+              page={page}
+              section={lib.pickedSection}
+              addable={lib.kinds}
+              canAdd={lib.canAdd}
+            />
+          )}
+          <ul className="grid grid-cols-1 gap-2" aria-label="디자인 목록">
+            {shown.map((kind) => (
+              <li key={kindKey(kind)}>
+                <DesignCard
+                  kind={kind}
+                  favorite={lib.favorites.includes(kindKey(kind))}
+                  onFavorite={() => lib.favorite(kindKey(kind))}
+                  onPick={() => void add(kind, lib.defaultPlace)}
+                  hint={`눌러서 ${where}에 넣어요`}
+                  disabled={!lib.canAdd || busy}
+                />
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </div>
   )

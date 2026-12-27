@@ -16,6 +16,7 @@ import {
   styleWithLook,
   tagText,
   type TemplateLooks,
+  withLookParam,
 } from '@/lib/looks'
 import { useAuthStore } from '@/stores/authStore'
 import { useDesignStore } from '@/stores/designStore'
@@ -106,6 +107,12 @@ beforeEach(() => {
 })
 
 describe('모양 도우미', () => {
+  it('캔버스 주소에 미리 볼 모양', () => {
+    expect(
+      withLookParam('http://x/a/preview?draft=t&design=1', { target: 's1', look: 'list' })
+    ).toBe('http://x/a/preview?draft=t&design=1&look=s1%3Alist')
+  })
+
   it('종류 · 지금 모양 · 모양을 바꾼 디자인(옮긴 거리 지움) · 설명표', () => {
     const group = LOOKS.blocks['CONTENT_BLOCK:menu-showcase']
     expect(lookKindOf(menu())).toBe('CONTENT_BLOCK:menu-showcase')
@@ -155,7 +162,7 @@ describe('블록 [디자인 교체]', () => {
       { reload: true }
     )
     expect(toastAction).toHaveBeenCalledWith(
-      '‘메뉴판 목록’ 모양으로 바꿨어요.',
+      '‘대표 메뉴’을(를) ‘메뉴판 목록’ 모양으로 바꿨어요.',
       expect.objectContaining({ label: '되돌리기' }),
       expect.anything()
     )
@@ -181,7 +188,19 @@ describe('블록 [디자인 교체]', () => {
     unmount()
     useAuthStore.setState({ user: { role: 'TENANT_VIEWER' }, tenantSlug: 'hana' } as never)
     wrap(<LookPicker pageId="p1" section={menu()} />)
-    expect(screen.getByRole('button', { name: /메뉴판 목록/ })).toBeDisabled()
+    const list = screen.getByRole('button', { name: /메뉴판 목록/ })
+    expect(list).toHaveAttribute('aria-disabled', 'true')
+    fireEvent.click(list)
+    expect(apply).not.toHaveBeenCalled()
+    // 미리 보기는 된다
+    fireEvent.mouseEnter(list)
+    expect(useDesignStore.getState().lookPreview).toEqual({
+      target: 's1',
+      look: 'list',
+      label: '메뉴판 목록',
+    })
+    fireEvent.mouseLeave(list)
+    expect(useDesignStore.getState().lookPreview).toBeNull()
     expect(screen.getByText(/보기 전용 계정/)).toBeInTheDocument()
   })
 })

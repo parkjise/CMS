@@ -29,7 +29,8 @@ import { useFloatingEditor } from '@/hooks/useFloatingLayout'
 import { DEFAULT_POPUP_LAYOUT } from '@cms/types'
 import { FLOATING_KEYS, droppedBox, placementFromBox, popupIdOf, popupTarget, setPlacement } from '@/lib/floatingStudio'
 import { useAuthStore } from '@/stores/authStore'
-import { type DesignDevice, useDesignStore } from '@/stores/designStore'
+import { type DesignDevice, type LookPreview, useDesignStore } from '@/stores/designStore'
+import { LOOK_PREVIEW_DELAY_MS, withLookParam } from '@/lib/looks'
 import { CanvasToolbar } from '@/components/design/CanvasToolbar'
 
 interface CanvasFrameProps {
@@ -145,6 +146,15 @@ export function CanvasFrame({ pageId, pageKey, pageTitle, sections }: CanvasFram
     void load()
   }, [load, canvasVersion])
 
+  // 모양 카드에 마우스를 올린 동안 그 모양으로 (T-388b) — 잠깐 멈췄을 때만 다시 그린다
+  const lookPreview = useDesignStore((s) => s.lookPreview)
+  const [shownPreview, setShownPreview] = useState<LookPreview | null>(null)
+  useEffect(() => {
+    const timer = window.setTimeout(() => setShownPreview(lookPreview), LOOK_PREVIEW_DELAY_MS)
+    return () => window.clearTimeout(timer)
+  }, [lookPreview])
+  const frameSrc = src && shownPreview ? withLookParam(src, shownPreview) : src
+
   const onExpired = useCallback(() => {
     if (Date.now() - lastRequest.current > RETRY_GAP_MS) void load()
   }, [load])
@@ -219,6 +229,14 @@ export function CanvasFrame({ pageId, pageKey, pageTitle, sections }: CanvasFram
 
   return (
     <div className="relative h-full overflow-hidden bg-[#f0f0f0]" data-testid="studio-canvas">
+      {shownPreview && (
+        <div
+          role="status"
+          className="pointer-events-none absolute left-1/2 top-3 z-20 -translate-x-1/2 rounded-full bg-slate-900/90 px-4 py-1.5 text-xs text-white shadow"
+        >
+          미리 보는 중: <b>{shownPreview.label}</b> — 마우스를 떼면 원래대로 돌아가요
+        </div>
+      )}
       <div ref={areaRef} className="absolute inset-0">
         {failed ? (
           <div role="alert" className="absolute inset-0 m-auto h-fit max-w-sm text-center text-sm text-slate-600">
@@ -268,7 +286,7 @@ export function CanvasFrame({ pageId, pageKey, pageTitle, sections }: CanvasFram
                 </button>
                 <DesignFrame
                   device={d}
-                  src={src}
+                  src={frameSrc ?? src}
                   pageId={pageId}
                   title={`${pageTitle} 편집 화면${many ? ` (${DEVICE_NAME[d]})` : ''}`}
                   sections={sections}
