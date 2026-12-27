@@ -12,6 +12,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from app.schemas.section_style import check_look_key
+
 # 사업체마다 팝업 수 한도 — 홈페이지에 한꺼번에 넘기는 장수 (schemas/popup 도 씀)
 MAX_POPUPS = 20
 # 가장자리에서 거리 — px 는 화면 밖으로 크게 넘지 않게, % 는 0 ~ 100
@@ -144,6 +146,24 @@ class QuickMenuConfig(BaseModel):
         return self
 
 
+class ChromeLooks(BaseModel):
+    """헤더 · 푸터 모양 (T-387, 스튜디오 기획 13장) — 비면 템플릿 기본 모양.
+
+    모든 페이지가 함께 바뀌어 스튜디오가 확인 창을 띄운다. 그 템플릿에 있는 모양인지는
+    services/section_look.check_chrome 이 본다.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    header: str | None = None
+    footer: str | None = None
+
+    @field_validator("header", "footer")
+    @classmethod
+    def _key(cls, value: str | None) -> str | None:
+        return check_look_key(value)
+
+
 class FloatingLayout(BaseModel):
     """사이트 공통 — 페이지마다 다르게 하지 않는다 (기획 5.1 6번)."""
 
@@ -156,6 +176,8 @@ class FloatingLayout(BaseModel):
     consult_link: str | None = Field(default=None, max_length=500)
     # 퀵메뉴 버튼 고르기 (T-380b) — 비면 템플릿 기본 구성
     quick_menu: QuickMenuConfig | None = None
+    # 헤더 · 푸터 모양 (T-387) — 템플릿을 바꾸면 지운다 (되돌리면 돌아온다)
+    chrome: ChromeLooks | None = None
 
     @field_validator("consult_link")
     @classmethod

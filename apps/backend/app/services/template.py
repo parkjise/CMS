@@ -591,6 +591,13 @@ async def _switch_changes(
         content_snapshot = content_snapshot or {}
         # 되살린 블록에 이은 연결 — 되돌리면 바꾸기 전 연결로 (T-355)
         content_snapshot["data_source_before"] = links_before
+    # 헤더 · 푸터 모양은 새 템플릿 기본 모양으로 — 되돌리면 전으로 (T-387)
+    from app.services import floating as floating_service
+
+    chrome_before = await floating_service.clear_chrome(db, tenant_id)
+    if chrome_before:
+        content_snapshot = content_snapshot or {}
+        content_snapshot["chrome_before"] = chrome_before
 
     return _Switched(
         override=override,
@@ -944,6 +951,10 @@ async def rollback_template(
         await code_layout.restore_parents(
             db, tenant_id, snapshot["placed_parent_before"]
         )
+    if snapshot.get("chrome_before"):
+        from app.services import floating as floating_service
+
+        await floating_service.restore_chrome(db, tenant_id, snapshot["chrome_before"])
     if snapshot.get("data_source_before"):
         from app.services import template_relink
 

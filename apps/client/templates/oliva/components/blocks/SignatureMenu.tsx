@@ -3,7 +3,16 @@ import type { CodeSectionProps } from '../../../shared/contracts'
 import { TemplateText } from '../../../shared/TemplateText'
 import { TemplateListText } from '../../../shared/TemplateListText'
 import { ImageEditButtons, TemplateImage } from '../../../shared/TemplateImage'
+import { blockLook, lookClass } from '../../../shared/looks'
 import { ArrowIcon } from '../ArrowIcon'
+import { olivaLooks } from '../../looks'
+
+const LOOKS = olivaLooks.blocks['CONTENT_BLOCK:menu-showcase']
+const SIZES: Record<string, string> = {
+  cards: '(min-width: 821px) 33vw, 100vw',
+  photo: '(min-width: 821px) 50vw, 100vw',
+  list: '120px',
+}
 
 interface Dish {
   image_url?: string
@@ -36,7 +45,9 @@ const groupExtras = (extras: Extra[]) => {
  * 대표 메뉴 — 목업 sections/signature-menu.html (T-303, CONTENT_BLOCK menu-showcase)
  * 설정 키: eyebrow · title · button_label · button_url · dishes [{ image_url, name_it, name, price, description }] ·
  *          extras [{ group_it, group, name, price }] · notice
- * 가운데 카드는 목업처럼 아래로 내려 세로로 긴 사진 (3개일 때만)
+ * 가운데 카드는 목업처럼 아래로 내려 세로로 긴 사진 (3개일 때만, 기본 모양)
+ * 모양 (T-387a): cards 3칸 카드(기본) · photo 2칸 큰 사진 · list 메뉴판 목록 — 같은 칸을 그린다.
+ * 목록은 `data-style-grid` 라 디자인의 칸 수 · 보일 개수가 닿는다
  */
 export function SignatureMenu({ section, editable }: CodeSectionProps) {
   const dishes = getJson<Dish[]>(section.settings, 'dishes', [])
@@ -44,10 +55,11 @@ export function SignatureMenu({ section, editable }: CodeSectionProps) {
   const buttonUrl = getString(section.settings, 'button_url')
   const titleId = `oliva-menu-title-${section.id}`
   const moreId = `oliva-menu-more-${section.id}`
-  const offset = dishes.length === 3
+  const look = blockLook(olivaLooks, section)
+  const offset = dishes.length === 3 && look === LOOKS.default
 
   return (
-    <section data-section-root={section.id} className="oliva-menu" id="menu" aria-labelledby={titleId}>
+    <section data-section-root={section.id} className={`oliva-menu${lookClass('oliva-menu', look, LOOKS)}`} id="menu" aria-labelledby={titleId}>
       <div className="oliva-menu__inner">
         <div className="oliva-menu__header">
           <div className="oliva-menu__title-group">
@@ -62,11 +74,11 @@ export function SignatureMenu({ section, editable }: CodeSectionProps) {
           )}
         </div>
 
-        <div className="oliva-menu__grid">
+        <div className="oliva-menu__grid" data-style-grid>
           {dishes.map((dish, i) => {
             const isOffset = offset && i === 1
             return (
-              <article className={`oliva-dish-card${isOffset ? ' oliva-dish-card--offset' : ''}`} key={`${dish.name}-${i}`}>
+              <article className={`oliva-dish-card${isOffset ? ' oliva-dish-card--offset' : ''}`} key={`${dish.name}-${i}`} data-style-card>
                 {dish.image_url && (
                   <div className={`oliva-dish-card__media${isOffset ? ' oliva-dish-card__media--tall' : ''}`}>
                     <TemplateImage
@@ -74,7 +86,7 @@ export function SignatureMenu({ section, editable }: CodeSectionProps) {
                       editable={false}
                       item={{ field: 'dishes', index: i, key: 'image_url' }}
                       className="oliva-dish-card__img"
-                      sizes="(min-width: 821px) 33vw, 100vw"
+                      sizes={SIZES[look] ?? SIZES.cards}
                       maxWidth={900}
                       alt={dish.name}
                       loading="lazy"

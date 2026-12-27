@@ -19,8 +19,8 @@ from app.schemas.floating import (
     FloatingView,
     PopupLayout,
 )
+from app.services import code_layout, section_look, site_cache
 from app.services import popup as popup_service
-from app.services import site_cache
 from app.services import site_settings as site_settings_service
 
 MSG_POPUP_MISSING = "팝업 목록이 바뀌었어요. 새로고침한 뒤 다시 시도해 주세요."
@@ -89,6 +89,15 @@ async def save_draft(
     popups = {p.id: p for p in await popup_service.list_popups(db, tenant_id)}
     if any(pid not in popups for pid in body.popups):
         raise FloatingError(404, MSG_POPUP_MISSING)
+    if body.layout.chrome is not None:
+        # 헤더 · 푸터 모양은 지금 템플릿에 있는 것만 (T-387)
+        try:
+            section_look.check_chrome(
+                await code_layout.current_code(db, tenant_id),
+                body.layout.chrome.model_dump(),
+            )
+        except section_look.LookError as e:
+            raise FloatingError(e.status, e.message) from e
     setting = await site_settings_service.get_site_settings(db)
     if setting is None:
         setting = SiteSetting(tenant_id=tenant_id)
@@ -132,3 +141,43 @@ async def publish(db: AsyncSession, tenant_id: UUID) -> bool:
     if changed:
         await site_cache.purge_site(db, tenant_id)
     return changed
+
+
+CHROME = "chrome"
+
+
+async def clear_chrome(db: AsyncSession, tenant_id: UUID) -> dict | None:
+    """템플릿을 바꿀 때 헤더 · 푸터 모양을 지운다 (T-387) — 되돌리기용 지운 값.
+
+    모양은 템플릿마다 달라 새 템플릿 기본 모양으로 시작한다. 공개본 · 초안 둘 다.
+    commit 은 부른 쪽에서. 지운 게 없으면 None
+    """
+    setting = await site_settings_service.get_site_settings(db)
+    if setting is None:
+        return None
+    before: dict = {}
+    for part in ("floating_layout", "floating_draft"):
+        value = getattr(setting, part)
+        if isinstance(value, dict) and value.get(CHROME):
+            before[part] = value[CHROME]
+            setattr(setting, part, {**value, CHROME: None})
+    if not before:
+        return None
+    await db.flush()
+    return before
+
+
+async def restore_chrome(db: AsyncSession, tenant_id: UUID, before: dict) -> None:
+    """clear_chrome 으로 지운 헤더 · 푸터 모양을 되돌린다 (템플릿 전환 되돌리기)"""
+    setting = await site_settings_service.get_site_settings(db)
+    if setting is None:
+        return
+    for part in ("floating_layout", "floating_draft"):
+        if part not in before:
+            continue
+        value = getattr(setting, part)
+        if part == "floating_draft" and value is None:
+            # 그 사이 공개했으면 공개본에 들어가 있다 — 초안을 새로 만들지 않는다
+            continue
+        setattr(setting, part, {**(value or {}), CHROME: before[part]})
+    await db.flush()

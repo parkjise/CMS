@@ -93,6 +93,8 @@
     <li>모양을 바꿔도 고객이 고친 글 · 사진 · 메뉴 목록 · 게시판 연결은 그대로예요. 모양만 바뀌어요.</li>
     <li>같은 템플릿 안에서만 골라요. 다이나 헤더에 올리바 본문을 섞지 않아요.</li>
     <li>헤더는 템플릿마다 3개(지금 + 2), 푸터는 2개(지금 + 1) 중에서 골라요. 모든 페이지가 바뀌니 고르기 전에 한 번 물어봐요.</li>
+    <li><strong>새 모양에만 있는 사진 칸</strong>은 고를 때 템플릿 예시 사진을 넣어 둬요. 고객이 지우면 '이미지 없음'이 보여요 (2026-12-27 사용자 결정).</li>
+    <li><strong>칸 수 · 보일 개수</strong>를 카드 · 사진 목록마다 PC · 휴대폰 따로 정해요 (예: PC 3칸 6개, 휴대폰 1칸 3개). 스튜디오 버튼은 T-388.</li>
     <li><strong>나중에 AI 가 쓸 수 있게</strong> (13장):
       <ul>
         <li>모양마다 설명표(분위기 · 사진 비중 · 어울리는 업종)를 붙여요. 아래 회색 꼬리표예요.</li>
@@ -104,7 +106,7 @@
 
 <section class="card">
   <h2>2. 템플릿별 모양 후보 (첫 회차)</h2>
-  <p class="note">테두리가 진한 것이 지금 모양이고, <span class="badge new">새로</span> 표시가 새로 만들 모양이에요. 첫 회차에는 홈에서 많이 쓰는 블록 4개씩만 만들어요. 나머지 블록은 QA 를 받은 뒤 넓혀요.</p>
+  <p class="note">테두리가 진한 것이 지금 모양이고, <span class="badge new">새로</span> 표시가 새로 만들 모양이에요. 첫 회차에는 홈에서 많이 쓰는 블록 4개씩만 만들어요. 나머지 블록은 QA 를 받은 뒤 넓혀요. 올리바 소개 · 사진 모음 · 오시는 길은 실제 블록에 맞춰 2026-12-27 고쳤어요.</p>
   <div class="tabs" role="tablist">
     <button role="tab" data-go="oliva" aria-selected="true">올리바 (식당)</button>
     <button role="tab" data-go="dyna" aria-selected="false">다이나 (범용 · 기업)</button>
@@ -213,6 +215,8 @@ const TH = {
   hdrCenter: () => `<div class="col center" style="flex:none"><div class="ln t" style="width:24%"></div><div class="row" style="flex:none;gap:8px;justify-content:center">${rep(5, () => '<div class="ln" style="width:20px"></div>')}</div></div>${img(70, 'margin-top:6px;opacity:.6')}`,
   hdrSide: () => `<div class="row"><div class="col" style="flex:.35;background:#fff;border-radius:4px;padding:6px"><div class="ln t" style="width:70%"></div>${rep(5, () => '<div class="ln" style="width:60%"></div>')}</div>${img(110, 'flex:1;opacity:.6')}</div>`,
   hdrBar: () => `<div class="row dark" style="flex:none;border-radius:3px;padding:3px 6px">${XS}${XS}</div><div class="row" style="flex:none;align-items:center;justify-content:space-between;margin-top:4px"><div class="ln t" style="width:22%"></div><div class="row" style="flex:none;gap:8px">${rep(4, () => '<div class="ln" style="width:22px"></div>')}</div></div>${img(70, 'margin-top:6px;opacity:.6')}`,
+  centerText: () => `<div class="col center" style="justify-content:center">${XS}${T}${S}${L}</div>`,
+  info3: () => `<div class="col dark" style="border-radius:4px;padding:10px"><div class="row">${rep(3, () => `<div class="col">${XS}${S}${L}</div>`)}</div></div>`,
   ftrNow: () => `<div class="col dark" style="border-radius:4px;padding:10px"><div class="row" style="flex:none">${rep(3, () => `<div class="col">${XS}${S}${S}</div>`)}</div><div class="ln" style="margin-top:auto"></div></div>`,
   ftrSimple: () => `<div style="flex:1"></div><div class="row" style="flex:none;align-items:center;justify-content:space-between;border-top:1px solid var(--tpl);padding-top:8px"><div class="ln t" style="width:18%"></div>${S}${XS}</div>`,
 };
@@ -224,20 +228,20 @@ const LOOKS = {
       ['cards2big', '2칸 큰 사진', '사진을 크게, 한 줄에 둘', ['고급', '사진 많이', '식당 · 숙박']],
       ['list', '메뉴판 목록', '작은 사진 · 이름 · 점선 · 가격', ['깔끔함', '사진 적게', '식당 · 카페']],
     ] },
-    { name: '소개 (INTRO)', keep: '작은 제목 · 제목 · 설명 · 사진', looks: [
-      ['splitR', '글 왼쪽 · 사진 오른쪽', '지금 모양', ['따뜻함', '사진 보통', '모든 업종']],
-      ['splitL', '사진 왼쪽 · 글 오른쪽', '좌우만 바꿈, 위아래 블록과 번갈아 쓰기 좋음', ['따뜻함', '사진 보통', '모든 업종']],
-      ['centerWide', '가운데 글 · 넓은 사진', '글을 가운데로, 사진은 아래 넓게', ['고급', '사진 많이', '식당 · 숙박']],
+    { name: '소개 (INTRO · 우리의 철학)', keep: '작은 제목 · 제목 · 설명 (사진 칸은 새 모양에서만)', looks: [
+      ['centerText', '가운데 글', '지금 모양. 사진 없이 잎 장식', ['따뜻함', '사진 적게', '모든 업종']],
+      ['splitR', '글 왼쪽 · 사진 오른쪽', '사진 칸을 더함 — 처음엔 예시 사진', ['따뜻함', '사진 보통', '모든 업종']],
+      ['centerWide', '넓은 사진 위 글', '사진을 바탕에 깔고 글을 밝게', ['고급', '사진 많이', '식당 · 숙박']],
     ] },
-    { name: '사진 모음 (공간 · space-gallery)', keep: '사진 목록 · 제목 · 설명', looks: [
+    { name: '사진 모음 (공간 · space-gallery)', keep: '큰 사진 · 작은 사진 · 제목 · 설명 (+ 사진 목록)', looks: [
       ['mosaic', '큰 사진 + 작은 사진', '지금 모양', ['고급', '사진 많이', '식당 · 숙박']],
-      ['grid', '같은 크기 격자', '3칸 × 2줄', ['깔끔함', '사진 많이', '모든 업종']],
-      ['strip', '가로로 넘기기', '화살표로 넘겨 보기', ['따뜻함', '사진 많이', '식당 · 카페']],
+      ['grid', '같은 크기 격자', '두 사진 뒤에 사진 목록을 이어 3칸 — 처음엔 예시 사진 4장', ['깔끔함', '사진 많이', '모든 업종']],
+      ['strip', '가로로 넘기기', '손가락 · 휠로 넘겨 보기', ['따뜻함', '사진 많이', '식당 · 카페']],
     ] },
-    { name: '오시는 길 (MAP)', keep: '주소 · 지도 · 영업시간 · 연락처', looks: [
-      ['mapR', '정보 왼쪽 · 지도 오른쪽', '지금 모양', ['깔끔함', '사진 적게', '모든 업종']],
-      ['mapFull', '넓은 지도 위 정보 카드', '지도를 가득 펼치고 카드를 얹음', ['고급', '사진 적게', '식당 · 숙박']],
-      ['mapTabs', '탭 + 지도', '주차 · 대중교통 · 영업시간을 탭으로', ['깔끔함', '사진 적게', '병원 · 기업']],
+    { name: '오시는 길 (MAP)', keep: '주소 · 영업시간 · 연락처 · SNS (지도 사진 칸은 새 모양에서만)', looks: [
+      ['info3', '3단 정보', '지금 모양. 어두운 바탕', ['고급', '사진 적게', '모든 업종']],
+      ['mapR', '정보 왼쪽 · 지도 사진 오른쪽', '외관 · 약도 사진 칸 — 진짜 지도는 나중', ['깔끔함', '사진 보통', '모든 업종']],
+      ['mapFull', '넓은 사진 위 정보 카드', '사진을 가득 펼치고 정보 카드를 얹음', ['고급', '사진 많이', '식당 · 숙박']],
     ] },
     { name: '헤더', keep: '로고 · 메뉴 · 예약 버튼', looks: [
       ['hdrNow', '기본 (로고 왼쪽)', '지금 모양. 첫 화면 위에 투명하게', ['고급', '—', '모든 업종']],

@@ -57,6 +57,13 @@ export interface FloatingLayout {
   consult_link?: string | null
   /** 퀵메뉴 버튼 고르기 (T-380b) — 없으면 템플릿 기본 구성 */
   quick_menu?: QuickMenuConfig | null
+  /** 헤더 · 푸터 모양 (T-387) — 없으면 템플릿 기본 모양, 템플릿을 바꾸면 지워진다 */
+  chrome?: ChromeLooks | null
+}
+
+export interface ChromeLooks {
+  header?: string | null
+  footer?: string | null
 }
 
 export type PopupSize = 'small' | 'medium' | 'large'

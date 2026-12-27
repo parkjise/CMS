@@ -12,10 +12,12 @@ interface FooterProps {
   businessNumber?: string
   termsUrl?: string
   privacyUrl?: string
+  /** 푸터 모양 (T-387a) — basic 기본(어두운 바탕 · 큰 상호) · simple 한 줄 간단 */
+  look?: string
 }
 
 /** 푸터 — 목업 components/footer.html (T-303). 사업체 정보 · 약관 링크는 공통 설정 */
-export function Footer({ sns, brandName, tagline, ceo, businessNumber, termsUrl, privacyUrl }: FooterProps) {
+export function Footer({ sns, brandName, tagline, ceo, businessNumber, termsUrl, privacyUrl, look = 'basic' }: FooterProps) {
   const year = new Date().getFullYear()
   const owner = [brandName, ceo && `대표 ${ceo}`, businessNumber && `사업자등록번호 ${businessNumber}`]
     .filter(Boolean)
@@ -28,7 +30,7 @@ export function Footer({ sns, brandName, tagline, ceo, businessNumber, termsUrl,
     { key: 'youtube', url: sns?.youtube_url, label: '유튜브', icon: 'icon-youtube.svg' },
   ].filter((l) => l.url)
   return (
-    <footer className="oliva-footer">
+    <footer className={`oliva-footer${look !== 'basic' ? ` oliva-footer--look-${look}` : ''}`}>
       <div className="oliva-footer__inner">
         <div className="oliva-footer__signature">
           <p className="oliva-footer__brand-large">{brandName}</p>

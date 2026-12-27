@@ -57,6 +57,7 @@ class TestFloatingDraft:
                 "items": {},
                 "consult_link": None,
                 "quick_menu": None,
+                "chrome": None,
             },
             "published": None,
             "has_draft": False,
