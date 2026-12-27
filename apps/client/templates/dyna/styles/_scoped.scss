@@ -63,3 +63,6 @@
 @use 'corporate';
 @use 'sub/corporate-colors';
 @use 'sub/corporate-headers';
+
+// 블록 · 헤더 · 푸터 모양 (T-387b) — 원래 파일들 뒤에 읽혀야 수식 클래스가 이긴다
+@use 'main/looks';

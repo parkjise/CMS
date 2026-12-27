@@ -8,6 +8,16 @@ import type { CodeSectionProps } from '../../../shared/contracts'
 import { TemplateText } from '../../../shared/TemplateText'
 import { ImageEditButtons, TemplateImage } from '../../../shared/TemplateImage'
 import { TemplateListText } from '../../../shared/TemplateListText'
+import { blockLook, lookClass } from '../../../shared/looks'
+import { dynaLooks } from '../../looks'
+
+const LOOKS = dynaLooks.blocks.SERVICES
+// 모양마다 카드 사진 폭 (T-387b) — 큰 사진 2칸 · 작은 사진 목록
+const SIZES: Record<string, string> = {
+  cards: '(min-width: 1024px) 20vw, (min-width: 600px) 45vw, 85vw',
+  big: '(min-width: 768px) 50vw, 100vw',
+  list: '160px',
+}
 
 interface ServiceCard {
   image_url: string
@@ -25,12 +35,15 @@ interface ServiceCard {
  */
 export function ServiceCards({ section, editable }: CodeSectionProps) {
   const cards = getJson<ServiceCard[]>(section.settings, 'cards', [])
+  const look = blockLook(dynaLooks, section)
+  // 기본 모양만 휴대폰에서 슬라이드 — 다른 모양은 격자 그대로 (칸 수 · 보일 개수가 먹도록)
+  const slide = look === LOOKS.default
   const viewportRef = useRef<HTMLDivElement>(null)
   const paginationRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const viewport = viewportRef.current
-    if (!viewport || cards.length === 0) return
+    if (!viewport || cards.length === 0 || !slide) return
     const mq = window.matchMedia('(max-width: 1023.98px)')
     let swiper: Swiper | null = null
 
@@ -61,10 +74,10 @@ export function ServiceCards({ section, editable }: CodeSectionProps) {
       mq.removeEventListener('change', sync)
       swiper?.destroy(true, true)
     }
-  }, [cards.length])
+  }, [cards.length, slide])
 
   return (
-    <section data-section-root={section.id} className="service-cards" id="services" aria-labelledby="service-cards-title">
+    <section data-section-root={section.id} className={`service-cards${lookClass('service-cards', look, LOOKS)}`} id="services" aria-labelledby="service-cards-title">
       <div className="page-container">
         <header className="section-head">
           <TemplateText section={section} editable={editable} field="eyebrow" as="p" className="section-head__eyebrow" lang="en" maxLength={40} />
@@ -82,7 +95,8 @@ export function ServiceCards({ section, editable }: CodeSectionProps) {
         </header>
 
         <div className="service-cards__viewport" ref={viewportRef}>
-          <ul className="service-cards__list card-grid card-grid--cols-5">
+          {/* 슬라이드(기본 모양 휴대폰)는 Swiper 가 줄을 잡아 칸 수 표식을 달지 않는다 */}
+          <ul data-style-grid={slide ? undefined : ''} className="service-cards__list card-grid card-grid--cols-5">
             {cards.map((card, i) => (
               <li data-style-card className="service-cards__item" key={`${card.title}-${i}`}>
                 <a className="service-cards__link" href={card.link_url || '#'}>
@@ -93,7 +107,7 @@ export function ServiceCards({ section, editable }: CodeSectionProps) {
                       editable={false}
                       item={{ field: 'cards', index: i }}
                       className="service-cards__image"
-                      sizes="(min-width: 1024px) 20vw, (min-width: 600px) 45vw, 85vw"
+                      sizes={SIZES[look] ?? SIZES.cards}
                       maxWidth={828}
                       alt=""
                       loading="lazy"
@@ -138,7 +152,7 @@ export function ServiceCards({ section, editable }: CodeSectionProps) {
               </li>
             ))}
           </ul>
-          <div className="service-cards__pagination" ref={paginationRef} />
+          {slide && <div className="service-cards__pagination" ref={paginationRef} />}
         </div>
       </div>
     </section>

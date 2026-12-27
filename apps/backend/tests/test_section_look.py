@@ -287,3 +287,31 @@ class TestChrome:
         site = (await client.get(public)).json()["data"]
         chrome = site["site_settings"]["floating_layout"]["chrome"]
         assert chrome["header"] == "center"
+
+
+def _layout(section: dict) -> str | None:
+    return (section.get("settings") or {}).get("layout")
+
+
+@pytest.mark.parametrize("code", ["TPL_OLIVA", "TPL_DYNA"])
+def test_real_looks_files_are_valid(code):
+    """실제 모양 파일 (T-387a · b) — 이름 형식 · 기본 모양 · 메인에 있는 종류"""
+    from app.data.template_samples import load_looks, load_sample
+    from app.schemas.section_style import LOOK_KEY
+
+    looks = load_looks(code)
+    kinds = {
+        section_look.kind_key(s["section_type"], _layout(s))
+        for s in load_sample(code)["pages"]["home"]
+    }
+    groups = [*looks["blocks"].values(), looks["header"], looks["footer"]]
+    for group in groups:
+        keys = [look["key"] for look in group["looks"]]
+        assert len(keys) >= 2 and len(set(keys)) == len(keys)
+        assert group["default"] in keys
+        assert all(LOOK_KEY.match(key) for key in keys)
+        # 예시 사진은 기본 모양에 두지 않는다 — 기본 모양은 지금 화면 그대로
+        default = next(x for x in group["looks"] if x["key"] == group["default"])
+        assert "fill" not in default
+    for kind in looks["blocks"]:
+        assert kind in kinds, kind

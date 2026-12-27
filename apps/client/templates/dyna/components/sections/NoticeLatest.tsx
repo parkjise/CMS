@@ -3,6 +3,10 @@ import { postDate } from '@/lib/publicPosts'
 import { getJson } from '@/lib/sectionSettings'
 import type { CodeSectionProps } from '../../../shared/contracts'
 import { TemplateText } from '../../../shared/TemplateText'
+import { blockLook, lookClass } from '../../../shared/looks'
+import { dynaLooks } from '../../looks'
+
+const LOOKS = dynaLooks.blocks.NOTICE_LATEST
 
 interface NoticeItem {
   /** 공지 페이지(BOARD) 글 id — 있으면 상세로 연결 */
@@ -43,8 +47,9 @@ export function NoticeLatest({
     ? latest.items.map((p) => ({ id: p.id, subject: p.title, date: postDate(p.published_at) }))
     : getJson<NoticeItem[]>(section.settings, 'items', [])
 
+  const look = blockLook(dynaLooks, section)
   return (
-    <section data-section-root={section.id} className="notice" id="notice" aria-labelledby="notice-title">
+    <section data-section-root={section.id} className={`notice${lookClass('notice', look, LOOKS)}`} id="notice" aria-labelledby="notice-title">
       <div className="page-container notice__inner">
         <header className="notice__head">
           <TemplateText
