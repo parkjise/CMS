@@ -15,6 +15,8 @@ interface FooterProps {
   reservationHref: string
   termsUrl?: string
   privacyUrl?: string
+  /** 모양 (T-387c) — simple: 한 줄 간단 (아래 줄만) */
+  look?: string
 }
 
 const SNS = [
@@ -56,7 +58,7 @@ const SNS = [
  * 푸터 — 목업 components/footer.html (T-318a)
  * 연락처 · 운영 시간 · 사업자 정보는 관리자 공통 설정(사업체 정보), SNS 는 SNS 설정에서 — 값이 있는 것만.
  */
-export function Footer({ info, sns, menu, reservationHref, termsUrl, privacyUrl }: FooterProps) {
+export function Footer({ info, sns, menu, reservationHref, termsUrl, privacyUrl, look = 'basic' }: FooterProps) {
   const phone = info.phone
   const address = siteHidden(info, 'address') ? '' : info.address
   const hours = siteHoursRows(info)
@@ -73,7 +75,7 @@ export function Footer({ info, sns, menu, reservationHref, termsUrl, privacyUrl 
   ].filter(Boolean) as FooterLink[]
 
   return (
-    <footer className="luma-footer">
+    <footer className={`luma-footer${look === 'simple' ? ' luma-footer--look-simple' : ''}`}>
       <div className="luma-container">
         <div className="luma-footer__top">
           {info.tagline && <p className="luma-footer__lead u-pre-line">{info.tagline}</p>}

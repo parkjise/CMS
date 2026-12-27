@@ -31,6 +31,9 @@ import { hasWeeklyHours } from '@/lib/siteHours'
 import { lumaManifest } from './manifest'
 import { Header, type LumaNavLink } from './components/Header'
 import { Footer } from './components/Footer'
+import { chromeLook } from '../shared/looks'
+import { lumaLooks } from './looks'
+import { siteHoursRows } from '../shared/siteHoursRows'
 import { QuickMenu, type QuickLink } from './components/QuickMenu'
 import { quickMenuPlacement } from '@/lib/floatingLayout'
 import { MobileBar } from './components/MobileBar'
@@ -338,8 +341,14 @@ export default function LumaTemplate({
         }
       : null
 
+  const headerLook = chromeLook(lumaLooks, 'header', site.site_settings?.floating_layout)
+  const firstHours = siteHoursRows(siteInfo)[0]
+  // 위 안내 띠는 헤더 높이에 들어가 본문 여백(--header-h)도 같이 늘린다 — 띠에 쓸 글이 있을 때만
+  const withBar = headerLook === 'bar' && Boolean(firstHours || siteInfo.phone)
+  const rootClass = [onHome ? '' : 'luma-sub-page', withBar ? 'luma-has-header-bar' : ''].filter(Boolean).join(' ')
+
   return (
-    <div className={onHome ? undefined : 'luma-sub-page'}>
+    <div className={rootClass || undefined}>
       <DeferredStylesheets hrefs={FONT_URLS} />
 
       <a className="skip-link" href="#main">
@@ -356,6 +365,8 @@ export default function LumaTemplate({
         phone={siteInfo.phone}
         currentHref={currentHref}
         overlay={onHome && !member && !policy && !board && !locked}
+        look={withBar || headerLook !== 'bar' ? headerLook : 'basic'}
+        barText={firstHours ? `${firstHours.days} ${firstHours.time}` : undefined}
       />
 
       <main className={`luma-main${onHome ? '' : ' luma-main--sub'}`} id="main" tabIndex={-1}>
@@ -421,6 +432,7 @@ export default function LumaTemplate({
       </main>
 
       <Footer
+        look={chromeLook(lumaLooks, 'footer', site.site_settings?.floating_layout)}
         info={siteInfo}
         sns={snsShow.footer ? sns : null}
         menu={menu
