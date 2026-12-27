@@ -159,6 +159,10 @@ beforeEach(() => {
     http.get(`${BASE}/v1/sections/limits`, () =>
       HttpResponse.json({ success: true, data: limits })
     ),
+    // 모양 목록 (T-388) — 이 테스트들은 고를 모양 없음
+    http.get(`${BASE}/v1/sections/looks`, () =>
+      HttpResponse.json({ success: true, data: { code: null, blocks: {}, header: null, footer: null } })
+    ),
     http.post(`${BASE}/v1/pages/publish`, async ({ request }) => {
       const body = (await request.json()) as { page_keys: string[] }
       requests.push({ method: 'POST', url: '/v1/pages/publish', body })
