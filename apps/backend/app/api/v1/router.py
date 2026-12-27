@@ -27,6 +27,7 @@ from app.api.v1.endpoints import (
     seo,
     site_settings,
     sns,
+    studio_commands,
     team,
     templates,
     tenant_features,
@@ -90,6 +91,7 @@ api_router.include_router(team.router, dependencies=_tenant_only)
 api_router.include_router(reviews.router, dependencies=_tenant_only)
 api_router.include_router(schedules.router, dependencies=_tenant_only)
 api_router.include_router(saved_designs.router, dependencies=_tenant_only)
+api_router.include_router(studio_commands.router, dependencies=_tenant_only)
 
 
 # 헬스체크 (인증 불필요)

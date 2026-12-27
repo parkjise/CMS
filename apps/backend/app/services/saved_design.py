@@ -190,6 +190,16 @@ async def delete_design(db: AsyncSession, tenant_id: UUID, design_id: UUID) -> N
     await db.commit()
 
 
+async def check_insert(
+    db: AsyncSession, tenant_id: UUID, design_id: UUID
+) -> SavedDesign:
+    """넣을 수 있는 내 디자인인지 — 지금 템플릿에서 저장한 것만 (T-391 도 씀)"""
+    design = await _get(db, tenant_id, design_id)
+    if design.template_id != await _current_template(db, tenant_id):
+        raise SavedDesignError(MSG_OTHER_TEMPLATE)
+    return design
+
+
 async def insert_design(
     db: AsyncSession, tenant_id: UUID, design_id: UUID, page_key: str
 ) -> UUID:
@@ -199,9 +209,7 @@ async def insert_design(
     섹션 추가 검사 오류(SectionLimitError · SectionTypeError · PageNotFoundError)는
     그대로 올려 섹션 추가 API 와 같은 응답이 되게 한다.
     """
-    design = await _get(db, tenant_id, design_id)
-    if design.template_id != await _current_template(db, tenant_id):
-        raise SavedDesignError(MSG_OTHER_TEMPLATE)
+    design = await check_insert(db, tenant_id, design_id)
     section_id = await section_manage.add_section(
         db,
         tenant_id,

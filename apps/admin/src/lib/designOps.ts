@@ -32,6 +32,8 @@ export type DesignOp =
       before: SectionStyle
       after: SectionStyle
     }
+  /** 여러 변경을 한 번에 (T-391 스튜디오 명령 · AI) — 되돌리기 한 번에 모두 */
+  | { kind: 'batch'; label: string; ops: DesignOp[] }
 
 export type Direction = 'forward' | 'backward'
 
@@ -92,6 +94,11 @@ export function addWrites(
   dir: Direction,
   { reload = true }: { reload?: boolean } = {},
 ): PendingWrites {
+  if (op.kind === 'batch') {
+    // 앞으로는 차례대로, 되돌릴 때는 거꾸로
+    const ops = dir === 'forward' ? op.ops : [...op.ops].reverse()
+    return ops.reduce((w, o) => addWrites(w, o, dir, { reload }), writes)
+  }
   const next: PendingWrites = {
     fields: { ...writes.fields },
     visibility: { ...writes.visibility },
@@ -112,6 +119,10 @@ export function addWrites(
 
 /** 편집기 초안(트리 · 패널)에 바로 보이게 — 저장 전에도 */
 export function applyToDraft(draft: PageDraft, op: DesignOp, dir: Direction): PageDraft {
+  if (op.kind === 'batch') {
+    const ops = dir === 'forward' ? op.ops : [...op.ops].reverse()
+    return ops.reduce((d, o) => applyToDraft(d, o, dir), draft)
+  }
   if (op.kind === 'structure') {
     const items = target(op, dir)
     const byId = new Map(draft.sections.map((s) => [s.id, s]))
@@ -159,6 +170,7 @@ export function applyToDraft(draft: PageDraft, op: DesignOp, dir: Direction): Pa
 
 /** 바뀐 것이 없는 변경인지 — 기록하지 않는다 */
 export function isNoop(op: DesignOp): boolean {
+  if (op.kind === 'batch') return op.ops.every(isNoop)
   if (op.kind === 'visibility') return op.before === op.after
   if (op.kind === 'structure' || op.kind === 'style') return JSON.stringify(op.before) === JSON.stringify(op.after)
   return Object.keys(op.after).every(
