@@ -11,6 +11,10 @@ import { TemplateText } from '../../../shared/TemplateText'
 import { ImageEditButtons, TemplateImage } from '../../../shared/TemplateImage'
 import { TemplateListText } from '../../../shared/TemplateListText'
 import type { PublicSection } from '@/lib/publicSite.types'
+import { blockLook, lookClass } from '../../../shared/looks'
+import { dynaLooks } from '../../looks'
+
+const LOOKS = dynaLooks.blocks.INTRO
 
 interface GalleryImage {
   image_url: string
@@ -113,6 +117,36 @@ const Gallery = memo(function Gallery({ section, editable, images }: GalleryProp
   )
 })
 
+interface StaticGalleryProps {
+  section: PublicSection
+  editable: boolean
+  /** split: 첫 사진 하나 크게 · grid: 앞 사진 여러 장 */
+  count: number
+}
+
+/** 돌아가지 않는 사진 (T-387b) — 사진이 없으면 '이미지 없음' 자리 */
+function StaticGallery({ section, editable, count }: StaticGalleryProps) {
+  return (
+    <ul data-style-grid className="brand-intro__photos">
+      {Array.from({ length: count }, (_, i) => (
+        <li className="brand-intro__photo" key={i}>
+          <TemplateImage
+            section={section}
+            editable={editable}
+            item={{ field: 'gallery', index: i }}
+            className="brand-intro__photo-image"
+            sizes={count === 1 ? '(min-width: 1024px) 50vw, 100vw' : '(min-width: 768px) 33vw, 100vw'}
+            maxWidth={1200}
+            alt=""
+            loading="lazy"
+            placeholder
+          />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 /**
  * 브랜드 소개 + 이미지 갤러리 + 대표 서비스 3종 — 목업 sections/brand-intro.html + brand-intro.js
  * 설정 키: title · description · signature_title · signature_desc (인라인 편집)
@@ -123,6 +157,8 @@ export function BrandIntro({ section, editable }: CodeSectionProps) {
   const sectionRef = useRef<HTMLElement>(null)
   const gallery = getJson<GalleryImage[]>(section.settings, 'gallery', [])
   const features = getJson<Feature[]>(section.settings, 'features', [])
+  const look = blockLook(dynaLooks, section)
+  const turning = look === LOOKS.default
 
   // 스크롤로 다가오면 위 모서리가 둥글어짐
   useEffect(() => {
@@ -151,11 +187,11 @@ export function BrandIntro({ section, editable }: CodeSectionProps) {
   }, [])
 
   return (
-    <section data-section-root={section.id} className="brand-intro" id="about" aria-labelledby="brand-intro-title" ref={sectionRef}>
+    <section data-section-root={section.id} className={`brand-intro${lookClass('brand-intro', look, LOOKS)}`} id="about" aria-labelledby="brand-intro-title" ref={sectionRef}>
       <div className="brand-intro__glow" aria-hidden="true" />
       <div className="brand-intro__glow brand-intro__glow--bottom-left" aria-hidden="true" />
 
-      <div className="page-container">
+      <div className="page-container brand-intro__top">
         <header className="brand-intro__head">
           <TemplateText
             section={section}
@@ -177,9 +213,16 @@ export function BrandIntro({ section, editable }: CodeSectionProps) {
             maxLength={200}
           />
         </header>
+        {!turning && (
+          <StaticGallery
+            section={section}
+            editable={editable}
+            count={look === 'split' ? 1 : Math.max(3, Math.min(gallery.length, 6))}
+          />
+        )}
       </div>
 
-      {gallery.length > 0 && <Gallery section={section} editable={editable} images={gallery} />}
+      {turning && gallery.length > 0 && <Gallery section={section} editable={editable} images={gallery} />}
 
       <div className="brand-intro__signature">
         <TemplateText

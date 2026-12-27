@@ -17,6 +17,8 @@ import {
 } from '../shared/contracts'
 import { dynaManifest } from './manifest'
 import { Footer } from './components/Footer'
+import { chromeLook } from '../shared/looks'
+import { dynaLooks } from './looks'
 import { Header, type AllMenuInfo, type HeaderLink } from './components/Header'
 import { QuickMenu, type QuickLink } from './components/QuickMenu'
 import { quickMenuPlacement } from '@/lib/floatingLayout'
@@ -473,6 +475,7 @@ export default function DynaTemplate({
         tenantSlug={tenantSlug}
         memberEnabled={memberEnabled(site)}
         allMenu={allMenu}
+        look={chromeLook(dynaLooks, 'header', site.site_settings?.floating_layout)}
       />
 
       <main className={`main${pageKey === 'home' ? '' : ' main--sub'}`} id="main" tabIndex={-1}>
@@ -577,6 +580,7 @@ export default function DynaTemplate({
       </main>
 
       <Footer
+        look={chromeLook(dynaLooks, 'footer', site.site_settings?.floating_layout)}
         contact={contactKey ? { href: hrefFor(contactKey), title: '온라인 문의' } : undefined}
         info={{
           ...siteInfo,
