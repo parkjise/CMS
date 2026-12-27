@@ -25,8 +25,9 @@ from app.schemas.ai import (
 )
 from app.schemas.ai_assist import AssistRequest, AssistResponse
 from app.schemas.common import ApiResponse
+from app.schemas.studio_ai import StudioEditRequest, StudioEditResponse
 from app.services import ai as ai_service
-from app.services import ai_assist, ai_report, ai_template
+from app.services import ai_assist, ai_report, ai_template, studio_ai
 
 router = APIRouter(prefix="/ai", tags=["ai"])
 
@@ -54,6 +55,25 @@ async def suggest_copy(
     tenant_id: UUID = Depends(get_tenant_id),
 ):
     result = await ai_service.suggest_copy(db, tenant_id, current_user.id, body)
+    return ApiResponse.ok(result)
+
+
+@router.post(
+    "/studio-edit",
+    response_model=ApiResponse[StudioEditResponse],
+    dependencies=[Depends(require_feature("AI_COPY_SUGGEST"))],
+)
+async def studio_edit(
+    body: StudioEditRequest,
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """말로 꾸미기 — 고른 블록 하나 (스튜디오 기획 14장, T-392).
+
+    AI 가 만든 명령을 스튜디오 명령 검사로 본 결과만 돌려준다 — 저장하지 않는다.
+    """
+    result = await studio_ai.studio_edit(db, tenant_id, current_user, body)
     return ApiResponse.ok(result)
 
 
