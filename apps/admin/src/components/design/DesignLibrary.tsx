@@ -28,9 +28,10 @@ import { useAuthStore } from '@/stores/authStore'
 import { useDesignStore } from '@/stores/designStore'
 import { ChromeLookPicker } from '@/components/design/ChromeLookPicker'
 import { LibraryLookSwap } from '@/components/design/LibraryLookSwap'
+import { MyDesigns } from '@/components/design/MyDesigns'
 import { useTemplates } from '@/hooks/useTemplates'
 
-type Filter = 'all' | 'favorites'
+type Filter = 'all' | 'favorites' | 'mine'
 
 interface LibraryProps {
   page: Page
@@ -163,8 +164,8 @@ function LibraryControls({
         <button
           type="button"
           className={TAB}
-          disabled
-          title="내 디자인 저장은 다음 단계에서 열려요"
+          aria-pressed={filter === 'mine'}
+          onClick={() => setFilter('mine')}
         >
           내 디자인
         </button>
@@ -189,7 +190,7 @@ function LibraryControls({
           aria-label="컴포넌트"
           value={group}
           onChange={(e) => setGroup(e.target.value as LibraryGroup)}
-          disabled={query.trim() !== '' || filter === 'favorites'}
+          disabled={query.trim() !== '' || filter !== 'all'}
           className="h-8 w-full rounded-md border border-[#e6e6e6] bg-white px-2 text-sm text-slate-900 disabled:bg-slate-50 disabled:text-slate-400"
         >
           {groups.map((g) => (
@@ -361,7 +362,16 @@ export function DesignLibraryPanel({ page, sections }: LibraryProps) {
           {lib.reason}
         </p>
       )}
-      {fixed ? (
+      {filter === 'mine' ? (
+        <MyDesigns
+          page={page}
+          place={lib.defaultPlace}
+          where={where}
+          kinds={lib.kinds}
+          canAdd={lib.canAdd}
+          query={query}
+        />
+      ) : fixed ? (
         <FixedGroup group={group} isCode={isCode} />
       ) : lib.isLoading ? (
         <div
@@ -454,7 +464,18 @@ function LibraryModalBody({ page, sections, onClose }: LibraryProps & { onClose:
           used={lib.used}
         />
         <div className="max-h-[55vh] min-h-48 overflow-y-auto">
-          {fixed ? (
+          {filter === 'mine' ? (
+            <MyDesigns
+              large
+              page={page}
+              place={place}
+              where={where}
+              kinds={lib.kinds}
+              canAdd={lib.canAdd}
+              query={query}
+              onInserted={onClose}
+            />
+          ) : fixed ? (
             <FixedGroupNote group={group} />
           ) : shown.length === 0 ? (
             <p className="text-sm text-slate-500">
