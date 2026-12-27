@@ -30,7 +30,9 @@ export function useLibraryInsert(page: Page) {
 
   const insert = async (
     kind: LibraryKind,
-    place: string | null | undefined
+    place: string | null | undefined,
+    /** 만드는 방법을 바꿀 때 — 내 디자인 넣기 (T-389). 없으면 섹션 추가 */
+    make?: () => Promise<unknown>
   ): Promise<DraftSection | null> => {
     if (!(await flush())) {
       toast.error('저장하지 못한 변경이 있어요. 상태 줄에서 다시 시도한 뒤 해 주세요.')
@@ -38,11 +40,13 @@ export function useLibraryInsert(page: Page) {
     }
     const before = new Set(draftSections().map((s) => s.id))
     try {
-      await create.mutateAsync({
-        section_type: kind.section_type,
-        variant: kind.variant ?? undefined,
-        page_key: page.page_key,
-      })
+      if (make) await make()
+      else
+        await create.mutateAsync({
+          section_type: kind.section_type,
+          variant: kind.variant ?? undefined,
+          page_key: page.page_key,
+        })
     } catch (error) {
       toast.error(pickErrorMessage(error, '블록을 넣지 못했어요.'))
       return null

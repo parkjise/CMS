@@ -20,6 +20,7 @@ from app.api.v1.endpoints import (
     pages,
     preferences,
     reviews,
+    saved_designs,
     schedules,
     search_console,
     sections,
@@ -88,6 +89,7 @@ api_router.include_router(audit_logs.router, dependencies=_tenant_only)
 api_router.include_router(team.router, dependencies=_tenant_only)
 api_router.include_router(reviews.router, dependencies=_tenant_only)
 api_router.include_router(schedules.router, dependencies=_tenant_only)
+api_router.include_router(saved_designs.router, dependencies=_tenant_only)
 
 
 # 헬스체크 (인증 불필요)

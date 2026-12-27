@@ -26,6 +26,7 @@ import { DataConnectionPanel } from '@/components/design/DataConnectionPanel'
 import { StyleControls } from '@/components/design/StyleControls'
 import { LookPicker } from '@/components/design/LookPicker'
 import { ChromeLookPicker } from '@/components/design/ChromeLookPicker'
+import { SaveDesignButton } from '@/components/design/SaveDesignButton'
 import { BoundItemPanel } from '@/components/design/BoundItemPanel'
 import { BoardPostsNotice } from '@/components/design/BoardPostsNotice'
 import { fieldLabel } from '@/lib/fieldLabels'
@@ -183,6 +184,7 @@ export function InspectorPanel({ page, sections }: InspectorPanelProps) {
                       section={section}
                       renderer={isCodeTemplate ? 'code' : 'theme'}
                     />
+                    <SaveDesignButton key={`save-${section.id}`} pageId={page.id} section={section} />
                   </div>
                 )}
                 {tab === 'data' && (

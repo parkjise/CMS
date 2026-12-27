@@ -159,6 +159,10 @@ beforeEach(() => {
     http.get(`${BASE}/v1/sections/limits`, () =>
       HttpResponse.json({ success: true, data: limits })
     ),
+    // 내 디자인 (T-389) — 저장한 것 없음
+    http.get(`${BASE}/v1/saved-designs`, () =>
+      HttpResponse.json({ success: true, data: { designs: [], limit: 30 } })
+    ),
     // 모양 목록 (T-388) — 이 테스트들은 고를 모양 없음
     http.get(`${BASE}/v1/sections/looks`, () =>
       HttpResponse.json({ success: true, data: { code: null, blocks: {}, header: null, footer: null } })
