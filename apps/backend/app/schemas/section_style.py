@@ -270,3 +270,35 @@ class SectionLookUpdate(BaseModel):
     @classmethod
     def _look(cls, value: str | None) -> str | None:
         return check_look_key(value)
+
+
+class LookTagsOut(BaseModel):
+    """모양 설명표 — 분위기(luxe · warm · clean) · 사진 비중 · 어울리는 업종"""
+
+    mood: str | None = None
+    photo: str | None = None
+    industries: list[str] = []
+
+
+class LookOptionOut(BaseModel):
+    key: str
+    label: str = ""
+    tags: LookTagsOut = LookTagsOut()
+
+
+class LookGroupOut(BaseModel):
+    default: str
+    looks: list[LookOptionOut]
+
+
+class TemplateLooksResponse(BaseModel):
+    """GET /sections/looks — 지금 템플릿의 블록 · 헤더 · 푸터 모양 (T-388).
+
+    blocks 의 종류는 섹션 종류, 코드형 블록은 "CONTENT_BLOCK:{layout}".
+    고를 모양이 없는 템플릿이면 code 만 있고 나머지는 비어 있다.
+    """
+
+    code: str | None = None
+    blocks: dict[str, LookGroupOut] = {}
+    header: LookGroupOut | None = None
+    footer: LookGroupOut | None = None

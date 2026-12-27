@@ -159,6 +159,10 @@ beforeEach(() => {
     http.get(`${BASE}/v1/sections/limits`, () =>
       HttpResponse.json({ success: true, data: limits })
     ),
+    // 모양 목록 (T-388) — 이 테스트들은 고를 모양 없음
+    http.get(`${BASE}/v1/sections/looks`, () =>
+      HttpResponse.json({ success: true, data: { code: null, blocks: {}, header: null, footer: null } })
+    ),
     http.post(`${BASE}/v1/pages/publish`, async ({ request }) => {
       const body = (await request.json()) as { page_keys: string[] }
       requests.push({ method: 'POST', url: '/v1/pages/publish', body })
@@ -1290,7 +1294,7 @@ describe('디자인 탭 (T-272, PM-04)', () => {
     expect(screen.getByText('#RRGGBB 형식으로 넣어 주세요.')).toBeInTheDocument()
     expect(useDesignSessionStore.getState().past).toHaveLength(0)
     expect(screen.getByLabelText('버튼 색')).toBeInTheDocument()
-    expect(screen.queryByLabelText('열 수')).toBeNull()
+    expect(screen.queryByLabelText('칸 수')).toBeNull()
     await openDesign(user, /^소개\s*숨김$/)
     expect(screen.getByLabelText('사진 위치')).toBeInTheDocument()
   })
@@ -1301,7 +1305,7 @@ describe('디자인 탭 (T-272, PM-04)', () => {
     await ready()
     await openDesign(user, /^메인 배너$/)
     expect(await screen.findByText(/그 요소가 있을 때만 적용돼요/)).toBeInTheDocument()
-    expect(screen.getByLabelText('열 수')).toBeInTheDocument()
+    expect(screen.getByLabelText('칸 수')).toBeInTheDocument()
     expect(screen.getByLabelText('사진 비율')).toBeInTheDocument()
     expect(screen.queryByLabelText('버튼 색')).toBeNull()
     expect(screen.queryByText(/다음 업데이트/)).toBeNull()

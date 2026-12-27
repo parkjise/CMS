@@ -33,7 +33,11 @@ from app.schemas.section import (
     SectionSettingUpdate,
     SectionUpdate,
 )
-from app.schemas.section_style import SectionLookUpdate, SectionStyleUpdate
+from app.schemas.section_style import (
+    SectionLookUpdate,
+    SectionStyleUpdate,
+    TemplateLooksResponse,
+)
 from app.services import (
     content_block,
     content_starter,
@@ -100,6 +104,17 @@ async def get_section_limits(
     except section_manage.PageNotFoundError:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
     return ApiResponse.ok(SectionLimitsResponse.model_validate(limits.__dict__))
+
+
+@router.get("/looks", response_model=ApiResponse[TemplateLooksResponse])
+async def get_template_looks(
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """지금 템플릿의 블록 · 헤더 · 푸터 모양 목록 (T-388 스튜디오 [디자인 교체])"""
+    looks = await section_look.available_looks(db, tenant_id)
+    return ApiResponse.ok(TemplateLooksResponse.model_validate(looks))
 
 
 @router.post(

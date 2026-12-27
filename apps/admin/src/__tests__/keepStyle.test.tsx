@@ -126,7 +126,7 @@ describe('내가 정한 디자인 유지 (T-373)', () => {
     expect(screen.getByText('옮기지 못하는 값')).toBeInTheDocument()
     expect(screen.getByText('회사소개 · 상단')).toBeInTheDocument()
     expect(screen.getByText('PC 글자색 — 배경이 바뀌어 글자가 안 보일 수 있어요')).toBeInTheDocument()
-    expect(screen.getByText('휴대폰 열 수 — 블록 모양이 달라 옮기지 않아요')).toBeInTheDocument()
+    expect(screen.getByText('휴대폰 칸 수 — 블록 모양이 달라 옮기지 않아요')).toBeInTheDocument()
     expect(
       screen.getByText('글자 슬라이드 1 · 제목 — 글자마다 정한 글꼴 · 크기 · 색은 새 템플릿 글 칸과 달라 옮기지 않아요'),
     ).toBeInTheDocument()
