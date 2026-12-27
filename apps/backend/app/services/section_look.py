@@ -155,6 +155,38 @@ async def available_looks(db: AsyncSession, tenant_id: UUID) -> dict[str, Any]:
     }
 
 
+def check_look(code: str | None, section: Section, look: str | None) -> dict | None:
+    """고를 수 있는 모양인지 — 고른 모양(기본이면 None). 안 되면 LookError(400).
+
+    스튜디오 버튼과 스튜디오 명령 검사(T-391)가 함께 쓴다. section.settings 를 읽는다.
+    """
+    if code is None:
+        raise LookError(400, MSG_NO_TEMPLATE)
+    if section.template_code != code:
+        raise LookError(400, MSG_OTHER_TEMPLATE)
+    layout = next(
+        (s.field_value for s in section.settings if s.field_key == "layout"), None
+    )
+    entry = block_looks(code, kind_key(section.section_type, layout))
+    if entry is None:
+        raise LookError(400, MSG_NO_LOOKS)
+    if look is None or look == entry["default"]:
+        return None
+    target = _find(entry, look)
+    if target is None:
+        raise LookError(400, MSG_UNKNOWN_LOOK)
+    return target
+
+
+def find_chrome_look(code: str | None, part: str, look: str | None) -> None:
+    """헤더 · 푸터 모양 하나 검사 — 없으면 LookError(400)"""
+    if look is None:
+        if chrome_looks(code, part) is None:
+            raise LookError(400, MSG_UNKNOWN_CHROME)
+        return
+    check_chrome(code, {part: look})
+
+
 async def change_look(
     db: AsyncSession, tenant_id: UUID, section_id: UUID, look: str | None
 ) -> Section:
@@ -173,21 +205,7 @@ async def change_look(
     if section is None:
         raise LookError(404, MSG_NOT_FOUND)
     code = await code_layout.current_code(db, tenant_id)
-    if code is None:
-        raise LookError(400, MSG_NO_TEMPLATE)
-    if section.template_code != code:
-        raise LookError(400, MSG_OTHER_TEMPLATE)
-    layout = next(
-        (s.field_value for s in section.settings if s.field_key == "layout"), None
-    )
-    entry = block_looks(code, kind_key(section.section_type, layout))
-    if entry is None:
-        raise LookError(400, MSG_NO_LOOKS)
-    target = None
-    if look is not None and look != entry["default"]:
-        target = _find(entry, look)
-        if target is None:
-            raise LookError(400, MSG_UNKNOWN_LOOK)
+    target = check_look(code, section, look)
 
     style = dict(section.style or {})
     before = style.get("look")
