@@ -28,6 +28,10 @@ interface HeaderProps {
   currentHref?: string
   /** 메인처럼 맨 위에서 비주얼 위에 투명하게 겹칠 때 — 서브 페이지는 처음부터 흰 배경 */
   overlay: boolean
+  /** 모양 (T-387c) — bar: 위 안내 띠(오늘 진료 시간 · 전화) · solid: 처음부터 흰 바탕 */
+  look?: string
+  /** 위 안내 띠 왼쪽 글 — 첫 진료 시간 줄 */
+  barText?: string
 }
 
 const external = (link: LumaNavLink) => (link.newWindow ? { target: '_blank', rel: 'noopener noreferrer' } : {})
@@ -49,6 +53,8 @@ export function Header({
   phone,
   currentHref,
   overlay,
+  look = 'basic',
+  barText,
 }: HeaderProps) {
   const [scrolled, setScrolled] = useState(false)
   const [drawer, setDrawer] = useState(false)
@@ -89,9 +95,10 @@ export function Header({
   }
   const current = (href?: string) => (href && href === currentHref ? ({ 'aria-current': 'page' } as const) : {})
   const tel = phone ? `tel:${phone.replace(/[^0-9+]/g, '')}` : ''
-  const solid = !overlay || scrolled
+  const solid = look === 'solid' || !overlay || scrolled
   const classes = [
     'luma-header',
+    look === 'basic' ? '' : `luma-header--look-${look}`,
     solid ? 'is-scrolled' : '',
     drawer ? 'is-open' : '',
     openIndex !== null ? 'is-hovered' : '',
@@ -108,6 +115,17 @@ export function Header({
         if (!headerRef.current?.contains(e.relatedTarget as Node | null)) setOpenIndex(null)
       }}
     >
+      {look === 'bar' && (
+        // 위 안내 띠 (T-387c) — 헤더 높이에 들어간다(본문 여백 --header-h 도 같이 늘어남). 휴대폰은 전화만
+        <div className={`luma-header__bar${phone ? '' : ' luma-header__bar--hours-only'}`}>
+          {barText && <span className="luma-header__bar-hours">{barText}</span>}
+          {phone && (
+            <a className="luma-header__bar-phone" href={tel}>
+              {phone}
+            </a>
+          )}
+        </div>
+      )}
       <div className="luma-header__inner">
         <Link href={homeHref} className="luma-brand" aria-label={`${brandName} 홈으로 이동`}>
           {logoUrl ? (

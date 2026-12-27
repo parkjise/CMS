@@ -39,3 +39,6 @@
 
 @use 'footer/footer'; // Footer.tsx
 @use 'quick-menu/quick-menu'; // QuickMenu.tsx (퀵메뉴 · 간편예약)
+
+// 블록 · 헤더 · 푸터 모양 (T-387c) — 원래 파일들 뒤에 읽혀야 수식 클래스가 이긴다
+@use 'main/looks';

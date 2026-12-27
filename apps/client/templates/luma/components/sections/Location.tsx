@@ -4,6 +4,10 @@ import { blockParts } from '../../../shared/blockParts'
 import { mapLinks } from '../../../shared/resolveSections'
 import { siteHidden, siteHoursRows } from '../../../shared/siteHoursRows'
 import { HoursList, type HoursItem } from '../HoursList'
+import { blockLook, lookClass } from '../../../shared/looks'
+import { lumaLooks } from '../../looks'
+
+const LOOKS = lumaLooks.blocks.MAP
 
 interface Props extends CodeSectionProps {
   /** 사이트 공통 정보 (resolveSiteInfo) — 사업체 정보는 실제 값만, 없으면 '' */
@@ -20,6 +24,7 @@ interface Props extends CodeSectionProps {
 export function Location({ business = {}, ...props }: Props) {
   const { section } = props
   const { s, text, id } = blockParts(props, 'luma-location')
+  const look = blockLook(lumaLooks, section)
   const fallback = (group: 'address' | 'phone', key: string) => (siteHidden(business, group) ? '' : s(key))
   const address = business.address || fallback('address', 'address')
   const phone = business.phone || fallback('phone', 'phone')
@@ -40,7 +45,7 @@ export function Location({ business = {}, ...props }: Props) {
   ].filter((l) => l.url)
 
   return (
-    <section data-section-root={section.id} className="luma-location" id="location" aria-labelledby={id}>
+    <section data-section-root={section.id} className={`luma-location${lookClass('luma-location', look, LOOKS)}`} id="location" aria-labelledby={id}>
       <div className="luma-container luma-location__inner">
         <div className="luma-location__mapwrap">
           <div className="luma-location__map" role={mapUrl ? undefined : 'img'} aria-label={mapUrl ? undefined : '위치 지도 (지도 영역)'}>

@@ -293,7 +293,7 @@ def _layout(section: dict) -> str | None:
     return (section.get("settings") or {}).get("layout")
 
 
-@pytest.mark.parametrize("code", ["TPL_OLIVA", "TPL_DYNA"])
+@pytest.mark.parametrize("code", ["TPL_OLIVA", "TPL_DYNA", "TPL_LUMA"])
 def test_real_looks_files_are_valid(code):
     """실제 모양 파일 (T-387a · b) — 이름 형식 · 기본 모양 · 메인에 있는 종류"""
     from app.data.template_samples import load_looks, load_sample
