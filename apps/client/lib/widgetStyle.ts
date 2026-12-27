@@ -28,6 +28,8 @@ export interface DeviceStyle {
   titleWeight?: number
   lineHeight?: number
   columns?: number
+  /** 보일 개수 (T-387) — 목록 앞에서부터. 작은 화면은 큰 화면보다 적게만 (뒤 칸을 숨기는 방식) */
+  limit?: number
   gap?: number
   cardBorder?: boolean
   cardShadow?: 'none' | 'sm' | 'md' | 'lg'
@@ -53,6 +55,8 @@ export type SectionStyle = Partial<Record<StyleDevice, DeviceStyle>> & {
   move?: Record<string, FieldMove>
   /** 얹은 자리 (T-384b) — lib/placeBox.ts, 하위 블록만 */
   place?: Place
+  /** 블록 모양 (T-387) — 템플릿 looks 의 이름, 없으면 기본 모양 (templates/shared/looks.ts) */
+  look?: string
 }
 
 /** 글꼴 — 새로 내려받지 않고 기기에 있는 글꼴로 (명조는 없으면 기본 명조) */
@@ -190,6 +194,9 @@ function rules({ root, hide, important }: Target, s: DeviceStyle): string[] {
     columns !== null ? `grid-template-columns:repeat(${Math.round(columns)},minmax(0,1fr))` : null,
     gap !== null ? `gap:${gap}px` : null,
   ])
+
+  const limit = num(s.limit, 1, 24)
+  if (limit !== null) add(`${root} [data-style-grid] > :nth-child(n+${Math.round(limit) + 1})`, ['display:none'])
 
   const radius = num(s.cardRadius, 0, 48)
   const shadow = oneOf(s.cardShadow, ['none', 'sm', 'md', 'lg'] as const)

@@ -20,6 +20,13 @@ PC 가 기본, 태블릿 · 휴대폰은 바꾼 칸만 덮어쓴다. 칸 이름 
 (parent_section_id)에만 의미가 있다. 상위 섹션 왼쪽 위에서 잰 px(PC 는 1440
 캔버스 기준), w · h 는 없으면 내용만큼.
 휴대폰을 안 정하면 홈페이지가 PC 자리를 화면 폭 비율로 줄여 쓴다.
+
+블록 모양 (T-387, 스튜디오 기획 13장)
+`look` = 템플릿이 정한 모양 이름 (`app/data/templates/{code}.looks.json`). 없으면
+지금(기본) 모양. 이 스키마는 형식만 보고, 그 템플릿에 있는 모양인지는
+`services/section_look` 가 본다. 디자인 저장(PUT style)은 모양을 바꾸지 않는다 —
+모양은 '블록 모양 바꾸기'(PUT look) 하나로만 바꾼다 (사람 · AI 가 같은 명령).
+목록 칸 수 · 보일 개수는 기기별 `columns` · `limit`.
 """
 
 import re
@@ -51,6 +58,8 @@ class DeviceStyle(BaseModel):
     lineHeight: float | None = Field(None, ge=1.0, le=2.5)
     # 목록 · 카드
     columns: int | None = Field(None, ge=1, le=6)
+    # 보일 개수 (T-387) — 목록 앞에서부터 이만큼만, 휴대폰은 따로 줄일 수 있다
+    limit: int | None = Field(None, ge=1, le=24)
     gap: int | None = Field(None, ge=0, le=80)
     cardBorder: bool | None = None
     cardShadow: Literal["none", "sm", "md", "lg"] | None = None
@@ -166,6 +175,16 @@ def _check_paths(value: dict | None, limit: int, label: str) -> None:
             raise ValueError("글자 칸 이름 형식이 올바르지 않습니다.")
 
 
+# 모양 이름 — 영문 소문자 · 숫자 · 붙임표 (CSS 클래스 이름에 들어간다)
+LOOK_KEY = re.compile(r"^[a-z][a-z0-9-]{0,29}$")
+
+
+def check_look_key(value: str | None) -> str | None:
+    if value is not None and not LOOK_KEY.match(value):
+        raise ValueError("모양 이름 형식이 올바르지 않습니다.")
+    return value
+
+
 class SectionStyle(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -175,6 +194,12 @@ class SectionStyle(BaseModel):
     text: dict[str, TextStyle] | None = None
     move: dict[str, FieldMove] | None = None
     place: Place | None = None
+    look: str | None = None
+
+    @field_validator("look")
+    @classmethod
+    def _look(cls, value: str | None) -> str | None:
+        return check_look_key(value)
 
     @field_validator("text")
     @classmethod
@@ -225,8 +250,23 @@ class SectionStyle(BaseModel):
             place = self.place.model_dump(exclude_none=True)
             if place:
                 out["place"] = place
+        if self.look:
+            out["look"] = self.look
         return out
 
 
 class SectionStyleUpdate(BaseModel):
     style: SectionStyle
+
+
+class SectionLookUpdate(BaseModel):
+    """PUT /sections/{id}/look — 모양 이름, null 이면 기본 모양 (T-387)"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    look: str | None = None
+
+    @field_validator("look")
+    @classmethod
+    def _look(cls, value: str | None) -> str | None:
+        return check_look_key(value)

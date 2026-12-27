@@ -6,9 +6,13 @@ import { RichLine } from '../../../shared/RichLine'
 import type { HoursRow } from '@/lib/siteHours'
 import { siteHidden } from '../../../shared/siteHoursRows'
 import { mapLinks } from '../../../shared/resolveSections'
+import { TemplateImage } from '../../../shared/TemplateImage'
+import { blockLook, lookClass } from '../../../shared/looks'
 import { ArrowIcon } from '../ArrowIcon'
+import { olivaLooks } from '../../looks'
 
 const IMG = '/templates/oliva/1.0.0'
+const LOOKS = olivaLooks.blocks.MAP
 
 interface Props extends CodeSectionProps {
   /** 사이트 공통 정보 (resolveSiteInfo) — 사업체 정보는 실제 값만, 없으면 '' */
@@ -37,6 +41,8 @@ export const businessHours = (info: Record<string, string>): HoursRow[] => {
  *          service_times [{ label, value }] · closed_note · phone · map_button_label
  * 주소 · 전화 · 주차 · 운영 시간은 관리자 공통 설정(사업체 정보)이 먼저, 비었으면 섹션 값 (dyna 와 같음, T-125-F)
  * SNS 아이콘은 관리자 SNS 설정에 주소가 있는 것만
+ * 모양 (T-387a): columns 3단 정보(기본) · map 정보 왼쪽 · 지도 사진 오른쪽 · cover 넓은 사진 위 정보 카드.
+ * 지도 자리는 사진 칸(map_image_url — 외관 · 약도 사진), 진짜 지도는 지도 서비스 키가 필요해 이번엔 없다
  */
 export function Location({ business = {}, sns, ...props }: Props) {
   const { section, editable } = props
@@ -55,6 +61,7 @@ export function Location({ business = {}, sns, ...props }: Props) {
   // 보이는 주소로 지도 검색 (사업체 주소가 없으면 섹션 샘플 주소)
   const mapUrl = mapLinks(address).naver_map_url
   const titleId = `oliva-location-title-${section.id}`
+  const look = blockLook(olivaLooks, section)
   const links = [
     { key: 'kakao', url: sns?.kakao_url, label: '카카오톡', icon: 'icon-kakaotalk.svg' },
     { key: 'instagram', url: sns?.instagram_url, label: '인스타그램', icon: 'icon-instagram.svg' },
@@ -63,7 +70,27 @@ export function Location({ business = {}, sns, ...props }: Props) {
   ].filter((l) => l.url)
 
   return (
-    <section data-section-root={section.id} className="oliva-location" id="location" aria-labelledby={titleId}>
+    <section
+      data-section-root={section.id}
+      className={`oliva-location${lookClass('oliva-location', look, LOOKS)}`}
+      id="location"
+      aria-labelledby={titleId}
+    >
+      {look !== LOOKS.default && (
+        <div className="oliva-location__media" data-style-media>
+          <TemplateImage
+            section={section}
+            editable={editable}
+            field="map_image_url"
+            className="oliva-location__img"
+            sizes={look === 'cover' ? '100vw' : '(min-width: 821px) 50vw, 100vw'}
+            maxWidth={1600}
+            alt=""
+            loading="lazy"
+            placeholder
+          />
+        </div>
+      )}
       <div className="oliva-location__inner">
         <div className="oliva-location__info">
           <div className="oliva-location__col oliva-location__col--address">

@@ -33,12 +33,13 @@ from app.schemas.section import (
     SectionSettingUpdate,
     SectionUpdate,
 )
-from app.schemas.section_style import SectionStyleUpdate
+from app.schemas.section_style import SectionLookUpdate, SectionStyleUpdate
 from app.services import (
     content_block,
     content_starter,
     data_binding,
     section_draft,
+    section_look,
     section_manage,
     site_cache,
 )
@@ -256,6 +257,27 @@ async def update_section_style(
     )
     if section is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
+    response = _response(section)
+    await site_cache.purge_site(db, tenant_id)
+    return ApiResponse.ok(response)
+
+
+@router.put("/{section_id}/look", response_model=ApiResponse[SectionResponse])
+async def update_section_look(
+    section_id: UUID,
+    body: SectionLookUpdate,
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """블록 모양 바꾸기 (T-387, 스튜디오 기획 13장) — 같은 템플릿의 모양만.
+
+    옮긴 글 거리는 지우고, 새 모양의 빈 사진 칸에는 템플릿 예시 사진을 넣는다.
+    """
+    try:
+        section = await section_look.change_look(db, tenant_id, section_id, body.look)
+    except section_look.LookError as e:
+        raise HTTPException(status_code=e.status, detail=e.message) from e
     response = _response(section)
     await site_cache.purge_site(db, tenant_id)
     return ApiResponse.ok(response)

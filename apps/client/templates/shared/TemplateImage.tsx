@@ -33,6 +33,8 @@ interface Props extends Omit<ImgHTMLAttributes<HTMLImageElement>, 'src' | 'srcSe
   context?: ImageContext
   /** 편집 버튼 묶음 위치 수정 — ImageEditButtons className */
   editClassName?: string
+  /** 사진이 비면 '이미지 없음' 자리를 그린다 (T-387 — 새 블록 모양의 사진 칸) */
+  placeholder?: boolean
 }
 
 type Target = { field: string } | ListImageTarget
@@ -156,6 +158,7 @@ export function TemplateImage({
   maxWidth,
   context,
   editClassName,
+  placeholder = false,
   ...imgProps
 }: Props) {
   const targets = targetsOf({ field, item, mobileKey })
@@ -165,8 +168,14 @@ export function TemplateImage({
 
   return (
     <>
-      {pc.url && (
+      {pc.url ? (
         <ResponsiveImg src={pc.url} mobileSrc={mobileUrl || undefined} sizes={sizes} maxWidth={maxWidth} {...imgProps} />
+      ) : (
+        placeholder && (
+          <span className={['tpl-image-empty', imgProps.className].filter(Boolean).join(' ')} role="img" aria-label="이미지 없음">
+            이미지 없음
+          </span>
+        )
       )}
       <ImageEditButtons
         section={section}

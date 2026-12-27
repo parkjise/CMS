@@ -34,6 +34,7 @@ FALLBACK = {
 SAME_TYPE_KEYS = frozenset(
     {
         "columns",
+        "limit",
         "gap",
         "cardBorder",
         "cardShadow",
@@ -55,6 +56,8 @@ REASON_INVALID = "invalid"
 REASON_TEXT = "text"
 # 옮긴 거리 (T-384a) — 칸 자리가 템플릿마다 달라 옮기지 않고 새 템플릿 원래 자리로
 REASON_MOVE = "move"
+# 블록 모양 (T-387) — 모양은 템플릿마다 달라 새 템플릿 기본 모양으로
+REASON_LOOK = "look"
 REASON_MESSAGES = {
     REASON_SHAPE: "블록 모양이 달라 옮기지 않아요",
     REASON_CODE: "새 템플릿이 쓰지 않는 칸이에요",
@@ -64,6 +67,7 @@ REASON_MESSAGES = {
         "글자마다 정한 글꼴 · 크기 · 색은 새 템플릿 글 칸과 달라 옮기지 않아요"
     ),
     REASON_MOVE: "옮긴 글 · 버튼은 새 템플릿의 원래 자리에 놓여요",
+    REASON_LOOK: "고른 블록 모양은 새 템플릿의 기본 모양으로 바뀌어요",
 }
 
 
@@ -139,6 +143,8 @@ def compute(
         dropped.append(_dropped("text", path, REASON_TEXT))
     for path in clean.get("move") or {}:
         dropped.append(_dropped("move", path, REASON_MOVE))
+    if clean.get("look"):
+        dropped.append(_dropped("look", clean["look"], REASON_LOOK))
     return out, dropped
 
 
@@ -219,7 +225,8 @@ async def apply_moves(db: AsyncSession, tenant_id: UUID, moves: list[StyleMove])
 
 
 async def clear_moves(db: AsyncSession, tenant_id: UUID, ids: list[UUID]) -> int:
-    """되살린 블록의 옮긴 거리를 지운다 (T-384a) — 예전 템플릿으로 돌아가도 원래 자리.
+    """되살린 블록의 옮긴 거리 · 고른 모양을 지운다 (T-384a · T-387) — 예전 템플릿으로
+    돌아가도 원래 자리 · 기본 모양.
 
     다른 템플릿을 쓰는 동안 그 칸 자리와 맞춰 볼 수 없었으니 겹침 · 넘침을 피한다
     (2026-12-26 사용자 결정). commit 은 부른 쪽에서. 지운 블록 수
@@ -234,8 +241,10 @@ async def clear_moves(db: AsyncSession, tenant_id: UUID, ids: list[UUID]) -> int
     count = 0
     for section in rows:
         style = section.style or {}
-        if "move" in style:
-            section.style = {k: v for k, v in style.items() if k != "move"}
+        if "move" in style or "look" in style:
+            section.style = {
+                k: v for k, v in style.items() if k not in ("move", "look")
+            }
             count += 1
     await db.flush()
     return count
@@ -256,14 +265,18 @@ def value_count(style: dict[str, Any] | None) -> int:
     """기기별로 정한 칸 수"""
     if not isinstance(style, dict):
         return 0
-    return sum(
-        len(values)
-        for device in DEVICES
-        if isinstance(values := style.get(device), dict)
-    ) + sum(
-        len(values)
-        for part in ("text", "move")
-        if isinstance(values := style.get(part), dict)
+    return (
+        sum(
+            len(values)
+            for device in DEVICES
+            if isinstance(values := style.get(device), dict)
+        )
+        + sum(
+            len(values)
+            for part in ("text", "move")
+            if isinstance(values := style.get(part), dict)
+        )
+        + (1 if style.get("look") else 0)
     )
 
 

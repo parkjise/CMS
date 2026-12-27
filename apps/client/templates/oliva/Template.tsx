@@ -28,6 +28,8 @@ import { applyMenu } from '@/lib/menuSettings'
 import { menuLinks, type MenuLink } from '@/lib/menuTree'
 import { boardPageKey } from '@/lib/publicPosts'
 import { olivaManifest } from './manifest'
+import { olivaLooks } from './looks'
+import { chromeLook } from '../shared/looks'
 import { Header, type OlivaNavLink } from './components/Header'
 import { Footer } from './components/Footer'
 import { Hero } from './components/sections/Hero'
@@ -336,6 +338,7 @@ export default function OlivaTemplate({
         currentHref={hrefFor(pageKey)}
         hours={hoursSummary || siteInfo.hours_note}
         phone={siteInfo.phone}
+        look={chromeLook(olivaLooks, 'header', site.site_settings?.floating_layout)}
       />
 
       <main className={`oliva-main${pageKey === 'home' ? '' : ' oliva-main--sub'}`} id="main" tabIndex={-1}>
@@ -407,6 +410,7 @@ export default function OlivaTemplate({
         businessNumber={siteInfo.business_number}
         termsUrl={previewQuery ? undefined : `${siteBase}/terms`}
         privacyUrl={previewQuery ? undefined : `${siteBase}/privacy`}
+        look={chromeLook(olivaLooks, 'footer', site.site_settings?.floating_layout)}
       />
       {/* 관리자 팝업 (T-299) — 메인 화면에서만 */}
       {pageKey === 'home' && !member && !policy && !board && (

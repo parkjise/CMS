@@ -210,7 +210,10 @@ async def update_sections_order(
 async def update_style(
     db: AsyncSession, section_id: UUID, tenant_id: UUID, style: dict
 ) -> Section | None:
-    """섹션 디자인 저장 (T-272) — 검사는 스키마(SectionStyle)에서. 없으면 None."""
+    """섹션 디자인 저장 (T-272) — 검사는 스키마(SectionStyle)에서. 없으면 None.
+
+    style 의 look 은 무시하고 저장된 모양을 그대로 둔다 (T-387).
+    """
     section = (
         await db.execute(
             select(Section)
@@ -224,6 +227,11 @@ async def update_style(
     ).scalar_one_or_none()
     if section is None:
         return None
+    # 모양(look)은 '블록 모양 바꾸기'로만 (T-387) — 디자인 저장은 지금 모양을 둔다
+    style = {k: v for k, v in style.items() if k != "look"}
+    look = (section.style or {}).get("look")
+    if look:
+        style["look"] = look
     section.style = style
     section.updated_at = datetime.now(UTC)
     await db.commit()

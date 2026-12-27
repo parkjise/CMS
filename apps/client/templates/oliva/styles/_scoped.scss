@@ -16,6 +16,7 @@
 @use 'main/guest-review'; // blocks/GuestReview.tsx (guest-review)
 @use 'main/reservation'; // sections/ReservationBar.tsx (RESERVATION)
 @use 'main/location'; // sections/Location.tsx (MAP)
+@use 'main/looks'; // 블록 · 헤더 · 푸터 모양 (T-387a) — 기본 모양 파일들 뒤에
 @use '../../shared/styles/popup/popup'; // 관리자 팝업 (공용, T-299 · T-302)
 
 // 서브 페이지 (T-304) — 목업 assets/styles/sub (template.scss 순서). 메인 규칙 뒤에 와야 목업과 같다
