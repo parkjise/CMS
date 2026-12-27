@@ -3,6 +3,7 @@ import { RotateCcw } from 'lucide-react'
 import { useCanEdit } from '@/hooks/useCanEdit'
 import { useDesignSession } from '@/hooks/useDesignSession'
 import type { DraftSection } from '@/hooks/usePageDraft'
+import { listItemCount } from '@/lib/looks'
 import {
   DEVICE_LABEL,
   type SectionStyle,
@@ -44,6 +45,7 @@ export function StyleControls({ pageId, section, renderer = 'theme' }: StyleCont
   const canEdit = useCanEdit()
   const { apply } = useDesignSession(pageId)
   const style = (section.style ?? {}) as SectionStyle
+  const itemCount = listItemCount(section)
   // 정렬은 위 배치 아이콘으로 (T-378b)
   const fields = fieldsFor(section.section_type, device, renderer).filter((f) => f.key !== 'textAlign')
   const selection = useDesignStore((s) => s.selection)
@@ -103,6 +105,7 @@ export function StyleControls({ pageId, section, renderer = 'theme' }: StyleCont
                 key={`${section.id}:${device}:${field.key}`}
                 field={field}
                 style={style}
+                itemCount={itemCount}
                 onChange={(v) => change(field, v)}
               />
             ))}
@@ -115,10 +118,11 @@ export function StyleControls({ pageId, section, renderer = 'theme' }: StyleCont
 interface RowProps {
   field: StyleField
   style: SectionStyle
+  itemCount: number | null
   onChange: (value: unknown) => void
 }
 
-function StyleRow({ field, style, onChange }: RowProps) {
+function StyleRow({ field, style, itemCount, onChange }: RowProps) {
   const device = useDesignStore((s) => s.device)
   const { value, from } = effectiveValue(style, device, field.key)
   const own = from === device
@@ -138,7 +142,13 @@ function StyleRow({ field, style, onChange }: RowProps) {
   }
 
   let control
-  if (field.kind === 'toggle') {
+  if (field.easy === 'columns') {
+    control = <ColumnButtons field={field} value={value} inherited={inherited} onChange={onChange} />
+  } else if (field.easy === 'count') {
+    control = (
+      <CountStepper field={field} value={value} inherited={inherited} itemCount={itemCount} onChange={onChange} />
+    )
+  } else if (field.kind === 'toggle') {
     control = (
       <input
         id={id}
@@ -199,9 +209,13 @@ function StyleRow({ field, style, onChange }: RowProps) {
 
   return (
     <div className="grid grid-cols-[6.5rem_minmax(0,1fr)_1.5rem] items-center gap-2">
-      <label htmlFor={id} className="text-sm text-slate-700">
-        {field.label}
-      </label>
+      {field.easy ? (
+        <span className="text-sm text-slate-700">{field.label}</span>
+      ) : (
+        <label htmlFor={id} className="text-sm text-slate-700">
+          {field.label}
+        </label>
+      )}
       <div className="min-w-0">
         {control}
         {error && <p className="mt-0.5 text-xs text-rose-600">{error}</p>}
@@ -218,6 +232,98 @@ function StyleRow({ field, style, onChange }: RowProps) {
           <RotateCcw className="h-3.5 w-3.5" aria-hidden />
         </button>
       )}
+    </div>
+  )
+}
+
+interface EasyProps {
+  field: StyleField
+  value: unknown
+  inherited: boolean
+  /** 블록 대표 목록의 항목 수 — 모르면 null */
+  itemCount?: number | null
+  onChange: (value: unknown) => void
+}
+
+const EASY_BTN =
+  'h-8 min-w-9 rounded-md border px-2 text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500'
+
+/** 칸 수 쉬운 버튼 (T-388) — [1칸]~[4칸], 5 · 6 은 [더] 로 (지금 값이 5 · 6 이면 그 버튼) */
+function ColumnButtons({ field, value, inherited, onChange }: EasyProps) {
+  const current = typeof value === 'number' ? value : undefined
+  const max = field.max ?? 6
+  const choices = [1, 2, 3, 4, ...(current && current > 4 ? [current] : [])]
+  return (
+    <div role="group" aria-label={field.label} className="flex flex-wrap items-center gap-1">
+      {choices.map((n) => {
+        const on = current === n
+        return (
+          <button
+            key={n}
+            type="button"
+            aria-pressed={on}
+            onClick={() => onChange(on ? undefined : n)}
+            className={`${EASY_BTN} ${
+              on
+                ? inherited
+                  ? 'border-blue-200 bg-blue-50 text-blue-500'
+                  : 'border-blue-600 bg-blue-600 text-white'
+                : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50'
+            }`}
+          >
+            {n}칸
+          </button>
+        )
+      })}
+      {(current ?? 0) < max && (current ?? 0) >= 4 && (
+        <button
+          type="button"
+          onClick={() => onChange(Math.min(max, (current ?? 4) + 1))}
+          className={`${EASY_BTN} border-slate-300 bg-white text-slate-700 hover:bg-slate-50`}
+          aria-label={`${field.label} 하나 더`}
+        >
+          ＋
+        </button>
+      )}
+    </div>
+  )
+}
+
+/**
+ * 보일 개수 − ＋ (T-388) — 비우면 모두 보인다.
+ * 모두에서 − 는 항목 수보다 하나 적게, 항목 수에 닿은 ＋ 는 다시 모두로.
+ */
+function CountStepper({ field, value, inherited, itemCount, onChange }: EasyProps) {
+  const current = typeof value === 'number' ? value : undefined
+  const min = field.min ?? 1
+  const max = Math.min(field.max ?? 24, itemCount ?? Infinity)
+  const all = current === undefined || current >= max
+  return (
+    <div className="flex items-center gap-1.5">
+      <button
+        type="button"
+        aria-label={`${field.label} 줄이기`}
+        disabled={(current !== undefined && current <= min) || (all && max <= min)}
+        onClick={() => onChange(Math.max(min, (all ? max : current) - 1))}
+        className={`${EASY_BTN} border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40`}
+      >
+        −
+      </button>
+      <output
+        aria-live="polite"
+        className={`min-w-14 text-center text-sm ${inherited ? 'text-slate-400' : 'text-slate-800'}`}
+      >
+        {all ? '모두' : `${current}개`}
+      </output>
+      <button
+        type="button"
+        aria-label={`${field.label} 늘리기`}
+        disabled={all}
+        onClick={() => onChange(current !== undefined && current + 1 < max ? current + 1 : undefined)}
+        className={`${EASY_BTN} border-slate-300 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40`}
+      >
+        ＋
+      </button>
     </div>
   )
 }

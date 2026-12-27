@@ -35,23 +35,38 @@ export type DesignOp =
 
 export type Direction = 'forward' | 'backward'
 
+/** 모양을 바꾼 디자인 변경의 key (T-388) */
+export const LOOK_KEY = 'look'
+const lookOf = (style: SectionStyle): string | null =>
+  typeof (style as { look?: unknown }).look === 'string' ? ((style as { look: string }).look) : null
+
 /** 저장할 것 — 같은 칸 · 섹션은 마지막 값만 */
 export interface PendingWrites {
   fields: Record<string, Record<string, FieldValue>>
   visibility: Record<string, boolean>
   /** 섹션 디자인 — 섹션마다 전체 값 (T-272) */
   styles: Record<string, SectionStyle>
+  /** 블록 모양 (T-388) — 스타일보다 먼저 `PUT /sections/{id}/look`, null 이면 기본 모양 */
+  looks: Record<string, string | null>
   structure: StructureItem[] | null
   /** 저장 뒤 캔버스를 다시 그릴지 — 캔버스에서 바로 고친 글자만이면 이미 화면에 있다 */
   reload: boolean
 }
 
-export const EMPTY_WRITES: PendingWrites = { fields: {}, visibility: {}, styles: {}, structure: null, reload: false }
+export const EMPTY_WRITES: PendingWrites = {
+  fields: {},
+  visibility: {},
+  styles: {},
+  looks: {},
+  structure: null,
+  reload: false,
+}
 
 export const hasWrites = (w: PendingWrites): boolean =>
   w.structure !== null ||
   Object.keys(w.visibility).length > 0 ||
   Object.keys(w.styles).length > 0 ||
+  Object.keys(w.looks).length > 0 ||
   Object.keys(w.fields).length > 0
 
 /** 몇 칸 · 몇 군데가 저장을 기다리는지 */
@@ -81,12 +96,16 @@ export function addWrites(
     fields: { ...writes.fields },
     visibility: { ...writes.visibility },
     styles: { ...writes.styles },
+    looks: { ...writes.looks },
     structure: writes.structure,
     reload: writes.reload || reload,
   }
   if (op.kind === 'fields') next.fields[op.sectionId] = { ...next.fields[op.sectionId], ...target(op, dir) }
   if (op.kind === 'visibility') next.visibility[op.sectionId] = target(op, dir)
   if (op.kind === 'style') next.styles[op.sectionId] = target(op, dir)
+  // 모양 바꾸기 (T-388) — 서버가 옮긴 거리를 지우므로, 모양 다음에 디자인 전체를 다시 보낸다
+  // (되돌리면 예전 모양 · 옮긴 거리가 함께 돌아온다)
+  if (op.kind === 'style' && op.key === LOOK_KEY) next.looks[op.sectionId] = lookOf(target(op, dir))
   if (op.kind === 'structure') next.structure = target(op, dir)
   return next
 }

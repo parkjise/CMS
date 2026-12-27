@@ -126,6 +126,35 @@ def _fill_samples(section: Section, fill: dict[str, Any]) -> None:
         )
 
 
+def _public_group(entry: dict | None) -> dict | None:
+    """화면에 보낼 모양 묶음 — 예시 값(fill)은 서버만 쓴다"""
+    if not entry or len(entry.get("looks") or []) < 2:
+        return None
+    return {
+        "default": entry["default"],
+        "looks": [
+            {k: v for k, v in look.items() if k != "fill"} for look in entry["looks"]
+        ],
+    }
+
+
+async def available_looks(db: AsyncSession, tenant_id: UUID) -> dict[str, Any]:
+    """지금 템플릿에서 고를 수 있는 블록 · 헤더 · 푸터 모양 (T-388 스튜디오)"""
+    code = await code_layout.current_code(db, tenant_id)
+    looks = load_looks(code) if code else {}
+    blocks = {
+        kind: group
+        for kind, entry in (looks.get("blocks") or {}).items()
+        if (group := _public_group(entry))
+    }
+    return {
+        "code": code,
+        "blocks": blocks,
+        "header": _public_group(looks.get("header")),
+        "footer": _public_group(looks.get("footer")),
+    }
+
+
 async def change_look(
     db: AsyncSession, tenant_id: UUID, section_id: UUID, look: str | None
 ) -> Section:

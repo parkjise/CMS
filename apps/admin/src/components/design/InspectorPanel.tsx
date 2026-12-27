@@ -24,6 +24,8 @@ import { SectionBlockBar } from '@/components/contents/SectionBlockBar'
 import { useSharedBlockConfirm } from '@/components/contents/SharedBlockConfirm'
 import { DataConnectionPanel } from '@/components/design/DataConnectionPanel'
 import { StyleControls } from '@/components/design/StyleControls'
+import { LookPicker } from '@/components/design/LookPicker'
+import { ChromeLookPicker } from '@/components/design/ChromeLookPicker'
 import { BoundItemPanel } from '@/components/design/BoundItemPanel'
 import { BoardPostsNotice } from '@/components/design/BoardPostsNotice'
 import { fieldLabel } from '@/lib/fieldLabels'
@@ -129,6 +131,7 @@ export function InspectorPanel({ page, sections }: InspectorPanelProps) {
               </p>
             )}
             <PageSettingsPanel key={page.id} page={page} count={sections.length} />
+            {isCodeTemplate && <ChromeLookPicker />}
           </div>
         ) : (
           section && (
@@ -173,6 +176,7 @@ export function InspectorPanel({ page, sections }: InspectorPanelProps) {
                 )}
                 {tab === 'design' && (
                   <div className="space-y-4">
+                    {isCodeTemplate && <LookPicker key={`look-${section.id}`} pageId={page.id} section={section} />}
                     <StyleControls
                       key={section.id}
                       pageId={page.id}

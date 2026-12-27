@@ -19,6 +19,8 @@ export interface DeviceStyle {
   titleWeight?: number
   lineHeight?: number
   columns?: number
+  /** 보일 개수 (T-387a · T-388) — 목록 앞에서부터 */
+  limit?: number
   gap?: number
   cardBorder?: boolean
   cardShadow?: 'none' | 'sm' | 'md' | 'lg'
@@ -37,6 +39,8 @@ export type SectionStyle = Partial<Record<StyleDevice, DeviceStyle>> & {
   move?: Record<string, import('@/lib/fieldMove').FieldMove>
   /** 얹은 자리 (T-384b) — lib/placeBox.ts, 하위 블록만 */
   place?: import('@/lib/placeBox').Place
+  /** 블록 모양 (T-387 · T-388) — 바꾸기는 [디자인 교체](PUT /sections/{id}/look) */
+  look?: string
 }
 export type StyleKey = keyof DeviceStyle
 type StyleValue = DeviceStyle[StyleKey]
@@ -68,6 +72,8 @@ export interface StyleField {
   appliesTo?: string[]
   /** 기기별로 다르지 않은 칸 — PC 에서만 고친다 */
   pcOnly?: boolean
+  /** 쉬운 버튼 (T-388) — columns: [1칸]…[4칸] · 더 보기, count: − 개수 ＋ */
+  easy?: 'columns' | 'count'
 }
 
 export const STYLE_FIELDS: StyleField[] = [
@@ -98,7 +104,8 @@ export const STYLE_FIELDS: StyleField[] = [
     options: [300, 400, 500, 600, 700, 800].map((w) => ({ value: String(w), label: String(w) })),
   },
   { key: 'lineHeight', label: '줄 간격', group: '글자', kind: 'number', min: 1, max: 2.5, step: 0.1 },
-  { key: 'columns', label: '열 수', group: '목록 · 카드', kind: 'number', min: 1, max: 6, appliesTo: GRID },
+  { key: 'columns', label: '칸 수', group: '목록 · 카드', kind: 'number', min: 1, max: 6, appliesTo: GRID, easy: 'columns' },
+  { key: 'limit', label: '보일 개수', group: '목록 · 카드', kind: 'number', min: 1, max: 24, appliesTo: GRID, easy: 'count' },
   { key: 'gap', label: '간격', group: '목록 · 카드', kind: 'number', min: 0, max: 80, unit: 'px', appliesTo: GRID },
   { key: 'cardBorder', label: '카드 테두리', group: '목록 · 카드', kind: 'toggle', appliesTo: CARD },
   {

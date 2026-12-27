@@ -315,3 +315,34 @@ def test_real_looks_files_are_valid(code):
         assert "fill" not in default
     for kind in looks["blocks"]:
         assert kind in kinds, kind
+
+
+class TestAvailableLooks:
+    """GET /sections/looks — 스튜디오 [디자인 교체] 목록 (T-388)"""
+
+    async def test_lists_current_template_without_fill(
+        self, client: AsyncClient, auth_headers, two_code_templates
+    ):
+        templates = two_code_templates
+        await _apply(client, auth_headers, templates["a"], "replace_with_sample")
+        resp = await client.get("/api/v1/sections/looks", headers=auth_headers)
+        assert resp.status_code == 200, resp.text
+        data = resp.json()["data"]
+        assert data["code"]
+        # 모양이 하나뿐인 종류는 빼고, 예시 값(fill)은 보내지 않는다
+        assert list(data["blocks"]) == ["INTRO"]
+        intro = data["blocks"]["INTRO"]
+        assert intro["default"] == "center"
+        assert [look["key"] for look in intro["looks"]] == ["center", "split", "grid"]
+        assert all("fill" not in look for look in intro["looks"])
+        assert [look["key"] for look in data["footer"]["looks"]] == ["basic", "simple"]
+
+    async def test_no_code_template(self, client: AsyncClient, auth_headers):
+        resp = await client.get("/api/v1/sections/looks", headers=auth_headers)
+        assert resp.status_code == 200, resp.text
+        data = resp.json()["data"]
+        assert data["blocks"] == {} and data["header"] is None
+
+    async def test_unauthorized(self, client: AsyncClient):
+        resp = await client.get("/api/v1/sections/looks")
+        assert resp.status_code == 401
