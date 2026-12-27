@@ -21,7 +21,9 @@ import { useDesignStore } from '@/stores/designStore'
 
 // T-378e 디자인 라이브러리 틀 — 종류 셀렉트 · 검색 · 즐겨찾기 · 바로 넣기 + 되돌리기 · 크게 보기 · 미리 보기 띠
 
-const { get, insert, undo, toastAction, toastSuccess } = vi.hoisted(() => ({
+const { get, insert, undo, toastAction, toastSuccess, apply, flush } = vi.hoisted(() => ({
+  apply: vi.fn(),
+  flush: vi.fn(),
   get: vi.fn(),
   insert: vi.fn(),
   undo: vi.fn(),
@@ -29,6 +31,9 @@ const { get, insert, undo, toastAction, toastSuccess } = vi.hoisted(() => ({
   toastSuccess: vi.fn(),
 }))
 vi.mock('@/lib/api', () => ({ api: { get } }))
+vi.mock('@/hooks/useDesignSession', () => ({
+  useDesignSession: () => ({ apply, flush, undo: vi.fn() }),
+}))
 vi.mock('@/hooks/useLibraryInsert', () => ({
   useLibraryInsert: () => ({ insert, undo, busy: false }),
 }))
@@ -63,13 +68,67 @@ const ADDABLE = [
   { section_type: 'CONTENT_BLOCK', variant: 'common-button', label: '버튼' },
 ]
 
+// 모양 목록 (T-388b) — 대표 인사말은 모양 둘, 헤더도 둘
+const LOOKS = {
+  code: 'TPL_X',
+  blocks: {
+    'CONTENT_BLOCK:corp-greeting': {
+      default: 'basic',
+      looks: [
+        { key: 'basic', label: '사진 왼쪽', tags: { mood: 'clean' } },
+        { key: 'wide', label: '넓은 사진 위 글', tags: { mood: 'luxe', photo: 'many' } },
+      ],
+    },
+  },
+  header: {
+    default: 'basic',
+    looks: [
+      { key: 'basic', label: '기본', tags: {} },
+      { key: 'bar', label: '위 안내 띠', tags: {} },
+    ],
+  },
+  footer: null,
+}
+let looksData: unknown = { code: null, blocks: {}, header: null, footer: null }
+let renderer = 'code'
+let canAdd = true
+const limitReason = '블록은 20개까지예요.'
+
 beforeEach(() => {
-  for (const fn of [get, insert, undo, toastAction, toastSuccess]) fn.mockReset()
+  for (const fn of [get, insert, undo, toastAction, toastSuccess, apply, flush]) fn.mockReset()
+  looksData = { code: null, blocks: {}, header: null, footer: null }
+  renderer = 'code'
+  canAdd = true
+  flush.mockResolvedValue(true)
   window.localStorage.clear()
   useAuthStore.setState({ user: { role: 'TENANT_ADMIN' }, tenantSlug: 'qa' } as never)
   useDesignStore.getState().reset()
   useDesignStore.setState({ selection: { sectionId: null, field: null } as never })
-  get.mockResolvedValue({ data: { data: { can_add: true, reason: null, addable_types: ADDABLE } } })
+  get.mockImplementation(async (url: string) => {
+    if (url.includes('/sections/looks')) return { data: { data: looksData } }
+    if (url.includes('/site-settings/floating'))
+      return {
+        data: {
+          data: {
+            layout: { grouped: true, items: {} },
+            published: null,
+            has_draft: false,
+            popups: [],
+          },
+        },
+      }
+    if (url.includes('/templates'))
+      return {
+        data: {
+          data: { templates: [{ id: 't1', renderer: renderer }], current_template_id: 't1' },
+        },
+      }
+    return {
+      data: {
+        data: { can_add: canAdd, reason: canAdd ? null : limitReason, addable_types: ADDABLE },
+      },
+    }
+  })
   insert.mockResolvedValue({ id: 'new1', label: '지도' })
   undo.mockResolvedValue(true)
 })
@@ -171,9 +230,7 @@ describe('DesignLibraryPanel', () => {
   })
 
   it('한도가 차면 이유를 보이고 넣지 않는다', async () => {
-    get.mockResolvedValue({
-      data: { data: { can_add: false, reason: '블록은 20개까지예요.', addable_types: ADDABLE } },
-    })
+    canAdd = false
     renderWithQuery(<DesignLibraryPanel page={page} sections={sections} />)
     expect(await screen.findByRole('status')).toHaveTextContent('블록은 20개까지예요.')
     await screen.findByRole('option', { name: '지도 (2)' })
@@ -183,6 +240,82 @@ describe('DesignLibraryPanel', () => {
       .filter((b) => !b.getAttribute('aria-label')?.endsWith('즐겨찾기'))
     expect(cards).toHaveLength(2)
     for (const card of cards) expect(card).toBeDisabled()
+  })
+})
+
+describe('라이브러리 [교체] · 헤더 디자인 (T-388b)', () => {
+  it('고른 블록의 다른 모양 — 지금 것은 쓰는 중, [교체] 는 모양 변경, 마우스를 올리면 미리 보기', async () => {
+    looksData = LOOKS
+    useDesignStore.setState({ selection: { sectionId: 's2', field: null } as never })
+    renderWithQuery(<DesignLibraryPanel page={page} sections={sections} />)
+    const swap = await screen.findByRole('region', { name: '‘브랜드 소개’ 다른 디자인' })
+    expect(within(swap).getByText('쓰는 중')).toBeInTheDocument()
+    const card = within(swap).getByText('넓은 사진 위 글').closest('li') as HTMLElement
+    await userEvent.hover(card)
+    expect(useDesignStore.getState().lookPreview).toEqual({
+      target: 's2',
+      look: 'wide',
+      label: '넓은 사진 위 글',
+    })
+    await userEvent.unhover(card)
+    expect(useDesignStore.getState().lookPreview).toBeNull()
+    await userEvent.click(within(swap).getByRole('button', { name: '넓은 사진 위 글(으)로 교체' }))
+    expect(apply).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: 'style',
+        key: 'look',
+        sectionId: 's2',
+        after: { look: 'wide' },
+      }),
+      { reload: true }
+    )
+  })
+
+  it('[대신 새로 넣기] — 지금 블록 아래에 하나 더 넣고 그 모양으로, [되돌리기]는 넣은 블록 빼기', async () => {
+    looksData = LOOKS
+    useDesignStore.setState({ selection: { sectionId: 's2', field: null } as never })
+    insert.mockResolvedValue({ id: 'new2', label: '브랜드 소개', style: {} })
+    renderWithQuery(<DesignLibraryPanel page={page} sections={sections} />)
+    const swap = await screen.findByRole('region', { name: '‘브랜드 소개’ 다른 디자인' })
+    await userEvent.click(
+      within(swap).getByRole('button', { name: '넓은 사진 위 글 모양으로 대신 새로 넣기' })
+    )
+    expect(insert).toHaveBeenCalledWith(
+      { section_type: 'CONTENT_BLOCK', variant: 'corp-greeting', label: '브랜드 소개' },
+      's2'
+    )
+    await waitFor(() =>
+      expect(apply).toHaveBeenCalledWith(
+        expect.objectContaining({ sectionId: 'new2', key: 'look', after: { look: 'wide' } }),
+        { reload: true }
+      )
+    )
+    await waitFor(() => expect(toastAction).toHaveBeenCalled())
+    toastAction.mock.calls[0][1].onClick()
+    expect(undo).toHaveBeenCalledWith('new2')
+  })
+
+  it('넣을 수 없으면 [대신 새로 넣기] 흐리게 · 테마형 · 모양 없는 블록은 보이지 않는다', async () => {
+    looksData = LOOKS
+    canAdd = false
+    useDesignStore.setState({ selection: { sectionId: 's2', field: null } as never })
+    const { unmount } = renderWithQuery(<DesignLibraryPanel page={page} sections={sections} />)
+    const swap = await screen.findByRole('region', { name: '‘브랜드 소개’ 다른 디자인' })
+    for (const b of within(swap).getAllByRole('button', { name: /대신 새로 넣기/ }))
+      expect(b).toBeDisabled()
+    unmount()
+    renderer = 'theme'
+    renderWithQuery(<DesignLibraryPanel page={page} sections={sections} />)
+    await screen.findByRole('option', { name: '지도 (2)' })
+    expect(screen.queryByRole('region', { name: /다른 디자인/ })).toBeNull()
+  })
+
+  it('헤더 묶음 — 고를 모양이 있으면 헤더 디자인 (확인 창)', async () => {
+    looksData = LOOKS
+    renderWithQuery(<DesignLibraryPanel page={page} sections={sections} />)
+    const radio = await screen.findByRole('radio', { name: /위 안내 띠/ })
+    await userEvent.click(radio)
+    expect(screen.getByRole('dialog')).toHaveTextContent('헤더를 ‘위 안내 띠’로 바꿀까요?')
   })
 })
 
@@ -235,8 +368,13 @@ describe('크게 보기 · 미리 보기 띠', () => {
     renderWithQuery(<DesignLibraryModal page={page} sections={sections} />)
     const dialog = await screen.findByRole('dialog')
     await within(dialog).findByRole('option', { name: '카드 · 목록 (1)' })
-    await userEvent.selectOptions(within(dialog).getByRole('combobox', { name: '컴포넌트' }), 'cards')
-    await userEvent.dblClick(within(dialog).getByRole('button', { name: /^숫자 카드(?! 즐겨찾기)/ }))
+    await userEvent.selectOptions(
+      within(dialog).getByRole('combobox', { name: '컴포넌트' }),
+      'cards'
+    )
+    await userEvent.dblClick(
+      within(dialog).getByRole('button', { name: /^숫자 카드(?! 즐겨찾기)/ })
+    )
     await waitFor(() => expect(insert).toHaveBeenCalledWith(ADDABLE[0], undefined))
     await waitFor(() => expect(useDesignStore.getState().libraryOpen).toBe(false))
   })

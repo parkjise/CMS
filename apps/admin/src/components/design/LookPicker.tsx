@@ -1,18 +1,15 @@
 import { useMemo, useState } from 'react'
 import { Check, LayoutTemplate } from 'lucide-react'
-import { toast } from '@cms/ui'
 import { useCanEdit } from '@/hooks/useCanEdit'
-import { useDesignSession } from '@/hooks/useDesignSession'
+import { useChooseLook, usePreviewHandlers } from '@/hooks/useChooseLook'
 import type { DraftSection } from '@/hooks/usePageDraft'
 import { useTemplateLooks } from '@/hooks/useTemplateLooks'
-import { LOOK_KEY } from '@/lib/designOps'
 import {
   type LookGroup,
   type LookOption,
   MOOD_LABEL,
   currentLook,
   lookKindOf,
-  styleWithLook,
   tagText,
 } from '@/lib/looks'
 import type { SectionStyle } from '@/lib/styleSchema'
@@ -21,9 +18,6 @@ interface LookPickerProps {
   pageId: string
   section: DraftSection
 }
-
-/** 되돌리기 알림 시간 */
-const UNDO_TOAST_MS = 6000
 
 /**
  * 블록 [디자인 교체] (T-388, 스튜디오 기획 13장) — 같은 글 · 사진을 다르게 그리는 모양 고르기.
@@ -56,9 +50,7 @@ export function LookPicker({ pageId, section }: LookPickerProps) {
 
 function LookChoices({ pageId, section, group }: LookPickerProps & { group: LookGroup }) {
   const canEdit = useCanEdit()
-  const { apply, undo } = useDesignSession(pageId)
-  const style = (section.style ?? {}) as SectionStyle
-  const current = currentLook(group, style)
+  const current = currentLook(group, section.style as SectionStyle | null)
   const moods = useMemo(
     () => [
       ...new Set(
@@ -70,25 +62,11 @@ function LookChoices({ pageId, section, group }: LookPickerProps & { group: Look
   const [mood, setMood] = useState<string | null>(null)
   const shown = mood ? group.looks.filter((l) => l.tags.mood === mood) : group.looks
 
+  const chooseLook = useChooseLook(pageId)
+  const preview = usePreviewHandlers()
   const choose = (look: LookOption) => {
     if (!canEdit || look.key === current) return
-    apply(
-      {
-        kind: 'style',
-        sectionId: section.id,
-        key: LOOK_KEY,
-        label: `${section.label} · 디자인 ‘${look.label}’`,
-        before: style,
-        after: styleWithLook(style, group, look.key),
-      },
-      // 모양은 홈페이지가 다시 그려야 보인다 · 빈 사진 칸은 서버가 예시 사진으로 채운다
-      { reload: true }
-    )
-    toast.action(
-      `‘${look.label}’ 모양으로 바꿨어요.`,
-      { label: '되돌리기', onClick: () => undo() },
-      { duration: UNDO_TOAST_MS }
-    )
+    chooseLook(section, group, look)
   }
 
   return (
@@ -120,9 +98,11 @@ function LookChoices({ pageId, section, group }: LookPickerProps & { group: Look
               <button
                 type="button"
                 aria-pressed={on}
-                disabled={!canEdit && !on}
+                // 보기 전용도 미리 보기는 된다 — disabled 면 마우스 올림을 받지 못한다
+                aria-disabled={!canEdit && !on}
                 onClick={() => choose(look)}
-                className={`flex w-full items-start gap-2 rounded-lg border px-3 py-2 text-left disabled:cursor-not-allowed disabled:opacity-50 ${
+                {...preview(section.id, look)}
+                className={`flex w-full items-start gap-2 rounded-lg border px-3 py-2 text-left aria-disabled:cursor-not-allowed aria-disabled:opacity-50 ${
                   on ? 'border-blue-600 bg-blue-50' : 'border-slate-200 hover:border-slate-400'
                 }`}
               >

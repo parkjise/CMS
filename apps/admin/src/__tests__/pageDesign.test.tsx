@@ -489,6 +489,20 @@ describe('디자인 편집기 화면 (T-269, PM-03)', () => {
     now.mockRestore()
   })
 
+  it('모양 카드에 마우스를 멈추면 그 모양으로 다시 그리고 띠, 떼면 원래대로 (T-388b)', async () => {
+    renderAt('/admin/pages/about/design')
+    const frame = await canvas()
+    const base = frame.getAttribute('src')
+    act(() => useDesignStore.getState().setLookPreview({ target: 'hero', look: 'split', label: '글 · 사진' }))
+    await waitFor(() =>
+      expect(screen.getByTitle('회사 소개 편집 화면')).toHaveAttribute('src', `${base}&look=hero%3Asplit`)
+    )
+    expect(screen.getByText(/미리 보는 중/)).toHaveTextContent('미리 보는 중: 글 · 사진 — 마우스를 떼면 원래대로 돌아가요')
+    act(() => useDesignStore.getState().setLookPreview(null))
+    await waitFor(() => expect(screen.getByTitle('회사 소개 편집 화면')).toHaveAttribute('src', base))
+    expect(screen.queryByText(/미리 보는 중/)).toBeNull()
+  })
+
   it('콘텐츠를 저장하면 캔버스를 새 미리보기로 다시 그린다', async () => {
     const user = userEvent.setup()
     renderAt('/admin/pages/about/design')

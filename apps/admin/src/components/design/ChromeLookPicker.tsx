@@ -4,6 +4,7 @@ import { Button, Modal, toast } from '@cms/ui'
 import type { FloatingLayout } from '@cms/types'
 import { useCanEdit } from '@/hooks/useCanEdit'
 import { useFloatingEditor } from '@/hooks/useFloatingLayout'
+import { usePreviewHandlers } from '@/hooks/useChooseLook'
 import { useTemplateLooks } from '@/hooks/useTemplateLooks'
 import { type LookGroup, type LookOption, tagText } from '@/lib/looks'
 import { useDesignStore } from '@/stores/designStore'
@@ -25,7 +26,7 @@ const pick = (group: LookGroup, key: unknown) =>
  * 헤더 · 푸터 디자인 (T-388, 스튜디오 기획 13.2) — 모든 페이지가 바뀌어 확인 창 뒤 적용.
  * 떠 있는 요소 설정의 chrome 초안에 저장 → 캔버스를 다시 그린다 · [공개] 해야 홈페이지에.
  */
-export function ChromeLookPicker() {
+export function ChromeLookPicker({ only }: { only?: Part } = {}) {
   const looks = useTemplateLooks()
   const canEdit = useCanEdit()
   const reloadCanvas = useDesignStore((s) => s.reloadCanvas)
@@ -34,10 +35,14 @@ export function ChromeLookPicker() {
     onError: () => toast.error('헤더 · 푸터 모양을 저장하지 못했어요. 다시 시도해 주세요.'),
   })
   const [pending, setPending] = useState<Pending | null>(null)
+  const preview = usePreviewHandlers()
+  const titleId = `chrome-looks-title${only ? `-${only}` : ''}`
   // 되돌리기는 알림을 누르는 때의 최신 설정에 — 그 사이 다른 요소를 옮겼을 수 있다
   const layoutRef = useRef(layout)
   layoutRef.current = layout
-  const parts = (['header', 'footer'] as const).filter((p) => looks.data?.[p])
+  const parts = (['header', 'footer'] as const).filter(
+    (p) => looks.data?.[p] && (!only || p === only)
+  )
   if (!parts.length || !layout) return null
 
   const setChrome = (base: FloatingLayout, part: Part, key: string, group: LookGroup) => {
@@ -67,12 +72,12 @@ export function ChromeLookPicker() {
 
   return (
     <section
-      aria-labelledby="chrome-looks-title"
-      className="mt-6 space-y-3 border-t border-slate-200 pt-4"
+      aria-labelledby={titleId}
+      className={only ? 'space-y-3' : 'mt-6 space-y-3 border-t border-slate-200 pt-4'}
     >
       <div>
-        <h3 id="chrome-looks-title" className="text-sm font-semibold text-slate-900">
-          헤더 · 푸터 디자인
+        <h3 id={titleId} className="text-sm font-semibold text-slate-900">
+          {only ? `${PART_LABEL[only]} 디자인` : '헤더 · 푸터 디자인'}
         </h3>
         <p className="mt-0.5 text-xs text-slate-500">
           모든 페이지에 같이 보여요. 공개해야 홈페이지에 나와요.
@@ -102,9 +107,10 @@ export function ChromeLookPicker() {
                     type="button"
                     role="radio"
                     aria-checked={on}
-                    disabled={!canEdit && !on}
+                    aria-disabled={!canEdit && !on}
+                    {...preview(part, look)}
                     onClick={() => canEdit && !on && setPending({ part, look })}
-                    className={`rounded-lg border px-3 py-2 text-left disabled:cursor-not-allowed disabled:opacity-50 ${
+                    className={`rounded-lg border px-3 py-2 text-left aria-disabled:cursor-not-allowed aria-disabled:opacity-50 ${
                       on ? 'border-blue-600 bg-blue-50' : 'border-slate-200 hover:border-slate-400'
                     }`}
                   >

@@ -76,6 +76,9 @@ interface DesignState {
   setLibraryOpen: (open: boolean) => void
   /** 라이브러리 [미리 보기]로 캔버스에 끼워 둔 블록 — "이걸로 할까요?" 띠 (T-378e) */
   libraryPreview: { sectionId: string; label: string } | null
+  /** 모양 카드에 마우스를 올린 동안 캔버스에 그 모양으로 (T-388b) — 저장하지 않는다 */
+  lookPreview: LookPreview | null
+  setLookPreview: (preview: LookPreview | null) => void
   setLibraryPreview: (preview: { sectionId: string; label: string } | null) => void
   /** 왼쪽 세로 메뉴에서 연 패널 — null 이면 닫혀 캔버스가 넓어진다 (T-377) */
   leftPanel: LeftPanel | null
@@ -127,6 +130,13 @@ interface DesignState {
   reset: () => void
 }
 
+/** 미리 보는 모양 (T-388b) — 대상은 블록 id 또는 header · footer */
+export interface LookPreview {
+  target: string
+  look: string
+  label: string
+}
+
 /** 디자인 편집기 (T-269, PM-03) — 트리 · 캔버스 · 속성 패널이 같은 선택을 본다 */
 export const useDesignStore = create<DesignState>()((set) => ({
   selection: PAGE_SELECTION,
@@ -152,6 +162,14 @@ export const useDesignStore = create<DesignState>()((set) => ({
   setLibraryOpen: (libraryOpen) => set({ libraryOpen }),
   libraryPreview: null,
   setLibraryPreview: (libraryPreview) => set({ libraryPreview }),
+  lookPreview: null,
+  // 같은 값이면 그대로 — 카드 위를 움직일 때마다 캔버스를 다시 그리지 않게
+  setLookPreview: (lookPreview) =>
+    set((s) =>
+      s.lookPreview?.target === lookPreview?.target && s.lookPreview?.look === lookPreview?.look
+        ? {}
+        : { lookPreview }
+    ),
   leftPanel: 'layers',
   toggleLeftPanel: (panel) => set((s) => ({ leftPanel: s.leftPanel === panel ? null : panel })),
   openLeftPanel: (leftPanel) => set({ leftPanel }),
@@ -235,6 +253,7 @@ export const useDesignStore = create<DesignState>()((set) => ({
       pendingMove: null,
       libraryOpen: false,
       libraryPreview: null,
+      lookPreview: null,
     })),
 }))
 

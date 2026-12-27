@@ -98,3 +98,13 @@ export function listItemCount(section: Pick<DraftSection, 'settings'>): number |
   }
   return null
 }
+
+/** 모양 카드에 마우스를 멈춘 뒤 캔버스를 다시 그릴 때까지 (T-388b) */
+export const LOOK_PREVIEW_DELAY_MS = 400
+
+/** 캔버스 주소에 미리 볼 모양 — 홈페이지 미리보기가 이번 그림에만 덮는다 (T-388b) */
+export function withLookParam(src: string, preview: { target: string; look: string }): string {
+  const url = new URL(src)
+  url.searchParams.set('look', `${preview.target}:${preview.look}`)
+  return url.toString()
+}
