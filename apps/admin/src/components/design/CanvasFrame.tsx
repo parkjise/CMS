@@ -148,6 +148,7 @@ export function CanvasFrame({ pageId, pageKey, pageTitle, sections }: CanvasFram
 
   // 모양 카드에 마우스를 올린 동안 그 모양으로 (T-388b) — 잠깐 멈췄을 때만 다시 그린다
   const lookPreview = useDesignStore((s) => s.lookPreview)
+  const aiPreview = useDesignStore((s) => s.aiPreview)
   const [shownPreview, setShownPreview] = useState<LookPreview | null>(null)
   useEffect(() => {
     const timer = window.setTimeout(() => setShownPreview(lookPreview), LOOK_PREVIEW_DELAY_MS)
@@ -229,13 +230,22 @@ export function CanvasFrame({ pageId, pageKey, pageTitle, sections }: CanvasFram
 
   return (
     <div className="relative h-full overflow-hidden bg-[#f0f0f0]" data-testid="studio-canvas">
-      {shownPreview && (
+      {aiPreview ? (
         <div
           role="status"
-          className="pointer-events-none absolute left-1/2 top-3 z-20 -translate-x-1/2 rounded-full bg-slate-900/90 px-4 py-1.5 text-xs text-white shadow"
+          className="pointer-events-none absolute left-1/2 top-3 z-20 -translate-x-1/2 rounded-full bg-[#5b45d6] px-4 py-1.5 text-xs text-white shadow"
         >
-          미리 보는 중: <b>{shownPreview.label}</b> — 마우스를 떼면 원래대로 돌아가요
+          AI 제안 미리 보는 중 — 아직 바뀌지 않았어요. [적용]을 누르면 넣어요
         </div>
+      ) : (
+        shownPreview && (
+          <div
+            role="status"
+            className="pointer-events-none absolute left-1/2 top-3 z-20 -translate-x-1/2 rounded-full bg-slate-900/90 px-4 py-1.5 text-xs text-white shadow"
+          >
+            미리 보는 중: <b>{shownPreview.label}</b> — 마우스를 떼면 원래대로 돌아가요
+          </div>
+        )
       )}
       <div ref={areaRef} className="absolute inset-0">
         {failed ? (

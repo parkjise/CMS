@@ -136,6 +136,8 @@ export function useDesignSession(pageId: string | undefined) {
 
   return {
     apply,
+    /** 기록 · 저장 없이 초안에만 — AI 제안 미리 보기 (T-392), 되돌릴 땐 backward */
+    preview: patchDraft,
     undo: useCallback(() => step('backward'), [step]),
     redo: useCallback(() => step('forward'), [step]),
     flush,

@@ -79,6 +79,9 @@ interface DesignState {
   /** 모양 카드에 마우스를 올린 동안 캔버스에 그 모양으로 (T-388b) — 저장하지 않는다 */
   lookPreview: LookPreview | null
   setLookPreview: (preview: LookPreview | null) => void
+  /** AI 제안을 캔버스에 미리 보는 중 (T-392) — "아직 바뀌지 않았어요" 띠, 저장하지 않는다 */
+  aiPreview: boolean
+  setAiPreview: (on: boolean) => void
   setLibraryPreview: (preview: { sectionId: string; label: string } | null) => void
   /** 왼쪽 세로 메뉴에서 연 패널 — null 이면 닫혀 캔버스가 넓어진다 (T-377) */
   leftPanel: LeftPanel | null
@@ -170,6 +173,8 @@ export const useDesignStore = create<DesignState>()((set) => ({
         ? {}
         : { lookPreview }
     ),
+  aiPreview: false,
+  setAiPreview: (aiPreview) => set({ aiPreview }),
   leftPanel: 'layers',
   toggleLeftPanel: (panel) => set((s) => ({ leftPanel: s.leftPanel === panel ? null : panel })),
   openLeftPanel: (leftPanel) => set({ leftPanel }),
@@ -254,6 +259,7 @@ export const useDesignStore = create<DesignState>()((set) => ({
       libraryOpen: false,
       libraryPreview: null,
       lookPreview: null,
+      aiPreview: false,
     })),
 }))
 
