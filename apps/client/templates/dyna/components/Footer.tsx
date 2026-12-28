@@ -4,6 +4,8 @@ interface Props {
   info: Record<string, string>
   /** 문의 페이지 버튼 (목업 'B2B 온라인 견적문의') — 문의 페이지가 있을 때만 */
   contact?: { href: string; title: string }
+  /** 모양 (T-387b) — simple: 한 줄 간단 (약관 · 회사 정보만) */
+  look?: string
 }
 
 const external = { target: '_blank', rel: 'noopener' } as const
@@ -12,7 +14,8 @@ const external = { target: '_blank', rel: 'noopener' } as const
  * 푸터 — 목업 components/footer.html
  * 값은 사이트 공통 정보(siteInfo): 샘플 + 테넌트 상호·SNS (기획서 11.8)
  */
-export function Footer({ info, contact }: Props) {
+export function Footer({ info, contact, look = 'basic' }: Props) {
+  const simple = look === 'simple'
   const year = new Date().getFullYear()
   const tel = info.phone?.replace(/[^0-9]/g, '')
   const hours = siteHoursRows(info)
@@ -25,9 +28,9 @@ export function Footer({ info, contact }: Props) {
   ].filter((l) => l.href)
 
   return (
-    <footer className="footer" id="contact">
+    <footer className={`footer${simple ? ' footer--look-simple' : ''}`} id="contact">
       <div className="page-container footer__inner">
-        {(info.phone || info.kakao_url || contact) && (
+        {!simple && (info.phone || info.kakao_url || contact) && (
           <section className="footer__block footer__block--contact" aria-labelledby="footer-contact-title">
             <h2 className="footer__title" id="footer-contact-title">
               대표 고객지원
@@ -60,7 +63,7 @@ export function Footer({ info, contact }: Props) {
           </section>
         )}
 
-        {(hours.length > 0 || info.hours_note || info.hours_temp_note) && (
+        {!simple && (hours.length > 0 || info.hours_note || info.hours_temp_note) && (
           <section className="footer__block footer__block--hours" aria-labelledby="footer-hours-title">
             <h2 className="footer__title" id="footer-hours-title">
               업무 시간
@@ -84,7 +87,7 @@ export function Footer({ info, contact }: Props) {
           </section>
         )}
 
-        {info.address && (
+        {!simple && info.address && (
           <section className="footer__block footer__block--location" aria-labelledby="footer-location-title">
             <h2 className="footer__title" id="footer-location-title">
               오시는 길
@@ -105,7 +108,7 @@ export function Footer({ info, contact }: Props) {
           </section>
         )}
 
-        {info.parking && (
+        {!simple && info.parking && (
           <section className="footer__block footer__block--parking" aria-labelledby="footer-parking-title">
             <h2 className="footer__title" id="footer-parking-title">
               주차 안내

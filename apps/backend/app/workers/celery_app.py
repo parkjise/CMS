@@ -64,6 +64,10 @@ celery_app.conf.update(
             "task": "app.workers.scheduled.cleanup_old_template_history",
             "schedule": crontab(hour=3, minute=30),  # 매일 03:30
         },
+        "cleanup-expired-transition-plans-daily": {
+            "task": "app.workers.scheduled.cleanup_expired_transition_plans",
+            "schedule": crontab(hour=3, minute=45),  # 매일 03:45 (만료 7일 지난 전환안)
+        },
         # 예약 발행 (T-288, CM-07 ③) — 콘텐츠 · 페이지
         "run-scheduled-publications-every-minute": {
             "task": "app.workers.publishing.run_scheduled_publications",

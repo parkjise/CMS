@@ -168,9 +168,9 @@ describe('문의 상세 페이지', () => {
     expect(await screen.findByText('문의 목록 화면')).toBeInTheDocument()
   })
 
-  it('경로 표시는 문의 관리 / 문의 상세', () => {
+  it('경로 표시는 문의 / 문의 상세', () => {
     expect(breadcrumbsFor('/admin/inquiries/q1')).toEqual([
-      { label: '문의 관리', to: '/admin/inquiries' },
+      { label: '문의', to: '/admin/inquiries' },
       { label: '문의 상세' },
     ])
   })

@@ -2,6 +2,10 @@ import { Fragment } from 'react'
 import type { CodeSectionProps } from '../../../shared/contracts'
 import { blockParts } from '../../../shared/blockParts'
 import { TourSlider } from './TourSlider'
+import { blockLook, lookClass } from '../../../shared/looks'
+import { lumaLooks } from '../../looks'
+
+const LOOKS = lumaLooks.blocks['CONTENT_BLOCK:clinic-tour']
 
 interface Space {
   tag?: string
@@ -18,6 +22,7 @@ export function ClinicTour(props: CodeSectionProps) {
   const { section } = props
   const { s, list, text, item, itemImage, id } = blockParts(props, 'luma-tour')
   const spaces = list<Space>('spaces')
+  const look = blockLook(lumaLooks, section)
   const head = (
     <>
       {text('eyebrow', 'p', 'luma-eyebrow', { maxLength: 40 })}
@@ -46,8 +51,24 @@ export function ClinicTour(props: CodeSectionProps) {
     </Fragment>
   ))
   return (
-    <section data-section-root={section.id} className="luma-tour" id="tour" aria-labelledby={id}>
-      <TourSlider head={head} cards={cards} label={`${s('title_strong') || s('title')} 슬라이더`} />
+    <section data-section-root={section.id} className={`luma-tour${lookClass('luma-tour', look, LOOKS)}`} id="tour" aria-labelledby={id}>
+      {look === LOOKS.default ? (
+        <TourSlider head={head} cards={cards} label={`${s('title_strong') || s('title')} 슬라이더`} />
+      ) : (
+        // 같은 크기 격자 · 큰 사진 + 작은 사진 (T-387c) — 넘기지 않고 펼친다
+        <div className="luma-container">
+          <div className="luma-tour__top">
+            <div className="luma-tour__head">{head}</div>
+          </div>
+          <div data-style-grid className="luma-tour__grid">
+            {cards.map((card, i) => (
+              <article className="luma-tour__card" key={i}>
+                {card}
+              </article>
+            ))}
+          </div>
+        </div>
+      )}
     </section>
   )
 }

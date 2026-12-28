@@ -7,6 +7,7 @@ import { AuthInitializer } from '@/components/auth/AuthInitializer'
 import MemberInitializer from '@/components/member/MemberInitializer'
 import { memberEnabled } from '@/lib/publicSite.types'
 import { RestoreDraftDialog } from '@/components/layout/RestoreDraftDialog'
+import { MoveFit } from '@/components/design/MoveFit'
 
 function getSiteUrl(): string {
   return process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'
@@ -99,6 +100,8 @@ export default async function TenantShell({ children, params }: Props) {
       {memberEnabled(site) && <MemberInitializer slug={tenant_slug} />}
       {children}
       <RestoreDraftDialog />
+      {/* 옮긴 글을 휴대폰 화면에 맞춘다 (T-384a) */}
+      <MoveFit />
     </>
   )
 }

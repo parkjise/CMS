@@ -42,6 +42,33 @@ export interface TemplateOverride {
   added_section_count?: number
   /** 이전 템플릿에서 고친 글 · 이미지를 옮긴 블록 수 (T-327) */
   carried_count?: number
+  /** 아직 예시 내용이 남은 블록 — 고칠 곳 안내 (T-372) */
+  sample_blocks?: SampleBlock[]
+  /** 정한 디자인이 새 템플릿 디자인으로 바뀐 블록 (T-374) */
+  design_reset?: SwitchDesignReset[]
+}
+
+/** 정한 디자인이 새 템플릿 디자인으로 바뀌는 블록 하나 (T-374) */
+export interface SwitchDesignReset {
+  section_id: string
+  page_key: string
+  page_title: string
+  label: string
+  /** 정한 칸 수 · 그중 바뀌는 칸 수 */
+  total: number
+  lost: number
+  /** not_kept: 유지를 안 고름 · no_pair: 이어 받을 블록 없음 · dropped: 못 옮기는 칸 */
+  reason: 'not_kept' | 'no_pair' | 'dropped'
+  message: string
+}
+
+/** 예시 내용이 남은 블록 하나 (T-372) */
+export interface SampleBlock {
+  section_id: string
+  page_key: string
+  page_title: string
+  label: string
+  sample_count: number
 }
 
 /** 업종 한국어 라벨 (필터 탭/카드 태그용) */
@@ -92,13 +119,17 @@ export function useApplyTemplate() {
     mutationFn: async ({
       templateId,
       contentMode = 'keep',
+      keepStyle = false,
     }: {
       templateId: string
       contentMode?: ContentMode
+      /** 내가 정한 블록 디자인도 옮기기 (T-373) */
+      keepStyle?: boolean
     }): Promise<TemplateOverride> => {
       const { data } = await api.post('/v1/templates/apply', {
         template_id: templateId,
         content_mode: contentMode,
+        keep_style: contentMode === 'keep' && keepStyle,
       })
       return data.data
     },
@@ -140,8 +171,14 @@ export function useSwitchImpact(templateId: string | null) {
   })
 }
 
-/** 전환 영향 상세 결과 (T-354) */
-export type SwitchResult = 'kept' | 'new_block' | 'sample' | 'common_planned' | 'review'
+/** 전환 영향 상세 결과 (T-354) — excluded 는 페이지만: 예시 그대로라 빠지는 제외 후보 (T-359) */
+export type SwitchResult =
+  | 'kept'
+  | 'new_block'
+  | 'sample'
+  | 'common_planned'
+  | 'review'
+  | 'excluded'
 
 export interface SwitchSectionDetail {
   id: string
@@ -151,6 +188,29 @@ export interface SwitchSectionDetail {
   bound: boolean
   result: SwitchResult
   reason: string
+  /** 고를 수 있는 다른 디자인 (T-362) — 공통 블록으로 바뀌는 목록만 */
+  design?: SwitchDesign | null
+}
+
+/** 항목을 하나도 잃지 않는 공통 디자인 후보 (T-362) */
+export interface SwitchDesign {
+  candidates: string[]
+  /** 규칙이 고른 기본값 */
+  default: string
+  /** 지금 쓰는 디자인 */
+  layout: string
+  /** 직접 골라 잠근 블록 — AI 다시 추천에서 빠진다 */
+  locked: boolean
+  /** AI 가 추천해 쓰고 있는 디자인 (T-364) — 직접 고르면 사라진다 */
+  ai?: SwitchDesignAi | null
+}
+
+/** AI 배치 추천 — 서버가 후보 · 사유를 검사한 것 (T-364) */
+export interface SwitchDesignAi {
+  layout: string
+  reason: string
+  /** 사유를 풀어 쓴 문구 */
+  message: string
 }
 
 export interface SwitchPageDetail {
@@ -167,7 +227,8 @@ export interface SwitchMenuDetail {
   target: string | null
   depth: number
   visible: boolean
-  result: 'kept' | 'dropped' | 'new'
+  /** changed: 같은 메뉴인데 이름 · 위치 · 보이기가 바뀜 (T-374) */
+  result: 'kept' | 'dropped' | 'new' | 'changed'
   reason: string
 }
 
@@ -189,11 +250,19 @@ export interface TemplateSwitchDetail {
     review: number
     pages_kept: number
     pages_common: number
+    /** 예시 그대로라 빠지는 페이지 (T-359) — 예전 응답에는 없다 */
+    pages_excluded?: number
     pages_new: number
     menu_kept: number
     menu_dropped: number
     menu_new: number
     blocking: number
+    /** 이름 · 위치 · 보이기가 바뀌는 메뉴 (T-374) — 예전 응답에는 없다 */
+    menu_changed?: number
+    /** 정한 디자인이 바뀌는 블록 (T-374) */
+    design_reset?: number
+    /** 적용 뒤 예시가 남는 블록 (T-374) */
+    samples_left?: number
   }
   menu_saved: boolean
   menu_carried: boolean
@@ -201,13 +270,52 @@ export interface TemplateSwitchDetail {
   new_pages: { page_key: string; title: string }[]
   menu: SwitchMenuDetail[]
   flags: SwitchPageFlag[]
+  /** 공통 블록으로 보여 줄 수 없어 적용을 막는 블록 (T-359) */
+  blocked?: SwitchBlockedSection[]
+  /** 예시 그대로라 빠지는 페이지 — 제외 후보 (T-359) */
+  excluded_pages?: { page_key: string; title: string }[]
+  /** 내가 정한 블록 디자인 — 유지를 고르면 옮길 칸 수 · 못 옮기는 칸 (T-373) */
+  styles?: SwitchStyleMove[]
+  /** 바꾸기 전에 보여 줄 것 — 디자인 초기화 · 남는 예시 (T-374, 적용 결과와 같은 계산) */
+  design_reset?: SwitchDesignReset[]
+  samples_left?: SampleBlock[]
 }
 
-export function useSwitchDetail(templateId: string | null, enabled: boolean) {
+export interface SwitchStyleMove {
+  section_id: string
+  page_key: string
+  page_title: string
+  label: string
+  kept_count: number
+  dropped: {
+    /** 글자 스타일(T-378b)은 기기 대신 'text', key 는 칸 경로 */
+    device: 'pc' | 'tablet' | 'mobile' | 'text'
+    key: string
+    /** shape: 블록 모양이 다름 · code: 새 템플릿이 안 쓰는 칸 · contrast: 배경 대비 · invalid: 형식 */
+    reason: 'shape' | 'code' | 'contrast' | 'invalid' | 'text'
+    message: string
+  }[]
+}
+
+export interface SwitchBlockedSection {
+  section_id: string
+  page_key: string
+  label: string
+  section_type: string
+  /** 문제가 된 칸 (동영상 칸 등) — 기능 블록이면 빈 목록 */
+  fields: string[]
+  /** values: 재현할 수 없는 칸 · function: 새 템플릿에 없는 기능 */
+  reason: 'values' | 'function'
+}
+
+/** keepStyle: 내가 정한 디자인 유지를 골랐나 — 디자인 초기화 안내가 따른다 (T-374) */
+export function useSwitchDetail(templateId: string | null, enabled: boolean, keepStyle = false) {
   return useQuery({
-    queryKey: ['templates', 'switch-detail', templateId],
+    queryKey: ['templates', 'switch-detail', templateId, keepStyle],
     queryFn: async (): Promise<TemplateSwitchDetail> => {
-      const { data } = await api.get(`/v1/templates/${templateId}/switch-detail`)
+      const { data } = await api.get(`/v1/templates/${templateId}/switch-detail`, {
+        params: keepStyle ? { keep_style: true } : undefined,
+      })
       return data.data
     },
     enabled: Boolean(templateId) && enabled,
@@ -217,13 +325,21 @@ export function useSwitchDetail(templateId: string | null, enabled: boolean) {
   })
 }
 
+/** 되돌리기 사유 (T-365b) — 고르지 않아도 된다 */
+export type RollbackReason = 'design' | 'content' | 'layout' | 'other'
+
+export interface RollbackRequest {
+  reason: RollbackReason | null
+  note: string | null
+}
+
 export function useRollbackTemplate() {
   const invalidate = useInvalidateTemplates()
   const queryClient = useQueryClient()
   return useMutation({
     // 첫 적용까지 되돌리면 템플릿 선택이 없어져 null (T-326)
-    mutationFn: async (): Promise<TemplateOverride | null> => {
-      const { data } = await api.post('/v1/templates/rollback')
+    mutationFn: async (body?: RollbackRequest): Promise<TemplateOverride | null> => {
+      const { data } = await api.post('/v1/templates/rollback', body ?? {})
       return data.data
     },
     onSuccess: () => {

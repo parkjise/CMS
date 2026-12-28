@@ -14,6 +14,20 @@ export type DesignMessageType =
   | 'mode'
   | 'key'
   | 'style'
+  | 'insert'
+  | 'locked'
+  | 'flash'
+  | 'palette'
+  // 캔버스 → 관리자: 손잡이로 바꾼 칸 값 (field · value, T-378c) — 저장 뒤 캔버스를 다시 그린다
+  | 'setting'
+  // 캔버스 → 관리자: 떠 있는 요소 고르기 · 끌어 놓기 (field 가 요소 이름, value 가 놓은 상자 JSON, T-380c)
+  | 'floating'
+  // 관리자 → 캔버스: 스튜디오에서 고른 팝업 띄우기 (field 가 팝업 id, 없으면 닫기, T-381)
+  | 'popup'
+  // 글 · 버튼 옮기기 켜기 'on' · 'off' / 캔버스가 보낸 옮긴 거리 {x, y, device} (T-384a)
+  | 'move'
+  // 캔버스 → 관리자: 섹션 위에 얹은 요소 자리 (sectionId, value = {x, y, w?, h?, device} JSON, T-384b)
+  | 'place'
 
 export interface DesignMessage {
   source: typeof DESIGN_SOURCE
@@ -35,6 +49,15 @@ const TYPES: ReadonlySet<string> = new Set([
   'mode',
   'key',
   'style',
+  'insert',
+  'locked',
+  'flash',
+  'palette',
+  'setting',
+  'floating',
+  'popup',
+  'move',
+  'place',
 ])
 
 export const MAX_EDIT_VALUE = 20000

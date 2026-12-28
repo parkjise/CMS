@@ -12,6 +12,7 @@ import DeferredStylesheets from '../shared/DeferredStylesheets'
 import { getString } from '@/lib/sectionSettings'
 import { pageHref, type CodeSectionProps, type CodeTemplateProps } from '../shared/contracts'
 import { MainPopup } from '../shared/popup/MainPopup'
+import { ConsultBoard } from '../shared/board/ConsultBoard'
 import { NoticeBoard } from '../shared/board/NoticeBoard'
 import { NoticeBoardLive } from '../shared/board/NoticeBoardLive'
 import { CustomBoard } from '../shared/board/CustomBoard'
@@ -29,6 +30,8 @@ import { applyMenu } from '@/lib/menuSettings'
 import { menuLinks, type MenuLink } from '@/lib/menuTree'
 import { boardPageKey } from '@/lib/publicPosts'
 import { olivaManifest } from './manifest'
+import { olivaLooks } from './looks'
+import { chromeLook } from '../shared/looks'
 import { Header, type OlivaNavLink } from './components/Header'
 import { Footer } from './components/Footer'
 import { Hero } from './components/sections/Hero'
@@ -259,6 +262,19 @@ export default function OlivaTemplate({
       }
       case 'reservation':
         return <ReserveBoard {...props} business={siteInfo} sns={site.sns_settings} />
+      // 다른 템플릿에서 옮겨 온 상담 게시판 — 그리지 않으면 글 · 안내 문구가 통째로 사라졌다 (T-371)
+      case 'consult':
+        return (
+          <ConsultBoard
+            {...props}
+            brandName={siteInfo.brand_name}
+            detailId={detailId}
+            q={query?.q}
+            page={listPage}
+            hrefFor={boardHref}
+            searchTarget={searchTarget}
+          />
+        )
       default:
         return null
     }
@@ -329,6 +345,7 @@ export default function OlivaTemplate({
         currentHref={hrefFor(pageKey)}
         hours={hoursSummary || siteInfo.hours_note}
         phone={siteInfo.phone}
+        look={chromeLook(olivaLooks, 'header', site.site_settings?.floating_layout)}
       />}
 
       <main className={`oliva-main${pageKey === 'home' ? '' : ' oliva-main--sub'}`} id="main" tabIndex={-1}>
@@ -400,6 +417,7 @@ export default function OlivaTemplate({
         businessNumber={siteInfo.business_number}
         termsUrl={previewQuery ? undefined : `${siteBase}/terms`}
         privacyUrl={previewQuery ? undefined : `${siteBase}/privacy`}
+        look={chromeLook(olivaLooks, 'footer', site.site_settings?.floating_layout)}
       />
       {/* 관리자 팝업 (T-299) — 메인 화면에서만 */}
       {pageKey === 'home' && !member && !policy && !board && (

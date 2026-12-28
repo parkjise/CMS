@@ -287,3 +287,38 @@ describe('oliva 공용 화면 연결 (T-304)', () => {
     expect(screen.getByText(/이 약관은 예시입니다/)).toBeInTheDocument()
   })
 })
+
+describe('oliva 상단 블록 제목 (T-373)', () => {
+  const withoutItalian = (pageKey: string) =>
+    resolvePageSections(olivaManifest, olivaSample, [], pageKey).map((r) =>
+      r.section.section_type === 'SUB_HERO'
+        ? { ...r, section: { ...r.section, settings: r.section.settings.filter((x) => x.field_key !== 'title_it') } }
+        : r,
+    )
+
+  it.each(['menu', 'reservation'])('%s — 이탈리아어 제목이 있으면 그것이 h1, 국문 제목은 p', (pageKey) => {
+    const { container } = renderPage(pageKey)
+    const hero = container.querySelector('section.oliva-sub-hero')!
+    expect(hero.querySelectorAll('h1')).toHaveLength(1)
+    expect(hero.querySelector('h1')!.getAttribute('lang')).toBe('it')
+    expect(hero.querySelector('[class*="__kr-title"]')!.tagName).toBe('P')
+  })
+
+  it.each(['menu', 'reservation'])('%s — 이탈리아어 제목이 없으면 국문 제목이 h1 (제목 크기 · 굵기가 걸리는 곳)', (pageKey) => {
+    const { container } = render(
+      <OlivaTemplate
+        site={site}
+        tenantSlug="demo"
+        pageKey={pageKey}
+        sections={withoutItalian(pageKey)}
+        siteInfo={resolveSiteInfo(olivaSample, site)}
+        preview={false}
+      />,
+    )
+    const hero = container.querySelector('section.oliva-sub-hero')!
+    const titles = hero.querySelectorAll('h1')
+    expect(titles).toHaveLength(1)
+    expect(titles[0]).toHaveClass(/__kr-title$/)
+    expect(titles[0].id).toBe(hero.getAttribute('aria-labelledby'))
+  })
+})

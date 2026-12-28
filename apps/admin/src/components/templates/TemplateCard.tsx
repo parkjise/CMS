@@ -1,4 +1,4 @@
-import { Check, Eye, Lock } from 'lucide-react'
+import { Check, ExternalLink, Eye, Lock } from 'lucide-react'
 import { Badge, Button } from '@cms/ui'
 import {
   INDUSTRY_LABELS,
@@ -10,7 +10,10 @@ interface TemplateCardProps {
   template: TemplateItem
   isCurrent: boolean
   onApply: (template: TemplateItem) => void
+  /** 템플릿 원본 디자인(예시 내용) 미리보기 — 적용 중이어도 원본 (T-369) */
   onPreview: (template: TemplateItem) => void
+  /** 적용 중인 카드만 — 내 내용이 들어간 지금 홈페이지 (T-369) */
+  onViewSite?: () => void
   /** 보기 전용 계정 — 미리보기만 (T-133) */
   readOnly?: boolean
 }
@@ -20,6 +23,7 @@ export function TemplateCard({
   isCurrent,
   onApply,
   onPreview,
+  onViewSite,
   readOnly = false,
 }: TemplateCardProps) {
   const thumb = resolveClientAssetUrl(template.thumbnail_url)
@@ -93,13 +97,19 @@ export function TemplateCard({
           >
             <Eye className="mr-1 h-4 w-4" /> 미리보기
           </Button>
-          <Button
-            className="flex-1"
-            disabled={template.locked || isCurrent || readOnly}
-            onClick={() => onApply(template)}
-          >
-            {isCurrent ? '적용 중' : '적용하기'}
-          </Button>
+          {isCurrent && onViewSite ? (
+            <Button className="flex-1" onClick={onViewSite}>
+              <ExternalLink className="mr-1 h-4 w-4" /> 내 홈페이지 보기
+            </Button>
+          ) : (
+            <Button
+              className="flex-1"
+              disabled={template.locked || isCurrent || readOnly}
+              onClick={() => onApply(template)}
+            >
+              {isCurrent ? '적용 중' : '적용하기'}
+            </Button>
+          )}
         </div>
       </div>
     </div>

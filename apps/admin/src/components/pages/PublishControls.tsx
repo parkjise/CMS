@@ -26,6 +26,8 @@ interface PublishControlsProps {
    * 디자인 편집기 툴바에서 글자가 한 자씩 꺾이던 것 (T-351, 고객 QA 2026-12-18)
    */
   collapseOnMobile?: boolean
+  /** 스튜디오 — 떠 있는 요소 위치 초안도 함께 공개 (T-380c) */
+  withFloating?: boolean
 }
 
 // md 는 공통 Button(md, h-10)과 같은 높이 — [예약 발행] · [검토 요청]이 그 버튼이라 줄이 맞게 (T-342)
@@ -45,11 +47,12 @@ export function PublishControls({
   size = 'md',
   showVersions = true,
   collapseOnMobile = false,
+  withFloating = false,
 }: PublishControlsProps) {
   const canEdit = useCanEdit()
   // 승인 흐름(T-286)이면 발행은 발행자 · 관리자만
   const { canPublish } = usePermissions()
-  const flow = usePublishFlow(page, beforePublish)
+  const flow = usePublishFlow(page, beforePublish, { withFloating })
   const [historyOpen, setHistoryOpen] = useState(false)
   const pending = needsPublish(page.publish_status)
   const [moreOpen, setMoreOpen] = useState(false)

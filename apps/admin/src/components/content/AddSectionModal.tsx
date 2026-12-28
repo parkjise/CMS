@@ -17,6 +17,8 @@ interface AddSectionModalProps {
   /** 넣을 페이지 (T-241) — 없으면 홈 */
   pageKey?: string
   onClose: () => void
+  /** 넣을 자리 안내 (T-378a, 스튜디오 블록 사이 ＋) — 창 위와 완료 알림에 보인다. 없으면 맨 아래 */
+  placeText?: string
 }
 
 /** 종류 칸 값 — 코드형 사진+글은 배치(variant)마다 따로 (T-241) */
@@ -24,7 +26,7 @@ const kindOf = (t: { section_type: string; variant?: string | null }) =>
   t.variant ? `${t.section_type}:${t.variant}` : t.section_type
 
 /** 섹션 추가 — 종류는 서버가 알려 준 addable_types 중에서 (기획서 AD-02, T-037-A) */
-export function AddSectionModal({ open, limits, pageKey = 'home', onClose }: AddSectionModalProps) {
+export function AddSectionModal({ open, limits, pageKey = 'home', onClose, placeText }: AddSectionModalProps) {
   const create = useCreateSection()
   const addBlock = useAddBlockSection()
   const contentsOn = useFeatureOn(CONTENT_MANAGE)
@@ -73,7 +75,7 @@ export function AddSectionModal({ open, limits, pageKey = 'home', onClose }: Add
       },
       {
         onSuccess: (section) => {
-          toast.success(`'${section.label}' 섹션을 추가했습니다. 이 페이지 맨 아래에 보입니다.`)
+          toast.success(`'${section.label}' 섹션을 추가했습니다. ${placeText ?? '이 페이지 맨 아래에 보입니다.'}`)
           onClose()
         },
         onError: (err) => {
@@ -94,6 +96,11 @@ export function AddSectionModal({ open, limits, pageKey = 'home', onClose }: Add
           handleSubmit()
         }}
       >
+        {placeText && (
+          <p className="rounded-md bg-blue-50 px-3 py-2 text-xs text-blue-800" data-testid="add-place">
+            {placeText}
+          </p>
+        )}
         <fieldset className="space-y-2">
           <legend className="mb-1 text-sm font-medium text-slate-900">
             어떤 섹션을 추가할까요?

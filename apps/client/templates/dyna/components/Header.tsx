@@ -77,6 +77,8 @@ interface Props {
   /** 회원 기능(SITE_MEMBER)이 꺼져 있으면 계정 메뉴 숨김 (T-115) */
   memberEnabled?: boolean
   allMenu: AllMenuInfo
+  /** 모양 (T-387b) — bar: 위 안내 띠(영업시간 · 전화) · full: 가장자리까지 꽉 찬 띠 */
+  look?: string
 }
 
 const COLLAPSED = 'header--collapsed'
@@ -113,6 +115,7 @@ export function Header({
   tenantSlug,
   memberEnabled = true,
   allMenu,
+  look = 'basic',
 }: Props) {
   const [scrolled, setScrolled] = useState(false)
   const [open, setOpen] = useState(false)
@@ -178,6 +181,8 @@ export function Header({
     ? `/${tenantSlug}/member/mypage`
     : (account[0]?.href ?? `/${tenantSlug}/member/login`)
   const userLabel = isMember ? '마이페이지' : '로그인'
+  const firstHours = allMenu.hours[0]
+  const lookMod = look === 'basic' ? '' : ` header--look-${look}`
 
   return (
     <>
@@ -185,8 +190,26 @@ export function Header({
         본문 바로가기
       </a>
 
+      {look === 'bar' && (firstHours || allMenu.phone) && (
+        // 위 안내 띠 (T-387b) — 스크롤하면 올라가고 메뉴 띠만 붙는다. 휴대폰은 전화만 (없으면 영업시간)
+        <div className={`header-bar${allMenu.phone ? '' : ' header-bar--hours-only'}`}>
+          <div className="page-container header-bar__inner">
+            {firstHours && (
+              <span className="header-bar__hours">
+                {firstHours.days} {firstHours.time}
+              </span>
+            )}
+            {allMenu.phone && (
+              <a className="header-bar__phone" href={`tel:${tel}`}>
+                <i className="ri-phone-line" aria-hidden="true" /> {allMenu.phone}
+              </a>
+            )}
+          </div>
+        </div>
+      )}
+
       <header
-        className={`header${scrolled ? ' header--scrolled' : ''}${collapsed ? ` ${COLLAPSED}` : ''}`}
+        className={`header${lookMod}${scrolled ? ' header--scrolled' : ''}${collapsed ? ` ${COLLAPSED}` : ''}`}
         id="header"
         ref={headerRef}
       >

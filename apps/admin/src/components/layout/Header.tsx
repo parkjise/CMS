@@ -18,7 +18,7 @@ import { useAuthStore } from '@/stores/authStore'
 import { useAppearanceStore } from '@/stores/appearanceStore'
 import { useNavVisibility } from '@/lib/navItems'
 import { AppearanceDialog } from './AppearanceDialog'
-import { ADMIN_NAVIGATION, breadcrumbsFor } from './navigation'
+import { ADMIN_NAVIGATION, SEARCH_ONLY, breadcrumbsFor } from './navigation'
 
 const PLAN_LABEL: Record<string, string> = {
   FREE: 'Free',
@@ -51,11 +51,16 @@ export function Header({
   const [query, setQuery] = useState('')
   const isVisible = useNavVisibility()
   const crumbs = breadcrumbsFor(pathname)
-  const results = ADMIN_NAVIGATION.filter(({ to }) => isVisible(to))
-    .flatMap((item) => [
-      item,
-      ...(item.children ?? []).map((child) => ({ ...child, icon: item.icon })),
-    ])
+  // 묶음 이름은 화면이 아니라 하위 메뉴만, 하위도 기능 · 역할로 거른다 (T-383)
+  const results = [...ADMIN_NAVIGATION, ...SEARCH_ONLY]
+    .filter(({ to }) => isVisible(to))
+    .flatMap((item) =>
+      item.children
+        ? item.children
+            .filter(({ to }) => isVisible(to))
+            .map((child) => ({ ...child, icon: item.icon }))
+        : [item]
+    )
     .filter((item, index, all) => all.findIndex(({ to }) => to === item.to) === index)
     .filter(({ label }) => label.toLowerCase().includes(query.trim().toLowerCase()))
   const closePanel = () => setPanel(null)

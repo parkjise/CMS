@@ -17,6 +17,7 @@ from sqlalchemy import text
 from app.data.template_samples import load_sample
 from app.services import code_layout, page_version
 from tests.conftest import _TestSession  # type: ignore
+from tests.publish_helper import publish_all
 
 OLIVA = "TPL_OLIVA"
 HOSPITAL = "TPL_DYNA"
@@ -79,6 +80,7 @@ async def _apply(client: AsyncClient, headers: dict, template_id: str, mode=None
     body: dict = {"template_id": template_id}
     if mode:
         body["content_mode"] = mode
+    await publish_all(client, headers)
     resp = await client.post("/api/v1/templates/apply", json=body, headers=headers)
     assert resp.status_code == 200, resp.text
     return resp
@@ -179,6 +181,7 @@ class TestApply:
         await _apply(client, auth_headers, templates["oliva"])
         before = sorted(s["id"] for s in await _sections(client, auth_headers))
         await _apply(client, auth_headers, templates["hospital"])
+        await publish_all(client, auth_headers)
         resp = await client.post("/api/v1/templates/rollback", headers=auth_headers)
         assert resp.status_code == 200, resp.text
         after = sorted(s["id"] for s in await _sections(client, auth_headers))

@@ -68,6 +68,14 @@ describe('EditToolbar', () => {
     expect(document.body.classList.contains('edit-mode')).toBe(true)
   })
 
+  it('[스튜디오에서 열기] — 관리자 스튜디오를 새 창으로 (T-383)', () => {
+    useEditStore.setState({ isEditMode: true })
+    render(<EditToolbar />)
+    const link = screen.getByRole('link', { name: '스튜디오에서 열기' })
+    expect(link.getAttribute('href')).toMatch(/\/admin\/pages\/_design\?page=home$/)
+    expect(link).toHaveAttribute('target', '_blank')
+  })
+
   it('편집 띠 높이를 --preview-bar-h 로 알리고 고정 헤더보다 위에 (T-328)', () => {
     useClientAuthStore.setState({ isLoggedIn: true })
     useEditStore.setState({ isEditMode: true })

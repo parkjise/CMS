@@ -3,6 +3,10 @@ import type { CodeSectionProps } from '../../../shared/contracts'
 import { blockParts } from '../../../shared/blockParts'
 import { DoctorSlider } from './DoctorSlider'
 import { EditSwitch } from '../EditSwitch'
+import { blockLook, lookClass } from '../../../shared/looks'
+import { lumaLooks } from '../../looks'
+
+const LOOKS = lumaLooks.blocks['CONTENT_BLOCK:doctors']
 
 interface Doctor {
   name?: string
@@ -26,6 +30,7 @@ export function Doctors({ reservationHref, ...props }: Props) {
   const { section, editable } = props
   const { s, list, text, item, itemImage, id } = blockParts(props, 'luma-doctors')
   const doctors = list<Doctor>('doctors')
+  const look = blockLook(lumaLooks, section)
   const head = (
     <>
       {text('eyebrow', 'p', 'luma-eyebrow', { maxLength: 40 })}
@@ -71,14 +76,31 @@ export function Doctors({ reservationHref, ...props }: Props) {
     </Fragment>
   ))
   return (
-    <section data-section-root={section.id} className="luma-doctors" id="doctors" aria-labelledby={id}>
+    <section data-section-root={section.id} className={`luma-doctors${lookClass('luma-doctors', look, LOOKS)}`} id="doctors" aria-labelledby={id}>
       <div className="luma-container">
-        <DoctorSlider
-          head={head}
-          names={doctors.map((d) => d.name ?? '')}
-          slides={slides}
-          note={text('note', 'p', 'luma-note', { maxLength: 120 })}
-        />
+        {look === LOOKS.default ? (
+          <DoctorSlider
+            head={head}
+            names={doctors.map((d) => d.name ?? '')}
+            slides={slides}
+            note={text('note', 'p', 'luma-note', { maxLength: 120 })}
+          />
+        ) : (
+          // 카드 3칸 · 좌우 번갈아 줄 (T-387c) — 넘기지 않고 모두 펼친다
+          <>
+            <div className="luma-section-head luma-section-head--dark">
+              <div>{head}</div>
+            </div>
+            <div data-style-grid className="luma-docs luma-docs--all">
+              {slides.map((slide, i) => (
+                <article className="luma-doc is-active" key={i}>
+                  {slide}
+                </article>
+              ))}
+            </div>
+            {text('note', 'p', 'luma-note', { maxLength: 120 })}
+          </>
+        )}
       </div>
     </section>
   )

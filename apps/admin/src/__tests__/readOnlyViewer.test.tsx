@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
+import { MemoryRouter } from 'react-router'
 import { render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { http, HttpResponse } from 'msw'
@@ -70,7 +71,9 @@ const renderTemplates = async () => {
     http.get('http://localhost:8000/api/v1/templates', () => HttpResponse.json(templatesResponse)),
   )
   useFeatureStore.setState({ settled: true })
-  render(withQuery(<TemplatesPage />))
+  render(withQuery(<MemoryRouter>
+        <TemplatesPage />
+      </MemoryRouter>))
   return screen.findByRole('button', { name: '적용하기' })
 }
 

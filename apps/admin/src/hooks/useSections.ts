@@ -159,6 +159,20 @@ export function useSectionLimits(pageKey = 'home') {
   })
 }
 
+/** 섹션 위에 요소 얹기 (T-384b) — POST /sections/{상위}/placed */
+export function useAddPlaced() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ parentId, ...body }: { parentId: string; layout: string; place: { pc: Record<string, number> } }) => {
+      const { data } = await api.post(`/v1/sections/${parentId}/placed`, body)
+      return data.data as Section
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: SECTIONS_QUERY_KEY })
+    },
+  })
+}
+
 export function useCreateSection() {
   const queryClient = useQueryClient()
   return useMutation({

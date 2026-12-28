@@ -12,6 +12,7 @@ import DeferredStylesheets from '../shared/DeferredStylesheets'
 import { getString } from '@/lib/sectionSettings'
 import { pageHref, type CodeSectionProps, type CodeTemplateProps } from '../shared/contracts'
 import { MainPopup } from '../shared/popup/MainPopup'
+import { ConsultBoard } from '../shared/board/ConsultBoard'
 import { NoticeBoard } from '../shared/board/NoticeBoard'
 import { NoticeBoardLive } from '../shared/board/NoticeBoardLive'
 import { CustomBoard } from '../shared/board/CustomBoard'
@@ -32,7 +33,11 @@ import { hasWeeklyHours } from '@/lib/siteHours'
 import { lumaManifest } from './manifest'
 import { Header, type LumaNavLink } from './components/Header'
 import { Footer } from './components/Footer'
+import { chromeLook } from '../shared/looks'
+import { lumaLooks } from './looks'
+import { siteHoursRows } from '../shared/siteHoursRows'
 import { QuickMenu, type QuickLink } from './components/QuickMenu'
+import { quickMenuPlacement } from '@/lib/floatingLayout'
 import { MobileBar } from './components/MobileBar'
 import { PageTitle } from './components/PageTitle'
 import { Hero } from './components/sections/Hero'
@@ -280,6 +285,22 @@ export default function LumaTemplate({
       case 'RESERVATION':
         return <ReservationCta {...props} reservationHref={reservationHref} phone={siteInfo.phone} kakaoUrl={kakaoUrl} />
       case 'BOARD': {
+        // 다른 템플릿에서 옮겨 온 상담 게시판 — 그리지 않으면 글 · 안내 문구가 통째로 사라졌다 (T-371)
+        if (getString(props.section.settings, 'board') === 'consult') {
+          return (
+            <div data-section-root={props.section.id} data-section-contents className="contents">
+              <ConsultBoard
+                {...props}
+                brandName={siteInfo.brand_name}
+                detailId={detailId}
+                q={query?.q}
+                page={listPage}
+                hrefFor={boardHref}
+                searchTarget={searchTarget}
+              />
+            </div>
+          )
+        }
         // 공지 게시판 — 샘플 미리보기(편집 불가 섹션)는 샘플 그대로, 실제 섹션은 게시글 (T-139)
         if (getString(props.section.settings, 'board') !== 'notice') return null
         const Notice = props.editable ? NoticeBoardLive : NoticeBoard
@@ -327,8 +348,14 @@ export default function LumaTemplate({
         }
       : null
 
+  const headerLook = chromeLook(lumaLooks, 'header', site.site_settings?.floating_layout)
+  const firstHours = siteHoursRows(siteInfo)[0]
+  // 위 안내 띠는 헤더 높이에 들어가 본문 여백(--header-h)도 같이 늘린다 — 띠에 쓸 글이 있을 때만
+  const withBar = headerLook === 'bar' && Boolean(firstHours || siteInfo.phone)
+  const rootClass = [onHome ? '' : 'luma-sub-page', withBar ? 'luma-has-header-bar' : ''].filter(Boolean).join(' ')
+
   return (
-    <div className={onHome ? undefined : 'luma-sub-page'}>
+    <div className={rootClass || undefined}>
       <DeferredStylesheets hrefs={FONT_URLS} />
 
       <a className="skip-link" href="#main">
@@ -345,6 +372,8 @@ export default function LumaTemplate({
         phone={siteInfo.phone}
         currentHref={currentHref}
         overlay={onHome && !member && !policy && !board && !locked}
+        look={withBar || headerLook !== 'bar' ? headerLook : 'basic'}
+        barText={firstHours ? `${firstHours.days} ${firstHours.time}` : undefined}
       />}
 
       <main className={`luma-main${onHome ? '' : ' luma-main--sub'}`} id="main" tabIndex={-1}>
@@ -395,8 +424,10 @@ export default function LumaTemplate({
           </>
         ) : (
           <>
-            {/* 직접 만든 페이지는 이름만 있는 상단 (T-239) */}
-            {customPage && <PageTitle eyebrow="PAGE" title={customPage.title} />}
+            {/* 직접 만든 · 공통 페이지에 상단이 없으면 이름만 있는 상단 (T-239 · T-359) */}
+            {customPage && !sections.some(({ section }) => section.section_type === 'SUB_HERO') && (
+              <PageTitle eyebrow="PAGE" title={customPage.title} />
+            )}
             {sections.map(({ section, editable }) => (
               <Fragment key={section.id}>
                 {isMobileHidden(section) && <MobileHideMarker />}
@@ -408,6 +439,7 @@ export default function LumaTemplate({
       </main>
 
       <Footer
+        look={chromeLook(lumaLooks, 'footer', site.site_settings?.floating_layout)}
         info={siteInfo}
         sns={snsShow.footer ? sns : null}
         menu={menu
@@ -418,7 +450,19 @@ export default function LumaTemplate({
         termsUrl={previewQuery ? undefined : `${siteBase}/terms`}
         privacyUrl={privacyHref}
       />
-      <QuickMenu tenantSlug={tenantSlug} links={quickLinks} topics={CONSULT_TOPICS} privacyHref={privacyHref} />
+      <QuickMenu
+        tenantSlug={tenantSlug}
+        links={quickLinks}
+        topics={CONSULT_TOPICS}
+        privacyHref={privacyHref}
+        placement={quickMenuPlacement(site.site_settings?.floating_layout, pageKey, {
+          toPage: hrefFor,
+          phone: siteInfo.phone,
+          kakaoUrl: snsShow.floating ? kakaoUrl : undefined,
+          locationHref,
+          labels: { consult: '간편예약', kakao: '카톡상담', location: '오시는길' },
+        })}
+      />
       <MobileBar phone={siteInfo.phone} reservationHref={reservationHref} locationHref={locationHref} />
       {/* 관리자 팝업 (T-299) — 메인 화면에서만 */}
       {onHome && !member && !policy && !board && <MainPopup popups={site.popups ?? []} tenantSlug={tenantSlug} />}

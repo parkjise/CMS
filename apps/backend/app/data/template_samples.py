@@ -37,6 +37,22 @@ def load_menu(code: str) -> list[dict]:
 
 
 @lru_cache
+def load_looks(code: str) -> dict:
+    """블록 · 헤더 · 푸터 모양 목록 (T-387, 스튜디오 기획 13장).
+
+    app/data/templates/{code}.looks.json — 클라이언트 templates/{key}/looks.ts 와
+    같아야 한다 (클라이언트 테스트가 비교). 없으면 빈 dict (고를 모양 없음).
+    {"blocks": {종류: {"default", "looks": [{key, label, tags, fill?}]}},
+     "header": {...}, "footer": {...}} — 종류는 섹션 종류, 코드형 블록은
+    "CONTENT_BLOCK:{layout}".
+    """
+    path = _DIR / f"{code}.looks.json"
+    if not path.exists():
+        return {}
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+@lru_cache
 def load_titles(code: str) -> dict[str, str]:
     """메뉴에 없는 페이지 이름 {key: title} (T-322).
 

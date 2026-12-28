@@ -1,5 +1,7 @@
 import type { SectionStyle } from '@/lib/widgetStyle'
 import type {
+  FloatingLayout,
+  PopupLayout,
   PublicBoard,
   PublicFieldGroup,
   PublicGeo,
@@ -41,6 +43,8 @@ export interface PublicSection {
   data_source?: { mode?: string; empty_text?: string; display?: string } | null
   /** 데이터 연결 결과로 채운 칸 (T-310) — 편집 모드에서 잠근다 */
   bound_keys?: string[]
+  /** 상위 섹션 (V3-06 위젯 계층) — style.place 가 있으면 그 섹션 위에 얹는다 (T-384b) */
+  parent_section_id?: string | null
 }
 
 export interface PublicSnsSettings {
@@ -123,6 +127,8 @@ export type PublicSiteSettings = Pick<SiteInfoFields, LegacySiteField> &
     menu_hidden?: string[]
     /** 관리자가 숨긴 공개 항목 (T-222) — 값은 이미 null */
     hidden_fields?: PublicFieldGroup[]
+    /** 떠 있는 요소 위치 (T-379) — 없으면 템플릿 기본 자리, 미리보기는 초안 */
+    floating_layout?: FloatingLayout | null
   }
 
 /**
@@ -132,7 +138,8 @@ export type PublicSiteSettings = Pick<SiteInfoFields, LegacySiteField> &
 export interface PublicPage {
   page_key: string
   title: string
-  origin: 'TEMPLATE' | 'CUSTOM'
+  /** COMMON: 템플릿을 바꿀 때 이전 템플릿에만 있던 페이지를 같은 주소로 남긴 공통 페이지 (T-359) */
+  origin: 'TEMPLATE' | 'CUSTOM' | 'COMMON'
   parent_key: string | null
   show_in_menu: boolean
   is_public: boolean
@@ -188,6 +195,8 @@ export interface PublicPopup {
   new_window: boolean
   starts_at: string | null
   ends_at: string | null
+  /** 위치 · 크기 · 휴대폰 모양 (T-379) — 없으면 가운데 · 보통 */
+  layout?: PopupLayout | null
 }
 
 /** 지금 보일 팝업 — 노출 기간 안 (시작 · 끝 시각은 비우면 제한 없음) */
@@ -214,16 +223,22 @@ export const withPreviewPage = (site: PublicSite, key: string): PublicSite => ({
   pages: site.pages?.map((p) => (p.page_key === key ? { ...p, is_public: true } : p)),
 })
 
-/** 직접 만든 공개 페이지 (T-239) */
-/** 직접 만든 공개 페이지 — 기본 언어만 (메뉴 · 템플릿 목록). 언어 버전은 routePages (T-284) */
+/**
+ * 템플릿 매니페스트에 없는 페이지 — 직접 만든 페이지 (T-239), 코드형이면 공통 페이지(T-359)도.
+ * 공통 페이지는 공통 블록으로 그려 코드형 템플릿에서만 보인다
+ */
+const ownPage = (site: PublicSite, p: PublicPage): boolean =>
+  p.origin === 'CUSTOM' || (p.origin === 'COMMON' && site.template?.renderer === 'code')
+
+/** 직접 만든 · 공통 공개 페이지 — 기본 언어만 (메뉴 · 템플릿 목록). 언어 버전은 routePages (T-284) */
 export const customPages = (site: PublicSite): PublicPage[] =>
   (site.pages ?? []).filter(
-    (p) => p.origin === 'CUSTOM' && p.is_public && (p.locale ?? 'ko') === 'ko'
+    (p) => ownPage(site, p) && p.is_public && (p.locale ?? 'ko') === 'ko'
   )
 
 /** 주소로 찾는 공개 페이지 — 언어 버전(/{lang}/…)까지 (T-284) */
 export const routePages = (site: PublicSite): PublicPage[] =>
-  (site.pages ?? []).filter((p) => p.origin === 'CUSTOM' && p.is_public)
+  (site.pages ?? []).filter((p) => ownPage(site, p) && p.is_public)
 
 /** 회원 메뉴 · 화면을 보여줄지 — 응답에 없으면(이전 버전 캐시 등) 숨긴다 */
 export const memberEnabled = (site: PublicSite | null | undefined): boolean =>

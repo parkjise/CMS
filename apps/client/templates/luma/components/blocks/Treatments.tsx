@@ -1,5 +1,9 @@
 import type { CodeSectionProps } from '../../../shared/contracts'
 import { blockParts } from '../../../shared/blockParts'
+import { blockLook, lookClass } from '../../../shared/looks'
+import { lumaLooks } from '../../looks'
+
+const LOOKS = lumaLooks.blocks['CONTENT_BLOCK:treatments']
 
 interface Card {
   name?: string
@@ -24,8 +28,9 @@ export function Treatments({ pageHref, ...props }: Props) {
   const { section } = props
   const { list, text, item, itemImage, id } = blockParts(props, 'luma-treat')
   const cards = list<Card>('treatments')
+  const look = blockLook(lumaLooks, section)
   return (
-    <section data-section-root={section.id} className="luma-treat" id="treatments" aria-labelledby={id}>
+    <section data-section-root={section.id} className={`luma-treat${lookClass('luma-treat', look, LOOKS)}`} id="treatments" aria-labelledby={id}>
       <div className="luma-container">
         <div className="luma-section-head">
           <div>
@@ -35,11 +40,11 @@ export function Treatments({ pageHref, ...props }: Props) {
           {text('description', 'p', 'luma-section-head__desc', { multiline: true, maxLength: 200 })}
         </div>
 
-        <ul className="luma-treat__grid">
+        <ul data-style-grid className="luma-treat__grid">
           {cards.map((card, i) => (
             <li className="luma-treat__item" key={i}>
               <a href={(card.page && pageHref?.(card.page)) || card.url || '#'} className="luma-treat__card">
-                {itemImage('treatments', i, 'luma-treat__img', '(min-width: 1025px) 25vw, 50vw', card.name ?? '', `${i + 1}번 진료과목 사진`)}
+                {itemImage('treatments', i, 'luma-treat__img', look === 'big' ? '(min-width: 769px) 50vw, 100vw' : '(min-width: 1025px) 25vw, 50vw', card.name ?? '', `${i + 1}번 진료과목 사진`)}
                 <span className="luma-treat__no">{String(i + 1).padStart(2, '0')}</span>
                 <div className="luma-treat__info">
                   {item('treatments', i, 'name', 'strong', 'luma-treat__name', `${i + 1}번 진료과목 이름`)}

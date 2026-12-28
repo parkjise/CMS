@@ -1,7 +1,10 @@
 import { SAVED_DRAFT } from '@/lib/publishStatus'
-import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router'
-import { EyeOff } from 'lucide-react'
+import type { FloatingKey } from '@cms/types'
+import { FloatingInspector } from '@/components/design/FloatingInspector'
+import { PopupInspector } from '@/components/design/PopupInspector'
+import { popupIdOf } from '@/lib/floatingStudio'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { EyeOff, FileText, SlidersHorizontal } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from '@cms/ui'
 import { getFormForType } from '@/components/content/forms'
@@ -19,11 +22,15 @@ import { fieldValueOf } from '@/lib/designOps'
 import { useTemplates } from '@/hooks/useTemplates'
 import { SectionBlockBar } from '@/components/contents/SectionBlockBar'
 import { useSharedBlockConfirm } from '@/components/contents/SharedBlockConfirm'
-import { AiCopyHelper } from '@/components/design/AiCopyHelper'
 import { DataConnectionPanel } from '@/components/design/DataConnectionPanel'
 import { StyleControls } from '@/components/design/StyleControls'
+import { LookPicker } from '@/components/design/LookPicker'
+import { ChromeLookPicker } from '@/components/design/ChromeLookPicker'
+import { SaveDesignButton } from '@/components/design/SaveDesignButton'
+import { BoundItemPanel } from '@/components/design/BoundItemPanel'
+import { BoardPostsNotice } from '@/components/design/BoardPostsNotice'
 import { fieldLabel } from '@/lib/fieldLabels'
-import { adminPagePath, pagePath } from '@/lib/pageKey'
+import { PageSettingsPanel } from '@/components/design/PageSettingsPanel'
 import { type InspectorTab, type PendingMove, useDesignStore } from '@/stores/designStore'
 
 interface InspectorPanelProps {
@@ -31,20 +38,24 @@ interface InspectorPanelProps {
   sections: DraftSection[]
 }
 
+/** [디자인] 안 작은 탭 — 위 [디자인] 탭과 이름이 겹치지 않게 '모양' (T-376) */
 const TABS: { key: InspectorTab; label: string }[] = [
-  { key: 'content', label: '콘텐츠' },
-  { key: 'design', label: '디자인' },
+  { key: 'content', label: '내용' },
+  { key: 'design', label: '모양' },
   { key: 'data', label: '데이터 연결' },
 ]
 
 /**
- * 디자인 편집기 우측 속성 패널 (T-269, PM-03) — [콘텐츠] [디자인] [데이터 연결] 탭.
- * 콘텐츠는 기존 섹션 폼(저장하면 캔버스를 다시 그린다), 디자인은 PM-04(V3-08),
- * 데이터 연결은 PM-05 패널(T-282).
+ * 스튜디오 오른쪽 패널 (T-269 → T-376, 스튜디오 기획 3장 · 목업) — 위 [페이지] [디자인] 탭.
+ * 아무것도 고르지 않으면 [페이지](이름 · 주소 · 메뉴 · 공개 범위 · 검색 노출을 바로 고친다, T-377),
+ * 블록을 고르면 [디자인]으로 — 안에서 [내용](기존 섹션 폼, 저장하면 캔버스를 다시 그린다) ·
+ * [모양](PM-04, V3-08) · [데이터 연결](PM-05, T-282).
  */
 export function InspectorPanel({ page, sections }: InspectorPanelProps) {
   const tab = useDesignStore((s) => s.tab)
   const setTab = useDesignStore((s) => s.setTab)
+  const rightView = useDesignStore((s) => s.rightView)
+  const setRightView = useDesignStore((s) => s.setRightView)
   const selection = useDesignStore((s) => s.selection)
   const section = sections.find((s) => s.id === selection.sectionId)
   const templates = useTemplates()
@@ -52,103 +63,139 @@ export function InspectorPanel({ page, sections }: InspectorPanelProps) {
     (t) => t.id === templates.data?.current_template_id
   )
   const isCodeTemplate = current?.renderer === 'code'
+  const pageView = !section || rightView === 'page'
+  const floatingTarget = useDesignStore((s) => s.floatingTarget)
+
+  // 떠 있는 요소를 골랐으면 그 설정 (T-380c)
+  if (floatingTarget) {
+    return (
+      <aside aria-label="속성" className="flex h-full flex-col bg-white">
+        {popupIdOf(floatingTarget) ? (
+          <PopupInspector key={floatingTarget} popupId={popupIdOf(floatingTarget) as string} />
+        ) : (
+          <FloatingInspector floatingKey={floatingTarget as FloatingKey} pageKey={page.page_key} pageTitle={page.title} />
+        )}
+      </aside>
+    )
+  }
 
   return (
-    <aside aria-label="속성" className="flex h-full flex-col">
+    <aside aria-label="속성" className="flex h-full flex-col bg-white">
       <div
         role="tablist"
-        aria-label="속성"
-        className="flex shrink-0 border-b border-slate-200 px-2"
+        aria-label="오른쪽 패널"
+        className="flex h-11 shrink-0 items-center gap-0.5 border-b border-[#e6e6e6] px-3"
       >
-        {TABS.map(({ key, label }) => (
-          <button
-            key={key}
-            type="button"
-            role="tab"
-            id={`inspector-tab-${key}`}
-            aria-selected={tab === key}
-            aria-controls="inspector-panel"
-            onClick={() => setTab(key)}
-            className={`-mb-px border-b-2 px-3 py-2.5 text-sm font-medium ${
-              tab === key
-                ? 'border-blue-600 text-blue-600'
-                : 'border-transparent text-slate-500 hover:text-slate-700'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
+        <button
+          type="button"
+          role="tab"
+          id="right-tab-page"
+          aria-selected={pageView}
+          aria-controls="right-panel"
+          title={`${page.title} 페이지 설정`}
+          onClick={() => setRightView('page')}
+          className={`inline-flex h-[30px] items-center gap-1.5 rounded-[7px] px-2.5 text-[13px] font-semibold ${
+            pageView ? 'bg-[#f0f1f4] text-slate-900' : 'text-[#616673] hover:bg-[#f6f7f9]'
+          }`}
+        >
+          <FileText className="h-4 w-4" aria-hidden />
+          페이지
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="right-tab-design"
+          aria-selected={!pageView}
+          aria-controls="right-panel"
+          aria-disabled={!section}
+          title={section ? `${section.label} 디자인` : '캔버스나 레이어에서 블록을 고르면 열려요'}
+          onClick={() => section && setRightView('design')}
+          className={`inline-flex h-[30px] items-center gap-1.5 rounded-[7px] px-2.5 text-[13px] font-semibold ${
+            !pageView ? 'bg-[#f0f1f4] text-slate-900' : 'text-[#616673] hover:bg-[#f6f7f9]'
+          } ${section ? '' : 'cursor-not-allowed opacity-40 hover:bg-transparent'}`}
+        >
+          <SlidersHorizontal className="h-4 w-4" aria-hidden />
+          디자인
+        </button>
       </div>
       <div
         role="tabpanel"
-        id="inspector-panel"
-        aria-labelledby={`inspector-tab-${tab}`}
-        className="min-h-0 flex-1 overflow-y-auto p-4"
+        id="right-panel"
+        aria-labelledby={pageView ? 'right-tab-page' : 'right-tab-design'}
+        className="flex min-h-0 flex-1 flex-col"
       >
-        {tab === 'content' &&
-          (section ? (
-            <SectionContent
-              key={section.id}
-              section={section}
-              field={selection.field}
-              pageId={page.id}
-            />
-          ) : (
-            <PageSummary page={page} count={sections.length} />
-          ))}
-        {tab === 'design' &&
-          (!section ? (
-            <Notice>
-              섹션을 고르면 여백 · 배경 · 정렬 · 글자 같은 디자인을 기기별로 바꿀 수 있어요.
-            </Notice>
-          ) : (
-            <div className="space-y-4">
-              <StyleControls
-                key={section.id}
-                pageId={page.id}
-                section={section}
-                renderer={isCodeTemplate ? 'code' : 'theme'}
-              />
-            </div>
-          ))}
-        {tab === 'data' &&
-          (!section ? (
-            <Notice>
-              섹션을 고르면 직접 입력 대신 콘텐츠 · 게시판 데이터로 채우고 칸을 이어 줄 수 있어요.
-            </Notice>
-          ) : (
-            <DataConnectionPanel key={section.id} pageId={page.id} section={section} />
-          ))}
+        {pageView ? (
+          <div className="min-h-0 flex-1 overflow-y-auto p-4">
+            {section && (
+              <p className="mb-3 rounded-lg bg-[#e5f4ff] px-3 py-2 text-xs leading-relaxed text-[#005fb0]">
+                고르던 <b>{section.label}</b>은 그대로예요. 위 <b>디자인</b>을 누르면 돌아가요.
+              </p>
+            )}
+            <PageSettingsPanel key={page.id} page={page} count={sections.length} />
+            {isCodeTemplate && <ChromeLookPicker />}
+          </div>
+        ) : (
+          section && (
+            <>
+              <div
+                role="tablist"
+                aria-label="속성"
+                className="mx-3 mt-3 flex shrink-0 gap-0.5 rounded-md bg-[#f5f5f5] p-0.5"
+              >
+                {TABS.map(({ key, label }) => (
+                  <button
+                    key={key}
+                    type="button"
+                    role="tab"
+                    id={`inspector-tab-${key}`}
+                    aria-selected={tab === key}
+                    aria-controls="inspector-panel"
+                    onClick={() => setTab(key)}
+                    className={`h-7 flex-1 whitespace-nowrap rounded px-2 text-xs font-medium ${
+                      tab === key
+                        ? 'bg-white text-slate-900 shadow-[0_0_0_1px_rgba(0,0,0,0.06),0_1px_2px_rgba(0,0,0,0.1)]'
+                        : 'text-slate-500 hover:text-slate-800'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <div
+                role="tabpanel"
+                id="inspector-panel"
+                aria-labelledby={`inspector-tab-${tab}`}
+                className="min-h-0 flex-1 overflow-y-auto p-4"
+              >
+                {tab === 'content' && (
+                  <SectionContent
+                    key={section.id}
+                    section={section}
+                    field={selection.field}
+                    pageId={page.id}
+                  />
+                )}
+                {tab === 'design' && (
+                  <div className="space-y-4">
+                    {isCodeTemplate && <LookPicker key={`look-${section.id}`} pageId={page.id} section={section} />}
+                    <StyleControls
+                      key={section.id}
+                      pageId={page.id}
+                      section={section}
+                      renderer={isCodeTemplate ? 'code' : 'theme'}
+                    />
+                    <SaveDesignButton key={`save-${section.id}`} pageId={page.id} section={section} />
+                  </div>
+                )}
+                {tab === 'data' && (
+                  <DataConnectionPanel key={section.id} pageId={page.id} section={section} />
+                )}
+              </div>
+            </>
+          )
+        )}
       </div>
     </aside>
-  )
-}
-
-function Notice({ children }: { children: ReactNode }) {
-  return (
-    <p className="rounded-lg bg-slate-50 p-4 text-sm leading-relaxed text-slate-600">{children}</p>
-  )
-}
-
-function PageSummary({ page, count }: { page: Page; count: number }) {
-  return (
-    <div className="space-y-3 text-sm">
-      <div>
-        <p className="font-semibold text-slate-900">{page.title}</p>
-        <p className="text-slate-500">
-          {pagePath(page.page_key)} · 섹션 {count}개{page.is_public ? '' : ' · 숨김 페이지'}
-        </p>
-      </div>
-      <p className="text-slate-600">
-        왼쪽 구조나 가운데 화면에서 섹션 · 요소를 누르면 여기서 고칠 수 있어요.
-      </p>
-      <Link
-        to={adminPagePath(page.page_key, '?tab=settings')}
-        className="inline-block font-medium text-blue-600 hover:underline"
-      >
-        페이지 설정 (이름 · 주소 · SEO)
-      </Link>
-    </div>
   )
 }
 
@@ -303,17 +350,10 @@ function SectionContent({ section, field, pageId }: SectionContentProps) {
         </p>
       )}
       <SectionBlockBar section={sectionQuery.data} />
+      {/* 연결된 칸 · 게시판 글은 원본 데이터 (T-378d) */}
+      <BoundItemPanel section={sectionQuery.data} />
+      <BoardPostsNotice section={sectionQuery.data} />
       {shared.dialog}
-      {/* AI 문구 도우미 (T-292, 원본 PM-03) — 넣으면 초안에만 */}
-      <AiCopyHelper
-        key={`${section.id}:${field ?? ''}`}
-        sectionType={section.section_type}
-        settings={sectionQuery.data.settings}
-        selectedField={field}
-        onApply={(fieldKey, value) =>
-          handleSubmit([{ field_key: fieldKey, field_value: value, value_type: 'STRING' }])
-        }
-      />
       {/* 속성 패널 안 폼은 저장 버튼을 제자리에 — 화면 아래 고정 막대로 옮기지 않는다 (T-337) */}
       <div ref={formRef} {...dirtyHandlers} data-save-bar-inline>
         <ReadOnlyFieldset>

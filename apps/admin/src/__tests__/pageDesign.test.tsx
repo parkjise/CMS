@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { http, HttpResponse } from 'msw'
 import { server } from './server'
+import type { MenuNode } from '@cms/types'
 import type { Page } from '@/hooks/usePages'
 import type { DraftSection } from '@/hooks/usePageDraft'
 import {
@@ -28,6 +29,7 @@ import { useDesignStore } from '@/stores/designStore'
 import { useFeatureStore } from '@/stores/featureStore'
 import { useDesignSessionStore } from '@/stores/designSessionStore'
 import { designKeyOf } from '@/hooks/useDesignKeyboard'
+import { placeAfter, topAncestor } from '@/lib/designTree'
 import { addWrites, applyToDraft, EMPTY_WRITES, isNoop, type DesignOp } from '@/lib/designOps'
 import {
   effectiveValue,
@@ -39,13 +41,15 @@ import {
 
 // 비주얼 디자인 편집기 ① 틀 (T-269, 페이지 기획서 PM-03) — 3단 · 툴바 · 트리 · 캔버스 · 선택 동기화
 
-const { toastSuccess, toastError } = vi.hoisted(() => ({
+const { toastSuccess, toastError, toastInfo, toastAction } = vi.hoisted(() => ({
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
+  toastInfo: vi.fn(),
+  toastAction: vi.fn(),
 }))
 vi.mock('@cms/ui', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@cms/ui')>()
-  return { ...actual, toast: { success: toastSuccess, error: toastError } }
+  return { ...actual, toast: { success: toastSuccess, error: toastError, info: toastInfo, action: toastAction } }
 })
 
 const BASE = 'http://localhost:8000/api'
@@ -119,6 +123,7 @@ let previewCount: number
 let sections: DraftSection[]
 let limits: Record<string, unknown>
 let templateRenderer: 'theme' | 'code'
+let templateCode: string | undefined
 let checkResult: { errors: unknown[]; warnings: unknown[] }
 
 beforeEach(() => {
@@ -126,11 +131,14 @@ beforeEach(() => {
   toastError.mockReset()
   useAuthStore.setState({ user: { role: 'TENANT_ADMIN' }, tenantSlug: 'hana' } as never)
   useDesignStore.getState().reset()
+  // 왼쪽 패널은 페이지를 옮겨도 그대로라 reset 이 건드리지 않는다 — 테스트마다 처음(레이어)으로
+  useDesignStore.setState({ leftPanel: 'layers' })
   useDesignSessionStore.getState().reset()
   requests = []
   previewCount = 0
   sections = [HERO, INTRO]
   templateRenderer = 'theme'
+  templateCode = undefined
   checkResult = { errors: [], warnings: [] }
   limits = {
     plan_type: 'STANDARD',
@@ -150,6 +158,14 @@ beforeEach(() => {
     // '/sections/:id' 보다 먼저 — limits 를 섹션 id 로 읽지 않게
     http.get(`${BASE}/v1/sections/limits`, () =>
       HttpResponse.json({ success: true, data: limits })
+    ),
+    // 내 디자인 (T-389) — 저장한 것 없음
+    http.get(`${BASE}/v1/saved-designs`, () =>
+      HttpResponse.json({ success: true, data: { designs: [], limit: 30 } })
+    ),
+    // 모양 목록 (T-388) — 이 테스트들은 고를 모양 없음
+    http.get(`${BASE}/v1/sections/looks`, () =>
+      HttpResponse.json({ success: true, data: { code: null, blocks: {}, header: null, footer: null } })
     ),
     http.post(`${BASE}/v1/pages/publish`, async ({ request }) => {
       const body = (await request.json()) as { page_keys: string[] }
@@ -256,7 +272,7 @@ beforeEach(() => {
       HttpResponse.json({
         success: true,
         data: {
-          templates: [{ id: 'tpl', renderer: templateRenderer }],
+          templates: [{ id: 'tpl', renderer: templateRenderer, code: templateCode }],
           current_template_id: 'tpl',
         },
       })
@@ -355,7 +371,7 @@ describe('디자인 편집기 화면 (T-269, PM-03)', () => {
     expect(screen.getByRole('heading', { name: '회사 소개' })).toBeInTheDocument()
     // 다른 페이지 디자인으로 바로 옮기는 선택 칸 (T-338)
     expect(screen.getByRole('combobox', { name: '페이지 고르기' })).toHaveValue('about')
-    expect(screen.getByRole('link', { name: '뒤로' })).toHaveAttribute('href', '/admin/pages/about')
+    expect(screen.getByRole('link', { name: '관리자 화면으로 돌아가기' })).toHaveAttribute('href', '/admin/pages/about')
     expect(screen.getByRole('button', { name: '되돌리기' })).toBeDisabled()
     expect(screen.getByRole('button', { name: '다시 실행' })).toBeDisabled()
     // 발행 (T-275) — 켜져 있다
@@ -363,17 +379,31 @@ describe('디자인 편집기 화면 (T-269, PM-03)', () => {
     const tree = screen.getByRole('tree', { name: '페이지 구조' })
     expect(within(tree).getByRole('button', { name: /^메인 배너$/ })).toBeInTheDocument()
     expect(within(tree).getByRole('button', { name: /^소개\s*숨김$/ })).toBeInTheDocument()
+    // 오른쪽 [페이지][디자인] (T-376) — 아무것도 안 고르면 [페이지], [디자인]은 잠김
+    const right = screen.getByRole('tablist', { name: '오른쪽 패널' })
+    expect(within(right).getAllByRole('tab').map((t) => t.textContent)).toEqual(['페이지', '디자인'])
+    expect(within(right).getByRole('tab', { name: '페이지' })).toHaveAttribute('aria-selected', 'true')
+    expect(within(right).getByRole('tab', { name: '디자인' })).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.queryByRole('tablist', { name: '속성' })).toBeNull()
+    expect(screen.getByText(/블록 2개/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /고급 설정/ })).toHaveAttribute(
+      'href',
+      '/admin/pages/about?tab=settings',
+    )
+    // 블록을 고르면 [디자인] — 안에 [내용][모양][데이터 연결]
+    const user = userEvent.setup()
+    await user.click(within(tree).getByRole('button', { name: /^메인 배너$/ }))
+    expect(within(right).getByRole('tab', { name: '디자인' })).toHaveAttribute('aria-selected', 'true')
     expect(
       within(screen.getByRole('tablist', { name: '속성' }))
         .getAllByRole('tab')
         .map((t) => t.textContent),
-    ).toEqual([
-      '콘텐츠',
-      '디자인',
-      '데이터 연결',
-    ])
-    expect(screen.getByText(/섹션 2개/)).toBeInTheDocument()
-  })
+    ).toEqual(['내용', '모양', '데이터 연결'])
+    // [페이지]로 가도 고르던 블록은 그대로
+    await user.click(within(right).getByRole('tab', { name: '페이지' }))
+    expect(screen.getByText(/은 그대로예요/)).toBeInTheDocument()
+    expect(screen.queryByRole('tablist', { name: '속성' })).toBeNull()
+  }, 20000) // 첫 테스트는 편집기 화면을 처음 불러와 CI 에서 5초를 넘기기도 한다
 
   it('기기를 바꾸면 캔버스 폭이 그 기기 폭', async () => {
     const user = userEvent.setup()
@@ -381,13 +411,12 @@ describe('디자인 편집기 화면 (T-269, PM-03)', () => {
     const frame = await canvas()
     // PC 는 실제 PC 폭으로 그린 뒤 자리에 맞게 줄인다 (T-341)
     expect(frame).toHaveAttribute('data-device-width', '1440')
-    expect(frame).toHaveStyle({ width: '1440px' })
-    expect(screen.getByTestId('canvas-zoom')).toHaveTextContent('1440px')
-    await user.click(screen.getByRole('radio', { name: '휴대폰' }))
-    expect(frame).toHaveAttribute('data-device-width', '390')
-    expect(screen.getByRole('radio', { name: '휴대폰' })).toHaveAttribute('aria-checked', 'true')
-    await user.click(screen.getByRole('radio', { name: '태블릿' }))
-    expect(frame).toHaveAttribute('data-device-width', '768')
+    expect(frame.parentElement).toHaveStyle({ width: '1440px', height: '900px' })
+    await user.click(screen.getByRole('radio', { name: '모바일' }))
+    expect((await canvas()).getAttribute('data-device-width')).toBe('390')
+    expect(screen.getByRole('radio', { name: '모바일' })).toHaveAttribute('aria-checked', 'true')
+    await user.click(screen.getByRole('radio', { name: /^태블릿/ }))
+    expect((await canvas()).getAttribute('data-device-width')).toBe('768')
   })
 
   it('트리에서 고르면 속성 패널에 그 섹션 폼, 준비된 캔버스에 선택을 보낸다', async () => {
@@ -428,7 +457,7 @@ describe('디자인 편집기 화면 (T-269, PM-03)', () => {
 
     // 머리글 등 섹션 밖 → 페이지
     fromCanvas(frame, designMessage('select', null))
-    expect(await screen.findByText(/섹션 2개/)).toBeInTheDocument()
+    expect(await screen.findByText(/블록 2개/)).toBeInTheDocument()
   })
 
   it('다른 곳(origin · 창)에서 온 메시지는 무시한다', async () => {
@@ -445,7 +474,7 @@ describe('디자인 편집기 화면 (T-269, PM-03)', () => {
       )
     })
     expect(screen.queryByText('메인 배너', { selector: 'p' })).toBeNull()
-    expect(screen.getByText(/섹션 2개/)).toBeInTheDocument()
+    expect(screen.getByText(/블록 2개/)).toBeInTheDocument()
   })
 
   it('미리보기 시간이 지나면 새 주소로 다시 연다', async () => {
@@ -462,6 +491,20 @@ describe('디자인 편집기 화면 (T-269, PM-03)', () => {
       )
     )
     now.mockRestore()
+  })
+
+  it('모양 카드에 마우스를 멈추면 그 모양으로 다시 그리고 띠, 떼면 원래대로 (T-388b)', async () => {
+    renderAt('/admin/pages/about/design')
+    const frame = await canvas()
+    const base = frame.getAttribute('src')
+    act(() => useDesignStore.getState().setLookPreview({ target: 'hero', look: 'split', label: '글 · 사진' }))
+    await waitFor(() =>
+      expect(screen.getByTitle('회사 소개 편집 화면')).toHaveAttribute('src', `${base}&look=hero%3Asplit`)
+    )
+    expect(screen.getByText(/미리 보는 중/)).toHaveTextContent('미리 보는 중: 글 · 사진 — 마우스를 떼면 원래대로 돌아가요')
+    act(() => useDesignStore.getState().setLookPreview(null))
+    await waitFor(() => expect(screen.getByTitle('회사 소개 편집 화면')).toHaveAttribute('src', base))
+    expect(screen.queryByText(/미리 보는 중/)).toBeNull()
   })
 
   it('콘텐츠를 저장하면 캔버스를 새 미리보기로 다시 그린다', async () => {
@@ -505,8 +548,8 @@ describe('디자인 편집기 화면 (T-269, PM-03)', () => {
       within(screen.getByRole('tree')).getByRole('button', { name: /^소개\s*숨김$/ })
     )
     expect(await screen.findByText('숨긴 섹션이라 화면에는 보이지 않아요.')).toBeInTheDocument()
-    await user.click(screen.getByRole('tab', { name: '디자인' }))
-    // 디자인 탭 (T-272) — 고른 섹션의 디자인 칸
+    await user.click(screen.getByRole('tab', { name: '모양' }))
+    // 모양 탭 (T-272) — 고른 섹션의 디자인 칸
     expect(screen.getByLabelText('위 여백')).toBeInTheDocument()
     await user.click(screen.getByRole('tab', { name: '데이터 연결' }))
     expect(await screen.findByText(/데이터 연결을 쓸 수 없어요/)).toBeInTheDocument()
@@ -540,7 +583,8 @@ describe('디자인 편집기 — 저장 안 한 입력 · 한글 이름 · 휴�
     await user.clear(input)
     await user.type(input, '새 문구')
     // 고친 채로는 '저장됨'이라 하지 않는다
-    expect(screen.getByText(/입력칸에 저장하지 않은 내용이 있어요/)).toBeInTheDocument()
+    expect(screen.getByText('입력칸 저장 안 됨')).toBeInTheDocument()
+    expect(screen.queryByText('저장됨')).toBeNull()
 
     await user.click(within(tree).getByRole('button', { name: /^소개\s*숨김$/ }))
     expect(await screen.findByText('저장하지 않은 입력이 있어요')).toBeInTheDocument()
@@ -976,7 +1020,13 @@ describe('디자인 편집기 ③ 자동저장 · 상태 줄 · 되돌리기 · 
     const user = userEvent.setup()
     const { frame } = await ready()
     expect(screen.getByText('저장됨')).toBeInTheDocument()
-    expect(screen.getByText('마지막 버전 7')).toBeInTheDocument()
+    // 상단 저장 상태를 누르면 초안 버전 · 변경 내역 (T-376)
+    await user.click(screen.getByRole('button', { name: '변경 내역 0' }))
+    expect(
+      within(screen.getByRole('dialog', { name: '변경 내역' })).getByText('마지막 버전 7'),
+    ).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog', { name: '변경 내역' })).toBeNull()
     fromCanvas(frame, designMessage('edit', 'hero', 'main_title', { value: '새 제목' }))
     expect(screen.getByText('저장 기다리는 중 (1)')).toBeInTheDocument()
     await saved()
@@ -1087,11 +1137,11 @@ describe('디자인 편집기 ③ 자동저장 · 상태 줄 · 되돌리기 · 
     const user = userEvent.setup()
     const { frame, router } = await ready()
     fromCanvas(frame, designMessage('edit', 'hero', 'main_title', { value: '새 제목' }))
-    await user.click(screen.getByRole('link', { name: '뒤로' }))
+    await user.click(screen.getByRole('link', { name: '관리자 화면으로 돌아가기' }))
     const dialog = await screen.findByRole('dialog', { name: '저장되지 않은 변경이 있어요' })
     await user.click(within(dialog).getByRole('button', { name: '머무르기' }))
     expect(router.state.location.pathname).toBe('/admin/pages/about/design')
-    await user.click(screen.getByRole('link', { name: '뒤로' }))
+    await user.click(screen.getByRole('link', { name: '관리자 화면으로 돌아가기' }))
     await user.click(await screen.findByRole('button', { name: '저장하고 나가기' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin/pages/about'))
     expect(batches()).toEqual([[{ section_id: 'hero', field: 'main_title', value: '새 제목' }]])
@@ -1206,7 +1256,7 @@ describe('디자인 탭 (T-272, PM-04)', () => {
   }
   const openDesign = async (user: ReturnType<typeof userEvent.setup>, name: RegExp) => {
     await user.click(within(screen.getByRole('tree')).getByRole('button', { name }))
-    await user.click(screen.getByRole('tab', { name: '디자인' }))
+    await user.click(screen.getByRole('tab', { name: '모양' }))
   }
   const styleWrites = () => requests.filter((r) => r.url.endsWith('/style'))
 
@@ -1239,7 +1289,7 @@ describe('디자인 탭 (T-272, PM-04)', () => {
     sections = [{ ...HERO, style: { pc: { paddingTop: 40 } } }, INTRO]
     await ready()
     await openDesign(user, /^메인 배너$/)
-    await user.click(screen.getByRole('radio', { name: '휴대폰' }))
+    await user.click(screen.getByRole('radio', { name: '모바일' }))
     expect(screen.getByText(/휴대폰/, { selector: 'span' })).toBeInTheDocument()
     expect(screen.getByLabelText('위 여백')).toHaveValue(40)
     expect(screen.getByText('PC 값 사용 중')).toBeInTheDocument()
@@ -1262,7 +1312,7 @@ describe('디자인 탭 (T-272, PM-04)', () => {
     expect(screen.getByText('#RRGGBB 형식으로 넣어 주세요.')).toBeInTheDocument()
     expect(useDesignSessionStore.getState().past).toHaveLength(0)
     expect(screen.getByLabelText('버튼 색')).toBeInTheDocument()
-    expect(screen.queryByLabelText('열 수')).toBeNull()
+    expect(screen.queryByLabelText('칸 수')).toBeNull()
     await openDesign(user, /^소개\s*숨김$/)
     expect(screen.getByLabelText('사진 위치')).toBeInTheDocument()
   })
@@ -1273,7 +1323,7 @@ describe('디자인 탭 (T-272, PM-04)', () => {
     await ready()
     await openDesign(user, /^메인 배너$/)
     expect(await screen.findByText(/그 요소가 있을 때만 적용돼요/)).toBeInTheDocument()
-    expect(screen.getByLabelText('열 수')).toBeInTheDocument()
+    expect(screen.getByLabelText('칸 수')).toBeInTheDocument()
     expect(screen.getByLabelText('사진 비율')).toBeInTheDocument()
     expect(screen.queryByLabelText('버튼 색')).toBeNull()
     expect(screen.queryByText(/다음 업데이트/)).toBeNull()
@@ -1357,6 +1407,8 @@ describe('발행 · 발행 취소 · 발행 이력 (T-275, PM-06)', () => {
   it('상태 줄에 발행 상태 — 발행 뒤 바뀌면 알림', async () => {
     PAGE.publish_status = 'changed'
     await ready()
+    expect(screen.getByText('발행 뒤 바뀜')).toBeInTheDocument()
+    await userEvent.setup().click(screen.getByRole('button', { name: /^변경 내역/ }))
     expect(screen.getByText(/발행 뒤 바뀜 — \[발행\]해야 홈페이지에 보여요/)).toBeInTheDocument()
     PAGE.publish_status = 'none'
   })
@@ -1434,5 +1486,1284 @@ describe('발행 · 발행 취소 · 발행 이력 (T-275, PM-06)', () => {
     await ready()
     expect(screen.queryByRole('button', { name: /^발행$/ })).toBeNull()
     expect(screen.getByRole('button', { name: '발행 이력' })).toBeInTheDocument()
+  })
+})
+
+describe('스튜디오 틀 (T-376, 스튜디오 기획 3장)', () => {
+  const ready = async () => {
+    renderAt('/admin/pages/about/design')
+    const frame = await canvas()
+    fromCanvas(frame, designMessage('ready'))
+    return frame
+  }
+  const world = () => screen.getByTestId('canvas-world')
+  const zoomText = () => screen.getByTestId('canvas-zoom').textContent
+
+  it('[나란히] — PC · 모바일 두 화면, 누른 화면이 고치는 기기 · 다른 화면은 선택을 따라온다', async () => {
+    const user = userEvent.setup()
+    await ready()
+    await user.click(screen.getByRole('radio', { name: 'PC · 모바일 나란히' }))
+    const pc = (await screen.findByTitle('회사 소개 편집 화면 (PC)')) as HTMLIFrameElement
+    const mobile = screen.getByTitle('회사 소개 편집 화면 (모바일)') as HTMLIFrameElement
+    expect(pc).toHaveAttribute('data-device-width', '1440')
+    expect(mobile).toHaveAttribute('data-device-width', '390')
+    expect(pc.getAttribute('src')).toBe(mobile.getAttribute('src'))
+    fromCanvas(pc, designMessage('ready'))
+    fromCanvas(mobile, designMessage('ready'))
+    const toPc = vi.spyOn(pc.contentWindow!, 'postMessage')
+    const toMobile = vi.spyOn(mobile.contentWindow!, 'postMessage')
+
+    fromCanvas(mobile, designMessage('select', 'hero', 'main_title'))
+    expect(await screen.findByText('선택한 요소: 메인 제목')).toBeInTheDocument()
+    expect(useDesignStore.getState().device).toBe('mobile')
+    // 누른 모바일 화면으로는 되돌려 보내지 않고, PC 화면에는 같은 선택을
+    expect(toPc).toHaveBeenLastCalledWith(designMessage('select', 'hero', 'main_title'), CLIENT)
+    expect(toMobile).not.toHaveBeenCalledWith(designMessage('select', 'hero', 'main_title'), CLIENT)
+
+    // 화면 이름을 누르면 그 기기로
+    await user.click(screen.getByRole('button', { name: /^PC — 회사 소개/ }))
+    expect(useDesignStore.getState().device).toBe('pc')
+    // 한 화면으로 돌아가면 그 기기만
+    await user.click(screen.getByRole('radio', { name: '모바일' }))
+    expect(screen.queryByTitle('회사 소개 편집 화면 (PC)')).toBeNull()
+    expect(await canvas()).toHaveAttribute('data-device-width', '390')
+  })
+
+  it('확대 상자 — [+] [−] · 누르면 맞춤, ⌘+ · ⌘− · ⌘0', async () => {
+    const user = userEvent.setup()
+    await ready()
+    // 자리를 모르는 테스트 화면에서는 맞춤이 100%
+    expect(zoomText()).toBe('100%')
+    await user.click(screen.getByRole('button', { name: '확대' }))
+    expect(zoomText()).toBe('125%')
+    expect(world().style.transform).toContain('scale(1.25)')
+    await user.click(screen.getByRole('button', { name: '축소' }))
+    await user.click(screen.getByRole('button', { name: '축소' }))
+    expect(zoomText()).toBe('80%')
+    await user.click(screen.getByRole('button', { name: /% — 화면에 맞추기$/ }))
+    expect(zoomText()).toBe('100%')
+
+    fireEvent.keyDown(window, { key: '=', metaKey: true })
+    expect(zoomText()).toBe('125%')
+    fireEvent.keyDown(window, { key: '-', ctrlKey: true })
+    fireEvent.keyDown(window, { key: '-', ctrlKey: true })
+    expect(zoomText()).toBe('80%')
+    fireEvent.keyDown(window, { key: '0', metaKey: true })
+    expect(zoomText()).toBe('100%')
+    // 200% 보다 크게는 안 된다
+    for (let i = 0; i < 8; i += 1) fireEvent.keyDown(window, { key: '+', metaKey: true })
+    expect(zoomText()).toBe('200%')
+  })
+
+  it('화면 이동 — [이동] 도구 · H · Space 를 누른 채 끌면 옮겨지고, V 로 고르기', async () => {
+    const user = userEvent.setup()
+    await ready()
+    expect(screen.queryByTestId('pan-layer')).toBeNull()
+    await user.click(screen.getByRole('button', { name: '화면 이동' }))
+    expect(screen.getByRole('button', { name: '화면 이동' })).toHaveAttribute('aria-pressed', 'true')
+    const before = world().style.transform
+    const layer = screen.getByTestId('pan-layer')
+    fireEvent.pointerDown(layer, { clientX: 100, clientY: 100, pointerId: 1 })
+    fireEvent.pointerMove(layer, { clientX: 160, clientY: 130, pointerId: 1 })
+    fireEvent.pointerUp(layer, { pointerId: 1 })
+    expect(world().style.transform).not.toBe(before)
+    expect(world().style.transform).toContain('translate(60px, 106px)')
+
+    fireEvent.keyDown(window, { key: 'v' })
+    expect(screen.queryByTestId('pan-layer')).toBeNull()
+    fireEvent.keyDown(window, { key: 'h' })
+    expect(screen.getByTestId('pan-layer')).toBeInTheDocument()
+    fireEvent.keyDown(window, { key: 'v' })
+    // Space 는 누르는 동안만
+    fireEvent.keyDown(window, { key: ' ' })
+    expect(screen.getByTestId('pan-layer')).toBeInTheDocument()
+    fireEvent.keyUp(window, { key: ' ' })
+    expect(screen.queryByTestId('pan-layer')).toBeNull()
+  })
+
+  it('글자를 치는 곳에서는 캔버스 단축키를 쓰지 않는다', async () => {
+    const user = userEvent.setup()
+    await ready()
+    await user.click(within(screen.getByRole('tree')).getByRole('button', { name: /^메인 배너$/ }))
+    const input = await screen.findByDisplayValue('안녕하세요')
+    fireEvent.keyDown(input, { key: 'h' })
+    fireEvent.keyDown(input, { key: ' ' })
+    expect(screen.queryByTestId('pan-layer')).toBeNull()
+  })
+
+  it('아래 도구 막대 [블록] · B 는 블록 추가 창, 추가할 수 없으면 버튼이 없다', async () => {
+    const user = userEvent.setup()
+    await ready()
+    const toolbar = screen.getByRole('toolbar', { name: '캔버스 도구' })
+    await user.click(await within(toolbar).findByRole('button', { name: '블록' }))
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    cleanup()
+
+    limits = { ...limits, can_add: false }
+    await ready()
+    expect(within(screen.getByRole('toolbar', { name: '캔버스 도구' })).queryByRole('button', { name: '블록' })).toBeNull()
+  })
+
+  it('B 단축키도 블록 추가 창', async () => {
+    await ready()
+    await within(screen.getByRole('toolbar', { name: '캔버스 도구' })).findByRole('button', { name: '블록' })
+    fireEvent.keyDown(window, { key: 'b' })
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('[미리보기] — 화면 전체가 미리보기로, 기기 바꾸기 · Esc 로 돌아오면 고르던 블록 그대로', async () => {
+    const user = userEvent.setup()
+    await ready()
+    await user.click(within(screen.getByRole('tree')).getByRole('button', { name: /^메인 배너$/ }))
+    await user.click(screen.getByRole('button', { name: '미리보기' }))
+    const preview = await screen.findByRole('dialog', { name: '회사 소개 미리보기' })
+    const frame = (await within(preview).findByTitle('회사 소개 미리보기 (PC)')) as HTMLIFrameElement
+    // 배너 · 선택 연결 없는 공개 전 주소
+    expect(frame.getAttribute('src')).toBe(`${CLIENT}/hana/preview?draft=tok2&page=about`)
+    expect(within(preview).getByRole('link', { name: /새 탭/ })).toHaveAttribute(
+      'href',
+      `${CLIENT}/hana/preview?draft=tok2&page=about`,
+    )
+
+    await user.click(within(preview).getByRole('radio', { name: '모바일' }))
+    const phone = within(preview).getByTitle('회사 소개 미리보기 (모바일)')
+    expect(phone).toHaveAttribute('data-device', 'mobile')
+    expect(phone).toHaveStyle({ width: '390px', height: '844px' })
+    expect(within(preview).getByRole('link', { name: /새 탭/ }).getAttribute('href')).toContain('&device=mobile')
+
+    // 미리보기 중에는 편집 단축키를 막는다 — Delete 로 지우기 창이 안 뜬다
+    fireEvent.keyDown(window, { key: 'Delete' })
+    expect(screen.queryByRole('dialog', { name: '섹션을 삭제할까요?' })).toBeNull()
+
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog', { name: '회사 소개 미리보기' })).toBeNull()
+    expect(useDesignStore.getState().selection.sectionId).toBe('hero')
+
+    // [편집으로 돌아가기]
+    await user.click(screen.getByRole('button', { name: '미리보기' }))
+    await user.click(await screen.findByRole('button', { name: '편집으로 돌아가기' }))
+    expect(screen.queryByRole('dialog', { name: '회사 소개 미리보기' })).toBeNull()
+  })
+
+  it('[나란히]에서 미리보기는 지금 고치던 기기로 연다', async () => {
+    const user = userEvent.setup()
+    await ready()
+    await user.click(screen.getByRole('radio', { name: 'PC · 모바일 나란히' }))
+    await user.click(await screen.findByRole('button', { name: /^모바일 — 회사 소개/ }))
+    await user.click(screen.getByRole('button', { name: '미리보기' }))
+    expect(
+      await screen.findByTitle('회사 소개 미리보기 (모바일)'),
+    ).toBeInTheDocument()
+  })
+
+  it('[페이지] 탭으로 갈 때 저장 안 한 입력이 있으면 먼저 묻는다', async () => {
+    const user = userEvent.setup()
+    await ready()
+    await user.click(within(screen.getByRole('tree')).getByRole('button', { name: /^메인 배너$/ }))
+    const input = await screen.findByDisplayValue('안녕하세요')
+    await user.clear(input)
+    await user.type(input, '새 문구')
+    await user.click(screen.getByRole('tab', { name: '페이지' }))
+    expect(await screen.findByText('저장하지 않은 입력이 있어요')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '머무르기' }))
+    expect(screen.getByDisplayValue('새 문구')).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: '디자인' })).toHaveAttribute('aria-selected', 'true')
+  })
+})
+
+describe('왼쪽 메뉴 · 페이지 · AI (T-377, 스튜디오 기획 3장 · 목업)', () => {
+  const node = (id: string, label: string, target: string, over: Partial<MenuNode> = {}): MenuNode => ({
+    id,
+    label,
+    type: 'page',
+    target,
+    new_window: false,
+    visible: true,
+    children: [],
+    ...over,
+  })
+  const pageOf = (key: string, title: string, over: Partial<Page> = {}): Page => ({
+    ...PAGE,
+    id: `p-${key.replace('/', '-')}`,
+    page_key: key,
+    title,
+    slug: key.split('/').pop() ?? key,
+    ...over,
+  })
+  let menuNodes: MenuNode[]
+  let menuSaved: boolean
+  let puts: MenuNode[][]
+  let pagesList: Page[]
+  let canCreate: boolean
+  let customPages: boolean
+
+  beforeEach(() => {
+    menuNodes = [
+      node('n-about', '회사 소개', 'about'),
+      node('n-services', '서비스', 'services', { children: [node('n-team', '팀', 'services/team')] }),
+      { ...node('n-news', '소식', 'b1'), type: 'board' },
+    ]
+    menuSaved = true
+    puts = []
+    canCreate = true
+    customPages = true
+    pagesList = [
+      pageOf('home', '홈', { origin: 'TEMPLATE' }),
+      PAGE,
+      pageOf('services', '서비스'),
+      pageOf('services/team', '팀', { parent_key: 'services' }),
+      pageOf('event', '이벤트', { show_in_menu: false }),
+    ]
+    const menuBody = () => ({
+      mode: 'code',
+      reorderable: true,
+      saved: menuSaved,
+      max_depth: 3,
+      nodes: menuNodes,
+      pages: [],
+      boards: [],
+      items: [],
+    })
+    server.use(
+      http.get(`${BASE}/v1/pages`, () =>
+        HttpResponse.json({
+          success: true,
+          data: {
+            enabled: customPages,
+            pages: pagesList,
+            trash: [],
+            limits: { plan: 'STANDARD', limit: 10, used: 4, can_create: canCreate, reason: null },
+          },
+        }),
+      ),
+      http.get(`${BASE}/v1/site-settings/menu`, () => HttpResponse.json({ success: true, data: menuBody() })),
+      http.put(`${BASE}/v1/site-settings/menu`, async ({ request }) => {
+        const body = (await request.json()) as { nodes: MenuNode[] }
+        puts.push(body.nodes)
+        menuNodes = body.nodes
+        menuSaved = true
+        return HttpResponse.json({ success: true, data: menuBody() })
+      }),
+      http.post(`${BASE}/v1/pages`, async ({ request }) => {
+        const body = (await request.json()) as { title: string; page_key: string }
+        requests.push({ method: 'POST', url: '/v1/pages', body })
+        const created = pageOf(body.page_key, body.title)
+        pagesList = [...pagesList, created]
+        return HttpResponse.json({ success: true, data: created }, { status: 201 })
+      }),
+      http.patch(`${BASE}/v1/pages/:id`, async ({ request, params }) => {
+        const body = (await request.json()) as Partial<Page>
+        requests.push({ method: 'PATCH', url: `/v1/pages/${params.id}`, body })
+        const saved = { ...PAGE, ...body }
+        return HttpResponse.json({ success: true, data: saved })
+      }),
+      http.get(`${BASE}/v1/pages/check-key`, () =>
+        HttpResponse.json({ success: true, data: { available: true, reason: null } }),
+      ),
+      http.get(`${BASE}/v1/ai/usage`, () =>
+        HttpResponse.json({
+          success: true,
+          data: {
+            plan_type: 'STANDARD',
+            copy_suggest: { used: 2, limit: 20, remaining: 18, exceeded: false, supported: true },
+            chat_edit: { used: 0, limit: 0, remaining: 0, exceeded: false, supported: false },
+            estimated_cost_usd: 0,
+          },
+        }),
+      ),
+      http.post(`${BASE}/v1/ai/suggest-copy`, async ({ request }) => {
+        requests.push({ method: 'POST', url: '/v1/ai/suggest-copy', body: await request.json() })
+        return HttpResponse.json({
+          success: true,
+          data: { suggestions: ['따뜻한 첫인사', '반가워요, 하나입니다'], tokens_used: 1, usage: {}, prompt_version: 'v1' },
+        })
+      }),
+    )
+  })
+
+  const open = async () => {
+    const router = renderAt('/admin/pages/about/design')
+    const frame = await canvas()
+    fromCanvas(frame, designMessage('ready'))
+    return { router, frame }
+  }
+  const rail = () => screen.getByRole('navigation', { name: '스튜디오 메뉴' })
+  const openPanel = async (name: string) => {
+    const user = userEvent.setup()
+    await user.click(within(rail()).getByRole('button', { name }))
+    return user
+  }
+  const pagesTree = () => screen.findByRole('tree', { name: '페이지와 메뉴' })
+
+  it('세로 메뉴 7개 — 처음은 레이어, 같은 메뉴를 다시 누르거나 ✕ 면 닫혀 캔버스가 넓어진다', async () => {
+    await open()
+    const buttons = within(rail()).getAllByRole('button')
+    expect(buttons.map((b) => b.textContent)).toEqual(['페이지', '디자인', '요소', '레이어', '미디어', 'AI', '관리'])
+    expect(within(rail()).getByRole('button', { name: '레이어' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('tree', { name: '페이지 구조' })).toBeInTheDocument()
+
+    const user = await openPanel('레이어')
+    expect(screen.queryByRole('tree', { name: '페이지 구조' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '패널 닫기' })).toBeNull()
+
+    await user.click(within(rail()).getByRole('button', { name: '관리' }))
+    const admin = screen.getByRole('region', { name: '관리' })
+    expect(within(admin).getByRole('link', { name: /문의/ })).toHaveAttribute('target', '_blank')
+    await user.click(within(admin).getByRole('button', { name: '패널 닫기' }))
+    expect(screen.queryByRole('region', { name: '관리' })).toBeNull()
+  })
+
+  it('레이어를 닫아도 아래 [＋ 블록] · Delete 키가 된다', async () => {
+    await open()
+    await openPanel('레이어')
+    fireEvent.click(within(screen.getByRole('toolbar', { name: '캔버스 도구' })).getByRole('button', { name: '블록' }))
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('[페이지] — 홈 · 메뉴 트리(하위 메뉴 들여쓰기) · 메뉴에 없는 페이지, 누르면 그 페이지를 연다', async () => {
+    const { router } = await open()
+    await openPanel('페이지')
+    const tree = await pagesTree()
+    expect(screen.getByText('5개 페이지')).toBeInTheDocument()
+    const items = within(tree).getAllByRole('treeitem')
+    expect(items.map((i) => i.textContent?.replace(/\s+/g, ''))).toEqual([
+      '홈/',
+      '회사소개/about',
+      '서비스/services',
+      '팀/services/team',
+      '소식게시판',
+    ])
+    expect(items[1]).toHaveAttribute('aria-selected', 'true')
+    expect(items[3]).toHaveAttribute('aria-level', '2')
+    const outside = screen.getByRole('list', { name: '메뉴에 없는 페이지' })
+    expect(within(outside).getByText('이벤트')).toBeInTheDocument()
+
+    const user = userEvent.setup()
+    await user.click(within(items[2]).getAllByRole('button')[0])
+    expect(router.state.location.pathname).toBe('/admin/pages/services/design')
+  })
+
+  it('눈 아이콘 · [⋯] 메뉴 — 숨기기, 위 메뉴의 하위로 넣기 · 꺼내기, 메뉴에 없는 페이지 넣기 — 바로 저장', async () => {
+    await open()
+    const user = await openPanel('페이지')
+    const tree = await pagesTree()
+    await user.click(within(tree).getByRole('button', { name: '서비스 메뉴에서 숨기기' }))
+    await waitFor(() => expect(puts).toHaveLength(1))
+    expect(puts[0][1]).toMatchObject({ id: 'n-services', visible: false })
+    expect(toastSuccess).toHaveBeenCalledWith('메뉴에서 숨겼어요')
+
+    await user.click(within(tree).getByRole('button', { name: '서비스 메뉴' }))
+    await user.click(screen.getByRole('menuitem', { name: '위 메뉴의 하위 메뉴로 넣기' }))
+    await waitFor(() => expect(puts).toHaveLength(2))
+    expect(puts[1].map((n) => n.id)).toEqual(['n-about', 'n-news'])
+    expect(puts[1][0].children.map((n) => n.id)).toEqual(['n-services'])
+
+    await user.click(within(tree).getByRole('button', { name: '서비스 메뉴' }))
+    await user.click(screen.getByRole('menuitem', { name: '하위 메뉴에서 꺼내기' }))
+    await waitFor(() => expect(puts).toHaveLength(3))
+    expect(puts[2].map((n) => n.id)).toEqual(['n-about', 'n-services', 'n-news'])
+
+    await user.click(screen.getByRole('button', { name: '이벤트 메뉴에 보이기' }))
+    await waitFor(() => expect(puts).toHaveLength(4))
+    expect(puts[3].at(-1)).toMatchObject({ type: 'page', target: 'event', label: '이벤트', visible: true })
+  })
+
+  it('이름은 두 번 눌러 바꾸고 Enter 로 저장, Esc 는 취소', async () => {
+    await open()
+    const user = await openPanel('페이지')
+    const tree = await pagesTree()
+    await user.dblClick(within(within(tree).getAllByRole('treeitem')[1]).getAllByRole('button')[0])
+    const input = screen.getByRole('textbox', { name: '메뉴 이름' })
+    await user.clear(input)
+    await user.type(input, '우리 회사{Enter}')
+    await waitFor(() => expect(puts).toHaveLength(1))
+    expect(puts[0][0].label).toBe('우리 회사')
+    // 저장이 끝나야 다음 편집 — 저장 중에는 메뉴를 잠근다
+    await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith('메뉴 이름을 바꿨어요'))
+
+    await user.dblClick(within(within(tree).getAllByRole('treeitem')[1]).getAllByRole('button')[0])
+    await user.type(screen.getByRole('textbox', { name: '메뉴 이름' }), '바뀜{Escape}')
+    expect(screen.queryByRole('textbox', { name: '메뉴 이름' })).toBeNull()
+    expect(puts).toHaveLength(1)
+  })
+
+  it('[＋] — 새 페이지를 바로 만들어 메뉴 끝에 넣고 연다', async () => {
+    const { router } = await open()
+    const user = await openPanel('페이지')
+    await pagesTree()
+    await user.click(screen.getByRole('button', { name: '페이지 추가' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/pages/new-page/design'))
+    expect(requests.find((r) => r.url === '/v1/pages')?.body).toEqual({
+      title: '새 페이지',
+      page_key: 'new-page',
+      show_in_menu: true,
+    })
+    await waitFor(() => expect(puts).toHaveLength(1))
+    expect(puts[0].at(-1)).toMatchObject({ target: 'new-page', label: '새 페이지' })
+  })
+
+  it('보기 전용 · 페이지 추가가 막힌 사업체는 고치는 버튼이 없다', async () => {
+    useAuthStore.setState({ user: { role: 'TENANT_VIEWER' }, tenantSlug: 'hana' } as never)
+    canCreate = false
+    await open()
+    await openPanel('페이지')
+    const tree = await pagesTree()
+    expect(within(tree).queryByRole('button', { name: /메뉴에서 숨기기/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: '페이지 추가' })).toBeNull()
+    expect(screen.getByText(/보기 전용 계정은 메뉴를 바꿀 수 없어요/)).toBeInTheDocument()
+  })
+
+  it('오른쪽 [페이지] — 이름 · 주소 · 검색 설명을 [저장]으로, 메뉴 보이기는 바로, 주소가 바뀌면 새 주소로', async () => {
+    const { router } = await open()
+    const user = userEvent.setup()
+    const form = await screen.findByRole('form', { name: '페이지 설정' })
+    expect(within(form).queryByRole('button', { name: '저장' })).toBeNull()
+    await user.clear(within(form).getByRole('textbox', { name: '페이지 이름' }))
+    await user.type(within(form).getByRole('textbox', { name: '페이지 이름' }), '하나 소개')
+    await user.type(within(form).getByRole('textbox', { name: '검색 설명' }), '하나를 소개해요')
+    expect(within(form).getByLabelText('검색 결과 미리 보기')).toHaveTextContent('하나 소개')
+    await user.click(within(form).getByRole('button', { name: '저장' }))
+    await waitFor(() =>
+      expect(requests.find((r) => r.method === 'PATCH' && r.url === '/v1/pages/p-about')?.body).toEqual({
+        title: '하나 소개',
+        seo_description: '하나를 소개해요',
+      }),
+    )
+
+    // 메뉴 보이기 — 저장 버튼 없이 메뉴 트리로
+    await user.click(screen.getByRole('checkbox', { name: '상단 메뉴에 보이기' }))
+    await waitFor(() => expect(puts).toHaveLength(1))
+    expect(puts[0][0]).toMatchObject({ id: 'n-about', visible: false })
+
+    const key = screen.getByRole('textbox', { name: /주소/ })
+    await user.clear(key)
+    await user.type(key, 'company')
+    await user.click(within(form).getByRole('button', { name: '저장' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/pages/company/design'))
+  }, 20000)
+
+  it('페이지 직접 추가가 꺼진 사업체 — [페이지] 탭은 보기만, 메뉴 보이기는 바꿀 수 있다', async () => {
+    customPages = false
+    await open()
+    const form = await screen.findByRole('form', { name: '페이지 설정' })
+    expect(screen.getByText(/볼 수만 있어요/)).toBeInTheDocument()
+    expect(within(form).getByRole('textbox', { name: '페이지 이름' })).toBeDisabled()
+    expect(within(form).getByRole('textbox', { name: '검색 제목' })).toBeDisabled()
+    expect(screen.queryByRole('link', { name: /고급 설정/ })).toBeNull()
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('checkbox', { name: '상단 메뉴에 보이기' }))
+    await waitFor(() => expect(puts).toHaveLength(1))
+  })
+
+  it('[페이지] 탭에서 고친 채 블록을 고르면 먼저 묻는다', async () => {
+    await open()
+    const user = userEvent.setup()
+    const form = await screen.findByRole('form', { name: '페이지 설정' })
+    await user.type(within(form).getByRole('textbox', { name: '검색 제목' }), '제목')
+    await user.click(within(screen.getByRole('tree', { name: '페이지 구조' })).getByRole('button', { name: /^메인 배너$/ }))
+    expect(await screen.findByText('저장하지 않은 입력이 있어요')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '머무르기' }))
+    expect(useDesignStore.getState().selection.sectionId).toBeNull()
+    expect(within(form).getByRole('textbox', { name: '검색 제목' })).toHaveValue('제목')
+  })
+
+  it('[AI] — 블록을 고르고 빠른 요청을 누르면 제안 3개, [적용]은 초안에 넣고 ⌘Z 로 되돌린다', async () => {
+    useFeatureStore.setState({ loaded: true, flags: { DRAG_SECTION_ORDER: true, AI_COPY_SUGGEST: true } } as never)
+    await open()
+    const user = userEvent.setup()
+    // 아래 도구 막대 [AI] 도 이 패널을 연다
+    await user.click(within(screen.getByRole('toolbar', { name: '캔버스 도구' })).getByRole('button', { name: 'AI' }))
+    const panel = screen.getByRole('region', { name: 'AI 편집' })
+    expect(within(panel).getByText('무엇을 바꿀까요?')).toBeInTheDocument()
+    expect(within(panel).getByRole('button', { name: '따뜻한 말투로' })).toBeDisabled()
+    expect(within(panel).getByText(/블록을 먼저 골라 주세요/)).toBeInTheDocument()
+
+    act(() => useDesignStore.getState().select({ sectionId: 'hero', field: null }, 'canvas'))
+    expect(await within(panel).findByText(/이번 달 남은 횟수 18/)).toBeInTheDocument()
+    // 블록만 고르면 블록 전체(말로 꾸미기) — 빠른 요청은 첫 문구 칸
+    expect(within(panel).getByText(/메인 배너 · 블록 전체/)).toBeInTheDocument()
+    await user.click(within(panel).getByRole('button', { name: '따뜻한 말투로' }))
+    const list = await within(panel).findByRole('list', { name: '제안 문구' })
+    expect(requests.find((r) => r.url === '/v1/ai/suggest-copy')?.body).toEqual({
+      section_type: 'HERO_BANNER',
+      field: 'main_title',
+      current_value: '안녕하세요',
+      tone: 'warm',
+      count: 3,
+    })
+    await user.click(within(list).getAllByRole('button', { name: '적용' })[0])
+    expect(toastSuccess).toHaveBeenCalledWith('적용했어요 · ⌘Z 로 되돌릴 수 있어요')
+    expect(useDesignSessionStore.getState().past.at(-1)?.op).toMatchObject({
+      kind: 'fields',
+      sectionId: 'hero',
+      after: { main_title: { value: '따뜻한 첫인사' } },
+    })
+  })
+
+  it('[AI] 직접 요청 (T-385) — 칸에 쓰고 Enter 로 보내면 요청 문장이 서버로, Shift+Enter · 한글 조합 중 Enter 는 안 보낸다', async () => {
+    useFeatureStore.setState({ loaded: true, flags: { DRAG_SECTION_ORDER: true, AI_COPY_SUGGEST: true } } as never)
+    await open()
+    const user = userEvent.setup()
+    await user.click(within(screen.getByRole('toolbar', { name: '캔버스 도구' })).getByRole('button', { name: 'AI' }))
+    const panel = screen.getByRole('region', { name: 'AI 편집' })
+    const box = within(panel).getByRole('textbox', { name: 'AI 에게 요청' })
+    // 블록을 고르기 전에는 쓸 수 없다
+    expect(box).toBeDisabled()
+    expect(box).toHaveAttribute('maxlength', '500')
+
+    // 글 칸을 고르면 그 칸의 문구 3개
+    act(() => useDesignStore.getState().select({ sectionId: 'hero', field: 'main_title' }, 'canvas'))
+    expect(await within(panel).findByText(/메인 배너 › /)).toBeInTheDocument()
+    await waitFor(() => expect(box).toBeEnabled())
+    expect(within(panel).getByRole('button', { name: '보내기' })).toBeDisabled()
+
+    await user.type(box, '주말 브런치를 강조해서{Shift>}{Enter}{/Shift}짧게')
+    expect(box).toHaveValue('주말 브런치를 강조해서\n짧게')
+    expect(within(panel).getByLabelText('글자 수')).toHaveTextContent('15/500')
+    // 한글 조합 중 Enter — 글자 확정만, 보내지 않는다
+    fireEvent.keyDown(box, { key: 'Enter', isComposing: true })
+    expect(requests.some((r) => r.url === '/v1/ai/suggest-copy')).toBe(false)
+
+    await user.keyboard('{Enter}')
+    const list = await within(panel).findByRole('list', { name: '제안 문구' })
+    expect(requests.find((r) => r.url === '/v1/ai/suggest-copy')?.body).toEqual({
+      section_type: 'HERO_BANNER',
+      field: 'main_title',
+      current_value: '안녕하세요',
+      tone: 'professional',
+      count: 3,
+      instruction: '주말 브런치를 강조해서\n짧게',
+    })
+    // 보낸 요청이 대화에 남고 칸은 비워진다
+    expect(within(panel).getByText(/주말 브런치를 강조해서/)).toBeInTheDocument()
+    expect(box).toHaveValue('')
+    expect(within(panel).queryByLabelText('글자 수')).not.toBeInTheDocument()
+    expect(within(list).getAllByRole('button', { name: '적용' })).toHaveLength(2)
+  })
+
+  it('[AI] 직접 요청 — 빈칸 · 띄어쓰기만은 보내지 않는다', async () => {
+    useFeatureStore.setState({ loaded: true, flags: { DRAG_SECTION_ORDER: true, AI_COPY_SUGGEST: true } } as never)
+    await open()
+    const user = userEvent.setup()
+    await user.click(within(screen.getByRole('toolbar', { name: '캔버스 도구' })).getByRole('button', { name: 'AI' }))
+    const panel = screen.getByRole('region', { name: 'AI 편집' })
+    act(() => useDesignStore.getState().select({ sectionId: 'hero', field: null }, 'canvas'))
+    const box = within(panel).getByRole('textbox', { name: 'AI 에게 요청' })
+    await waitFor(() => expect(box).toBeEnabled())
+    await user.type(box, '   {Enter}')
+    expect(within(panel).getByRole('button', { name: '보내기' })).toBeDisabled()
+    expect(requests.some((r) => r.url === '/v1/ai/suggest-copy')).toBe(false)
+    expect(within(panel).getByText('무엇을 바꿀까요?')).toBeInTheDocument()
+  })
+
+  it('[AI] 말로 꾸미기 (T-392) — 블록을 고르고 요청하면 바뀌는 것 목록 · 미리 보기, 체크를 뺀 줄은 빼고 묶음 하나로 넣는다', async () => {
+    useFeatureStore.setState({ loaded: true, flags: { DRAG_SECTION_ORDER: true, AI_COPY_SUGGEST: true } } as never)
+    server.use(
+      http.post(`${BASE}/v1/ai/studio-edit`, async ({ request }) => {
+        requests.push({ method: 'POST', url: '/v1/ai/studio-edit', body: await request.json() })
+        return HttpResponse.json({
+          success: true,
+          data: {
+            summary: '휴대폰은 한 줄로, 제목은 짧게 바꿨어요',
+            results: [
+              {
+                index: 0,
+                op: 'set_fields',
+                ok: true,
+                reason: null,
+                block: 'b1',
+                section_id: 'hero',
+                after: { main_title: { value: '반가워요', format: 'plain' } },
+              },
+              {
+                index: 1,
+                op: 'set_style',
+                ok: true,
+                reason: null,
+                block: 'b1',
+                section_id: 'hero',
+                after: { pc: { paddingTop: 80 }, mobile: { textAlign: 'left' } },
+              },
+              {
+                index: 2,
+                op: 'publish',
+                ok: false,
+                reason: '공개은(는) AI 가 하지 않아요. 직접 해 주세요.',
+                block: null,
+                section_id: null,
+                after: null,
+              },
+            ],
+            ok_count: 2,
+            rejected_count: 1,
+            usage: { used: 3, limit: 20, remaining: 17 },
+            prompt_version: 'studio-v1',
+          },
+        })
+      }),
+    )
+    await open()
+    const user = userEvent.setup()
+    await user.click(within(screen.getByRole('toolbar', { name: '캔버스 도구' })).getByRole('button', { name: 'AI' }))
+    const panel = screen.getByRole('region', { name: 'AI 편집' })
+    act(() => useDesignStore.getState().select({ sectionId: 'hero', field: null }, 'canvas'))
+    const box = within(panel).getByRole('textbox', { name: 'AI 에게 요청' })
+    await waitFor(() => expect(box).toBeEnabled())
+    expect(box).toHaveAttribute('placeholder', '예) 휴대폰에서는 한 줄에 하나씩, 사진은 크게')
+    const before = useDesignSessionStore.getState().past.length
+
+    await user.type(box, '휴대폰은 왼쪽 정렬, 위 여백 넉넉히{Enter}')
+    const list = await within(panel).findByRole('list', { name: '바뀌는 것' })
+    expect(requests.find((r) => r.url === '/v1/ai/studio-edit')?.body).toEqual({
+      page_id: PAGE.id,
+      section_id: 'hero',
+      instruction: '휴대폰은 왼쪽 정렬, 위 여백 넉넉히',
+    })
+    expect(requests.some((r) => r.url === '/v1/ai/suggest-copy')).toBe(false)
+    expect(within(panel).getByText('휴대폰은 한 줄로, 제목은 짧게 바꿨어요')).toBeInTheDocument()
+    const rows = within(list).getAllByRole('checkbox')
+    expect(rows).toHaveLength(3)
+    expect(within(list).getByText('메인 제목')).toBeInTheDocument()
+    expect(within(list).getByText('PC 위 여백')).toBeInTheDocument()
+    expect(within(list).getByText('휴대폰 정렬')).toBeInTheDocument()
+    // 전 → 후 (지금 값이 없으면 기본, 휴대폰은 위 기기 값을 따른다)
+    expect(list).toHaveTextContent('메인 제목안녕하세요 → 반가워요')
+    expect(list).toHaveTextContent('PC 위 여백기본 → 80px')
+    expect(list).toHaveTextContent('휴대폰 정렬기본 → 왼쪽')
+    // 하지 않은 것은 이유와 함께
+    expect(within(within(panel).getByRole('list', { name: '하지 않은 것' })).getByText(/공개은\(는\) AI 가 하지 않아요/)).toBeInTheDocument()
+
+    // 미리 보기 — 캔버스 띠, 기록 · 저장은 아직 없다
+    expect(useDesignStore.getState().aiPreview).toBe(true)
+    expect(screen.getByText(/AI 제안 미리 보는 중 — 아직 바뀌지 않았어요/)).toBeInTheDocument()
+    expect(useDesignSessionStore.getState().past).toHaveLength(before)
+    expect(useDesignSessionStore.getState().status).toBe('saved')
+
+    // 정렬 줄은 빼고 적용 — 묶음 하나(⌘Z 한 번)
+    await user.click(within(list).getByRole('checkbox', { name: /휴대폰 정렬/ }))
+    await user.click(within(panel).getByRole('button', { name: '적용' }))
+    expect(toastSuccess).toHaveBeenCalledWith('적용했어요 · ⌘Z 한 번이면 모두 되돌려요')
+    expect(useDesignStore.getState().aiPreview).toBe(false)
+    const past = useDesignSessionStore.getState().past
+    expect(past).toHaveLength(before + 1)
+    const op = past.at(-1)?.op as { kind: string; ops: { kind: string; after: unknown }[] }
+    expect(op.kind).toBe('batch')
+    expect(op.ops.map((o) => o.kind)).toEqual(['style', 'fields'])
+    expect(op.ops[0].after).toEqual({ pc: { paddingTop: 80 } })
+    expect(op.ops[1].after).toEqual({ main_title: { value: '반가워요', format: 'plain' } })
+    expect(within(panel).getByText('적용했어요 · ⌘Z 한 번이면 모두 되돌려요.')).toBeInTheDocument()
+    expect(within(panel).queryByRole('button', { name: '적용' })).not.toBeInTheDocument()
+  })
+
+  it('[AI] 말로 꾸미기 — [취소]는 미리 보기를 거두고, [다시 요청]은 요청을 칸에 돌려놓는다 · 실패하면 다시 요청 안내', async () => {
+    useFeatureStore.setState({ loaded: true, flags: { DRAG_SECTION_ORDER: true, AI_COPY_SUGGEST: true } } as never)
+    let fail = false
+    server.use(
+      http.post(`${BASE}/v1/ai/studio-edit`, () =>
+        fail
+          ? HttpResponse.json(
+              { success: false, error: { code: 'INTERNAL_ERROR', message: 'AI 가 답을 만들지 못했어요. 다시 요청해 주세요.' } },
+              { status: 502 },
+            )
+          : HttpResponse.json({
+              success: true,
+              data: {
+                summary: '여백을 넓혔어요',
+                results: [
+                  {
+                    index: 0,
+                    op: 'set_style',
+                    ok: true,
+                    reason: null,
+                    block: 'b1',
+                    section_id: 'hero',
+                    after: { pc: { paddingBottom: 120 } },
+                  },
+                ],
+                ok_count: 1,
+                rejected_count: 0,
+                usage: { used: 3, limit: 20, remaining: 17 },
+                prompt_version: 'studio-v1',
+              },
+            }),
+      ),
+    )
+    await open()
+    const user = userEvent.setup()
+    await user.click(within(screen.getByRole('toolbar', { name: '캔버스 도구' })).getByRole('button', { name: 'AI' }))
+    const panel = screen.getByRole('region', { name: 'AI 편집' })
+    act(() => useDesignStore.getState().select({ sectionId: 'hero', field: null }, 'canvas'))
+    const box = within(panel).getByRole('textbox', { name: 'AI 에게 요청' })
+    await waitFor(() => expect(box).toBeEnabled())
+    const before = useDesignSessionStore.getState().past.length
+
+    await user.type(box, '아래 여백 넓게{Enter}')
+    await within(panel).findByRole('list', { name: '바뀌는 것' })
+    expect(useDesignStore.getState().aiPreview).toBe(true)
+    await user.click(within(panel).getByRole('button', { name: '취소' }))
+    expect(useDesignStore.getState().aiPreview).toBe(false)
+    expect(useDesignSessionStore.getState().past).toHaveLength(before)
+    expect(within(panel).getByText('넣지 않았어요.')).toBeInTheDocument()
+
+    await user.type(box, '아래 여백 더{Enter}')
+    await waitFor(() => expect(within(panel).getAllByRole('list', { name: '바뀌는 것' })).toHaveLength(2))
+    await user.click(within(panel).getByRole('button', { name: '다시 요청' }))
+    expect(box).toHaveValue('아래 여백 더')
+    expect(useDesignStore.getState().aiPreview).toBe(false)
+
+    fail = true
+    await user.clear(box)
+    await user.type(box, '또{Enter}')
+    expect(await within(panel).findByText('AI 가 답을 만들지 못했어요. 다시 요청해 주세요.')).toBeInTheDocument()
+    expect(useDesignSessionStore.getState().past).toHaveLength(before)
+  })
+
+  it('[미디어] — 이 페이지 사진 목록, 사진 칸을 고르고 누르면 그 사진으로', async () => {
+    sections = [
+      section('hero', {
+        label: '메인 배너',
+        settings: [
+          setting('main_title', '안녕하세요'),
+          setting('hero_image_url', 'https://img.test/a.webp'),
+          setting('side_image_url', 'https://img.test/c.webp'),
+          setting('cards', JSON.stringify([{ title: '하나', image_url: 'https://img.test/b.webp' }])),
+        ],
+      }),
+    ]
+    await open()
+    const user = await openPanel('미디어')
+    const photos = screen.getByRole('list', { name: '사진' })
+    expect(within(photos).getAllByRole('button')).toHaveLength(3)
+    await user.click(within(photos).getByRole('button', { name: /b\.webp/ }))
+    expect(toastInfo).toHaveBeenCalledWith('사진이 있는 블록을 먼저 골라 주세요.')
+
+    act(() => useDesignStore.getState().select({ sectionId: 'hero', field: 'hero_image_url' }, 'canvas'))
+    expect(within(photos).getAllByRole('button')[0]).toHaveAttribute('aria-pressed', 'true')
+    await user.click(within(photos).getByRole('button', { name: /b\.webp/ }))
+    expect(useDesignSessionStore.getState().past.at(-1)?.op).toMatchObject({
+      kind: 'fields',
+      after: { hero_image_url: { value: 'https://img.test/b.webp' } },
+    })
+
+    // 칸 표시가 없는 템플릿 — 블록만 골라도 사진 칸을 여기서 고른다 (목록 안 사진도)
+    act(() => useDesignStore.getState().select({ sectionId: 'hero', field: null }, 'tree'))
+    const choose = screen.getByRole('combobox', { name: '바꿀 사진 칸' })
+    expect(within(choose).getAllByRole('option').map((o) => o.getAttribute('value'))).toEqual([
+      'hero_image_url',
+      'side_image_url',
+      'cards.0.image_url',
+    ])
+    await user.selectOptions(choose, 'cards.0.image_url')
+    await user.click(within(photos).getByRole('button', { name: /c\.webp/ }))
+    expect(useDesignSessionStore.getState().past.at(-1)?.op).toMatchObject({ kind: 'fields', sectionId: 'hero' })
+    expect(Object.keys((useDesignSessionStore.getState().past.at(-1)?.op as { after: object }).after)).toEqual(['cards'])
+  })
+})
+
+describe('블록 사이 ＋ · 잠긴 영역 · 깜빡임 (T-378a)', () => {
+  const NEW = section('fresh', { label: '새 소개', section_type: 'INTRO', display_order: 2 })
+
+  beforeEach(() => {
+    server.use(
+      http.post(`${BASE}/v1/sections`, async ({ request }) => {
+        requests.push({ method: 'POST', url: '/v1/sections', body: await request.json() })
+        sections = [...sections, NEW]
+        return HttpResponse.json({ success: true, data: NEW }, { status: 201 })
+      })
+    )
+  })
+
+  const ready = async () => {
+    renderAt('/admin/pages/about/design')
+    const frame = await canvas()
+    fromCanvas(frame, designMessage('ready'))
+    return frame
+  }
+
+  it('도우미 — 맨 위 단계에서 고른 섹션 바로 아래 · 맨 위로, 하위면 그 바깥 섹션 아래', () => {
+    const child = section('child', { parent_section_id: 'hero' })
+    const list = [HERO, child, INTRO, NEW]
+    expect(topAncestor(list, 'child')).toBe('hero')
+    expect(placeAfter(list, 'fresh', 'hero')?.map((i) => i.id)).toEqual(['hero', 'child', 'fresh', 'intro'])
+    expect(placeAfter(list, 'fresh', 'child')?.map((i) => i.id)).toEqual(['hero', 'child', 'fresh', 'intro'])
+    expect(placeAfter(list, 'fresh', null)?.map((i) => i.id)).toEqual(['fresh', 'hero', 'child', 'intro'])
+    // 이미 그 자리 · 모르는 id
+    expect(placeAfter(list, 'fresh', 'intro')).toBeNull()
+    expect(placeAfter(list, 'nope', 'hero')).toBeNull()
+  })
+
+  it('캔버스 ＋ — 그 자리 안내로 창을 열고, 넣은 블록을 그 자리로 옮겨 고른 뒤 깜빡인다', async () => {
+    const user = userEvent.setup()
+    const frame = await ready()
+    fromCanvas(frame, designMessage('insert', 'hero'))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByTestId('add-place')).toHaveTextContent('‘메인 배너’ 아래에 넣어요.')
+    await user.click(within(dialog).getByRole('radio', { name: /소개/ }))
+    await user.click(within(dialog).getByRole('button', { name: '추가' }))
+
+    await waitFor(() =>
+      expect(requests.find((r) => r.url === '/v1/pages/structure')?.body).toMatchObject({
+        items: [{ id: 'hero' }, { id: 'fresh' }, { id: 'intro' }],
+      })
+    )
+    expect(toastSuccess).toHaveBeenCalledWith("'새 소개' 섹션을 추가했습니다. ‘메인 배너’ 아래에 넣어요.")
+    await waitFor(() => expect(useDesignStore.getState().selection.sectionId).toBe('fresh'))
+    // 넣은 직후 기록은 비운다 — ⌘Z 로 서버가 만든 섹션을 되돌리지 않게
+    expect(useDesignSessionStore.getState().past).toHaveLength(0)
+    expect(useDesignStore.getState().flashRequest?.id).toBe('fresh')
+
+    // 다시 그린 캔버스가 준비되면 깜빡임을 보낸다
+    const again = await canvas()
+    const post = vi.spyOn(again.contentWindow!, 'postMessage')
+    fromCanvas(again, designMessage('ready'))
+    await waitFor(() => expect(post).toHaveBeenCalledWith(designMessage('flash', 'fresh'), CLIENT))
+  })
+
+  it('맨 위 ＋ 는 맨 위 안내, 한도가 차면 창 대신 이유', async () => {
+    const frame = await ready()
+    fromCanvas(frame, designMessage('insert', null))
+    expect(await screen.findByTestId('add-place')).toHaveTextContent('이 페이지 맨 위에 넣어요.')
+    cleanup()
+
+    limits = { ...limits, can_add: false, reason: '이 요금제는 블록을 10개까지 넣을 수 있어요.' }
+    const full = await ready()
+    await screen.findByRole('tree', { name: '페이지 구조' })
+    await waitFor(() => expect(screen.queryByRole('button', { name: '섹션 추가' })).toBeNull())
+    fromCanvas(full, designMessage('insert', 'hero'))
+    await waitFor(() => expect(toastInfo).toHaveBeenCalledWith('이 요금제는 블록을 10개까지 넣을 수 있어요.'))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('보기 전용 계정은 ＋ 를 보내도 창이 열리지 않는다', async () => {
+    useAuthStore.setState({ user: { role: 'TENANT_VIEWER' } } as never)
+    const frame = await ready()
+    fromCanvas(frame, designMessage('insert', 'hero'))
+    await act(() => new Promise((r) => setTimeout(r, 50)))
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('머리글 · 바닥글을 누르면 고칠 곳을 알려 준다', async () => {
+    const frame = await ready()
+    fromCanvas(frame, designMessage('locked', null, null, { value: 'header' }))
+    expect(toastInfo).toHaveBeenLastCalledWith(expect.stringContaining('메뉴는 왼쪽 [페이지]에서'))
+    fromCanvas(frame, designMessage('locked', null, null, { value: 'footer' }))
+    expect(toastInfo).toHaveBeenLastCalledWith(expect.stringContaining('바닥글은 모든 페이지에'))
+  })
+
+  it('레이어 — 공통 블록 · 지울 수 없는 블록 표시', async () => {
+    sections = [{ ...HERO, block_id: 'b1' }, INTRO]
+    limits = { ...limits, deletable_types: ['HERO_BANNER'] }
+    await ready()
+    const tree = screen.getByRole('tree', { name: '페이지 구조' })
+    const hero = within(tree).getByRole('button', { name: /^메인 배너\s?공통 블록$/ })
+    expect(hero).toHaveTextContent('공통 블록')
+    expect(hero).not.toHaveTextContent('잠김')
+    expect(await within(tree).findByRole('button', { name: /^소개\s?숨김\s?잠김 · 지울 수 없음$/ })).toBeInTheDocument()
+  })
+})
+
+describe('배치 아이콘 · 글자 스타일 (T-378b)', () => {
+  const ready = async () => {
+    renderAt('/admin/pages/about/design')
+    const frame = await canvas()
+    const post = vi.spyOn(frame.contentWindow!, 'postMessage')
+    fromCanvas(frame, designMessage('ready'))
+    return { frame, post }
+  }
+  const styleWrites = () => requests.filter((r) => r.url.endsWith('/style'))
+  const lastOp = () => useDesignSessionStore.getState().past.at(-1)?.op as { after: Record<string, unknown> } | undefined
+
+  it('정렬 · 위아래 여백 아이콘 — 지금 값 글자, 같은 것을 다시 누르면 기본', async () => {
+    const user = userEvent.setup()
+    await ready()
+    await user.click(within(screen.getByRole('tree')).getByRole('button', { name: /^메인 배너$/ }))
+    await user.click(screen.getByRole('tab', { name: '모양' }))
+    // 정렬 칸은 아이콘으로 옮겼다
+    expect(screen.queryByLabelText('글자 정렬')).toBeNull()
+    const layout = screen.getByRole('region', { name: '배치' })
+    expect(within(layout).getByText('정렬 · 디자인 기본')).toBeInTheDocument()
+    await user.click(within(layout).getByRole('button', { name: '가운데 정렬' }))
+    expect(within(layout).getByRole('button', { name: '가운데 정렬' })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(layout).getByText('정렬 · 가운데')).toBeInTheDocument()
+    await user.click(within(layout).getByRole('button', { name: /넓게/ }))
+    expect(within(layout).getByText('여백 · 넓게 (위 120px · 아래 120px)')).toBeInTheDocument()
+    expect(lastOp()?.after).toEqual({ pc: { textAlign: 'center', paddingTop: 120, paddingBottom: 120 } })
+    // 위 여백 숫자 칸은 그대로 — 아이콘 값과 같다
+    expect(screen.getByLabelText('위 여백')).toHaveValue(120)
+    await user.click(within(layout).getByRole('button', { name: /넓게/ }))
+    expect(within(layout).getByText('여백 · 디자인 기본')).toBeInTheDocument()
+
+    // 휴대폰은 PC 값을 따르다가 고르면 휴대폰에만
+    await user.click(screen.getByRole('radio', { name: '모바일' }))
+    expect(within(layout).getByText('정렬 · 가운데 (PC 값)')).toBeInTheDocument()
+    await user.click(within(layout).getByRole('button', { name: '왼쪽 정렬' }))
+    expect(lastOp()?.after).toEqual({ pc: { textAlign: 'center' }, mobile: { textAlign: 'left' } })
+    await waitFor(() => expect(styleWrites().length).toBeGreaterThan(0), { timeout: 3000 })
+  })
+
+  it('글 하나를 고르면 텍스트 — 굵게 · 글꼴 · 크기(PC · 휴대폰) · 템플릿 색 견본, 저장은 그 글에만', async () => {
+    const user = userEvent.setup()
+    const { frame, post } = await ready()
+    fromCanvas(frame, designMessage('palette', null, null, { value: JSON.stringify(['#0066ff', 'red', '#111111']) }))
+    // 블록만 고르면 텍스트 구역은 없다
+    await user.click(within(screen.getByRole('tree')).getByRole('button', { name: /^메인 배너$/ }))
+    await user.click(screen.getByRole('tab', { name: '모양' }))
+    expect(screen.queryByRole('region', { name: '텍스트' })).toBeNull()
+
+    fromCanvas(frame, designMessage('select', 'hero', 'main_title'))
+    await user.click(screen.getByRole('tab', { name: '모양' }))
+    const text = await screen.findByRole('region', { name: '텍스트' })
+    expect(within(text).getByText('메인 제목')).toBeInTheDocument()
+    await user.click(within(text).getByRole('button', { name: '굵게' }))
+    expect(within(text).getByRole('button', { name: '굵게' })).toHaveAttribute('aria-pressed', 'true')
+    await user.selectOptions(within(text).getByRole('combobox', { name: '글꼴' }), 'serif')
+    await user.type(within(text).getByLabelText('크기 (PC)'), '50')
+    // 견본은 #RRGGBB 만
+    const swatches = within(within(text).getByRole('group', { name: '글자색' })).getAllByRole('button')
+    expect(swatches.map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['기본', '색 #0066ff', '색 #111111'])
+    await user.click(within(text).getByRole('button', { name: '색 #0066ff' }))
+    expect(lastOp()?.after).toEqual({
+      text: { main_title: { pc: { bold: true, font: 'serif', size: 50, color: '#0066ff' } } },
+    })
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(
+        designMessage('style', 'hero', null, {
+          value: JSON.stringify({ text: { main_title: { pc: { bold: true, font: 'serif', size: 50, color: '#0066ff' } } } }),
+        }),
+        CLIENT
+      )
+    )
+
+    // 휴대폰 — PC 크기를 줄인 자동 값을 보여 주고, 정하면 휴대폰에만
+    await user.click(screen.getByRole('radio', { name: '모바일' }))
+    const mobileSize = within(screen.getByRole('region', { name: '텍스트' })).getByLabelText('크기 (휴대폰)')
+    expect(mobileSize).toHaveAttribute('placeholder', '40 (자동)')
+    await user.type(mobileSize, '28')
+    expect((lastOp()?.after.text as Record<string, unknown>).main_title).toMatchObject({ mobile: { size: 28 } })
+
+    // ⌘B 로 끄기 — 입력칸 밖에서만
+    await user.click(screen.getByRole('radio', { name: 'PC' }))
+    act(() => {
+      ;(document.activeElement as HTMLElement | null)?.blur()
+    })
+    fireEvent.keyDown(window, { key: 'b', metaKey: true })
+    expect((lastOp()?.after.text as Record<string, { pc: object }>).main_title.pc).toMatchObject({ bold: false })
+
+    await user.click(within(screen.getByRole('region', { name: '텍스트' })).getByRole('button', { name: '디자인 기본으로' }))
+    expect(lastOp()?.after).toEqual({})
+    await waitFor(() => expect(styleWrites().length).toBeGreaterThan(0), { timeout: 3000 })
+  })
+
+  it('사진 칸 · 목록 묶음을 고르면 텍스트 구역이 없다', async () => {
+    const user = userEvent.setup()
+    sections = [
+      section('hero', {
+        label: '메인 배너',
+        settings: [
+          setting('main_title', '안녕하세요'),
+          setting('hero_image_url', 'https://img.test/a.webp'),
+          setting('cards', JSON.stringify([{ title: '하나' }])),
+        ],
+      }),
+      INTRO,
+    ]
+    const { frame } = await ready()
+    for (const field of ['hero_image_url', 'cards']) {
+      fromCanvas(frame, designMessage('select', 'hero', field))
+      await user.click(screen.getByRole('tab', { name: '모양' }))
+      expect(screen.queryByRole('region', { name: '텍스트' })).toBeNull()
+    }
+    fromCanvas(frame, designMessage('select', 'hero', 'cards.0.title'))
+    await user.click(screen.getByRole('tab', { name: '모양' }))
+    expect(await screen.findByRole('region', { name: '텍스트' })).toHaveTextContent('카드 1 · 제목')
+  })
+})
+
+describe('기본 블록 버튼 · 구분선 · 이미지 (T-378c)', () => {
+  const BUTTON = section('btn', {
+    label: '버튼',
+    section_type: 'CONTENT_BLOCK',
+    settings: [
+      setting('layout', 'common-button'),
+      setting('button_label', '자세히 보기'),
+      setting('button_url', '/'),
+      setting('button_size', 'md'),
+    ],
+  })
+  const IMAGE = section('img', {
+    label: '이미지',
+    section_type: 'CONTENT_BLOCK',
+    settings: [setting('layout', 'common-image'), setting('image_url', ''), setting('photo_ratio', '4:3')],
+  })
+  const ready = async () => {
+    templateRenderer = 'code'
+    renderAt('/admin/pages/about/design')
+    const frame = await canvas()
+    fromCanvas(frame, designMessage('ready'))
+    return frame
+  }
+  const lastOp = () =>
+    useDesignSessionStore.getState().past.at(-1)?.op as
+      | { kind: string; sectionId: string; after: Record<string, { value: string }> }
+      | undefined
+  const openShape = async (user: ReturnType<typeof userEvent.setup>, name: RegExp) => {
+    await user.click(within(screen.getByRole('tree')).getByRole('button', { name }))
+    await user.click(screen.getByRole('tab', { name: '모양' }))
+    return screen.getByRole('group', { name: '블록 모양' })
+  }
+
+  it('버튼 — 크기 · 폭 · 모양 단추, 누르면 전화 · 페이지 고르기, 틀린 번호는 안내만', async () => {
+    const user = userEvent.setup()
+    sections = [BUTTON, INTRO]
+    await ready()
+    const shape = await openShape(user, /^버튼$/)
+    const size = within(shape).getByRole('group', { name: '크기' })
+    expect(within(size).getByRole('button', { name: '보통' })).toHaveAttribute('aria-pressed', 'true')
+    await user.click(within(size).getByRole('button', { name: '크게' }))
+    expect(lastOp()).toMatchObject({ kind: 'fields', sectionId: 'btn', after: { button_size: { value: 'lg' } } })
+    // 처음 값이 없던 칸(폭)도 쓴다
+    await user.click(within(within(shape).getByRole('group', { name: '폭' })).getByRole('button', { name: '가득' }))
+    expect(lastOp()?.after).toEqual({ button_width: { value: 'full', format: 'plain' } })
+
+    // 모양 칸은 레이어에 보이지 않는다 — 버튼 문구 · 주소만
+    const tree = within(screen.getByRole('tree'))
+    expect(tree.queryByRole('button', { name: /button_size|button_shape/ })).toBeNull()
+    expect(tree.getByRole('button', { name: '버튼 문구' })).toBeInTheDocument()
+    await user.selectOptions(within(shape).getByLabelText('누르면'), 'tel')
+    await user.type(within(shape).getByLabelText('전화번호'), '12{Enter}')
+    expect(within(shape).getByText('전화번호를 숫자로 넣어 주세요.')).toBeInTheDocument()
+    await user.clear(within(shape).getByLabelText('전화번호'))
+    await user.type(within(shape).getByLabelText('전화번호'), '02-123-4567{Enter}')
+    expect(lastOp()?.after).toEqual({ button_url: { value: 'tel:021234567', format: 'plain' } })
+
+    await user.selectOptions(within(shape).getByLabelText('누르면'), 'page')
+    await user.selectOptions(within(shape).getByLabelText('이동할 페이지'), '/about')
+    expect(lastOp()?.after).toEqual({ button_url: { value: '/about', format: 'plain' } })
+    await waitFor(() => expect(requests.some((r) => r.url === '/v1/edit/batch-save')).toBe(true), { timeout: 3000 })
+  })
+
+  it('캔버스 손잡이 값 — 맞는 값만 기록하고, 틀린 값은 다시 그리기만', async () => {
+    sections = [IMAGE, INTRO]
+    const frame = await ready()
+    fromCanvas(frame, designMessage('setting', 'img', 'photo_ratio', { value: '16:9' }))
+    await waitFor(() => expect(lastOp()?.after).toEqual({ photo_ratio: { value: '16:9', format: 'plain' } }))
+    const before = useDesignSessionStore.getState().past.length
+    fromCanvas(frame, designMessage('setting', 'img', 'photo_ratio', { value: '2:1' }))
+    fromCanvas(frame, designMessage('setting', 'img', 'image_url', { value: 'https://evil.test/a.png' }))
+    fromCanvas(frame, designMessage('setting', 'intro', 'photo_ratio', { value: '1:1' }))
+    expect(useDesignSessionStore.getState().past).toHaveLength(before)
+  })
+
+  it('구분선 · 이미지 — 블록 모양 단추, 다른 블록에는 없다', async () => {
+    const user = userEvent.setup()
+    sections = [
+      section('div', { label: '구분선', section_type: 'CONTENT_BLOCK', settings: [setting('layout', 'common-divider')] }),
+      IMAGE,
+      HERO,
+    ]
+    await ready()
+    let shape = await openShape(user, /^구분선$/)
+    await user.click(within(within(shape).getByRole('group', { name: '두께' })).getByRole('button', { name: '굵게' }))
+    expect(lastOp()?.after).toEqual({ divider_weight: { value: 'thick', format: 'plain' } })
+    shape = await openShape(user, /^이미지$/)
+    expect(within(shape).getByRole('heading', { name: '이미지' })).toBeInTheDocument()
+    await user.click(within(within(shape).getByRole('group', { name: '모서리' })).getByRole('button', { name: '둥글게' }))
+    expect(lastOp()?.after).toEqual({ photo_radius: { value: '24', format: 'plain' } })
+    // 다른 블록에는 없다
+    await user.click(within(screen.getByRole('tree')).getByRole('button', { name: /^메인 배너$/ }))
+    await user.click(screen.getByRole('tab', { name: '모양' }))
+    expect(screen.queryByRole('group', { name: '블록 모양' })).toBeNull()
+  })
+})
+
+describe('템플릿 안 글 · 버튼 옮기기 (T-384a, 스튜디오 기획 2장 2번)', () => {
+  const ready = async () => {
+    renderAt('/admin/pages/about/design')
+    const frame = await canvas()
+    const post = vi.spyOn(frame.contentWindow!, 'postMessage')
+    fromCanvas(frame, designMessage('ready'))
+    return { frame, post }
+  }
+  const lastOp = () =>
+    useDesignSessionStore.getState().past.at(-1)?.op as { label: string; after: Record<string, unknown> } | undefined
+  const moved = (x: number, y: number, device: 'pc' | 'mobile' = 'pc') =>
+    designMessage('move', 'hero', 'main_title', { value: JSON.stringify({ x, y, device }) })
+
+  it('올리바 — 캔버스에 끌기를 켜고, 끌어 놓은 거리를 그 글에 저장 · ⌘Z', async () => {
+    templateRenderer = 'code'
+    templateCode = 'TPL_OLIVA'
+    const user = userEvent.setup()
+    const { frame, post } = await ready()
+    await waitFor(() => expect(post).toHaveBeenCalledWith(designMessage('move', null, null, { value: 'on' }), CLIENT))
+
+    fromCanvas(frame, moved(24, -12))
+    expect(lastOp()).toMatchObject({ label: '메인 배너 · 메인 제목 옮김', after: { move: { main_title: { pc: { x: 24, y: -12 } } } } })
+    // 저장 전에도 캔버스에 바로
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(
+        designMessage('style', 'hero', null, { value: JSON.stringify({ move: { main_title: { pc: { x: 24, y: -12 } } } }) }),
+        CLIENT
+      )
+    )
+    // 오른쪽 위치 — 지금 거리, 휴대폰은 PC 를 따라 줄어든다 (모의 서버 저장 응답에는 모양이 없어 저장 전에 본다)
+    fromCanvas(frame, designMessage('select', 'hero', 'main_title'))
+    await user.click(screen.getByRole('tab', { name: '모양' }))
+    const place = await screen.findByRole('region', { name: '위치' })
+    expect(within(place).getByText(/옮김 · 오른쪽 24 · 위 12px/)).toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: '모바일' }))
+    const mobile = screen.getByRole('region', { name: '위치' })
+    expect(within(mobile).getByText(/PC 배치를 따라 화면 폭만큼 줄여서/)).toBeInTheDocument()
+    expect(within(mobile).queryByRole('button', { name: 'PC 배치 따르기' })).toBeNull()
+    await user.click(within(mobile).getByRole('button', { name: /원래 자리로/ }))
+    expect(lastOp()?.after).toEqual({ move: { main_title: { pc: { x: 24, y: -12 }, mobile: { x: 0, y: 0 } } } })
+    expect(within(mobile).getByText('휴대폰에서는 원래 자리')).toBeInTheDocument()
+    await user.click(within(mobile).getByRole('button', { name: 'PC 배치 따르기' }))
+    expect(lastOp()?.after).toEqual({ move: { main_title: { pc: { x: 24, y: -12 } } } })
+
+    // PC [원래 자리로] 는 그 글의 거리를 모두 지운다
+    await user.click(screen.getByRole('radio', { name: 'PC' }))
+    await user.click(within(screen.getByRole('region', { name: '위치' })).getByRole('button', { name: /원래 자리로/ }))
+    expect(lastOp()?.after).toEqual({})
+    expect(within(screen.getByRole('region', { name: '위치' })).getByText('원래 자리')).toBeInTheDocument()
+    await waitFor(() => expect(requests.some((r) => r.url === '/v1/sections/hero/style')).toBe(true), { timeout: 3000 })
+  })
+
+  it('다른 템플릿 · 옮길 수 없는 칸 · 틀린 값은 저장하지 않는다', async () => {
+    templateRenderer = 'code'
+    // 켜지 않은 코드형 템플릿 (새로 들어온 템플릿은 화면 확인 뒤 켠다)
+    templateCode = 'TPL_NEW'
+    toastInfo.mockClear()
+    const user = userEvent.setup()
+    const { frame, post } = await ready()
+    await waitFor(() => expect(post).toHaveBeenCalledWith(designMessage('move', null, null, { value: 'off' }), CLIENT))
+    fromCanvas(frame, moved(10, 0))
+    expect(toastInfo).toHaveBeenCalledWith('이 칸은 옮길 수 없어요. 연결한 콘텐츠 · 게시판 글은 제자리에 둬요.')
+    expect(useDesignSessionStore.getState().past).toHaveLength(0)
+    // 켜지 않은 템플릿은 위치 구역이 없다
+    fromCanvas(frame, designMessage('select', 'hero', 'main_title'))
+    await user.click(screen.getByRole('tab', { name: '모양' }))
+    await screen.findByRole('region', { name: '텍스트' })
+    expect(screen.queryByRole('region', { name: '위치' })).toBeNull()
+  })
+
+  it.each(['TPL_DYNA', 'TPL_LUMA'])('%s 도 켜져 있다 (T-384c)', async (code) => {
+    templateRenderer = 'code'
+    templateCode = code
+    const { frame, post } = await ready()
+    await waitFor(() => expect(post).toHaveBeenCalledWith(designMessage('move', null, null, { value: 'on' }), CLIENT))
+    fromCanvas(frame, moved(24, -12))
+    expect(lastOp()?.after).toEqual({ move: { main_title: { pc: { x: 24, y: -12 } } } })
+  })
+
+  it('올리바여도 너무 먼 거리 · 사진 칸은 받지 않는다', async () => {
+    templateRenderer = 'code'
+    templateCode = 'TPL_OLIVA'
+    toastInfo.mockClear()
+    const { frame } = await ready()
+    fromCanvas(frame, moved(5000, 0))
+    fromCanvas(frame, designMessage('move', 'hero', 'hero_image_url', { value: JSON.stringify({ x: 1, y: 1, device: 'pc' }) }))
+    expect(toastInfo).toHaveBeenCalledTimes(2)
+    expect(useDesignSessionStore.getState().past).toHaveLength(0)
+  })
+})
+
+describe('섹션 위에 얹은 요소 (T-384b, 스튜디오 기획 2장 2번)', () => {
+  const PLACED = section('placed', {
+    label: '제목',
+    section_type: 'CONTENT_BLOCK',
+    parent_section_id: 'hero',
+    display_order: 1,
+    settings: [setting('layout', 'common-heading'), setting('title', '얹은 제목')],
+    style: { place: { pc: { x: 480, y: 40, w: 480 } } },
+  })
+  const ready = async () => {
+    renderAt('/admin/pages/about/design')
+    const frame = await canvas()
+    const post = vi.spyOn(frame.contentWindow!, 'postMessage')
+    fromCanvas(frame, designMessage('ready'))
+    return { frame, post }
+  }
+  const lastOp = () =>
+    useDesignSessionStore.getState().past.at(-1)?.op as { label: string; key: string; after: Record<string, unknown> } | undefined
+  const placed = (id: string, box: Record<string, unknown>) =>
+    designMessage('place', id, null, { value: JSON.stringify(box) })
+
+  it('올리바 — 끌어 놓은 자리를 그 요소에 저장 · 휴대폰은 따로, 위치 구역에 보인다', async () => {
+    templateRenderer = 'code'
+    templateCode = 'TPL_OLIVA'
+    sections = [HERO, PLACED, INTRO]
+    const user = userEvent.setup()
+    const { frame } = await ready()
+    fromCanvas(frame, placed('placed', { x: 600, y: 80, w: 360, device: 'pc' }))
+    expect(lastOp()).toMatchObject({
+      key: 'place.pc',
+      label: '제목 옮김',
+      after: { place: { pc: { x: 600, y: 80, w: 360 } } },
+    })
+    fromCanvas(frame, placed('placed', { x: 16, y: 20, w: 200, device: 'mobile' }))
+    expect(lastOp()?.after).toEqual({ place: { pc: { x: 600, y: 80, w: 360 }, mobile: { x: 16, y: 20, w: 200 } } })
+
+    // 오른쪽 위치 — 얹은 요소 안 글을 골라도 글 옮기기 대신 상자 자리
+    fromCanvas(frame, designMessage('select', 'placed', 'title'))
+    await user.click(screen.getByRole('tab', { name: '모양' }))
+    const region = await screen.findByRole('region', { name: '위치' })
+    expect(within(region).getByText('X 600 · Y 80 · 폭 360')).toBeInTheDocument()
+    await user.click(screen.getByRole('radio', { name: /^모바일$/ }))
+    const mobile = screen.getByRole('region', { name: '위치' })
+    expect(within(mobile).getByText(/휴대폰에서 따로 놓음/)).toBeInTheDocument()
+    await user.click(within(mobile).getByRole('button', { name: 'PC 배치 따르기' }))
+    expect(lastOp()?.after).toEqual({ place: { pc: { x: 600, y: 80, w: 360 } } })
+  })
+
+  it('얹은 요소가 아니거나 · 다른 템플릿 · 틀린 값은 저장하지 않는다', async () => {
+    templateRenderer = 'code'
+    templateCode = 'TPL_OLIVA'
+    sections = [HERO, PLACED, INTRO]
+    const { frame } = await ready()
+    fromCanvas(frame, placed('hero', { x: 1, y: 1, device: 'pc' }))
+    fromCanvas(frame, placed('placed', { x: 5000, y: 1, device: 'pc' }))
+    fromCanvas(frame, placed('placed', { x: 1, y: 1, w: 4, device: 'pc' }))
+    expect(useDesignSessionStore.getState().past).toHaveLength(0)
+  })
+
+  it('[요소] 탭 — 고른 섹션 위에 얹고 [되돌리기]', async () => {
+    templateRenderer = 'code'
+    templateCode = 'TPL_OLIVA'
+    toastAction.mockClear()
+    const user = userEvent.setup()
+    let body: unknown = null
+    server.use(
+      http.post(`${BASE}/v1/sections/:id/placed`, async ({ request, params }) => {
+        body = { parent: params.id, ...((await request.json()) as object) }
+        sections = [HERO, PLACED, INTRO]
+        return HttpResponse.json({ success: true, data: PLACED }, { status: 201 })
+      })
+    )
+    useDesignStore.setState({ leftPanel: 'elem' })
+    const { frame } = await ready()
+    const panel = await screen.findByRole('region', { name: '섹션 위에 얹기' })
+    // 섹션을 고르기 전에는 못 누른다
+    expect(within(panel).getByRole('button', { name: '제목' })).toBeDisabled()
+    fromCanvas(frame, designMessage('select', 'hero', null))
+    expect(await within(panel).findByText('‘메인 배너’')).toBeInTheDocument()
+    await user.click(within(panel).getByRole('button', { name: '제목' }))
+    await waitFor(() =>
+      expect(body).toEqual({ parent: 'hero', layout: 'common-heading', place: { pc: { x: 480, y: 40, w: 480 } } })
+    )
+    await waitFor(() => expect(useDesignStore.getState().selection.sectionId).toBe('placed'))
+    expect(toastAction).toHaveBeenCalledWith(
+      '‘메인 배너’ 위에 제목 요소를 얹었어요. 캔버스에서 끌어 옮겨요.',
+      expect.objectContaining({ label: '되돌리기' }),
+      expect.anything()
+    )
+  })
+
+  it('켜지 않은 템플릿은 얹기 대신 안내', async () => {
+    templateRenderer = 'code'
+    templateCode = 'TPL_NEW'
+    useDesignStore.setState({ leftPanel: 'elem' })
+    await ready()
+    expect(await screen.findByText(/지금 디자인\(템플릿\)에서는 아직 쓸 수 없어요/)).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: '섹션 위에 얹기' })).toBeNull()
   })
 })

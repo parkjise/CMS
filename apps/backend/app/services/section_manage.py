@@ -15,6 +15,7 @@ import json
 import uuid
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import func, select, update
@@ -131,6 +132,10 @@ class SectionTypeError(ValueError):
     """지원하지 않는 섹션 종류 · 템플릿 — 400."""
 
 
+class PlacedParentError(LookupError):
+    """얹을 섹션이 없거나 얹을 수 없는 섹션 (T-384b)"""
+
+
 class PageNotFoundError(LookupError):
     """섹션을 넣을 페이지가 없다 (지운 · 없는 · 스위치 꺼짐) — 404."""
 
@@ -235,11 +240,191 @@ COMMON_LAYOUTS: tuple[str, ...] = (
     "common-form",
     "common-org",
     "common-team",
+    # 구분선 · 이미지 (T-378c, 스튜디오 기획 4장)
+    "common-divider",
+    "common-image",
+    # 빈 섹션 (T-384b, 스튜디오 기획 2장 2번) — 높이만 있는 빈 자리, 요소를 얹는 바탕
+    "common-spacer",
 )
+
+# 기본 블록 (T-378c) — 버튼 · 구분선 · 이미지. 코드형 템플릿의 모든 페이지(기본 · 직접 ·
+# 공통)에 넣을 수 있다. 공통 블록이라 템플릿을 바꿔도 남는다 (T-359)
+BASIC_LAYOUTS: tuple[str, ...] = (
+    "common-button",
+    "common-divider",
+    "common-image",
+    "common-spacer",
+)
+
+# 기본 블록 칸 값 — 홈페이지 CommonBasic.tsx · 관리자 basicBlock.ts 와 같게
+BUTTON_SIZES = ("sm", "md", "lg", "xl")
+BUTTON_WIDTHS = ("auto", "wide", "full")
+BUTTON_SHAPES = ("fill", "outline")
+DIVIDER_WEIGHTS = ("thin", "thick")
+DIVIDER_LENGTHS = ("short", "full")
+PHOTO_RATIOS = ("16:9", "4:3", "1:1", "3:4")
+PHOTO_WIDTHS = ("full", "wide", "center", "small")
+PHOTO_FOCUSES = ("top", "center", "bottom")
+SPACER_HEIGHTS = ("sm", "md", "lg")
+
+# 섹션 위에 얹는 요소 (T-384b) — 제목 · 텍스트 · 버튼 · 이미지 · 구분선. 상위 섹션의
+# 하위 블록이고 자리는 style.place. 한 섹션에 이만큼까지
+PLACED_LAYOUTS: tuple[str, ...] = (
+    "common-heading",
+    "common-richtext",
+    "common-button",
+    "common-image",
+    "common-divider",
+)
+PLACED_MAX = 20
 
 
 def is_common_layout(layout: str | None) -> bool:
     return layout in COMMON_LAYOUTS
+
+
+async def _is_common_page(db: AsyncSession, tenant_id: UUID, page_key: str) -> bool:
+    """공통 페이지 (T-359) — 이전 템플릿에서 같은 주소로 남긴 페이지 (스위치 무관)"""
+    found = await db.execute(
+        select(Page.id).where(
+            Page.tenant_id == tenant_id,
+            Page.page_key == page_key,
+            Page.origin == "COMMON",
+            Page.deleted_at.is_(None),
+        )
+    )
+    return found.scalar() is not None
+
+
+# 공통 블록 처음 값 (T-359c) — 어느 템플릿에서나 같은 글. 사진은 고객이 넣는다.
+# 목록은 항목 두세 개로 [항목 추가]가 같은 모양을 따라가게
+_STARTER_BODY = [
+    {
+        "type": "paragraph",
+        "content": [{"type": "text", "text": "여기에 내용을 적어 주세요."}],
+    }
+]
+COMMON_STARTERS: dict[str, dict[str, Any]] = {
+    "common-heading": {
+        "eyebrow": "TITLE",
+        "title": "제목을 입력하세요",
+        "subtitle": "",
+    },
+    "common-richtext": {"title": "", "body": _STARTER_BODY},
+    "common-media": {
+        "title": "제목을 입력하세요",
+        "image_url": "",
+        "image_alt": "",
+        "body": "여기에 내용을 적어 주세요.",
+        "image_side": "right",
+    },
+    "common-button": {
+        "button_label": "자세히 보기",
+        "button_url": "/",
+        "button_size": "md",
+        "button_width": "auto",
+        "button_shape": "fill",
+    },
+    # 칸 이름에 image 를 넣지 않는다 — 서버가 사진 주소 칸으로 본다 (edit._value_type)
+    "common-divider": {"divider_weight": "thin", "divider_length": "full"},
+    "common-spacer": {"spacer_height": "md"},
+    "common-image": {
+        "image_url": "",
+        "image_alt": "",
+        "caption": "",
+        "photo_ratio": "4:3",
+        "photo_width": "full",
+        "photo_focus": "center",
+        "photo_radius": "0",
+    },
+    "common-cards": {
+        "title": "카드",
+        "items": [
+            {
+                "title": f"카드 {n}",
+                "description": "설명을 적어 주세요.",
+                "image_url": "",
+            }
+            for n in (1, 2, 3)
+        ],
+    },
+    "common-list": {
+        "title": "목록",
+        "items": [
+            {"title": f"항목 {n}", "description": "설명을 적어 주세요.", "link_url": ""}
+            for n in (1, 2, 3)
+        ],
+    },
+    "common-gallery": {
+        "title": "갤러리",
+        "photos": [{"image_url": "", "alt": "", "caption": ""} for _ in range(3)],
+    },
+    "common-timeline": {
+        "title": "연혁",
+        "events": [
+            {"year": "2026", "month": "", "event": "주요 일을 적어 주세요."},
+            {"year": "2025", "month": "", "event": "주요 일을 적어 주세요."},
+        ],
+    },
+    "common-faq": {
+        "title": "자주 묻는 질문",
+        "faqs": [
+            {"question": f"질문 {n}을 적어 주세요.", "answer": "답변을 적어 주세요."}
+            for n in (1, 2)
+        ],
+    },
+    "common-table": {
+        "title": "표",
+        "columns": [{"label": "항목"}, {"label": "내용"}],
+        "rows": [
+            {"c1": "항목 1", "c2": "내용을 적어 주세요."},
+            {"c1": "항목 2", "c2": "내용을 적어 주세요."},
+        ],
+    },
+    "common-map": {
+        "title": "오시는 길",
+        "address": "",
+        "phone": "",
+        "description": "",
+        "map_embed_url": "",
+    },
+    "common-form": {
+        "title": "문의하기",
+        "types": ["일반 문의", "기타"],
+        "submit_label": "문의 보내기",
+    },
+    "common-org": {
+        "title": "조직도",
+        "root_label": "CEO",
+        "root_title": "대표",
+        "branches": [{"title": "부서 1"}, {"title": "부서 2"}],
+    },
+    "common-team": {
+        "title": "직원 소개",
+        "members": [
+            {"role": "직책", "name": f"이름 {n}", "description": "", "image_url": ""}
+            for n in (1, 2)
+        ],
+    },
+}
+
+
+def basic_kinds() -> list[dict]:
+    """코드형 모든 페이지에 넣을 기본 블록 (T-378c) — 버튼 · 구분선 · 이미지"""
+    return [k for k in common_kinds() if k["variant"] in BASIC_LAYOUTS]
+
+
+def common_kinds() -> list[dict]:
+    """공통 페이지에 넣을 수 있는 공통 블록 (T-359c) — 배치마다 하나"""
+    return [
+        {
+            "section_type": "CONTENT_BLOCK",
+            "variant": layout,
+            "label": LAYOUT_LABELS.get(layout, layout),
+            "settings": {"layout": layout, **COMMON_STARTERS[layout]},
+        }
+        for layout in COMMON_LAYOUTS
+    ]
 
 
 # 사진+글 배치 이름 — 샘플 섹션 이름(브랜드 이야기 · 약속 …)은 내용이라 겹치고 낯설다
@@ -259,6 +444,9 @@ LAYOUT_LABELS: dict[str, str] = {
     "common-form": "문의 폼",
     "common-org": "조직도",
     "common-team": "직원 소개",
+    "common-divider": "구분선",
+    "common-image": "이미지",
+    "common-spacer": "빈 섹션",
     "page-intro": "소개 문구",
     "media-row": "사진 + 글",
     "strength-list": "강점 목록",
@@ -421,6 +609,8 @@ def code_deletable_types(code: str) -> list[str]:
         for sections in (load_sample(code).get("pages") or {}).values()
         for sample in sections
     }
+    # 기본 블록(T-378c, CONTENT_BLOCK)은 어느 페이지에서나 지운다
+    types.add("CONTENT_BLOCK")
     return sorted(
         t for t in types if t and t not in code_layout.UNDELETABLE_TYPES
     ) + list(LINKED_SECTION_TYPES)
@@ -513,6 +703,13 @@ async def get_limits(
     plan = await _plan_type(db, tenant_id)
     code = await _code_template(db, tenant_id)
     custom = page_key != HOME_PAGE and await _is_custom_page(db, tenant_id, page_key)
+    # 공통 페이지 (T-359c) — 공통 블록 + 연결 섹션 (새 템플릿 전용 블록은 T-362)
+    common = (
+        code is not None
+        and page_key != HOME_PAGE
+        and not custom
+        and await _is_common_page(db, tenant_id, page_key)
+    )
     if page_key != HOME_PAGE and not custom and code is None:
         raise PageNotFoundError(page_key)
     count = await _page_count(db, tenant_id, page_key)
@@ -525,7 +722,16 @@ async def get_limits(
         if t != "CONTENT_LIST" or contents_on
     ]
     deletable: list[str] | None = None
-    if code is not None and not custom:
+    if common:
+        types = [
+            {
+                "section_type": k["section_type"],
+                "label": k["label"],
+                "variant": k["variant"],
+            }
+            for k in common_kinds()
+        ] + linked
+    elif code is not None and not custom:
         # 코드형 기본 페이지 — 그 템플릿 블록 + 연결 섹션을 더하고 지운다 (T-307)
         types = [
             {
@@ -533,7 +739,7 @@ async def get_limits(
                 "label": k["label"],
                 "variant": k["variant"],
             }
-            for k in code_default_kinds(code, page_key)
+            for k in code_default_kinds(code, page_key) + basic_kinds()
         ] + linked
         deletable = code_deletable_types(code)
     elif code is not None:
@@ -543,7 +749,7 @@ async def get_limits(
                 "label": k["label"],
                 "variant": k["variant"],
             }
-            for k in code_page_kinds(code)
+            for k in code_page_kinds(code) + basic_kinds()
         ] + linked
     else:
         types = [
@@ -552,7 +758,7 @@ async def get_limits(
             if (t != "GALLERY" or gallery_on) and (t != "CONTENT_LIST" or contents_on)
         ]
 
-    can_reset = code is not None and not custom
+    can_reset = code is not None and not custom and not common
     if plan in FIXED_PLANS or plan not in SECTION_LIMITS:
         return SectionLimits(plan, count, limit, False, False, PLAN_FIXED_MESSAGE)
     if limit is not None and count >= limit:
@@ -721,7 +927,7 @@ async def add_section(
     if code is not None and section_type not in LINKED_SECTION_TYPES:
         settings = next(
             k["settings"]
-            for k in code_home_kinds(code) + code_page_kinds(code)
+            for k in code_home_kinds(code) + code_page_kinds(code) + common_kinds()
             if k["section_type"] == section_type and k["variant"] == variant
         )
     section_id = await add_starter_section(
@@ -972,3 +1178,89 @@ async def reset_page_sections(
     await db.commit()
     await site_cache.purge_site(db, tenant_id)
     return created
+
+
+MSG_PLACED_PARENT = "요소를 얹을 섹션을 찾을 수 없어요."
+MSG_PLACED_LAYOUT = (
+    "섹션 위에는 제목 · 텍스트 · 버튼 · 이미지 · 구분선만 얹을 수 있어요."
+)
+MSG_PLACED_NESTED = "얹은 요소 위에는 다시 얹을 수 없어요."
+MSG_PLACED_MAX = f"한 섹션에 요소는 {PLACED_MAX}개까지 얹을 수 있어요."
+MSG_PLACED_CODE = "코드형 템플릿에서만 섹션 위에 요소를 얹을 수 있어요."
+
+
+async def add_placed(
+    db: AsyncSession,
+    tenant_id: UUID,
+    parent_id: UUID,
+    layout: str,
+    place: dict[str, Any],
+) -> UUID:
+    """섹션 위에 요소 하나 얹기 (T-384b, 스튜디오 기획 2장 2번).
+
+    상위 섹션의 하위 공통 블록으로, 자리는 style.place. 상위 섹션(과 그 하위) 바로
+    아래 순서 — 차례대로 그릴 때도 그 섹션 곁. place 는 SectionStyle 로 검사한 값.
+    """
+    if layout not in PLACED_LAYOUTS:
+        raise SectionTypeError(MSG_PLACED_LAYOUT)
+    code = await _code_template(db, tenant_id)
+    if not code:
+        raise SectionTypeError(MSG_PLACED_CODE)
+    parent = (
+        await db.execute(
+            select(Section).where(
+                Section.id == parent_id,
+                Section.tenant_id == tenant_id,
+                Section.deleted_at.is_(None),
+            )
+        )
+    ).scalar_one_or_none()
+    if parent is None:
+        raise PlacedParentError(MSG_PLACED_PARENT)
+    if parent.parent_section_id is not None or "place" in (parent.style or {}):
+        raise SectionTypeError(MSG_PLACED_NESTED)
+    limits = await get_limits(db, tenant_id, parent.page_key)
+    if not limits.can_add:
+        raise SectionLimitError(limits.reason or "PLAN_LIMIT_EXCEEDED")
+    count = (
+        await db.execute(
+            select(func.count(Section.id)).where(
+                Section.tenant_id == tenant_id,
+                Section.parent_section_id == parent.id,
+                Section.deleted_at.is_(None),
+                Section.style.has_key("place"),
+            )
+        )
+    ).scalar_one()
+    if count >= PLACED_MAX:
+        raise SectionLimitError(MSG_PLACED_MAX)
+    after = await _subtree_last_order(db, tenant_id, parent)
+    await db.execute(
+        update(Section)
+        .where(
+            Section.tenant_id == tenant_id,
+            Section.page_key == parent.page_key,
+            Section.deleted_at.is_(None),
+            Section.display_order > after,
+        )
+        .values(display_order=Section.display_order + 1)
+    )
+    section_id = await add_starter_section(
+        db,
+        tenant_id,
+        "CONTENT_BLOCK",
+        LAYOUT_LABELS.get(layout, layout),
+        after + 1,
+        page_key=parent.page_key,
+        settings={"layout": layout, **COMMON_STARTERS[layout]},
+        template_code=code,
+    )
+    await db.flush()
+    await db.execute(
+        update(Section)
+        .where(Section.id == section_id, Section.tenant_id == tenant_id)
+        .values(parent_section_id=parent.id, style={"place": place})
+    )
+    await db.commit()
+    await site_cache.purge_site(db, tenant_id)
+    return section_id

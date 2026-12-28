@@ -235,6 +235,39 @@ async def _cleanup_old_template_history(
         return affected_rows(result)
 
 
+# ── cleanup_expired_transition_plans (T-360) ──────────────────────────────
+
+
+@celery_app.task(
+    name="app.workers.scheduled.cleanup_expired_transition_plans",
+    bind=True,
+    max_retries=3,
+    autoretry_for=(Exception,),
+    retry_backoff=True,
+)
+def cleanup_expired_transition_plans(self) -> int:
+    return run_async(_cleanup_expired_transition_plans())
+
+
+async def _cleanup_expired_transition_plans() -> int:
+    """만료 7일 지난 템플릿 전환안 실제 삭제 — 계산 결과를 잠시 담는 임시 기록
+    (2026-12-22 사용자 승인). 삭제 행 수 반환."""
+    from app.db.session import AsyncSessionLocal
+    from app.services.transition_plan import PURGE_AFTER
+
+    async with AsyncSessionLocal() as db:
+        await set_super_admin_context(db)
+        result = await db.execute(
+            text(
+                "DELETE FROM template_transition_plans "
+                "WHERE expires_at < NOW() - make_interval(days => :days)"
+            ),
+            {"days": PURGE_AFTER.days},
+        )
+        await db.commit()
+        return affected_rows(result)
+
+
 # ── release_scheduled_posts (T-189) ───────────────────────────────────────
 
 

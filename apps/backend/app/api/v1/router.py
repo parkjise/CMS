@@ -20,15 +20,18 @@ from app.api.v1.endpoints import (
     pages,
     preferences,
     reviews,
+    saved_designs,
     schedules,
     search_console,
     sections,
     seo,
     site_settings,
     sns,
+    studio_commands,
     team,
     templates,
     tenant_features,
+    transition_plans,
     upload,
 )
 from app.core.deps import (
@@ -77,6 +80,7 @@ api_router.include_router(boards.posts_router, dependencies=_tenant_only)
 api_router.include_router(ai_center.router, dependencies=_tenant_only)
 api_router.include_router(ai.router, dependencies=_tenant_only)
 api_router.include_router(templates.router, dependencies=_tenant_only)
+api_router.include_router(transition_plans.router, dependencies=_tenant_only)
 api_router.include_router(tenant_features.router, dependencies=_tenant_only)
 api_router.include_router(announcements.router, dependencies=_tenant_only)
 api_router.include_router(billing.router, dependencies=_tenant_only)
@@ -86,6 +90,8 @@ api_router.include_router(audit_logs.router, dependencies=_tenant_only)
 api_router.include_router(team.router, dependencies=_tenant_only)
 api_router.include_router(reviews.router, dependencies=_tenant_only)
 api_router.include_router(schedules.router, dependencies=_tenant_only)
+api_router.include_router(saved_designs.router, dependencies=_tenant_only)
+api_router.include_router(studio_commands.router, dependencies=_tenant_only)
 
 
 # 헬스체크 (인증 불필요)

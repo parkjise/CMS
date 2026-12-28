@@ -956,6 +956,11 @@ class TestPageSections:
         ] == [
             ("SUB_HERO", None, "상단"),
             ("CONTENT_BLOCK", "media-row", "사진 + 글"),
+            # 기본 블록 (T-378c) — 코드형 모든 페이지에
+            ("CONTENT_BLOCK", "common-button", "버튼"),
+            ("CONTENT_BLOCK", "common-divider", "구분선"),
+            ("CONTENT_BLOCK", "common-image", "이미지"),
+            ("CONTENT_BLOCK", "common-spacer", "빈 섹션"),
             # 연결 섹션은 어느 페이지에나 (T-262) — 콘텐츠 연결은 스위치가 켜졌을 때만
             # (STANDARD 는 기본 켜짐 — T-366)
             ("BOARD_LATEST", None, "게시판 연결"),
@@ -985,10 +990,15 @@ class TestPageSections:
             assert resp.status_code == 400, body
         # 템플릿 기본 페이지도 그 템플릿 블록을 더한다 — 상단 제목 띠는 빼고 (T-307)
         about = (await self._limits(client, auth_headers, "about")).json()["data"]
-        assert [t["section_type"] for t in about["addable_types"]] == [
-            "CONTENT_BLOCK",
-            "BOARD_LATEST",
-            "CONTENT_LIST",
+        assert [(t["section_type"], t["variant"]) for t in about["addable_types"]] == [
+            ("CONTENT_BLOCK", "media-row"),
+            # 기본 블록 (T-378c)
+            ("CONTENT_BLOCK", "common-button"),
+            ("CONTENT_BLOCK", "common-divider"),
+            ("CONTENT_BLOCK", "common-image"),
+            ("CONTENT_BLOCK", "common-spacer"),
+            ("BOARD_LATEST", None),
+            ("CONTENT_LIST", None),
         ]
         resp = await self._add(
             client, auth_headers, section_type="SUB_HERO", page_key="about"
@@ -1696,6 +1706,31 @@ class TestSectionStyle:
             {"desktop": {"paddingTop": 1}},
             {"pc": {"titleWeight": 650}},
             {"mobile": {"columns": 9}},
+            # 글자 스타일 (T-378b) — 칸 경로 · 글꼴 · 크기 · 색 · 모르는 칸
+            {"text": {'a"]{x}': {"pc": {"bold": True}}}},
+            {"text": {"Title": {"pc": {"bold": True}}}},
+            {"text": {"title": {"pc": {"font": "comic"}}}},
+            {"text": {"title": {"pc": {"size": 300}}}},
+            {"text": {"title": {"pc": {"color": "red"}}}},
+            {"text": {"title": {"mobile": {"color": "#ffffff"}}}},
+            {"text": {"title": {"tablet": {"size": 20}}}},
+            {"text": {f"f{i}": {"pc": {"bold": True}} for i in range(61)}},
+            # 옮긴 거리 (T-384a) — 칸 경로 · 범위 · 정수 · 모르는 칸 · 기기
+            {"move": {'a"]{x}': {"pc": {"x": 1}}}},
+            {"move": {"title": {"pc": {"x": 1441}}}},
+            {"move": {"title": {"mobile": {"y": -1441}}}},
+            {"move": {"title": {"pc": {"x": 1.5}}}},
+            {"move": {"title": {"pc": {"z": 1}}}},
+            {"move": {"title": {"tablet": {"x": 1}}}},
+            {"move": {f"f{i}": {"pc": {"x": 1}} for i in range(61)}},
+            # 얹은 자리 (T-384b) — 범위 · 정수 · 크기 · 모르는 칸 · 기기
+            {"place": {"pc": {"x": 1441, "y": 0}}},
+            {"place": {"pc": {"x": 0, "y": 4001}}},
+            {"place": {"pc": {"x": 0, "y": 0, "w": 15}}},
+            {"place": {"mobile": {"x": 0, "y": 0, "h": 4001}}},
+            {"place": {"pc": {"x": 1.5, "y": 0}}},
+            {"place": {"pc": {"x": 0, "y": 0, "z": 1}}},
+            {"place": {"tablet": {"x": 0, "y": 0}}},
         ],
     )
     async def test_rejects_bad_values(
@@ -1709,6 +1744,117 @@ class TestSectionStyle:
         assert resp.json()["error"]["code"] == "VALIDATION_ERROR"
         rows = await _sql("SELECT style FROM sections WHERE id = :id", {"id": sid})
         assert rows[0][0] == {}
+
+    async def test_text_style_saved_and_public(
+        self, client: AsyncClient, auth_headers: dict, pages_on: dict
+    ):
+        """글자 스타일 (T-378b) — 칸마다 PC 글꼴 · 크기 · 색 · 굵게 · 기울임,
+        휴대폰은 크기만"""
+        page = (await _create(client, auth_headers, "about")).json()["data"]
+        sid = await _add_section(pages_on["id"], "about")
+        style = {
+            "pc": {"paddingTop": 40},
+            "text": {
+                "main_title": {
+                    "pc": {
+                        "font": "serif",
+                        "size": 48,
+                        "color": "#112233",
+                        "bold": False,
+                    },
+                    "mobile": {"size": 30},
+                },
+                "slides.0.title": {"pc": {"italic": True}},
+                # 비운 칸은 빼고 저장
+                "sub_copy": {"pc": {"size": None}, "mobile": {}},
+            },
+        }
+        resp = await client.put(
+            f"/api/v1/sections/{sid}/style", headers=auth_headers, json={"style": style}
+        )
+        assert resp.status_code == 200, resp.text
+        draft = (
+            await client.get(f"{_URL}/{page['id']}/draft", headers=auth_headers)
+        ).json()["data"]
+        assert draft["sections"][0]["style"] == {
+            "pc": {"paddingTop": 40},
+            "text": {
+                "main_title": {
+                    "pc": {
+                        "font": "serif",
+                        "size": 48,
+                        "color": "#112233",
+                        "bold": False,
+                    },
+                    "mobile": {"size": 30},
+                },
+                "slides.0.title": {"pc": {"italic": True}},
+            },
+        }
+        await publish_all(pages_on["id"])
+        public = (await client.get(f"/api/public/site/{pages_on['slug']}")).json()
+        found = next(s for s in public["data"]["sections"] if s["id"] == sid)
+        assert found["style"]["text"]["main_title"]["mobile"] == {"size": 30}
+
+    async def test_field_move_saved_and_public(
+        self, client: AsyncClient, auth_headers: dict, pages_on: dict
+    ):
+        """옮긴 거리 (T-384a) — 칸마다 PC · 휴대폰 따로, PC 0 · 0 은 원래 자리라 뺀다"""
+        page = (await _create(client, auth_headers, "about")).json()["data"]
+        sid = await _add_section(pages_on["id"], "about")
+        style = {
+            "move": {
+                "main_title": {"pc": {"x": 24, "y": -12}},
+                "slides.0.button_text": {"pc": {"x": -8}, "mobile": {"x": 0, "y": 0}},
+                "sub_copy": {"pc": {"x": 0, "y": 0}},
+            }
+        }
+        resp = await client.put(
+            f"/api/v1/sections/{sid}/style", headers=auth_headers, json={"style": style}
+        )
+        assert resp.status_code == 200, resp.text
+        draft = (
+            await client.get(f"{_URL}/{page['id']}/draft", headers=auth_headers)
+        ).json()["data"]
+        assert draft["sections"][0]["style"] == {
+            "move": {
+                "main_title": {"pc": {"x": 24, "y": -12}},
+                # 휴대폰 0 · 0 은 "휴대폰에선 그대로" 라 남긴다
+                "slides.0.button_text": {
+                    "pc": {"x": -8, "y": 0},
+                    "mobile": {"x": 0, "y": 0},
+                },
+            }
+        }
+        await publish_all(pages_on["id"])
+        public = (await client.get(f"/api/public/site/{pages_on['slug']}")).json()
+        found = next(s for s in public["data"]["sections"] if s["id"] == sid)
+        assert found["style"]["move"]["main_title"]["pc"] == {"x": 24, "y": -12}
+
+    async def test_place_saved_and_public(
+        self, client: AsyncClient, auth_headers: dict, pages_on: dict
+    ):
+        """얹은 자리 (T-384b) — PC · 휴대폰 따로, 폭 · 높이는 없으면 내용만큼"""
+        page = (await _create(client, auth_headers, "about")).json()["data"]
+        sid = await _add_section(pages_on["id"], "about")
+        style = {
+            "place": {
+                "pc": {"x": 640, "y": 120, "w": 320},
+                "mobile": {"x": 16, "y": 80, "w": 200, "h": 48},
+            }
+        }
+        resp = await client.put(
+            f"/api/v1/sections/{sid}/style", headers=auth_headers, json={"style": style}
+        )
+        assert resp.status_code == 200, resp.text
+        draft = (
+            await client.get(f"{_URL}/{page['id']}/draft", headers=auth_headers)
+        ).json()["data"]
+        assert draft["sections"][0]["style"] == style
+        await publish_all(pages_on["id"])
+        public = (await client.get(f"/api/public/site/{pages_on['slug']}")).json()
+        found = next(s for s in public["data"]["sections"] if s["id"] == sid)
+        assert found["style"]["place"]["pc"] == {"x": 640, "y": 120, "w": 320}
 
     async def test_other_tenant_and_login(
         self,
@@ -2000,5 +2146,17 @@ class TestSystemWritesPublish:
             "data"
         ]
         keys = {s["page_key"] for s in public["sections"]}
-        assert {"about", "about-copy"} <= keys
+        # 복제본은 숨김 페이지 — 공개 데이터에 섹션을 내보내지 않는다 (T-365)
+        assert "about" in keys and "about-copy" not in keys
+        shown = await client.patch(
+            f"{_URL}/{dup.json()['data']['id']}",
+            headers=auth_headers,
+            json={"is_public": True},
+        )
+        assert shown.status_code == 200, shown.text
+        public = (await client.get(f"/api/public/site/{pages_on['slug']}")).json()[
+            "data"
+        ]
+        # 공개로 바꾸면 따로 발행하지 않아도 바로 보인다 — 복제할 때 발행해 두었다
+        assert "about-copy" in {s["page_key"] for s in public["sections"]}
         assert sid

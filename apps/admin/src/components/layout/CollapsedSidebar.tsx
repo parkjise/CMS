@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FocusEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, NavLink, useLocation } from 'react-router'
 import { ExternalLink, Layers, LogOut } from 'lucide-react'
-import { isChildActive } from './navigation'
+import { isChildActive, isTopActive, topLinkOf } from './navigation'
 import { useAuthStore } from '@/stores/authStore'
 import { useVisibleNavigation } from '@/lib/navItems'
 import { appPath } from '@/lib/appPath'
@@ -82,7 +82,7 @@ export function CollapsedSidebar() {
         {visibleItems.map(({ to, icon: Icon, label, children }) => (
           <NavLink
             key={to}
-            to={to}
+            to={topLinkOf({ to, children })}
             aria-label={label}
             aria-expanded={flyout?.to === to}
             aria-controls={flyout?.to === to ? 'collapsed-sidebar-flyout' : undefined}
@@ -98,10 +98,10 @@ export function CollapsedSidebar() {
                 panelRef.current?.querySelector<HTMLAnchorElement>('a')?.focus()
               }
             }}
-            className={({ isActive }) =>
+            className={() =>
               [
                 'relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg transition-colors',
-                isActive ||
+                isTopActive(pathname, to) ||
                 children?.some(
                   (child) => pathname === child.to || pathname.startsWith(`${child.to}/`)
                 )

@@ -3,6 +3,7 @@
 import { createContext, useContext, useState, type FormEvent } from 'react'
 import { publicApi } from '@/lib/api'
 import { executeRecaptcha } from '@/lib/recaptcha'
+import { PREVIEW_BLOCKED, isPreviewBlocked } from '@/lib/previewGuard'
 
 /**
  * 기업 문의 폼 제출 (T-358) — 다이나 `CorpInquiryForm` 과 공통 블록 `common-form` 이 같이 쓴다.
@@ -106,8 +107,8 @@ export function useInquirySubmit(tenantSlug: string, action: string) {
       )
       setStatus({ ok: true, text: INQUIRY_OK })
       form.reset()
-    } catch {
-      setStatus({ ok: false, text: INQUIRY_FAIL })
+    } catch (error) {
+      setStatus({ ok: false, text: isPreviewBlocked(error) ? PREVIEW_BLOCKED : INQUIRY_FAIL })
     } finally {
       setSubmitting(false)
     }

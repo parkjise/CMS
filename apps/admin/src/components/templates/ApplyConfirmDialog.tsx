@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react'
+import { Link, useInRouterContext } from 'react-router'
 import { Button, Modal } from '@cms/ui'
-import type { ContentMode, TemplateItem, TemplateSwitchImpact } from '@/hooks/useTemplates'
+import {
+  useSwitchDetail,
+  type ContentMode,
+  type TemplateItem,
+  type TemplateSwitchImpact,
+} from '@/hooks/useTemplates'
+import KeepStyleOption from './KeepStyleOption'
 import { SwitchDetailPanel } from './SwitchDetailPanel'
 
 interface ApplyConfirmDialogProps {
@@ -10,7 +17,8 @@ interface ApplyConfirmDialogProps {
   /** 아직 템플릿을 적용한 적 없는 새 사업체 — 지킬 내용이 없으니 샘플로 시작을 추천 (T-324) */
   fresh?: boolean
   isApplying: boolean
-  onConfirm: (contentMode: ContentMode) => void
+  /** keepStyle: 내가 정한 블록 디자인도 옮기기 (T-373) — 내 콘텐츠 유지일 때만 */
+  onConfirm: (contentMode: ContentMode, keepStyle: boolean) => void
   onClose: () => void
 }
 
@@ -21,6 +29,9 @@ interface ApplyConfirmDialogProps {
  * - 템플릿별 구성 보관 (T-308, 11.12): 보관되는 블록 · 되살아나는 구성 · 처음 구성으로
  *   시작하는 페이지 수를 알린다
  * - 바뀌는 내용 자세히 보기 (T-354): 페이지 · 블록 · 메뉴 · 페이지 설정마다 결과와 이유
+ * - 내 콘텐츠를 지키는 코드형 전환은 [미리보기에서 확인하고 적용]이 먼저 (T-363) —
+ *   [적용하기]도 서버에서 같은 검사(막힌 블록 · 주소 충돌 · 발행 안 한 수정)를 거친다
+ * - 내가 정한 디자인 유지 (T-373): 기본 꺼짐, 켜면 못 옮기는 값을 미리 보여 준다
  */
 export function ApplyConfirmDialog({
   template,
@@ -35,13 +46,22 @@ export function ApplyConfirmDialog({
   // 추천 — 새 사업체는 샘플로 시작, 쓰던 홈페이지가 있으면 내 콘텐츠 유지 (T-324)
   const recommended: ContentMode = fresh && canReplace ? 'replace_with_sample' : 'keep'
   const [mode, setMode] = useState<ContentMode>(recommended)
+  const [keepStyle, setKeepStyle] = useState(false)
 
-  // 다른 템플릿을 열면 항상 추천부터
+  // 다른 템플릿을 열면 항상 추천부터 · 디자인은 새 템플릿 디자인부터
   useEffect(() => {
     setMode(recommended)
+    setKeepStyle(false)
   }, [template?.id, recommended])
 
   const replace = canReplace && mode === 'replace_with_sample'
+  const inRouter = useInRouterContext()
+  // 내 콘텐츠를 지키는 코드형 전환 — 미리보기에서 확인하고 적용하기를 먼저 권한다
+  const reviewFirst = isCode && !replace && !fresh && Boolean(template) && inRouter
+  // 지킬 내용이 있는 코드형 전환만 — 켜면 전환 확인 계산(자세히 보기와 같은 결과)을 읽는다
+  const styleChoice = isCode && !replace && !fresh && Boolean(template)
+  // 자세히 보기와 같은 계산 · 캐시 — 유지를 골랐을 때 (T-374)
+  const detail = useSwitchDetail(template?.id ?? null, styleChoice && keepStyle, true)
 
   return (
     <Modal
@@ -160,18 +180,42 @@ export function ApplyConfirmDialog({
           </ul>
         )}
 
+        {styleChoice && (
+          <KeepStyleOption
+            checked={keepStyle}
+            onChange={setKeepStyle}
+            styles={detail.data?.styles}
+            loading={detail.isLoading}
+            disabled={isApplying}
+          />
+        )}
+
         {/* 바뀌는 내용 펼쳐 보기 (T-354) — 지킬 내용이 있는 코드형 전환만 */}
         {isCode && !replace && !fresh && template && (
-          <SwitchDetailPanel key={template.id} templateId={template.id} />
+          <SwitchDetailPanel
+            key={template.id}
+            templateId={template.id}
+            keepStyle={styleChoice && keepStyle}
+          />
         )}
 
         <div className="flex justify-end gap-2 pt-1">
           <Button variant="ghost" onClick={onClose} disabled={isApplying}>
             취소
           </Button>
+          {reviewFirst && template && (
+            <Link
+              to={`/admin/templates/${template.id}/transition`}
+              className="inline-flex items-center rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+            >
+              미리보기에서 확인하고 적용
+            </Link>
+          )}
           <Button
-            variant={replace ? 'danger' : 'primary'}
-            onClick={() => onConfirm(replace ? 'replace_with_sample' : 'keep')}
+            variant={replace ? 'danger' : reviewFirst ? 'secondary' : 'primary'}
+            onClick={() =>
+              onConfirm(replace ? 'replace_with_sample' : 'keep', styleChoice && keepStyle)
+            }
             disabled={isApplying}
           >
             {isApplying ? '적용 중…' : replace ? '샘플로 교체하기' : '적용하기'}

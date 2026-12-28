@@ -32,8 +32,15 @@ export type DesignOp =
       before: SectionStyle
       after: SectionStyle
     }
+  /** 여러 변경을 한 번에 (T-391 스튜디오 명령 · AI) — 되돌리기 한 번에 모두 */
+  | { kind: 'batch'; label: string; ops: DesignOp[] }
 
 export type Direction = 'forward' | 'backward'
+
+/** 모양을 바꾼 디자인 변경의 key (T-388) */
+export const LOOK_KEY = 'look'
+const lookOf = (style: SectionStyle): string | null =>
+  typeof (style as { look?: unknown }).look === 'string' ? ((style as { look: string }).look) : null
 
 /** 저장할 것 — 같은 칸 · 섹션은 마지막 값만 */
 export interface PendingWrites {
@@ -41,17 +48,27 @@ export interface PendingWrites {
   visibility: Record<string, boolean>
   /** 섹션 디자인 — 섹션마다 전체 값 (T-272) */
   styles: Record<string, SectionStyle>
+  /** 블록 모양 (T-388) — 스타일보다 먼저 `PUT /sections/{id}/look`, null 이면 기본 모양 */
+  looks: Record<string, string | null>
   structure: StructureItem[] | null
   /** 저장 뒤 캔버스를 다시 그릴지 — 캔버스에서 바로 고친 글자만이면 이미 화면에 있다 */
   reload: boolean
 }
 
-export const EMPTY_WRITES: PendingWrites = { fields: {}, visibility: {}, styles: {}, structure: null, reload: false }
+export const EMPTY_WRITES: PendingWrites = {
+  fields: {},
+  visibility: {},
+  styles: {},
+  looks: {},
+  structure: null,
+  reload: false,
+}
 
 export const hasWrites = (w: PendingWrites): boolean =>
   w.structure !== null ||
   Object.keys(w.visibility).length > 0 ||
   Object.keys(w.styles).length > 0 ||
+  Object.keys(w.looks).length > 0 ||
   Object.keys(w.fields).length > 0
 
 /** 몇 칸 · 몇 군데가 저장을 기다리는지 */
@@ -77,22 +94,35 @@ export function addWrites(
   dir: Direction,
   { reload = true }: { reload?: boolean } = {},
 ): PendingWrites {
+  if (op.kind === 'batch') {
+    // 앞으로는 차례대로, 되돌릴 때는 거꾸로
+    const ops = dir === 'forward' ? op.ops : [...op.ops].reverse()
+    return ops.reduce((w, o) => addWrites(w, o, dir, { reload }), writes)
+  }
   const next: PendingWrites = {
     fields: { ...writes.fields },
     visibility: { ...writes.visibility },
     styles: { ...writes.styles },
+    looks: { ...writes.looks },
     structure: writes.structure,
     reload: writes.reload || reload,
   }
   if (op.kind === 'fields') next.fields[op.sectionId] = { ...next.fields[op.sectionId], ...target(op, dir) }
   if (op.kind === 'visibility') next.visibility[op.sectionId] = target(op, dir)
   if (op.kind === 'style') next.styles[op.sectionId] = target(op, dir)
+  // 모양 바꾸기 (T-388) — 서버가 옮긴 거리를 지우므로, 모양 다음에 디자인 전체를 다시 보낸다
+  // (되돌리면 예전 모양 · 옮긴 거리가 함께 돌아온다)
+  if (op.kind === 'style' && op.key === LOOK_KEY) next.looks[op.sectionId] = lookOf(target(op, dir))
   if (op.kind === 'structure') next.structure = target(op, dir)
   return next
 }
 
 /** 편집기 초안(트리 · 패널)에 바로 보이게 — 저장 전에도 */
 export function applyToDraft(draft: PageDraft, op: DesignOp, dir: Direction): PageDraft {
+  if (op.kind === 'batch') {
+    const ops = dir === 'forward' ? op.ops : [...op.ops].reverse()
+    return ops.reduce((d, o) => applyToDraft(d, o, dir), draft)
+  }
   if (op.kind === 'structure') {
     const items = target(op, dir)
     const byId = new Map(draft.sections.map((s) => [s.id, s]))
@@ -140,6 +170,7 @@ export function applyToDraft(draft: PageDraft, op: DesignOp, dir: Direction): Pa
 
 /** 바뀐 것이 없는 변경인지 — 기록하지 않는다 */
 export function isNoop(op: DesignOp): boolean {
+  if (op.kind === 'batch') return op.ops.every(isNoop)
   if (op.kind === 'visibility') return op.before === op.after
   if (op.kind === 'structure' || op.kind === 'style') return JSON.stringify(op.before) === JSON.stringify(op.after)
   return Object.keys(op.after).every(

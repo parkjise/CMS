@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { selectEditingUi, useEditStore } from '@/lib/editStore'
+import { useDesignCanvas } from '@/lib/designCanvas'
 import { livePopups, type PublicPopup } from '@/lib/publicSite.types'
 
 /** '오늘 하루 보지 않기' — 사업체마다 따로, 24시간 */
@@ -41,7 +42,19 @@ interface Options {
  * 화면(마크업 · 스타일)은 템플릿마다 따로 — dyna 는 SCSS, 테마형은 Tailwind
  */
 export function usePopupDialog({ popups, tenantSlug, onOpenChange }: Options) {
+  const live = usePopupDialogLive({ popups, tenantSlug, onOpenChange })
+  // 스튜디오 캔버스 (T-381) — 저절로 띄우지 않고, 스튜디오에서 고른 팝업 하나만 (기간 밖이어도)
+  const canvas = useDesignCanvas()
+  if (canvas.active) {
+    const chosen = popups.filter((p) => p.id === canvas.popupId)
+    return { ...live, items: chosen, visible: chosen.length > 0, canvas: true, closeOne: () => {} }
+  }
+  return { ...live, canvas: false }
+}
+
+function usePopupDialogLive({ popups, tenantSlug, onOpenChange }: Options) {
   const isEditing = useEditStore(selectEditingUi)
+  const canvasActive = useDesignCanvas((s) => s.active)
   // 노출 기간 · 숨김 여부는 브라우저 시각 · 저장소로 — 서버 화면과 어긋나지 않게 그린 뒤 정한다
   const [items, setItems] = useState<PublicPopup[]>([])
   const [visible, setVisible] = useState(false)
@@ -58,13 +71,13 @@ export function usePopupDialog({ popups, tenantSlug, onOpenChange }: Options) {
   }, [hideToday, onOpenChange])
 
   useEffect(() => {
-    if (dismissed.current || isEditing || hiddenNow(tenantSlug)) return
+    if (canvasActive || dismissed.current || isEditing || hiddenNow(tenantSlug)) return
     const live = livePopups(popups, Date.now())
     if (live.length === 0) return
     returnFocus.current = document.activeElement as HTMLElement | null
     setItems(live)
     setVisible(true)
-  }, [popups, tenantSlug, isEditing])
+  }, [popups, tenantSlug, isEditing, canvasActive])
 
   const close = useCallback(
     (forToday: boolean) => {
@@ -106,5 +119,12 @@ export function usePopupDialog({ popups, tenantSlug, onOpenChange }: Options) {
     if (checked) close(true)
   }
 
-  return { items, visible, hideToday, onHideTodayChange, close, closeRef }
+  /** 팝업마다 따로 띄울 때 그 창만 닫기 — 마지막 창이면 전체 닫기 (T-381) */
+  const closeOne = (id: string) => {
+    const rest = items.filter((p) => p.id !== id)
+    if (rest.length === 0) close(hideToday)
+    else setItems(rest)
+  }
+
+  return { items, visible, hideToday, onHideTodayChange, close, closeOne, closeRef }
 }

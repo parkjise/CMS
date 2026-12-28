@@ -1,9 +1,32 @@
 """섹션 디자인 (T-272, 페이지 기획서 PM-04 디자인 탭 · 기기별 스타일).
 
-`sections.style` = {"pc": {...}, "tablet": {...}, "mobile": {...}}
+`sections.style` = {"pc": {...}, "tablet": {...}, "mobile": {...}, "text": {...}}
 PC 가 기본, 태블릿 · 휴대폰은 바꾼 칸만 덮어쓴다. 칸 이름 · 범위는 관리자
 `lib/styleSchema.ts` · 홈페이지 `lib/widgetStyle.ts` 와 같다.
 모르는 칸 · 범위 밖 값은 400 — 홈페이지 CSS 로 그대로 들어가서 엄격하게.
+
+글자 스타일 (T-378b, 스튜디오 기획 4장 텍스트)
+`text` = {칸 경로: {"pc": {...}, "mobile": {"size"}}}. 칸 경로는 캔버스 글의
+`data-field` 그대로(목록 안이면 `slides.0.title`). 글꼴 · 색 · 굵게 · 기울임은 모든
+화면, 크기만 PC · 휴대폰 따로 (휴대폰을 안 정하면 홈페이지가 PC 크기를 줄여 쓴다).
+
+옮긴 거리 (T-384a, 스튜디오 기획 2장 2번 — 템플릿 안 글 · 버튼)
+`move` = {칸 경로: {"pc": {"x", "y"}, "mobile": {"x", "y"}}}. 원래 자리에서 옮긴
+가로 · 세로 px. 휴대폰을 안 정하면 홈페이지가 PC 거리를 화면 폭 비율로 줄여 쓴다.
+템플릿을 바꾸면 옮기지 않는다 (칸 자리가 템플릿마다 달라서, 2026-12-26 사용자 결정).
+
+얹은 자리 (T-384b, 스튜디오 기획 2장 2번 — 섹션 위에 얹는 요소)
+`place` = {"pc": {"x", "y", "w", "h"}, "mobile": {...}} — 하위 블록
+(parent_section_id)에만 의미가 있다. 상위 섹션 왼쪽 위에서 잰 px(PC 는 1440
+캔버스 기준), w · h 는 없으면 내용만큼.
+휴대폰을 안 정하면 홈페이지가 PC 자리를 화면 폭 비율로 줄여 쓴다.
+
+블록 모양 (T-387, 스튜디오 기획 13장)
+`look` = 템플릿이 정한 모양 이름 (`app/data/templates/{code}.looks.json`). 없으면
+지금(기본) 모양. 이 스키마는 형식만 보고, 그 템플릿에 있는 모양인지는
+`services/section_look` 가 본다. 디자인 저장(PUT style)은 모양을 바꾸지 않는다 —
+모양은 '블록 모양 바꾸기'(PUT look) 하나로만 바꾼다 (사람 · AI 가 같은 명령).
+목록 칸 수 · 보일 개수는 기기별 `columns` · `limit`.
 """
 
 import re
@@ -35,6 +58,8 @@ class DeviceStyle(BaseModel):
     lineHeight: float | None = Field(None, ge=1.0, le=2.5)
     # 목록 · 카드
     columns: int | None = Field(None, ge=1, le=6)
+    # 보일 개수 (T-387) — 목록 앞에서부터 이만큼만, 휴대폰은 따로 줄일 수 있다
+    limit: int | None = Field(None, ge=1, le=24)
     gap: int | None = Field(None, ge=0, le=80)
     cardBorder: bool | None = None
     cardShadow: Literal["none", "sm", "md", "lg"] | None = None
@@ -63,12 +88,130 @@ class DeviceStyle(BaseModel):
         return value
 
 
+# 글자 칸 경로 — 영문 소문자 칸 이름, 목록 안이면 번호 · 칸 이름
+# (CSS 선택자에 그대로 들어간다)
+_NAME = r"[a-z][a-z0-9_]{0,59}"
+_FIELD_PATH = re.compile(rf"^{_NAME}(?:\.\d{{1,3}}(?:\.{_NAME})?)?$")
+TEXT_STYLE_MAX = 60
+TextFont = Literal["sans", "serif", "serif-en", "mono"]
+
+
+class TextPcStyle(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    font: TextFont | None = None
+    size: int | None = Field(None, ge=10, le=120)
+    color: str | None = None
+    bold: bool | None = None
+    italic: bool | None = None
+
+    @field_validator("color")
+    @classmethod
+    def _color(cls, value: str | None) -> str | None:
+        if value is not None and not _HEX.match(value):
+            raise ValueError("색은 #RRGGBB 형식이어야 합니다.")
+        return value
+
+
+class TextMobileStyle(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    size: int | None = Field(None, ge=10, le=120)
+
+
+class TextStyle(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    pc: TextPcStyle | None = None
+    mobile: TextMobileStyle | None = None
+
+
+MOVE_LIMIT = 1440  # px — PC 캔버스 폭, 섹션 밖으로는 스튜디오가 막는다
+MOVE_MAX = 60
+
+
+class MoveOffset(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    x: int = Field(0, ge=-MOVE_LIMIT, le=MOVE_LIMIT)
+    y: int = Field(0, ge=-MOVE_LIMIT, le=MOVE_LIMIT)
+
+
+class FieldMove(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    pc: MoveOffset | None = None
+    mobile: MoveOffset | None = None
+
+
+PLACE_LEFT = 1440  # px — 가로는 PC 캔버스 폭 안
+PLACE_TOP = 4000  # px — 세로는 섹션이 늘어나니 넉넉히
+PLACE_MIN_SIZE = 16
+
+
+class PlaceBox(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    x: int = Field(0, ge=-PLACE_LEFT, le=PLACE_LEFT)
+    y: int = Field(0, ge=-PLACE_TOP, le=PLACE_TOP)
+    w: int | None = Field(None, ge=PLACE_MIN_SIZE, le=PLACE_LEFT)
+    h: int | None = Field(None, ge=PLACE_MIN_SIZE, le=PLACE_TOP)
+
+
+class Place(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    pc: PlaceBox | None = None
+    mobile: PlaceBox | None = None
+
+
+def _check_paths(value: dict | None, limit: int, label: str) -> None:
+    if value is None:
+        return
+    if len(value) > limit:
+        raise ValueError(f"{label}은 블록마다 {limit}칸까지예요.")
+    for path in value:
+        if not _FIELD_PATH.match(path):
+            raise ValueError("글자 칸 이름 형식이 올바르지 않습니다.")
+
+
+# 모양 이름 — 영문 소문자 · 숫자 · 붙임표 (CSS 클래스 이름에 들어간다)
+LOOK_KEY = re.compile(r"^[a-z][a-z0-9-]{0,29}$")
+
+
+def check_look_key(value: str | None) -> str | None:
+    if value is not None and not LOOK_KEY.match(value):
+        raise ValueError("모양 이름 형식이 올바르지 않습니다.")
+    return value
+
+
 class SectionStyle(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     pc: DeviceStyle | None = None
     tablet: DeviceStyle | None = None
     mobile: DeviceStyle | None = None
+    text: dict[str, TextStyle] | None = None
+    move: dict[str, FieldMove] | None = None
+    place: Place | None = None
+    look: str | None = None
+
+    @field_validator("look")
+    @classmethod
+    def _look(cls, value: str | None) -> str | None:
+        return check_look_key(value)
+
+    @field_validator("text")
+    @classmethod
+    def _text(cls, value: dict[str, TextStyle] | None) -> dict[str, TextStyle] | None:
+        _check_paths(value, TEXT_STYLE_MAX, "글자 스타일")
+        return value
+
+    @field_validator("move")
+    @classmethod
+    def _move(cls, value: dict[str, FieldMove] | None) -> dict[str, FieldMove] | None:
+        _check_paths(value, MOVE_MAX, "옮긴 글")
+        return value
 
     def stored(self) -> dict:
         """저장할 모양 — 빈 칸 · 빈 기기는 뺀다."""
@@ -80,8 +223,82 @@ class SectionStyle(BaseModel):
             kept = values.model_dump(exclude_none=True)
             if kept:
                 out[device] = kept
+        text: dict = {}
+        for path, entry in (self.text or {}).items():
+            kept_entry = {
+                part: values
+                for part, values in entry.model_dump(exclude_none=True).items()
+                if values
+            }
+            if kept_entry:
+                text[path] = kept_entry
+        if text:
+            out["text"] = text
+        move: dict = {}
+        for path, moved in (self.move or {}).items():
+            kept_move: dict = {}
+            # PC 0 · 0 은 원래 자리라 뺀다. 휴대폰 0 · 0 은 "휴대폰은 그대로" 라 남김
+            if moved.pc is not None and (moved.pc.x or moved.pc.y):
+                kept_move["pc"] = moved.pc.model_dump()
+            if moved.mobile is not None:
+                kept_move["mobile"] = moved.mobile.model_dump()
+            if kept_move:
+                move[path] = kept_move
+        if move:
+            out["move"] = move
+        if self.place is not None:
+            place = self.place.model_dump(exclude_none=True)
+            if place:
+                out["place"] = place
+        if self.look:
+            out["look"] = self.look
         return out
 
 
 class SectionStyleUpdate(BaseModel):
     style: SectionStyle
+
+
+class SectionLookUpdate(BaseModel):
+    """PUT /sections/{id}/look — 모양 이름, null 이면 기본 모양 (T-387)"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    look: str | None = None
+
+    @field_validator("look")
+    @classmethod
+    def _look(cls, value: str | None) -> str | None:
+        return check_look_key(value)
+
+
+class LookTagsOut(BaseModel):
+    """모양 설명표 — 분위기(luxe · warm · clean) · 사진 비중 · 어울리는 업종"""
+
+    mood: str | None = None
+    photo: str | None = None
+    industries: list[str] = []
+
+
+class LookOptionOut(BaseModel):
+    key: str
+    label: str = ""
+    tags: LookTagsOut = LookTagsOut()
+
+
+class LookGroupOut(BaseModel):
+    default: str
+    looks: list[LookOptionOut]
+
+
+class TemplateLooksResponse(BaseModel):
+    """GET /sections/looks — 지금 템플릿의 블록 · 헤더 · 푸터 모양 (T-388).
+
+    blocks 의 종류는 섹션 종류, 코드형 블록은 "CONTENT_BLOCK:{layout}".
+    고를 모양이 없는 템플릿이면 code 만 있고 나머지는 비어 있다.
+    """
+
+    code: str | None = None
+    blocks: dict[str, LookGroupOut] = {}
+    header: LookGroupOut | None = None
+    footer: LookGroupOut | None = None

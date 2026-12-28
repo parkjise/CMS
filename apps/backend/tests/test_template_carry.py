@@ -13,6 +13,7 @@ import pytest
 from httpx import AsyncClient
 
 from app.services.template_carry import plan
+from tests.publish_helper import publish_all
 from tests.test_code_layout import _sql
 from tests.test_templates_code import _cleanup, _insert_template, _sections
 
@@ -115,6 +116,7 @@ async def two_code_templates(test_tenant: dict):
 
 
 async def _apply(client: AsyncClient, headers: dict, template_id: str, mode: str):
+    await publish_all(client, headers)
     resp = await client.post(
         "/api/v1/templates/apply",
         json={"template_id": template_id, "content_mode": mode},
@@ -239,6 +241,7 @@ class TestCarryOver:
         assert _settings(intro)["description"] == "A 소개 설명"
 
         # 되돌리면 (B 로) A 블록 글도 원래대로 — 보관 중인 칸을 직접 본다
+        await publish_all(client, auth_headers)
         resp = await client.post("/api/v1/templates/rollback", headers=auth_headers)
         assert resp.status_code == 200
         rows = await _sql(
@@ -283,6 +286,7 @@ class TestCarryOver:
         await _edit(client, auth_headers, a_intro, title="우리 가게 소개")
         await _apply(client, auth_headers, two_code_templates["b"], "keep")
 
+        await publish_all(client, auth_headers)
         resp = await client.post("/api/v1/templates/rollback", headers=auth_headers)
         assert resp.status_code == 200
         sections = await _sections(client, auth_headers)
@@ -290,6 +294,42 @@ class TestCarryOver:
         assert intro["id"] == a_intro["id"]
         assert _settings(intro)["title"] == "우리 가게 소개"
         assert not any(s["page_key"] == "about" for s in sections)
+
+    async def test_round_trip_with_same_text_makes_no_common_copies(
+        self, client: AsyncClient, auth_headers, two_code_templates, test_tenant
+    ):
+        """A 에서 고친 글 → B → A → B — 되살린 블록에 이미 같은 글이 있어도 짝이다.
+        짝을 못 지으면 같은 글이 공통 블록으로 한 번 더 생기고, 공통 블록으로 못
+        옮기는 슬라이드는 적용을 막았다 (T-368)"""
+        await _apply(
+            client, auth_headers, two_code_templates["a"], "replace_with_sample"
+        )
+        sections = await _sections(client, auth_headers)
+        await _edit(
+            client,
+            auth_headers,
+            _home(sections, "HERO_SLIDER"),
+            title="겨울을 담은 식탁",
+            description="매일 뽑은 생면",
+        )
+        await _edit(client, auth_headers, _home(sections, "INTRO"), title="소개 글")
+        b = two_code_templates["b"]
+        a = two_code_templates["a"]
+        for template_id in (b, a, b, a):
+            await _apply(client, auth_headers, template_id, "keep")
+            sections = await _sections(client, auth_headers)
+            common = await _sql(
+                "SELECT label FROM sections WHERE tenant_id = :t AND page_key = 'home'"
+                " AND template_code = 'COMMON' AND deleted_at IS NULL",
+                {"t": test_tenant["id"]},
+            )
+            assert common == [], common
+            hero = _settings(_home(sections, "HERO_SLIDER"))
+            if template_id == b:
+                assert json.loads(hero["slides"])[0]["title"] == "겨울을 담은 식탁"
+            else:
+                assert hero["title"] == "겨울을 담은 식탁"
+            assert _settings(_home(sections, "INTRO"))["title"] == "소개 글"
 
 
 class TestPlan:

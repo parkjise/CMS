@@ -37,6 +37,7 @@ from app.models.page import Page, PagePublication, PageRedirect, PageVersion
 from app.models.policy import ConsentRecord, PolicyVersion
 from app.models.popup import Popup
 from app.models.preference import AdminUserPreference
+from app.models.saved_design import SavedDesign
 from app.models.search_console import SearchConsoleConnection, SearchConsoleDaily
 from app.models.section import Section, SectionSetting
 from app.models.seo import SeoSetting
@@ -49,7 +50,12 @@ from app.models.site_member import (
     SiteMember,
 )
 from app.models.sns import NotificationSetting, SnsChannelSetting
-from app.models.template import Template, TemplateChangeHistory, TenantTemplateOverride
+from app.models.template import (
+    Template,
+    TemplateChangeHistory,
+    TemplateTransitionPlan,
+    TenantTemplateOverride,
+)
 from app.models.tenant import Tenant
 from app.models.user import User
 
@@ -102,6 +108,7 @@ __all__ = [
     "Template",
     "TenantTemplateOverride",
     "TemplateChangeHistory",
+    "TemplateTransitionPlan",
     "AiGeneration",
     "AiReport",
     "AiUsageLog",
@@ -120,4 +127,5 @@ __all__ = [
     "PhoneVerification",
     "MemberPasswordResetToken",
     "MemberSocialAccount",
+    "SavedDesign",
 ]

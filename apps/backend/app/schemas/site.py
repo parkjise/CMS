@@ -7,6 +7,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, ValidationInfo, field_validator, model_validator
 
+from app.schemas.floating import FloatingLayout
+
 # 02-1234-5678 · 031-123-4567 · 010-1234-5678 · 1588-1234 · 국제번호 +82 2-1234-5678
 _PHONE_RE = re.compile(r"^(\d{2,4}-?\d{3,4}-?\d{4}|1\d{3}-?\d{4}|\+\d[\d -]{6,17})$")
 _BIZ_RE = re.compile(r"^\d{3}-?\d{2}-?\d{5}$")
@@ -280,6 +282,8 @@ class PublicSiteSettingsResponse(_SiteInfoFields):
     menu_tree: list["PublicMenuNode"] | None = None
     # 트리에서 숨긴 연결 대상 (페이지 key · board:id) — 사이트맵에서 뺀다
     menu_hidden: list[str] = Field(default_factory=list)
+    # 떠 있는 요소 위치 (T-379) — 비면 템플릿 기본 자리, 미리보기는 초안
+    floating_layout: FloatingLayout | None = None
 
 
 # ── 상단 메뉴 (T-036-B · T-223 트리) ──────────────────────────────────────

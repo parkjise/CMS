@@ -85,6 +85,7 @@ const merge = (older: PendingWrites, newer: PendingWrites): PendingWrites => ({
   ),
   visibility: { ...older.visibility, ...newer.visibility },
   styles: { ...older.styles, ...newer.styles },
+  looks: { ...older.looks, ...newer.looks },
   structure: newer.structure ?? older.structure,
   reload: older.reload || newer.reload,
 })

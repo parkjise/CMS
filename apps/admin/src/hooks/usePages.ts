@@ -6,8 +6,8 @@ export interface Page {
   id: string
   page_key: string
   title: string
-  /** 템플릿 기본 페이지 · 직접 만든 페이지 */
-  origin: 'TEMPLATE' | 'CUSTOM'
+  /** 템플릿 기본 페이지 · 직접 만든 페이지 · 공통 페이지(템플릿을 바꿀 때 이전 템플릿에서 같은 주소로 남긴 페이지, T-359) */
+  origin: 'TEMPLATE' | 'CUSTOM' | 'COMMON'
   parent_key: string | null
   show_in_menu: boolean
   is_public: boolean

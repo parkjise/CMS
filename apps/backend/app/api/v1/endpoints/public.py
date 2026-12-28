@@ -61,8 +61,10 @@ from app.services import (
     page_access,
     page_version,
     section_draft,
+    transition_plan,
 )
 from app.services import domain as domain_service
+from app.services import floating as floating_service
 from app.services import page as page_service
 from app.services import popup as popup_service
 from app.services import seo as seo_service
@@ -131,14 +133,23 @@ async def _resolve_template(
 
 
 async def _public_site_settings(
-    db: AsyncSession, tenant_id: UUID, setting: SiteSetting | None
+    db: AsyncSession,
+    tenant_id: UUID,
+    setting: SiteSetting | None,
+    draft: bool = False,
 ) -> PublicSiteSettingsResponse | None:
-    """공개 기본정보 + 메뉴 트리 (T-222 · T-223)"""
+    """공개 기본정보 + 메뉴 트리 (T-222 · T-223) + 떠 있는 요소 위치 (T-379)"""
     if setting is None:
         return None
     public = site_settings_service.public_view(setting)
     tree, hidden = await site_settings_service.public_menu(db, tenant_id, setting)
-    return public.model_copy(update={"menu_tree": tree, "menu_hidden": hidden})
+    return public.model_copy(
+        update={
+            "menu_tree": tree,
+            "menu_hidden": hidden,
+            "floating_layout": floating_service.site_layout(setting, draft),
+        }
+    )
 
 
 def _public_tenant(tenant: Tenant, setting: SiteSetting | None) -> PublicTenantResponse:
@@ -169,16 +180,26 @@ async def _published_sections(
 ) -> list[PublicSectionResponse]:
     """공개 화면은 페이지마다 발행본만 (T-275, PM-06) — 발행 취소 페이지는 없다.
 
-    잠긴 페이지(hide)의 섹션은 빼고 (T-305), only 면 그 페이지만.
+    잠긴 · 숨긴 페이지(hide)의 섹션은 빼고 (T-305 · T-365), only 면 그 페이지만.
+    숨긴 블록(is_active=false)은 자리만 남기고 내용 · 연결을 비운다 (T-365) — 홈페이지는
+    블록이 있는지로 예시를 그릴지 정하므로 블록 자체는 남겨야 한다.
     """
     layouts = await page_version.published_layouts(db, tenant_id)
     sections = [
-        PublicSectionResponse.model_validate(item)
+        _without_hidden_content(PublicSectionResponse.model_validate(item))
         for key, layout in layouts.items()
         if (only is None or key == only) and key not in (hide or set())
         for item in layout
     ]
     return sorted(sections, key=lambda s: (s.display_order, str(s.id)))
+
+
+def _without_hidden_content(section: PublicSectionResponse) -> PublicSectionResponse:
+    if section.is_active:
+        return section
+    return section.model_copy(
+        update={"settings": [], "data_source": None, "bound_keys": []}
+    )
 
 
 async def _build_site_data(
@@ -192,8 +213,9 @@ async def _build_site_data(
 
     await set_rls_context(db, tid)
 
-    # 잠긴 페이지 섹션은 공개 데이터에 넣지 않는다 (T-305) — 미리보기(초안)는 관리자용
-    locked = set() if draft else await page_service.locked_keys(db, tid)
+    # 잠긴 · 숨긴 페이지 섹션은 공개 데이터에 넣지 않는다 (T-305 · T-365)
+    # — 미리보기(초안)는 관리자용
+    locked = set() if draft else await page_service.hidden_keys(db, tid)
     sections = await (
         _draft_sections(db) if draft else _published_sections(db, tid, hide=locked)
     )
@@ -229,7 +251,7 @@ async def _build_site_data(
         sections=sections,
         seo_settings=PublicSeoResponse.model_validate(seo) if seo else None,
         sns_settings=PublicSnsResponse.model_validate(sns) if sns else None,
-        site_settings=await _public_site_settings(db, tid, site_settings),
+        site_settings=await _public_site_settings(db, tid, site_settings, draft),
         template=template_payload,
         member=PublicMemberFlags(
             enabled=flags.enabled,
@@ -260,7 +282,9 @@ async def _build_site_data(
             for item in await page_service.public_locale_links(db, tid)
         ],
         popups=[
-            PublicPopupResponse.model_validate(p)
+            PublicPopupResponse.model_validate(p).model_copy(
+                update={"layout": floating_service.popup_layout(p, draft)}
+            )
             for p in await popup_service.public_popups(db, tid)
         ],
     )
@@ -328,6 +352,31 @@ async def get_site_draft(
 
 
 @router.get(
+    "/site/{tenant_slug}/transition/{token}",
+    response_model=ApiResponse[PublicSiteResponse],
+)
+async def get_site_transition(
+    tenant_slug: str,
+    token: str,
+    db: AsyncSession = Depends(get_db),
+):
+    """템플릿 전환안 미리보기 (T-361) — 바꿔 그리고 되돌린 사이트, 캐시 안 함."""
+    await set_super_admin_context(db)
+    tenant = await _get_tenant(db, tenant_slug)
+    if not tenant or not tenant.is_active:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
+    site = await transition_plan.preview_site(
+        db,
+        tenant.id,
+        token,
+        lambda: _build_site_data(db, tenant, draft=True),
+    )
+    if site is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
+    return ApiResponse.ok(site)
+
+
+@router.get(
     "/site/{tenant_slug}/sections",
     response_model=ApiResponse[list[PublicSectionResponse]],
 )
@@ -341,9 +390,9 @@ async def get_site_sections(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
 
     await set_rls_context(db, tenant.id)
-    # 공개 화면과 같게 발행본 (T-275) · 데이터 연결 결과 (T-282) · 잠긴 페이지 빼고
+    # 공개 화면과 같게 발행본 (T-275) · 연결 결과 (T-282) · 잠긴 · 숨긴 페이지 빼고
     sections = await _published_sections(
-        db, tenant.id, hide=await page_service.locked_keys(db, tenant.id)
+        db, tenant.id, hide=await page_service.hidden_keys(db, tenant.id)
     )
     return ApiResponse.ok(await data_binding.apply_to_sections(db, tenant, sections))
 

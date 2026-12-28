@@ -1,26 +1,107 @@
-import type { DesignDevice } from '@/stores/designStore'
+import type { DesignDevice, DesignView } from '@/stores/designStore'
 
 /** 기기별 캔버스 폭 — 홈페이지가 이 폭의 레이아웃으로 그려진다 (T-341: PC 는 실제 PC 폭) */
 export const CANVAS_WIDTH: Record<DesignDevice, number> = { pc: 1440, tablet: 768, mobile: 390 }
 
-export interface CanvasFit {
-  /** 화면에 맞게 줄이는 비율 (1 이하) */
-  scale: number
-  /** iframe 실제 폭 · 높이 (줄이기 전) */
+/** 기기별 화면 높이 — 캔버스의 홈페이지 창은 이 높이로 보이고 안에서 스크롤한다 (T-376) */
+export const CANVAS_HEIGHT: Record<DesignDevice, number> = { pc: 900, tablet: 1024, mobile: 844 }
+
+/** 나란히 볼 때 화면 사이 간격 (목업과 같다) */
+export const FRAME_GAP = 120
+
+/** 확대 범위 — 목업과 같다 */
+export const ZOOM_MIN = 0.1
+export const ZOOM_MAX = 2
+/** [+] · [−] 한 번에 바뀌는 비율 */
+export const ZOOM_STEP = 1.25
+
+/** 맞춤 여백 — 위는 화면 이름 · 안내 줄, 아래는 도구 막대 자리 */
+const FIT_PAD_X = 48
+export const FIT_PAD_TOP = 76
+const FIT_PAD_BOTTOM = 88
+
+/** 상단 화면 전환 → 캔버스에 띄울 화면들 (왼쪽부터) */
+export function framesOf(view: DesignView): DesignDevice[] {
+  return view === 'both' ? ['pc', 'mobile'] : [view]
+}
+
+export interface FrameLayout {
+  /** 화면마다 왼쪽 끝 위치 (줄이기 전 px) */
+  x: Partial<Record<DesignDevice, number>>
   width: number
   height: number
 }
 
-/**
- * 캔버스 맞춤 (T-341, 2026-12-17 사용자: "반만 잘려 있는 느낌") — 예전에는 PC 캔버스가 남은 폭(800px 남짓)
- * 그대로라 홈페이지가 태블릿 레이아웃으로 그려졌다. 실제 폭으로 그리고 남은 자리에 맞게 줄인다.
- * 자리를 아직 모르면(0) 줄이지 않는다.
- */
-export function canvasFit(availWidth: number, availHeight: number, base: number): CanvasFit {
-  const scale = availWidth > 0 ? Math.min(1, availWidth / base) : 1
-  return {
-    scale,
-    width: base,
-    height: availHeight > 0 ? Math.round(availHeight / scale) : 0,
+/** 화면들을 가로로 늘어놓은 크기 — 위쪽을 맞춘다 */
+export function layoutFrames(devices: DesignDevice[]): FrameLayout {
+  const x: FrameLayout['x'] = {}
+  let left = 0
+  for (const d of devices) {
+    x[d] = left
+    left += CANVAS_WIDTH[d] + FRAME_GAP
   }
+  return {
+    x,
+    width: Math.max(0, left - FRAME_GAP),
+    height: Math.max(0, ...devices.map((d) => CANVAS_HEIGHT[d])),
+  }
+}
+
+/** 캔버스 시점 — 확대 배율과 옮긴 거리(px) */
+export interface Camera {
+  zoom: number
+  x: number
+  y: number
+}
+
+const clampZoom = (zoom: number) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, zoom))
+
+/**
+ * 맞춤 (목업 fit) — 화면들이 캔버스에 다 보이게 줄이고 가운데에 둔다. 100% 보다 키우지는 않는다.
+ * 자리를 아직 모르면(0) 100% 로 둔다.
+ */
+export function fitCamera(areaWidth: number, areaHeight: number, layout: FrameLayout): Camera {
+  if (areaWidth <= 0 || areaHeight <= 0 || layout.width <= 0) {
+    return { zoom: 1, x: 0, y: FIT_PAD_TOP }
+  }
+  const zoom = clampZoom(
+    Math.min(
+      (areaWidth - FIT_PAD_X * 2) / layout.width,
+      (areaHeight - FIT_PAD_TOP - FIT_PAD_BOTTOM) / layout.height,
+      1,
+    ),
+  )
+  const freeY = areaHeight - FIT_PAD_TOP - FIT_PAD_BOTTOM - layout.height * zoom
+  return {
+    zoom,
+    x: Math.round((areaWidth - layout.width * zoom) / 2),
+    y: Math.round(FIT_PAD_TOP + Math.max(0, freeY / 2)),
+  }
+}
+
+/** (cx, cy) 를 중심으로 확대 · 축소 — 그 점 아래의 화면이 그대로 있게 */
+export function zoomAround(camera: Camera, factor: number, cx: number, cy: number): Camera {
+  const zoom = clampZoom(camera.zoom * factor)
+  if (zoom === camera.zoom) return camera
+  return {
+    zoom,
+    x: cx - ((cx - camera.x) * zoom) / camera.zoom,
+    y: cy - ((cy - camera.y) * zoom) / camera.zoom,
+  }
+}
+
+/** 미리보기 화면 크기 — 실제 기기 크기로 그리고 자리에 맞게 줄인다. PC 는 자리를 꽉 채운다 */
+export interface PreviewBox {
+  width: number
+  height: number
+  scale: number
+}
+
+export function previewBox(device: DesignDevice, areaWidth: number, areaHeight: number): PreviewBox {
+  if (device === 'pc') return { width: Math.max(0, areaWidth), height: Math.max(0, areaHeight), scale: 1 }
+  const width = CANVAS_WIDTH[device]
+  const height = CANVAS_HEIGHT[device]
+  const scale =
+    areaWidth > 0 && areaHeight > 0 ? Math.min(1, areaWidth / width, areaHeight / height) : 1
+  return { width, height, scale }
 }

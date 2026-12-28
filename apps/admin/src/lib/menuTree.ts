@@ -1,4 +1,5 @@
 import type { MenuBoardOption, MenuNode, MenuPageOption } from '@cms/types'
+import type { Page } from '@/hooks/usePages'
 
 /** 메뉴 관리 트리 (T-223, 사이트 관리 기획서 SM-02) — 화면에서 고치는 순수 함수들 */
 
@@ -202,4 +203,145 @@ export function setVisibleByKey(
       children: [],
     },
   ]
+}
+
+/* ── 스튜디오 페이지 패널 (T-377) — 끌어 놓기 · 안으로 넣기 · 밖으로 빼기 ── */
+
+/** 끌어 놓을 자리 — 대상 메뉴 앞 · 뒤 · 하위 메뉴로 */
+export type DropPlace = 'before' | 'after' | 'inside'
+
+/** 이 메뉴가 들어 있는 형제 목록과 상위 메뉴 id (맨 위면 null) */
+function locate(
+  nodes: MenuNode[],
+  id: string,
+  parentId: string | null = null
+): { siblings: MenuNode[]; parentId: string | null } | null {
+  if (nodes.some((n) => n.id === id)) return { siblings: nodes, parentId }
+  for (const node of nodes) {
+    const found = locate(node.children, id, node.id)
+    if (found) return found
+  }
+  return null
+}
+
+/** parentId 아래(null 이면 맨 위) index 자리에 넣는다 */
+function insertAt(
+  nodes: MenuNode[],
+  parentId: string | null,
+  index: number,
+  node: MenuNode
+): MenuNode[] {
+  if (parentId === null) {
+    const next = [...nodes]
+    next.splice(index, 0, node)
+    return next
+  }
+  return nodes.map((n) =>
+    n.id === parentId
+      ? { ...n, children: insertAt(n.children, null, index, node) }
+      : { ...n, children: insertAt(n.children, parentId, index, node) }
+  )
+}
+
+/**
+ * 메뉴를 다른 메뉴 앞 · 뒤 · 하위로 옮긴다. 자기 아래로 넣거나 단계를 넘거나
+ * 그대로면 null — 화면은 아무것도 바꾸지 않는다.
+ */
+export function placeNode(
+  nodes: MenuNode[],
+  id: string,
+  targetId: string,
+  place: DropPlace,
+  maxDepth: number
+): MenuNode[] | null {
+  const node = findNode(nodes, id)
+  const target = findNode(nodes, targetId)
+  if (!node || !target || id === targetId) return null
+  if (subtreeIds(node).includes(targetId)) return null
+  const targetDepth = depthOf(nodes, targetId)
+  const newDepth = place === 'inside' ? targetDepth + 1 : targetDepth
+  if (newDepth - 1 + height(node) > maxDepth) return null
+  const [taken, rest] = detach(nodes, id)
+  if (!taken) return null
+  let next: MenuNode[]
+  if (place === 'inside') {
+    next = appendTo(rest, targetId, taken)
+  } else {
+    const where = locate(rest, targetId)
+    if (!where) return null
+    const index = where.siblings.findIndex((n) => n.id === targetId) + (place === 'after' ? 1 : 0)
+    next = insertAt(rest, where.parentId, index, taken)
+  }
+  return JSON.stringify(next) === JSON.stringify(nodes) ? null : next
+}
+
+/** 바로 위 메뉴의 하위 메뉴(끝)로 넣는다 — 맨 앞이거나 단계를 넘으면 null */
+export function indentNode(nodes: MenuNode[], id: string, maxDepth: number): MenuNode[] | null {
+  const where = locate(nodes, id)
+  if (!where) return null
+  const index = where.siblings.findIndex((n) => n.id === id)
+  if (index <= 0) return null
+  return placeNode(nodes, id, where.siblings[index - 1].id, 'inside', maxDepth)
+}
+
+/** 상위 메뉴 바로 뒤로 꺼낸다 — 이미 맨 위면 null */
+export function outdentNode(nodes: MenuNode[], id: string, maxDepth: number): MenuNode[] | null {
+  const where = locate(nodes, id)
+  if (!where || where.parentId === null) return null
+  return placeNode(nodes, id, where.parentId, 'after', maxDepth)
+}
+
+/** 같은 단계 안에서 한 칸 위 · 아래 — 움직일 수 없으면 null */
+export function shiftNode(nodes: MenuNode[], id: string, delta: -1 | 1): MenuNode[] | null {
+  const next = moveWithin(nodes, id, delta)
+  return JSON.stringify(next) === JSON.stringify(nodes) ? null : next
+}
+
+/** 트리에 연결된 페이지 key 들 — 숨긴 메뉴도 포함 */
+export const pageTargets = (nodes: MenuNode[]): Set<string> =>
+  new Set(
+    flatten(nodes)
+      .filter((f) => f.node.type === 'page' && f.node.target)
+      .map((f) => f.node.target as string)
+  )
+
+/** 이 페이지를 가리키는 첫 메뉴 */
+export const nodeForPage = (nodes: MenuNode[], key: string): MenuNode | null =>
+  flatten(nodes).find((f) => f.node.type === 'page' && f.node.target === key)?.node ?? null
+
+/** 페이지 메뉴 하나 — 상위 페이지 메뉴가 있으면 그 아래, 없으면 맨 위 끝에 */
+export function addPageNode(
+  nodes: MenuNode[],
+  key: string,
+  label: string,
+  parentKey: string | null
+): MenuNode[] {
+  const node: MenuNode = {
+    id: newNodeId(),
+    label: label.slice(0, MENU_LABEL_MAX),
+    type: 'page',
+    target: key,
+    new_window: false,
+    visible: true,
+    children: [],
+  }
+  const parent = parentKey ? nodeForPage(nodes, parentKey) : null
+  return appendTo(nodes, parent?.id ?? null, node)
+}
+
+/** 새 페이지 주소 — page, page-2, … 중 비어 있는 것 (목업처럼 바로 만들고 오른쪽에서 고친다) */
+export const freePageKey = (pages: Page[]): string => {
+  const used = new Set(pages.map((p) => p.page_key))
+  if (!used.has('new-page')) return 'new-page'
+  let n = 2
+  while (used.has(`new-page-${n}`)) n += 1
+  return `new-page-${n}`
+}
+
+/** 끄는 메뉴 가운데가 놓을 메뉴의 위 30% 면 앞, 아래 30% 면 뒤, 가운데면 하위로 */
+export const dropPlace = (centerY: number, top: number, height: number): DropPlace => {
+  const ratio = height > 0 ? (centerY - top) / height : 0.5
+  if (ratio < 0.3) return 'before'
+  if (ratio > 0.7) return 'after'
+  return 'inside'
 }

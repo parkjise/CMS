@@ -5,6 +5,7 @@
  * refresh 토큰은 API 가 `member_refresh_token` 쿠키(Path=/api/public/{slug})로 심는다.
  */
 import axios from 'axios'
+import { guardPreviewSends } from './previewGuard'
 import { browserApiBase } from './apiBase'
 
 const BASE_URL = browserApiBase()
@@ -42,6 +43,7 @@ const memberApi = axios.create({
   withCredentials: true,
   headers: { 'Content-Type': 'application/json' },
 })
+guardPreviewSends(memberApi)
 
 /** state = `{slug}.{난수}` — 공용 콜백 페이지가 테넌트를 찾는다 */
 export const slugFromState = (state: string): string | null => {

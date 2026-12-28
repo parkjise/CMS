@@ -47,7 +47,7 @@ from app.services import code_layout, content_reference, content_section
 from app.services import feature as feature_service
 from app.services.ai_content_category import body_text
 from app.services.content_taxonomy import same_name
-from app.services.locales import locale_of_key
+from app.services.locales import DEFAULT_LOCALE, locale_of_key
 
 MODE_CONTENT = "content"
 MODE_MANUAL = "manual"
@@ -1699,6 +1699,85 @@ async def apply_to_sections(
                 section = _with_values(section, widget, items)
         result.append(section)
     return result
+
+
+# 스튜디오에서 바로 고칠 수 있는 콘텐츠 칸 (T-378d) — 글자 칸만
+# 사진 · 날짜 · 고르기 칸은 콘텐츠 화면에서
+EDITABLE_BUILTINS = frozenset({"title", "summary"})
+EDITABLE_FIELD_TYPES = frozenset(
+    {"TEXT", "TEXTAREA", "NUMBER", "PHONE", "EMAIL", "URL"}
+)
+MSG_ITEM_SHAPED = "이 블록은 항목을 묶어서 보여 줘서 하나씩 고칠 수 없어요."
+MSG_NOT_CONNECTED = "데이터와 연결된 블록이 아니에요."
+# 모양 함수 중 항목을 건너뛰거나 묶지 않아 n 번째 카드 = n 번째 데이터인 것
+ORDERED_SHAPES = (card_shape,)
+
+
+async def bound_item(
+    db: AsyncSession, tenant_id: UUID, section: Section, index: int
+) -> dict:
+    """연결 결과의 index 번째 항목 — 어느 콘텐츠 · 글인지와 칸마다 원본 칸.
+
+    항목을 묶거나 건너뛰어 그리는 블록(연혁 · 고객사 · 영상 …)은 순서가 원본과 달라 400.
+    원본을 못 읽거나 그만큼 항목이 없으면 404.
+    """
+    widget = await section_widget(db, section)
+    data_source = section.data_source or {}
+    if widget is None or not is_connected(data_source):
+        raise _invalid(MSG_NOT_CONNECTED, "section")
+    if widget.shape is not None and widget.shape not in ORDERED_SHAPES:
+        raise _invalid(MSG_ITEM_SHAPED, "index")
+    count = (
+        min(int(data_source.get("limit") or DEFAULT_LIMIT), widget.max_limit)
+        if widget.repeat
+        else 1
+    )
+    tenant = await _tenant(db, tenant_id)
+    loaded = await _rows(db, tenant, data_source, count)
+    if loaded is None or not 0 <= index < len(loaded[1]):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
+    source, rows = loaded
+    row = rows[index]
+    is_content = source.kind == SOURCE_CONTENT
+    types: dict[str, str] = {}
+    if is_content:
+        types = {f.field_key: f.field_type for f in await _type_fields(db, source.id)}
+    # 번역 페이지면 고치는 대상이 번역이라 콘텐츠 화면에서
+    locale = locale_of_key(section.page_key or "home")
+    editable = is_content and locale == DEFAULT_LOCALE
+    fields = {f.key: f for f in source.fields}
+    mapping = data_source.get("mapping") or {}
+    board_slug = source.board.slug if source.board is not None else None
+    result = []
+    for slot in widget.slots:
+        field = fields.get(mapping.get(slot.key, ""))
+        if field is None or mismatch_reason(slot, field) is not None:
+            continue
+        own = field.key in EDITABLE_BUILTINS or (
+            field.key.startswith("field:")
+            and types.get(field.key.removeprefix("field:")) in EDITABLE_FIELD_TYPES
+        )
+        result.append(
+            {
+                "slot": slot.key,
+                "label": slot.label,
+                "field": field.key,
+                "kind": field.kind or KIND_TEXT,
+                "value": _value(field, row, board_slug, keep_lines=True),
+                "editable": editable and own,
+            }
+        )
+    return {
+        "source_kind": source.kind,
+        "source_id": source.id,
+        "source_name": source.name,
+        "item_id": row["id"],
+        "title": str(row.get("title") or ""),
+        "status": "DRAFT" if row.get("is_draft") else "PUBLISHED",
+        "published_at": _date(row.get("published_at")),
+        "editable": editable,
+        "fields": result,
+    }
 
 
 def widget_view(widget: Widget | None) -> dict | None:

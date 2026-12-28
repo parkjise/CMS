@@ -154,6 +154,56 @@ describe('템플릿 전환 바뀌는 내용 (T-354)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('주소가 겹쳐')
   })
 
+  it('공통 페이지 · 제외 후보, 막힌 블록은 이유와 칸 이름까지 (T-359c)', async () => {
+    server.use(
+      http.get(`${BASE}/v1/templates/tpl-dyna/switch-detail`, () =>
+        HttpResponse.json({
+          success: true,
+          data: {
+            ...detail,
+            summary: { ...detail.summary, pages_excluded: 1, blocking: 1 },
+            pages: [
+              ...detail.pages,
+              {
+                page_key: 'recruit',
+                title: '채용',
+                result: 'excluded',
+                reason: '예시 그대로라 빠져요.',
+                sections: [],
+              },
+            ],
+            excluded_pages: [{ page_key: 'recruit', title: '채용' }],
+            blocked: [
+              {
+                section_id: 'v1',
+                page_key: 'home',
+                label: '소개 영상',
+                section_type: 'VIDEO_PLAYLIST',
+                fields: ['videos'],
+                reason: 'values',
+              },
+            ],
+          },
+        })
+      )
+    )
+    const user = userEvent.setup()
+    open()
+    await user.click(screen.getByRole('button', { name: '바뀌는 내용 자세히 보기' }))
+    expect(await screen.findByText(/공통 페이지 1개 · 제외 후보 1개/)).toBeInTheDocument()
+    // 페이지 결과는 '공통 페이지', 블록 결과는 '공통 블록'
+    expect(screen.getByText('공통 페이지')).toBeInTheDocument()
+    expect(screen.getAllByText('제외 후보').length).toBeGreaterThan(0)
+    expect(screen.getByText(/예시 그대로라 빠지는 페이지\(제외 후보\): 채용/)).toBeInTheDocument()
+    const alert = screen.getByRole('alert')
+    expect(alert).toHaveTextContent('그대로 보여 줄 수 없는 블록')
+    expect(alert).toHaveTextContent('소개 영상')
+    expect(alert).toHaveTextContent('/home')
+    expect(alert).toHaveTextContent('영상')
+    // 막힌 블록만 있으면 주소 충돌 안내는 없다
+    expect(screen.queryByText(/주소가 겹쳐/)).toBeNull()
+  })
+
   it('못 불러오면 안내만 하고 적용은 그대로 할 수 있다', async () => {
     server.use(
       http.get(`${BASE}/v1/templates/tpl-dyna/switch-detail`, () =>

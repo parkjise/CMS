@@ -16,11 +16,13 @@ from app.models.tenant import Tenant
 from app.models.user import User
 from app.schemas.common import ApiResponse
 from app.schemas.data_binding import (
+    BoundItemView,
     DataSourcePreviewResponse,
     DataSourceUpdate,
     DataSourceView,
 )
 from app.schemas.section import (
+    PlacedCreate,
     SectionCreate,
     SectionLimitsResponse,
     SectionOrderUpdate,
@@ -31,17 +33,24 @@ from app.schemas.section import (
     SectionSettingUpdate,
     SectionUpdate,
 )
-from app.schemas.section_style import SectionStyleUpdate
+from app.schemas.section_style import (
+    SectionLookUpdate,
+    SectionStyleUpdate,
+    TemplateLooksResponse,
+)
 from app.services import (
     content_block,
     content_starter,
     data_binding,
     section_draft,
+    section_look,
     section_manage,
     site_cache,
 )
 from app.services import feature as feature_service
 from app.services import section as section_service
+
+MSG_PLACE_PC_REQUIRED = "얹을 자리(PC)가 필요해요."
 
 router = APIRouter(prefix="/sections", tags=["sections"])
 
@@ -95,6 +104,17 @@ async def get_section_limits(
     except section_manage.PageNotFoundError:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
     return ApiResponse.ok(SectionLimitsResponse.model_validate(limits.__dict__))
+
+
+@router.get("/looks", response_model=ApiResponse[TemplateLooksResponse])
+async def get_template_looks(
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """지금 템플릿의 블록 · 헤더 · 푸터 모양 목록 (T-388 스튜디오 [디자인 교체])"""
+    looks = await section_look.available_looks(db, tenant_id)
+    return ApiResponse.ok(TemplateLooksResponse.model_validate(looks))
 
 
 @router.post(
@@ -201,6 +221,43 @@ async def duplicate_section(
     return ApiResponse.ok(_response(section))
 
 
+@router.post(
+    "/{section_id}/placed",
+    response_model=ApiResponse[SectionResponse],
+    status_code=status.HTTP_201_CREATED,
+)
+async def add_placed(
+    section_id: UUID,
+    body: PlacedCreate,
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """섹션 위에 요소 얹기 (T-384b) — 한도 422 · 못 얹는 배치 400 · 섹션 없음 404."""
+    if body.place.pc is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=MSG_PLACE_PC_REQUIRED
+        )
+    try:
+        child_id = await section_manage.add_placed(
+            db,
+            tenant_id,
+            section_id,
+            body.layout,
+            body.place.model_dump(exclude_none=True),
+        )
+    except section_manage.PlacedParentError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
+    except section_manage.SectionLimitError as e:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(e)
+        )
+    except section_manage.SectionTypeError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    section = await section_service.get_section_by_id(db, child_id, tenant_id)
+    return ApiResponse.ok(_response(section))
+
+
 @router.put("/{section_id}/style", response_model=ApiResponse[SectionResponse])
 async def update_section_style(
     section_id: UUID,
@@ -215,6 +272,27 @@ async def update_section_style(
     )
     if section is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
+    response = _response(section)
+    await site_cache.purge_site(db, tenant_id)
+    return ApiResponse.ok(response)
+
+
+@router.put("/{section_id}/look", response_model=ApiResponse[SectionResponse])
+async def update_section_look(
+    section_id: UUID,
+    body: SectionLookUpdate,
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """블록 모양 바꾸기 (T-387, 스튜디오 기획 13장) — 같은 템플릿의 모양만.
+
+    옮긴 글 거리는 지우고, 새 모양의 빈 사진 칸에는 템플릿 예시 사진을 넣는다.
+    """
+    try:
+        section = await section_look.change_look(db, tenant_id, section_id, body.look)
+    except section_look.LookError as e:
+        raise HTTPException(status_code=e.status, detail=e.message) from e
     response = _response(section)
     await site_cache.purge_site(db, tenant_id)
     return ApiResponse.ok(response)
@@ -277,6 +355,26 @@ async def create_content_from_section(
     return ApiResponse.ok(
         DataSourceView.model_validate(await data_binding.view(db, tenant_id, section))
     )
+
+
+@router.get(
+    "/{section_id}/data-source/items/{index}",
+    response_model=ApiResponse[BoundItemView],
+)
+async def get_bound_item(
+    section_id: UUID,
+    index: int,
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """연결된 블록의 index 번째 항목이 어느 콘텐츠 · 글인지 (T-378d) — 스튜디오 [내용].
+
+    연결이 아니거나 항목을 묶어 그리는 블록이면 400, 그 항목이 없으면 404.
+    """
+    section = await data_binding.get_section(db, tenant_id, section_id)
+    view = await data_binding.bound_item(db, tenant_id, section, index)
+    return ApiResponse.ok(BoundItemView.model_validate(view))
 
 
 @router.post(

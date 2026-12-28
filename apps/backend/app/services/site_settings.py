@@ -38,7 +38,7 @@ FIELDS = tuple(SiteSettingsUpdate.model_fields)
 PUBLIC_FIELDS = tuple(
     f
     for f in PublicSiteSettingsResponse.model_fields
-    if f not in ("hidden_fields", "menu_tree", "menu_hidden")
+    if f not in ("hidden_fields", "menu_tree", "menu_hidden", "floating_layout")
 )
 
 

@@ -4,9 +4,10 @@
 부른다. commit 하지 않는다 — 적용은 이어서 commit, 전환 미리보기는 저장점째 되돌린다.
 
 - 이전 템플릿에만 있던 페이지는 같은 id · 주소의 공통 페이지(`origin = COMMON`)로 —
-  메뉴 이름 · 순서 · 숨김 · 접근 권한 · 검색 설정은 페이지 행 그대로. 고객이 손댄 페이지
-  (고친 블록 · 연결 · 게시판 글 · 페이지 설정 · 이름)와 남는 페이지의 상위 페이지만
-  남기고, 예시 그대로인 페이지는 '제외 후보'로 돌려준다(지금처럼 빠진다)
+  메뉴 이름 · 순서 · 숨김 · 접근 권한 · 검색 설정은 페이지 행 그대로. 고객이 손댄
+  페이지(고친 블록 · 블록 디자인 · 연결 · 게시판 글 · 페이지 설정 · 이름)와
+  남는 페이지의 상위 페이지만 남기고, 예시 그대로인 페이지는 '제외 후보'로
+  돌려준다(지금처럼 빠진다)
 - 공통 페이지 · 직접 만든 페이지의 블록은 공통 블록 사본으로(`template_convert`),
   상단 제목 띠 · 게시판 · 지도 · 예약처럼 새 템플릿에도 같은 기능 블록이 있으면
   그 템플릿 블록으로
@@ -75,6 +76,8 @@ class Kept:
     # 연결을 사본에 다시 이은 원본
     relinked: set[UUID] = field(default_factory=set)
     copied_back: int = 0
+    # 다른 디자인을 고를 수 있는 원본 (T-362) — {원본 id: {candidates, default, layout}}
+    choices: dict[UUID, dict[str, Any]] = field(default_factory=dict)
 
 
 def _value(row: SectionSetting) -> convert_rules.Value:
@@ -262,8 +265,13 @@ def _adopted_copy(
     target: dict,
     code: str,
     order: int,
+    same_page: bool,
 ) -> Section:
-    """새 템플릿의 같은 기능 블록 — 새 템플릿 예시 칸에 원본 값을 (같은 이름 칸만)"""
+    """새 템플릿의 같은 기능 블록 — 새 템플릿 예시 칸에 원본 값을 (같은 이름 칸만).
+
+    원본에 없는 칸은 새 템플릿 예시 — 다른 페이지 예시면 글 칸은 비운다
+    (자주 묻는 질문 페이지 설명이 연혁 상단에 붙지 않게, 모양 설정은 그대로)
+    """
     copy = _new_copy(db, tenant_id, source, source.section_type, code, order)
     for key, sample_value in target.items():
         found = fields.get(key)
@@ -272,8 +280,10 @@ def _adopted_copy(
         )
         if found is not None and use_source:
             db.add(_setting(tenant_id, copy.id, key, found.value, found.sample))
-        else:
+        elif same_page or convert_rules.ui_key(key):
             db.add(_setting(tenant_id, copy.id, key, sample_value, True))
+        else:
+            db.add(_setting(tenant_id, copy.id, key, "", True))
     for key in ADOPT_KEEP_KEYS:
         found = fields.get(key)
         if found is not None and key not in target:
@@ -323,7 +333,21 @@ async def _return_copies(
             continue
         source_rows = {r.field_key: r for r in rows.get(source_id, [])}
         source_fields = _fields(list(source_rows.values()))
-        blocks = convert_rules.convert(source.section_type, source_fields).blocks
+        conversion = convert_rules.convert(source.section_type, source_fields)
+        blocks = conversion.blocks
+        # 전환안에서 다른 디자인을 골라 만든 사본이면 그 디자인으로 맞춰 본다 (T-363)
+        choice = conversion.choice
+        if choice is not None:
+            index = next(i for i, b in enumerate(blocks) if b is choice)
+            chosen = (
+                _fields(rows.get(group[index].id, [])).get(convert_rules.LAYOUT)
+                if index < len(group)
+                else None
+            )
+            if chosen is not None and chosen.value in choice.candidates:
+                blocks = convert_rules.convert(
+                    source.section_type, source_fields, chosen.value
+                ).blocks
         changed = False
         for copy, block in zip(group, blocks, strict=False):
             copy_fields = _fields(rows.get(copy.id, []))
@@ -377,6 +401,23 @@ async def _live_pages(db: AsyncSession, tenant_id: UUID) -> dict[str, Page]:
     return {row.page_key: row for row in rows.scalars()}
 
 
+async def _deleted_pages(
+    db: AsyncSession, tenant_id: UUID, keys: set[str]
+) -> dict[str, Page]:
+    """휴지통에 있는 같은 주소 페이지 — 되돌리기가 지운 공통 페이지 (T-370).
+    주소는 사업체마다 하나라(uq_pages_tenant_key) 새로 만들지 않고 되살린다."""
+    if not keys:
+        return {}
+    rows = await db.execute(
+        select(Page).where(
+            Page.tenant_id == tenant_id,
+            Page.deleted_at.is_not(None),
+            Page.page_key.in_(keys),
+        )
+    )
+    return {row.page_key: row for row in rows.scalars()}
+
+
 async def _linked_pages(db: AsyncSession, tenant_id: UUID) -> set[str]:
     """고객이 더한 게시판 · 콘텐츠 연결 섹션이 있는 페이지"""
     rows = await db.execute(
@@ -399,9 +440,14 @@ async def keep(
     carried: dict[UUID, str],
     relinked: dict[UUID, UUID],
     values_before: list[dict],
+    layouts: dict[str, str] | None = None,
 ) -> Kept:
-    """새 템플릿에 없는 페이지 · 블록을 남긴다. commit 은 부른 쪽에서."""
+    """새 템플릿에 없는 페이지 · 블록을 남긴다. commit 은 부른 쪽에서.
+
+    layouts: 전환안에서 관리자가 고른 디자인 {원본 블록 id: 공통 목록} (T-362)
+    """
     kept = Kept()
+    chosen = layouts or {}
     code = code_layout.owner_code(template)
     if code is None:
         return kept
@@ -424,6 +470,13 @@ async def keep(
     fields = {s.id: _fields(rows.get(s.id, [])) for s in sources}
     # 원래 템플릿으로 돌아가며 되살린 원본에서 나온 블록 — 원본이 다시 보인다
     derived = {s.id for s in sources if s.source_section_id in restored}
+    # 이 템플릿에 예전에 옮겨 둔 사본이 되살아났다 — 다시 옮기면 그 사본은 보관 (T-363,
+    # A → B → A 를 반복해도 같은 블록이 두 번 보이지 않게)
+    revived = {
+        s.source_section_id: s.id
+        for s in await _sections(db, tenant_id, list(restored))
+        if s.source_section_id is not None and s.template_code == code
+    }
     by_page: dict[str, list[Section]] = defaultdict(list)
     for section in sources:
         by_page[section.page_key].append(section)
@@ -463,7 +516,11 @@ async def keep(
         key
         for key in candidates
         if key in linked_pages
-        or any(_customer(s, fields[s.id], boards) for s in by_page.get(key, []))
+        or any(
+            # 디자인만 바꾼 블록도 손댄 것 — 페이지째 빠지지 않게 (T-373)
+            _customer(s, fields[s.id], boards) or bool(s.style)
+            for s in by_page.get(key, [])
+        )
         or (key in pages and _page_changed(pages[key], old_info.get(key)))
     }
     keep_keys = set(touched)
@@ -479,25 +536,28 @@ async def keep(
             if parent in candidates:
                 keep_keys.add(parent)
             parent = parent_of(parent)
+    trashed = await _deleted_pages(db, tenant_id, keep_keys - set(pages))
     for order, key in enumerate(sorted(keep_keys, key=_old_order(old_info))):
         found = pages.get(key)
         if found is not None:
             kept.pages_before.append({"id": str(found.id), "origin": found.origin})
             found.origin = ORIGIN_COMMON
-        else:
-            info = old_info.get(key) or {"title": key}
-            row = Page(
-                id=uuid.uuid4(),
-                tenant_id=tenant_id,
-                page_key=key,
-                title=str(info.get("title") or key)[:30],
-                origin=ORIGIN_COMMON,
-                parent_key=info.get("parent"),
-                display_order=order,
-            )
+            continue
+        info = old_info.get(key) or {"title": key}
+        in_trash = trashed.get(key)
+        if in_trash is None:
+            row = Page(id=uuid.uuid4(), tenant_id=tenant_id, page_key=key)
             db.add(row)
-            pages[key] = row
-            kept.created_page_ids.append(row.id)
+        else:
+            row = in_trash
+        # 되살린 행도 새로 만든 것처럼 — 되돌리면 다시 지운다 (T-370)
+        row.deleted_at = None
+        row.title = str(info.get("title") or key)[:30]
+        row.origin = ORIGIN_COMMON
+        row.parent_key = info.get("parent")
+        row.display_order = order
+        pages[key] = row
+        kept.created_page_ids.append(row.id)
     kept.kept_pages = sorted(keep_keys)
     kept.excluded_pages = [
         {
@@ -536,7 +596,21 @@ async def keep(
                 section.section_type == HERO or not _edited_lists(values)
             ):
                 continue
-        made = _convert_one(db, tenant_id, section, values, targets, code, boards, kept)
+        made = _convert_one(
+            db,
+            tenant_id,
+            section,
+            values,
+            targets,
+            code,
+            boards,
+            kept,
+            chosen.get(str(section.id)),
+        )
+        if made and section.id in kept.adopted and section.id in revived:
+            await code_layout.set_archived(
+                db, tenant_id, [revived[section.id]], archived=True
+            )
         if made:
             kept.converted[section.id] = [c.id for c in made]
             kept.created_ids += [c.id for c in made]
@@ -546,9 +620,12 @@ async def keep(
                 connected[section.id] = [c.id for c in made]
     await db.flush()
     await _place(db, tenant_id, new_by_page, whole)
-    # 연결한 블록은 사본에 다시 잇는다 — 같은 종류 공통 블록이면 (T-355)
+    # 연결한 블록은 사본에 다시 잇는다 (T-355) — 사본은 같은 블록이라 종류가 달라도
+    # 자리가 맞으면 (카드 → 목록, T-365)
     for source_id, copy_ids in connected.items():
-        if await template_relink.relink(db, tenant_id, [source_id], copy_ids):
+        if await template_relink.relink(
+            db, tenant_id, [source_id], copy_ids, copies=True
+        ):
             kept.relinked.add(source_id)
     await db.flush()
     return kept
@@ -590,6 +667,7 @@ def _convert_one(
     code: str,
     boards: set[str],
     kept: Kept,
+    choose: str | None = None,
 ) -> list[Section]:
     """원본 블록 하나 → 사본 (새 템플릿 기능 블록 · 공통 블록). 막히면 빈 목록"""
     stype = section.section_type
@@ -599,7 +677,14 @@ def _convert_one(
         kept.adopted.add(section.id)
         return [
             _adopted_copy(
-                db, tenant_id, section, values, target, code, section.display_order
+                db,
+                tenant_id,
+                section,
+                values,
+                target,
+                code,
+                section.display_order,
+                bool(same_page),
             )
         ]
     customer = _customer(section, values, boards)
@@ -607,7 +692,13 @@ def _convert_one(
         if customer:
             kept.blocked.append(_blocked(section, [], BLOCK_FUNCTION))
         return []
-    conversion = convert_rules.convert(stype, values)
+    conversion = convert_rules.convert(stype, values, choose)
+    if conversion.choice is not None:
+        kept.choices[section.id] = {
+            "candidates": list(conversion.choice.candidates),
+            "default": conversion.default_layout,
+            "layout": conversion.choice.layout,
+        }
     if conversion.edited_problems:
         kept.blocked.append(_blocked(section, conversion.edited_problems, BLOCK_VALUES))
         return []

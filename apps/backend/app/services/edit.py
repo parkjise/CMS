@@ -66,7 +66,7 @@ def _validate_list(field: str, value: str) -> str:
     return value
 
 
-def _validate(
+def validate_field(
     field: str,
     value: str | None,
     rich: bool = False,
@@ -134,7 +134,7 @@ async def batch_save(
                 and existing.value_type == _LIST_VALUE_TYPE
                 and change.field != GALLERY_FIELD
             )
-            value = _validate(
+            value = validate_field(
                 change.field,
                 change.value,
                 rich,

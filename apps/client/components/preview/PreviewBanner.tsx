@@ -12,6 +12,8 @@ interface PreviewBannerProps {
   applied?: boolean
   /** 코드형 미리보기 — 템플릿 예시 내용 / 내 내용 전환 (T-317) */
   contentLinks?: PreviewContentLinks
+  /** 템플릿 전환안 미리보기 (T-361) — 전환안 버전 */
+  transition?: { version?: string }
 }
 
 export interface PreviewContentLinks {
@@ -35,6 +37,7 @@ export function PreviewBanner({
   draft = false,
   applied = false,
   contentLinks,
+  transition,
 }: PreviewBannerProps) {
   return (
     <div
@@ -45,7 +48,12 @@ export function PreviewBanner({
     >
       <span className="flex items-center gap-2">
         <Eye className="h-4 w-4 shrink-0" aria-hidden />
-        {draft ? (
+        {transition ? (
+          <span>
+            전환안 미리보기{transition.version ? ` · 버전 ${transition.version}` : ''} — 아직 바뀌지
+            않았어요. 문의 · 예약 · 결제는 실제로 보내지 않아요.
+          </span>
+        ) : draft ? (
           <span>저장 전 미리보기 — 아직 홈페이지에 반영되지 않았습니다. (10분 동안 볼 수 있어요)</span>
         ) : applied ? (
           <span>

@@ -463,3 +463,13 @@ select.luma-consult-input:invalid {
     transform: translateY(0);
   }
 }
+
+// 가로 방향 (T-380b, PC 만) — 버튼을 옆으로 나란히, TOP 은 옆에
+@media (min-width: 768px) {
+  .luma-float-quick--row {
+    flex-direction: row;
+  }
+  .luma-float-quick--row .luma-float-quick__list {
+    flex-direction: row;
+  }
+}

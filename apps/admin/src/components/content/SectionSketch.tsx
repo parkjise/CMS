@@ -16,6 +16,23 @@ const Lines = ({ count = 2 }: { count?: number }) => (
 )
 
 const SHAPES: Record<SectionSketchShape, () => ReactElement> = {
+  button: () => (
+    <div className="flex h-full items-center justify-center gap-1.5">
+      <div className="h-3 w-10 rounded-sm bg-slate-400" />
+      <div className="h-3 w-8 rounded-sm border border-slate-400" />
+    </div>
+  ),
+  divider: () => (
+    <div className="flex h-full items-center px-3">
+      <div className="h-0.5 w-full bg-slate-400" />
+    </div>
+  ),
+  image: () => (
+    <div className="flex h-full flex-col items-center justify-center gap-1 px-4">
+      <div className={`${BOX} h-8 w-full bg-slate-300`} />
+      <div className={`${BAR} h-1 w-1/3 opacity-60`} />
+    </div>
+  ),
   hero: () => (
     <div className={`${BOX} flex h-full flex-col items-center justify-center gap-1`}>
       <div className={`${BAR} h-1.5 w-1/2 bg-slate-400`} />

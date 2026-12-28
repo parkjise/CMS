@@ -73,3 +73,29 @@ class RevenueResponse(BaseModel):
     plan_distribution: list[PlanDistributionItem]
     expiring_tenants: list[ExpiringTenant]
     movement: RevenueMovement
+
+
+# ── 템플릿 전환 출시 지표 (T-365b) ───────────────────────────────────────
+class RollbackReasonCount(BaseModel):
+    reason: str
+    label: str
+    count: int
+
+
+class TransitionMetricsResponse(BaseModel):
+    days: int
+    plans_created: int
+    applied: int
+    completion_rate: float | None
+    blocks: int
+    manual_blocks: int
+    manual_ratio: float | None
+    ai_recommended: int
+    ai_kept: int
+    ai_keep_rate: float | None
+    ai_tokens: int
+    ai_cost_usd: float
+    ai_cost_per_transition_usd: float | None
+    rollbacks: int
+    rollback_reasons: list[RollbackReasonCount]
+    rollback_notes: list[str]

@@ -1,3 +1,4 @@
+import { fieldLabel } from '@/lib/fieldLabels'
 import type { SectionSetting } from '@/hooks/useSections'
 import { isImageKey } from '@/components/content/forms/listValue'
 
@@ -104,3 +105,12 @@ export const linkError = (url: string): string | undefined =>
   !url || PAGE_LINK.test(url) || (SAFE_LINK.test(url) && !/[\s<>"'`]/.test(url))
     ? undefined
     : 'https:// · / · # · tel: · mailto: 로 시작하는 주소만 쓸 수 있어요. 사이트 페이지는 page:페이지키 (예: page:inquiry)'
+
+/** 칸 경로의 화면 이름 — 목록 안 칸이면 '슬라이드 1 · 제목' */
+export const pathLabel = (field: string): string => {
+  const parts = field.split('.')
+  if (parts.length === 1) return fieldLabel(field)
+  const index = parts.find((p) => /^\d+$/.test(p))
+  const last = parts[parts.length - 1]
+  return `${fieldLabel(listKeyOf(field))} ${index !== undefined ? Number(index) + 1 : ''} · ${fieldLabel(/^\d+$/.test(last) ? listKeyOf(field) : last)}`
+}

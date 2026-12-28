@@ -22,13 +22,25 @@ interface HeaderProps {
   currentHref?: string
   hours?: string
   phone?: string
+  /** 헤더 모양 (T-387a) — basic 기본 · center 가운데 로고 · bar 위 안내 띠 (shared/looks chromeLook) */
+  look?: string
 }
 
 /**
  * 헤더 — 목업 components/header.html (T-303)
  * 스크롤하면 is-scrolled, 좁은 화면은 오른쪽 드로어(Esc · 배경 · 닫기 버튼, 열린 동안 스크롤 잠금)
  */
-export function Header({ brandName, brandSub, homeHref, menu, reservationHref, currentHref, hours, phone }: HeaderProps) {
+export function Header({
+  brandName,
+  brandSub,
+  homeHref,
+  menu,
+  reservationHref,
+  currentHref,
+  hours,
+  phone,
+  look = 'basic',
+}: HeaderProps) {
   const [scrolled, setScrolled] = useState(false)
   const [open, setOpen] = useState(false)
 
@@ -60,7 +72,18 @@ export function Header({ brandName, brandSub, homeHref, menu, reservationHref, c
     link.newWindow ? { target: '_blank', rel: 'noopener noreferrer' } : {}
 
   return (
-    <header className={`oliva-header${scrolled ? ' is-scrolled' : ''}`}>
+    <header className={`oliva-header${look !== 'basic' ? ` oliva-header--look-${look}` : ''}${scrolled ? ' is-scrolled' : ''}`}>
+      {look === 'bar' && (
+        // 휴대폰은 전화만 — 전화가 없으면 영업시간을 남긴다
+        <div className={`oliva-header__bar${phone ? '' : ' oliva-header__bar--hours-only'}`}>
+          {hours && <span className="oliva-header__bar-hours">{hours}</span>}
+          {phone && (
+            <a className="oliva-header__bar-phone" href={`tel:${phone.replace(/[^0-9+]/g, '')}`}>
+              {phone}
+            </a>
+          )}
+        </div>
+      )}
       <div className="oliva-header__inner">
         <div className="oliva-header__brand">
           <Link href={homeHref} className="oliva-brand" aria-label={`${brandName} 홈으로 이동`}>

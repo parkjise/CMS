@@ -11,6 +11,7 @@ import { ThemeBoardMember } from '@/components/board/ThemeBoardMember'
 import { ThemeBoardSecret } from '@/components/board/ThemeBoardSecret'
 import { ThemeBoardWrite } from '@/components/board/ThemeBoardWrite'
 import { FloatingButtons } from '@/components/layout/FloatingButtons'
+import { floatingConfig } from '@/lib/floatingLayout'
 import { Footer } from '@/components/layout/Footer'
 import { Navbar } from '@/components/layout/Navbar'
 import { boardScreen, isFormScreen, isMemberOnly, resolveBoardRoute } from '@/lib/boardRoute'
@@ -137,6 +138,7 @@ export async function renderThemeBoard(tenant_slug: string, path: string[], sear
         kakaoUrl={site.sns_settings?.kakao_url ?? null}
         showKakao={site.sns_settings?.show_floating ?? true}
         kakaoPosition={site.sns_settings?.floating_position ?? 'BOTTOM_RIGHT'}
+        floating={floatingConfig(site, key, noSlug ? '' : `/${tenant_slug}`)}
       />
       {/* 사이트 방문 수집 (T-297) — 대시보드 · 분석 화면의 방문 숫자 */}
       <SiteVisitTracker slug={tenant_slug} siteKey={key} />

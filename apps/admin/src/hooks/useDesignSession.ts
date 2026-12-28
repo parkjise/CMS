@@ -26,6 +26,10 @@ async function writeAll(pageId: string, writes: PendingWrites): Promise<void> {
   for (const [sectionId, isActive] of Object.entries(writes.visibility)) {
     await api.patch(`/v1/sections/${sectionId}`, { is_active: isActive })
   }
+  // 모양이 먼저 — 서버가 옮긴 거리를 지우고 빈 사진 칸을 채운 뒤, 디자인 전체(옮긴 거리 포함)를 다시 둔다
+  for (const [sectionId, look] of Object.entries(writes.looks)) {
+    await api.put(`/v1/sections/${sectionId}/look`, { look })
+  }
   for (const [sectionId, style] of Object.entries(writes.styles)) {
     await api.put(`/v1/sections/${sectionId}/style`, { style })
   }
@@ -132,6 +136,8 @@ export function useDesignSession(pageId: string | undefined) {
 
   return {
     apply,
+    /** 기록 · 저장 없이 초안에만 — AI 제안 미리 보기 (T-392), 되돌릴 땐 backward */
+    preview: patchDraft,
     undo: useCallback(() => step('backward'), [step]),
     redo: useCallback(() => step('forward'), [step]),
     flush,

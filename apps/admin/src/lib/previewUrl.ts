@@ -82,3 +82,15 @@ export function resolveClientAssetUrl(path: string | null | undefined): string {
   const base = CLIENT_BASE_URL.replace(/\/$/, '')
   return `${base}${path.startsWith('/') ? '' : '/'}${path}`
 }
+
+/** 템플릿 전환안 미리보기 주소 (T-361) — 전환안대로 바꾼 내 홈페이지, 토큰은 10분 */
+export function buildTransitionPreviewUrl(
+  tenantSlug: string,
+  token: string,
+  version: number,
+  pageKey: string,
+): string {
+  const base = CLIENT_BASE_URL.replace(/\/$/, '')
+  const page = pageKey && pageKey !== 'home' ? `&page=${encodeURIComponent(pageKey)}` : ''
+  return `${base}/${encodeURIComponent(tenantSlug)}/preview?plan=${encodeURIComponent(token)}&v=${version}${page}`
+}

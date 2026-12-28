@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 37 · 블록 모양 고르기 목업 (T-386)</title>
+<style>
+  :root {
+    --ink: #1f2328; --sub: #59636e; --line: #d8dee4; --bg: #f6f8fa; --blue: #0969da;
+    --red: #cf222e; --tpl: #6b4f2a; --tpl-soft: #efe6d8;
+  }
+  [data-tpl="dyna"] { --tpl: #1d4ed8; --tpl-soft: #dbe6fe; }
+  [data-tpl="luma"] { --tpl: #0f766e; --tpl-soft: #d5f0ec; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.6 -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; color: var(--ink); background: var(--bg); }
+  header.top { background: #fff; border-bottom: 1px solid var(--line); padding: 20px 32px; }
+  header.top h1 { margin: 0 0 4px; font-size: 22px; }
+  header.top p { margin: 0; color: var(--sub); }
+  main { max-width: 1240px; margin: 0 auto; padding: 24px 32px 80px; }
+  section.card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 24px; margin-bottom: 24px; }
+  h2 { margin: 0 0 12px; font-size: 18px; }
+  h3 { margin: 20px 0 8px; font-size: 15px; }
+  .note { color: var(--sub); font-size: 14px; }
+  ol.rules li { margin-bottom: 6px; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+  .tabs button { border: 1px solid var(--line); background: #fff; padding: 8px 16px; border-radius: 20px; cursor: pointer; font: inherit; }
+  .tabs button[aria-selected="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .block { border-top: 1px solid var(--line); padding: 16px 0; }
+  .block-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px; }
+  .block-head strong { font-size: 15px; }
+  .block-head span { color: var(--sub); font-size: 13px; }
+  .looks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .look { border: 1px solid var(--line); border-radius: 8px; padding: 10px; background: #fff; }
+  .look.now { outline: 2px solid var(--tpl); }
+  .look h4 { margin: 8px 0 2px; font-size: 14px; display: flex; gap: 6px; align-items: center; }
+  .badge { font-size: 11px; padding: 1px 6px; border-radius: 4px; background: var(--tpl); color: #fff; font-weight: 600; }
+  .badge.new { background: #8250df; }
+  .look p { margin: 0 0 6px; font-size: 12.5px; color: var(--sub); }
+  .tags { display: flex; flex-wrap: wrap; gap: 4px; }
+  .tags i { font-style: normal; font-size: 11px; padding: 1px 6px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); color: var(--sub); }
+
+  /* 썸네일 (와이어프레임) */
+  .th { height: 132px; border-radius: 6px; background: var(--tpl-soft); padding: 10px; display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
+  .ln { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--tpl) 55%, #fff); }
+  .ln.t { height: 9px; width: 45%; background: var(--tpl); }
+  .ln.s { width: 70%; } .ln.xs { width: 30%; }
+  .img { background: color-mix(in srgb, var(--tpl) 30%, #fff); border-radius: 4px; }
+  .row { display: flex; gap: 6px; flex: 1; min-height: 0; }
+  .col { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 0; }
+  .center { align-items: center; text-align: center; }
+  .num { font-weight: 800; color: var(--tpl); font-size: 16px; line-height: 1; }
+  .dark { background: color-mix(in srgb, var(--tpl) 80%, #000); }
+  .dark .ln { background: rgba(255,255,255,.6); } .dark .ln.t { background: #fff; } .dark .num { color: #fff; }
+  .arrow { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 1px solid var(--tpl); flex: none; align-self: center; }
+  .pin { width: 12px; height: 12px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--red); }
+
+  /* 스튜디오 흐름 */
+  .flow { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .frame { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; }
+  .frame .bar { background: #24292f; color: #fff; font-size: 12px; padding: 6px 10px; }
+  .frame .body { padding: 12px; font-size: 13px; }
+  .lib { display: grid; grid-template-columns: 120px 1fr; gap: 10px; }
+  .lib .side div { padding: 4px 6px; border-radius: 4px; }
+  .lib .side .on { background: var(--bg); font-weight: 600; }
+  .mini { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .mini .look { padding: 6px; }
+  .mini .th { height: 70px; }
+  .btns { display: flex; gap: 6px; margin-top: 6px; }
+  .btn { border: 1px solid var(--line); border-radius: 5px; padding: 3px 9px; font-size: 12px; background: #fff; }
+  .btn.pri { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .hover { outline: 2px dashed var(--blue); }
+  .toast { margin-top: 10px; background: #24292f; color: #fff; border-radius: 6px; padding: 8px 12px; font-size: 12.5px; display: flex; justify-content: space-between; }
+  .toast u { color: #79c0ff; text-decoration: none; }
+  .dialog { border: 1px solid var(--line); border-radius: 8px; padding: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.12); max-width: 360px; }
+  .preview-banner { background: #ddf4ff; border: 1px solid #54aeff; border-radius: 6px; padding: 6px 10px; font-size: 12.5px; margin-bottom: 8px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--bg); }
+  code { background: var(--bg); padding: 1px 5px; border-radius: 4px; font-size: 13px; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Phase 37 · 블록 모양 고르기 — 목업 (T-386)</h1>
+  <p>기획: <code>docs/CMS_Studio_Plan_v1.0.md</code> 9장 2단계 · 13장 · 2026-12-26. 그림은 배치만 보여 주는 와이어프레임이고, 실제 색 · 글꼴은 템플릿 그대로예요.</p>
+</header>
+<main>
+
+<section class="card">
+  <h2>1. 무엇을 만드나</h2>
+  <ol class="rules">
+    <li><strong>같은 글 · 사진 · 데이터 연결을 다른 모양으로 보여 주는 모양</strong>을 블록마다 2개씩 새로 만들어요. 지금 모양까지 합쳐 3개 중에서 골라요.</li>
+    <li>모양을 바꿔도 고객이 고친 글 · 사진 · 메뉴 목록 · 게시판 연결은 그대로예요. 모양만 바뀌어요.</li>
+    <li>같은 템플릿 안에서만 골라요. 다이나 헤더에 올리바 본문을 섞지 않아요.</li>
+    <li>헤더는 템플릿마다 3개(지금 + 2), 푸터는 2개(지금 + 1) 중에서 골라요. 모든 페이지가 바뀌니 고르기 전에 한 번 물어봐요.</li>
+    <li><strong>새 모양에만 있는 사진 칸</strong>은 고를 때 템플릿 예시 사진을 넣어 둬요. 고객이 지우면 '이미지 없음'이 보여요 (2026-12-27 사용자 결정).</li>
+    <li><strong>칸 수 · 보일 개수</strong>를 카드 · 사진 목록마다 PC · 휴대폰 따로 정해요 (예: PC 3칸 6개, 휴대폰 1칸 3개). 스튜디오 버튼은 T-388.</li>
+    <li><strong>나중에 AI 가 쓸 수 있게</strong> (13장):
+      <ul>
+        <li>모양마다 설명표(분위기 · 사진 비중 · 어울리는 업종)를 붙여요. 아래 회색 꼬리표예요.</li>
+        <li>'모양 바꾸기'는 이름 있는 명령 하나로 만들어요. 사람이 눌러도, 나중에 AI 가 요청해도 같은 명령이 실행돼요.</li>
+      </ul>
+    </li>
+  </ol>
+</section>
+
+<section class="card">
+  <h2>2. 템플릿별 모양 후보 (첫 회차)</h2>
+  <p class="note">테두리가 진한 것이 지금 모양이고, <span class="badge new">새로</span> 표시가 새로 만들 모양이에요. 첫 회차에는 홈에서 많이 쓰는 블록 4개씩만 만들어요. 나머지 블록은 QA 를 받은 뒤 넓혀요. 올리바 소개 · 사진 모음 · 오시는 길은 실제 블록에 맞춰 2026-12-27 고쳤어요.</p>
+  <div class="tabs" role="tablist">
+    <button role="tab" data-go="oliva" aria-selected="true">올리바 (식당)</button>
+    <button role="tab" data-go="dyna" aria-selected="false">다이나 (범용 · 기업)</button>
+    <button role="tab" data-go="luma" aria-selected="false">루마 (병원)</button>
+  </div>
+  <div id="looks"></div>
+</section>
+
+<section class="card">
+  <h2>3. 스튜디오에서 바꾸는 흐름</h2>
+  <div class="flow">
+    <div class="frame">
+      <div class="bar">① 오른쪽 패널 › [디자인 교체] 또는 왼쪽 디자인 라이브러리</div>
+      <div class="body">
+        <div class="lib">
+          <div class="side">
+            <div>헤더</div><div class="on">메뉴 카드</div><div>소개</div><div>사진 모음</div><div>오시는 길</div><div>푸터</div>
+          </div>
+          <div>
+            <div class="note" style="margin-bottom:6px">분위기: <b>전체</b> · 고급 · 따뜻함 · 깔끔함 &nbsp; ☆ 즐겨찾기</div>
+            <div class="mini" id="mini"></div>
+          </div>
+        </div>
+        <p class="note">고른 블록과 같은 종류면 <b>[교체]</b>가 나와요. 다른 종류면 지금처럼 [넣기]만 나와요. [대신 새로 넣기]는 지금 블록을 두고 새 블록을 하나 더 넣어요.</p>
+      </div>
+    </div>
+    <div class="frame">
+      <div class="bar">② 카드에 마우스를 올리면 캔버스에서 미리 보기 → 눌러야 바뀜</div>
+      <div class="body">
+        <div class="preview-banner">미리 보는 중: <b>2칸 큰 사진</b> — 마우스를 떼면 원래대로 돌아가요</div>
+        <div data-tpl="oliva"><div class="th" style="height:120px" id="pv"></div></div>
+        <div class="toast"><span>‘대표 메뉴’를 <b>2칸 큰 사진</b>으로 바꿨어요</span><u>되돌리기</u></div>
+        <p class="note">바뀐 모양은 공개 전까지 초안이에요. ⌘Z · 변경 기록으로도 되돌릴 수 있어요.</p>
+      </div>
+    </div>
+    <div class="frame">
+      <div class="bar">③ 헤더 · 푸터는 확인 뒤 적용</div>
+      <div class="body">
+        <div class="dialog">
+          <b>헤더를 ‘가운데 로고’로 바꿀까요?</b>
+          <p class="note" style="margin:6px 0">모든 페이지의 헤더가 같이 바뀌어요. 메뉴 · 로고 · 버튼 글은 그대로예요.</p>
+          <div class="btns"><span class="btn">취소</span><span class="btn pri">바꾸기</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="frame">
+      <div class="bar">④ 바꿀 수 없을 때</div>
+      <div class="body">
+        <ul style="margin:0;padding-left:18px">
+          <li>다른 모양이 없는 블록: [디자인 교체] 버튼이 흐리고 "이 블록은 아직 다른 모양이 없어요"라고 보여요.</li>
+          <li>보기 전용 계정: 미리 보기만 되고 [교체]는 흐려요.</li>
+          <li>템플릿을 바꾸면 고른 모양은 지워지고 새 템플릿의 기본 모양으로 보여요. 옮긴 거리처럼 처리하고, 방금 한 전환 되돌리기는 그대로예요.</li>
+          <li>모양을 바꾸면 그 블록에서 옮긴 글 거리(T-384a)는 지워요. 칸 자리가 달라져 엉뚱한 곳에 갈 수 있어서예요. 얹은 요소(T-384b)는 섹션 위에 그대로 있어요.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>4. 확인받을 것</h2>
+  <table>
+    <tr><th style="width:36%">질문</th><th>제안</th></tr>
+    <tr><td>첫 회차 블록 (템플릿마다 4개)</td><td>2장의 목록 — 홈에서 많이 쓰는 블록부터</td></tr>
+    <tr><td>블록마다 모양 수</td><td>지금 + 새로 2개 = 3개</td></tr>
+    <tr><td>헤더 · 푸터 모양 수</td><td>헤더 3개 (지금 + 2), 푸터 2개 (지금 + 1)</td></tr>
+    <tr><td>모양을 바꾸면 옮긴 글 거리는?</td><td>그 블록만 지움 (3장 ④), [되돌리기] 하면 함께 돌아옴</td></tr>
+    <tr><td>휴대폰 모양</td><td>모양마다 휴대폰 배치를 함께 만듦. 휴대폰만 따로 고르기는 안 함</td></tr>
+    <tr><td>내 디자인 저장 (T-389)</td><td>2단계 마지막에. 일정이 밀리면 가장 먼저 줄임 (9장)</td></tr>
+  </table>
+</section>
+</main>
+
+<script>
+// 썸네일 그리기 — 배치만 보여 주는 와이어프레임
+const L = '<div class="ln"></div>', T = '<div class="ln t"></div>', S = '<div class="ln s"></div>', XS = '<div class="ln xs"></div>';
+const img = (h, extra = '') => `<div class="img" style="height:${h}px;${extra}"></div>`;
+const card = (h) => `<div class="col">${img(h)}${S}${XS}</div>`;
+const rep = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
+const TH = {
+  cards3: () => `${T}<div class="row">${rep(3, () => card(52))}</div>`,
+  cards4: () => `${T}<div class="row">${rep(4, () => card(48))}</div>`,
+  cards2big: () => `${T}<div class="row">${rep(2, () => card(70))}</div>`,
+  list: () => `${T}${rep(4, () => `<div class="row" style="flex:none;align-items:center">${img(18, 'width:24px;flex:none')}<div class="col">${S}</div>${XS}</div>`)}`,
+  iconList: () => `${T}<div class="row">${rep(2, () => `<div class="col">${rep(3, () => `<div class="row" style="flex:none;align-items:center"><div class="img" style="width:14px;height:14px;border-radius:50%;flex:none"></div><div class="col">${S}</div></div>`)}</div>`)}</div>`,
+  splitR: () => `<div class="row"><div class="col" style="justify-content:center">${XS}${T}${L}${L}${S}</div>${img(110, 'flex:1')}</div>`,
+  splitL: () => `<div class="row">${img(110, 'flex:1')}<div class="col" style="justify-content:center">${XS}${T}${L}${L}${S}</div></div>`,
+  centerWide: () => `<div class="col center" style="flex:none">${XS}${T}${S}</div>${img(60)}`,
+  grid: () => `${T}<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;flex:1">${rep(6, () => img(0, 'height:auto'))}</div>`,
+  mosaic: () => `${T}<div style="display:grid;grid-template-columns:2fr 1fr 1fr;grid-template-rows:1fr 1fr;gap:5px;flex:1"><div class="img" style="grid-row:span 2"></div>${rep(4, () => '<div class="img"></div>')}</div>`,
+  strip: () => `${T}<div class="row" style="align-items:center"><div class="arrow"></div>${rep(3, () => img(80, 'flex:1'))}<div class="arrow"></div></div>`,
+  mapR: () => `<div class="row"><div class="col" style="justify-content:center">${T}${L}${S}${L}${XS}</div><div class="img" style="flex:1.3;display:flex;align-items:center;justify-content:center"><div class="pin"></div></div></div>`,
+  mapFull: () => `<div class="img" style="flex:1;position:relative;display:flex;align-items:center;justify-content:center"><div class="pin"></div><div style="position:absolute;left:8px;top:8px;background:#fff;border-radius:4px;padding:6px;width:44%;display:flex;flex-direction:column;gap:4px">${T}${S}${XS}</div></div>`,
+  mapTabs: () => `${T}<div class="row"><div class="col" style="flex:.6">${rep(3, () => `<div class="btn" style="padding:2px">${XS}</div>`)}</div><div class="img" style="flex:1.4;display:flex;align-items:center;justify-content:center"><div class="pin"></div></div></div>`,
+  statsRow: () => `<div class="row" style="align-items:center">${rep(4, () => `<div class="col center"><div class="num">120+</div>${XS}</div>`)}</div>`,
+  statsGrid: () => `<div class="row"><div class="col" style="justify-content:center">${T}${S}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;flex:1.2">${rep(4, () => `<div class="col center" style="background:#fff;border-radius:4px;justify-content:center"><div class="num">98%</div>${XS}</div>`)}</div></div>`,
+  statsPhoto: () => `<div class="col dark" style="border-radius:4px;padding:10px;justify-content:center"><div class="row" style="flex:none">${rep(4, () => `<div class="col center"><div class="num">35</div>${XS}</div>`)}</div></div>`,
+  noticeList: () => `${T}${rep(4, () => `<div class="row" style="flex:none">${S}${XS}</div>`)}`,
+  noticeCards: () => `${T}<div class="row">${rep(3, () => `<div class="col" style="background:#fff;border-radius:4px;padding:5px">${XS}${S}${L}</div>`)}</div>`,
+  noticeFeature: () => `${T}<div class="row">${img(80, 'flex:1.2')}<div class="col">${rep(3, () => `<div class="row" style="flex:none">${S}</div>`)}</div></div>`,
+  tabsPhoto: () => `${T}<div class="row"><div class="col" style="flex:.6">${rep(4, () => XS)}</div>${img(90, 'flex:1.4')}</div>`,
+  profileCards: () => `${T}<div class="row">${rep(3, () => `<div class="col center">${img(56, 'width:100%')}${XS}${S}</div>`)}</div>`,
+  profileBig: () => `<div class="row" style="align-items:center"><div class="arrow"></div>${img(110, 'flex:1')}<div class="col">${XS}${T}${L}${S}</div><div class="arrow"></div></div>`,
+  profileRow: () => `${T}${rep(2, (i) => `<div class="row" style="flex-direction:${i ? 'row-reverse' : 'row'}">${img(40, 'width:40px;flex:none;border-radius:50%')}<div class="col" style="justify-content:center">${S}${L}</div></div>`)}`,
+  hdrNow: () => `<div class="row" style="flex:none;align-items:center;justify-content:space-between"><div class="ln t" style="width:22%"></div><div class="row" style="flex:none;gap:8px">${rep(4, () => '<div class="ln" style="width:22px"></div>')}</div><div class="btn" style="padding:2px 8px">${XS}</div></div>${img(80, 'margin-top:6px;opacity:.6')}`,
+  hdrCenter: () => `<div class="col center" style="flex:none"><div class="ln t" style="width:24%"></div><div class="row" style="flex:none;gap:8px;justify-content:center">${rep(5, () => '<div class="ln" style="width:20px"></div>')}</div></div>${img(70, 'margin-top:6px;opacity:.6')}`,
+  hdrSide: () => `<div class="row"><div class="col" style="flex:.35;background:#fff;border-radius:4px;padding:6px"><div class="ln t" style="width:70%"></div>${rep(5, () => '<div class="ln" style="width:60%"></div>')}</div>${img(110, 'flex:1;opacity:.6')}</div>`,
+  hdrBar: () => `<div class="row dark" style="flex:none;border-radius:3px;padding:3px 6px">${XS}${XS}</div><div class="row" style="flex:none;align-items:center;justify-content:space-between;margin-top:4px"><div class="ln t" style="width:22%"></div><div class="row" style="flex:none;gap:8px">${rep(4, () => '<div class="ln" style="width:22px"></div>')}</div></div>${img(70, 'margin-top:6px;opacity:.6')}`,
+  centerText: () => `<div class="col center" style="justify-content:center">${XS}${T}${S}${L}</div>`,
+  info3: () => `<div class="col dark" style="border-radius:4px;padding:10px"><div class="row">${rep(3, () => `<div class="col">${XS}${S}${L}</div>`)}</div></div>`,
+  ftrNow: () => `<div class="col dark" style="border-radius:4px;padding:10px"><div class="row" style="flex:none">${rep(3, () => `<div class="col">${XS}${S}${S}</div>`)}</div><div class="ln" style="margin-top:auto"></div></div>`,
+  ftrSimple: () => `<div style="flex:1"></div><div class="row" style="flex:none;align-items:center;justify-content:space-between;border-top:1px solid var(--tpl);padding-top:8px"><div class="ln t" style="width:18%"></div>${S}${XS}</div>`,
+};
+
+const LOOKS = {
+  oliva: [
+    { name: '메뉴 카드 (대표 메뉴 · menu-showcase)', keep: '요리 목록 · 가격 · 사진 · 더 보기 버튼', looks: [
+      ['cards3', '3칸 카드', '지금 모양. 사진 위 · 이름 · 가격', ['따뜻함', '사진 보통', '식당 · 카페']],
+      ['cards2big', '2칸 큰 사진', '사진을 크게, 한 줄에 둘', ['고급', '사진 많이', '식당 · 숙박']],
+      ['list', '메뉴판 목록', '작은 사진 · 이름 · 점선 · 가격', ['깔끔함', '사진 적게', '식당 · 카페']],
+    ] },
+    { name: '소개 (INTRO · 우리의 철학)', keep: '작은 제목 · 제목 · 설명 (사진 칸은 새 모양에서만)', looks: [
+      ['centerText', '가운데 글', '지금 모양. 사진 없이 잎 장식', ['따뜻함', '사진 적게', '모든 업종']],
+      ['splitR', '글 왼쪽 · 사진 오른쪽', '사진 칸을 더함 — 처음엔 예시 사진', ['따뜻함', '사진 보통', '모든 업종']],
+      ['centerWide', '넓은 사진 위 글', '사진을 바탕에 깔고 글을 밝게', ['고급', '사진 많이', '식당 · 숙박']],
+    ] },
+    { name: '사진 모음 (공간 · space-gallery)', keep: '큰 사진 · 작은 사진 · 제목 · 설명 (+ 사진 목록)', looks: [
+      ['mosaic', '큰 사진 + 작은 사진', '지금 모양', ['고급', '사진 많이', '식당 · 숙박']],
+      ['grid', '같은 크기 격자', '두 사진 뒤에 사진 목록을 이어 3칸 — 처음엔 예시 사진 4장', ['깔끔함', '사진 많이', '모든 업종']],
+      ['strip', '가로로 넘기기', '손가락 · 휠로 넘겨 보기', ['따뜻함', '사진 많이', '식당 · 카페']],
+    ] },
+    { name: '오시는 길 (MAP)', keep: '주소 · 영업시간 · 연락처 · SNS (지도 사진 칸은 새 모양에서만)', looks: [
+      ['info3', '3단 정보', '지금 모양. 어두운 바탕', ['고급', '사진 적게', '모든 업종']],
+      ['mapR', '정보 왼쪽 · 지도 사진 오른쪽', '외관 · 약도 사진 칸 — 진짜 지도는 나중', ['깔끔함', '사진 보통', '모든 업종']],
+      ['mapFull', '넓은 사진 위 정보 카드', '사진을 가득 펼치고 정보 카드를 얹음', ['고급', '사진 많이', '식당 · 숙박']],
+    ] },
+    { name: '헤더', keep: '로고 · 메뉴 · 예약 버튼', looks: [
+      ['hdrNow', '기본 (로고 왼쪽)', '지금 모양. 첫 화면 위에 투명하게', ['고급', '—', '모든 업종']],
+      ['hdrCenter', '가운데 로고', '로고 가운데, 메뉴는 아래 줄', ['고급', '—', '식당 · 숙박']],
+      ['hdrBar', '위 안내 띠 + 메뉴', '맨 위에 전화 · 영업시간 띠', ['깔끔함', '—', '식당 · 병원']],
+    ] },
+    { name: '푸터', keep: '상호 · 주소 · 사업자 정보 · SNS', looks: [
+      ['ftrNow', '기본 (3단 어두운 바탕)', '지금 모양', ['고급', '—', '모든 업종']],
+      ['ftrSimple', '한 줄 간단', '밝은 바탕, 꼭 필요한 정보만 한 줄', ['깔끔함', '—', '모든 업종']],
+    ] },
+  ],
+  dyna: [
+    { name: '서비스 카드 (SERVICES)', keep: '카드 목록 · 사진 · 제목 · 설명 · 링크', looks: [
+      ['cards4', '5칸 카드', '지금 모양. 휴대폰은 슬라이드', ['깔끔함', '사진 보통', '기업 · 범용']],
+      ['cards2big', '2칸 큰 사진', '사진을 크게, 한 줄에 둘 · 글은 처음부터 보임', ['고급', '사진 많이', '기업 · 숙박']],
+      ['iconList', '작은 사진 목록', '왼쪽 작은 사진 · 오른쪽 제목 · 설명', ['깔끔함', '사진 적게', '기업 · 병원']],
+    ] },
+    { name: '숫자 (STATS)', keep: '숫자 · 설명 · 아이콘 목록 (바탕 사진 칸은 새 모양에서만)', looks: [
+      ['statsRow', '숫자 카드 모음', '지금 모양 (5개면 목업 배치)', ['깔끔함', '사진 적게', '기업']],
+      ['statsGrid', '제목 왼쪽 · 숫자 4칸', '왼쪽 제목, 오른쪽 2 × 2 숫자', ['깔끔함', '사진 적게', '기업 · 병원']],
+      ['statsPhoto', '사진 바탕 위 숫자', '어두운 사진 위에 흰 숫자 — 처음엔 예시 사진', ['고급', '사진 많이', '기업']],
+    ] },
+    { name: '소개 (INTRO)', keep: '제목 · 설명 · 사진 모음 · 특징 목록', looks: [
+      ['centerWide', '돌아가는 사진', '지금 모양. 가운데 글 아래 사진이 돌아감', ['깔끔함', '사진 보통', '모든 업종']],
+      ['splitR', '글 왼쪽 · 사진 오른쪽', '사진 모음의 첫 사진을 크게', ['깔끔함', '사진 보통', '모든 업종']],
+      ['grid', '가운데 글 · 사진 3칸', '사진 모음을 고정 격자로', ['고급', '사진 많이', '기업']],
+    ] },
+    { name: '최근 소식 (NOTICE_LATEST · 게시판 연결)', keep: '연결한 게시판 · 글 수 · 더 보기', looks: [
+      ['noticeList', '목록', '지금 모양. 제목 · 날짜', ['깔끔함', '사진 적게', '모든 업종']],
+      ['noticeCards', '카드 3칸', '글마다 카드, 요약 두 줄', ['깔끔함', '사진 적게', '기업']],
+      ['noticeFeature', '대표 글 + 목록', '첫 글은 색 바탕에 크게, 나머지는 목록 (글에 사진이 없어서)', ['고급', '사진 적게', '기업 · 식당']],
+    ] },
+    { name: '헤더', keep: '로고 · 메뉴 · 버튼', looks: [
+      ['hdrNow', '기본 (로고 왼쪽)', '지금 모양', ['깔끔함', '—', '모든 업종']],
+      ['hdrBar', '위 안내 띠 + 메뉴', '맨 위에 전화 · 이메일 띠', ['깔끔함', '—', '기업 · 병원']],
+      ['hdrNow', '가장자리까지 꽉 찬 띠', '떠 있는 둥근 띠 대신 처음부터 화면 폭 가득 (왼쪽 세로 메뉴는 첫 화면과 맞지 않아 바꿈)', ['깔끔함', '—', '기업']],
+    ] },
+    { name: '푸터', keep: '회사 정보 · 메뉴 · SNS', looks: [
+      ['ftrNow', '기본 (3단 어두운 바탕)', '지금 모양', ['깔끔함', '—', '모든 업종']],
+      ['ftrSimple', '한 줄 간단', '밝은 바탕 한 줄', ['깔끔함', '—', '모든 업종']],
+    ] },
+  ],
+  luma: [
+    { name: '진료 과목 (treatments)', keep: '과목 목록 · 사진 · 링크', looks: [
+      ['cards3', '카드 격자', '지금 모양', ['깔끔함', '사진 보통', '병원']],
+      ['cards2big', '2칸 큰 사진', '사진을 크게, 설명은 처음부터 (왼쪽 탭은 편집 모드에서 숨은 칸을 고치기 어려워 바꿈)', ['고급', '사진 많이', '병원 · 기업']],
+      ['iconList', '사진 없는 목록', '번호 · 이름 · 설명 한 줄', ['깔끔함', '사진 적게', '병원']],
+    ] },
+    { name: '의료진 (doctors)', keep: '이름 · 직함 · 사진 · 약력', looks: [
+      ['profileBig', '한 명씩 크게 넘기기', '지금 모양. 이름 탭 · 화살표로 넘김', ['고급', '사진 많이', '병원']],
+      ['profileCards', '카드 3칸', '모두 펼쳐 한 줄에 셋', ['깔끔함', '사진 보통', '병원 · 기업']],
+      ['profileRow', '좌우 번갈아 줄', '한 줄에 한 명, 사진 좌우 번갈아', ['따뜻함', '사진 보통', '병원 · 기업']],
+    ] },
+    { name: '둘러보기 (clinic-tour)', keep: '공간 사진 목록 · 이름', looks: [
+      ['strip', '가로로 넘기기', '지금 모양', ['깔끔함', '사진 많이', '병원 · 숙박']],
+      ['grid', '같은 크기 격자', '3칸 × 2줄', ['깔끔함', '사진 많이', '모든 업종']],
+      ['mosaic', '큰 사진 + 작은 사진', '대표 공간을 크게', ['고급', '사진 많이', '병원 · 숙박']],
+    ] },
+    { name: '오시는 길 (MAP)', keep: '주소 · 지도 · 진료 시간표 · 연락처', looks: [
+      ['mapR', '지도 왼쪽 · 정보 오른쪽', '지금 모양', ['깔끔함', '사진 적게', '모든 업종']],
+      ['mapFull', '넓은 지도 위 정보 카드', '지도를 가득 펼치고 카드를 얹음', ['고급', '사진 적게', '병원 · 식당']],
+      ['mapTabs', '정보 위 · 넓은 지도 아래', '지도를 아래에 넓게 (탭은 편집 모드에서 숨은 칸을 고치기 어려워 바꿈)', ['깔끔함', '사진 적게', '병원']],
+    ] },
+    { name: '헤더', keep: '로고 · 메뉴 · 예약 버튼', looks: [
+      ['hdrNow', '기본 (로고 왼쪽)', '지금 모양', ['깔끔함', '—', '모든 업종']],
+      ['hdrBar', '위 안내 띠 + 메뉴', '맨 위에 전화 · 오늘 진료 시간 띠', ['깔끔함', '—', '병원']],
+      ['hdrNow', '처음부터 흰 바탕', '첫 화면 위에 투명하게 겹치지 않음 (가운데 로고는 헤더 높이가 바뀌어 다음으로)', ['깔끔함', '—', '병원 · 기업']],
+    ] },
+    { name: '푸터', keep: '병원 정보 · 진료 시간 · SNS', looks: [
+      ['ftrNow', '기본 (3단 어두운 바탕)', '지금 모양', ['깔끔함', '—', '모든 업종']],
+      ['ftrSimple', '한 줄 간단', '밝은 바탕 한 줄', ['깔끔함', '—', '모든 업종']],
+    ] },
+  ],
+};
+
+const lookCard = ([kind, title, desc, tags], i) => `
+  <div class="look${i === 0 ? ' now' : ''}">
+    <div class="th">${TH[kind]()}</div>
+    <h4>${title} ${i === 0 ? '<span class="badge">지금</span>' : '<span class="badge new">새로</span>'}</h4>
+    <p>${desc}</p>
+    <div class="tags">${tags.filter((t) => t !== '—').map((t) => `<i>${t}</i>`).join('')}</div>
+  </div>`;
+
+function show(tpl) {
+  const box = document.getElementById('looks');
+  box.dataset.tpl = tpl;
+  box.innerHTML = LOOKS[tpl].map((b) => `
+    <div class="block">
+      <div class="block-head"><strong>${b.name}</strong><span>바꿔도 그대로: ${b.keep}</span></div>
+      <div class="looks">${b.looks.map(lookCard).join('')}</div>
+    </div>`).join('');
+  document.querySelectorAll('.tabs button').forEach((btn) => btn.setAttribute('aria-selected', String(btn.dataset.go === tpl)));
+}
+document.querySelectorAll('.tabs button').forEach((btn) => btn.addEventListener('click', () => show(btn.dataset.go)));
+show('oliva');
+
+// 흐름 그림 ①②
+const mini = document.getElementById('mini');
+mini.dataset.tpl = 'oliva';
+mini.innerHTML = LOOKS.oliva[0].looks.slice(0, 2).map(([kind, title], i) => `
+  <div class="look${i === 1 ? ' hover' : ''}"><div class="th">${TH[kind]()}</div>
+  <div style="font-size:12px;margin-top:4px">${title}${i === 0 ? ' · 지금' : ''}</div>
+  <div class="btns">${i === 0 ? '<span class="btn">쓰는 중</span>' : '<span class="btn pri">교체</span><span class="btn">대신 새로 넣기</span>'}</div></div>`).join('');
+document.getElementById('pv').innerHTML = TH.cards2big();
+</script>
+</body>
+</html>

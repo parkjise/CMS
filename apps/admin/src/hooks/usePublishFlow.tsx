@@ -4,26 +4,37 @@ import { PublishCheckDialog } from '@/components/pages/PublishCheckDialog'
 import type { Page } from '@/hooks/usePages'
 import { type PageCheck, usePublishCheck } from '@/hooks/usePageVersions'
 import { usePublishPages } from '@/hooks/usePublish'
+import { useFloatingLayout, usePublishFloating } from '@/hooks/useFloatingLayout'
+import { usePermissions } from '@/hooks/usePermissions'
 import { pickErrorMessage } from '@/lib/errorMessages'
 
 /**
  * 발행 흐름 (T-276 · T-293) — 저장 → 발행 전 검사 → 문제가 없으면 바로, 있으면 검사 창.
  * [발행] 버튼 · 페이지 목록 [⋯] 메뉴가 함께 쓴다. dialog 를 화면에 같이 그려야 한다.
+ * 스튜디오(`withFloating`)는 떠 있는 요소 초안도 함께 공개한다 — 위치 쓰기는 관리자만 (T-379 · T-380c).
  */
+export const FLOATING_CHANGED_NOTE = '떠 있는 요소 위치 변경됨 — 모든 페이지에 함께 공개돼요'
+
 export function usePublishFlow(
   page: Page,
-  beforePublish?: () => Promise<boolean>
+  beforePublish?: () => Promise<boolean>,
+  { withFloating = false }: { withFloating?: boolean } = {}
 ): { run: () => Promise<void>; busy: boolean; dialog: ReactNode } {
   const publish = usePublishPages()
   const publishCheck = usePublishCheck()
+  const { isAdmin } = usePermissions()
+  const floating = useFloatingLayout({ enabled: withFloating && isAdmin })
+  const publishFloating = usePublishFloating()
+  const floatingPending = withFloating && isAdmin && floating.data?.has_draft === true
   const [check, setCheck] = useState<PageCheck | null>(null)
 
   const publishNow = async () => {
     try {
       const done = await publish.mutateAsync([page.page_key])
+      const floated = floatingPending ? await publishFloating.mutateAsync() : false
       setCheck(null)
       toast.success(
-        done.length
+        done.length || floated
           ? '발행했습니다. 홈페이지에 반영됐어요.'
           : '바뀐 내용이 없어 이미 공개된 그대로예요.'
       )
@@ -44,7 +55,8 @@ export function usePublishFlow(
       toast.error(pickErrorMessage(error, '발행 전 검사를 하지 못했습니다.'))
       return
     }
-    if (found.errors.length || found.warnings.length) {
+    // 떠 있는 요소가 바뀌었으면 함께 공개된다고 먼저 알린다
+    if (found.errors.length || found.warnings.length || floatingPending) {
       setCheck(found)
       return
     }
@@ -57,9 +69,10 @@ export function usePublishFlow(
       check={check}
       onPublish={publishNow}
       onClose={() => setCheck(null)}
-      publishing={publish.isPending}
+      publishing={publish.isPending || publishFloating.isPending}
+      notes={floatingPending ? [FLOATING_CHANGED_NOTE] : []}
     />
   )
 
-  return { run, busy: publish.isPending || publishCheck.isPending, dialog }
+  return { run, busy: publish.isPending || publishCheck.isPending || publishFloating.isPending, dialog }
 }

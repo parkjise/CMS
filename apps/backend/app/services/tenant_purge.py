@@ -58,6 +58,8 @@ PURGE_TABLES = (
     # 섹션이 가리키는 공통 블록 (T-260) — 섹션 다음, 블록 버전(T-280)은 블록 앞
     "content_block_versions",
     "content_blocks",
+    # 내 디자인 (T-389) — 다른 표가 가리키지 않는다
+    "saved_designs",
     # 페이지 발행 · 버전 (T-265) — 발행이 버전을 가리키므로 먼저
     "page_publications",
     "page_versions",
@@ -108,6 +110,8 @@ PURGE_TABLES = (
     "consent_records",
     "policy_versions",
     "site_settings",
+    # 템플릿 전환안 (T-360)
+    "template_transition_plans",
     "template_change_history",
     "tenant_template_overrides",
     "tenant_features",

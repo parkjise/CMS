@@ -13,6 +13,7 @@ import json
 from httpx import AsyncClient
 
 from app.services import data_binding
+from tests.publish_helper import publish_all
 from tests.test_code_data_binding import (
     _apply,
     _block,
@@ -210,6 +211,7 @@ class TestRelink:
         assert await _block(tid, "faq", "CONTENT_BLOCK", "faq-search") == luma_faq
         assert (await _data_source(luma_faq) or {}).get("mode") == "content"
 
+        await publish_all(client, auth_headers)
         resp = await client.post("/api/v1/templates/rollback", headers=auth_headers)
         assert resp.status_code == 200, resp.text
         assert (await _data_source(luma_faq) or {}).get("mode") != "content"

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { MemoryRouter } from 'react-router'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -43,7 +44,9 @@ const renderPage = (current: string | null = 't-oliva') => {
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <TemplatesPage />
+      <MemoryRouter>
+        <TemplatesPage />
+      </MemoryRouter>
     </QueryClientProvider>
   )
 }
@@ -128,9 +131,10 @@ describe('초기화면으로 되돌리기 (T-329)', () => {
     )
     const error = vi.spyOn(toast, 'error')
     renderPage()
-    await userEvent
-      .setup()
-      .click(await screen.findByRole('button', { name: /이전 템플릿으로 롤백/ }))
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: /이전 템플릿으로 롤백/ }))
+    // 사유 확인 창 (T-365b) — 고르지 않고 롤백
+    await user.click(await screen.findByRole('button', { name: '롤백' }))
     await vi.waitFor(() =>
       expect(error).toHaveBeenCalledWith('초기화한 지 7일이 지나 되돌릴 수 없어요.')
     )

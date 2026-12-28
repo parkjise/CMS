@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { MemoryRouter } from 'react-router'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -38,11 +39,15 @@ const renderWithRollback = async (data: unknown) => {
   useFeatureStore.setState({ settled: true })
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <TemplatesPage />
+      <MemoryRouter>
+        <TemplatesPage />
+      </MemoryRouter>
     </QueryClientProvider>,
   )
-  const button = await screen.findByRole('button', { name: /이전 템플릿으로 롤백/ })
-  await userEvent.setup().click(button)
+  const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: /이전 템플릿으로 롤백/ }))
+  // 사유 확인 창 (T-365b) — 고르지 않고 롤백
+  await user.click(await screen.findByRole('button', { name: '롤백' }))
 }
 
 afterEach(() => {

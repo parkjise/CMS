@@ -11,22 +11,34 @@ interface PublishCheckDialogProps {
   onPublish: () => void
   onClose: () => void
   publishing?: boolean
+  /** 페이지 말고 함께 공개될 것 — "떠 있는 요소 위치 변경됨" (T-380c) */
+  notes?: string[]
 }
 
 /**
  * 발행 전 검사 결과 (T-276, 페이지 기획서 PM-06) — 오류는 고쳐야 발행되고, 경고는 확인 뒤 발행할 수 있다.
  * 문제마다 그 섹션 편집 화면으로 가는 링크를 둔다.
  */
-export function PublishCheckDialog({ title, check, onPublish, onClose, publishing }: PublishCheckDialogProps) {
+export function PublishCheckDialog({ title, check, onPublish, onClose, publishing, notes = [] }: PublishCheckDialogProps) {
   const blocked = check.errors.length > 0
+  const issues = check.errors.length + check.warnings.length
   return (
     <Modal open onClose={onClose} title={title} size="md">
       <div className="space-y-4">
         <p className="text-sm text-slate-600">
           {blocked
             ? `고쳐야 발행할 수 있는 문제가 ${check.errors.length}개 있어요.`
-            : `확인해 볼 곳이 ${check.warnings.length}개 있어요. 그대로 발행해도 돼요.`}
+            : issues
+              ? `확인해 볼 곳이 ${check.warnings.length}개 있어요. 그대로 발행해도 돼요.`
+              : '이대로 발행할까요?'}
         </p>
+        {notes.length > 0 && (
+          <ul aria-label="함께 공개" className="space-y-1 rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-800">
+            {notes.map((note) => (
+              <li key={note}>{note}</li>
+            ))}
+          </ul>
+        )}
         {blocked && <IssueList label="오류 (발행 막힘)" issues={check.errors} tone="error" />}
         {check.warnings.length > 0 && <IssueList label="경고" issues={check.warnings} tone="warning" />}
         <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">
@@ -35,7 +47,7 @@ export function PublishCheckDialog({ title, check, onPublish, onClose, publishin
           </Button>
           {!blocked && (
             <Button type="button" onClick={onPublish} disabled={publishing}>
-              그래도 발행
+              {issues ? '그래도 발행' : '발행'}
             </Button>
           )}
         </div>

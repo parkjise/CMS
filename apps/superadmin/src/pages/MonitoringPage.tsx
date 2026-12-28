@@ -8,6 +8,7 @@ import {
   YAxis,
 } from 'recharts'
 import { useMonitoring } from '@/hooks/useMonitoring'
+import { TransitionMetricsCard } from '@/components/monitoring/TransitionMetricsCard'
 
 export function MonitoringPage() {
   const { data, isLoading, isError } = useMonitoring()
@@ -78,6 +79,9 @@ export function MonitoringPage() {
               </ResponsiveContainer>
             </div>
           </section>
+
+          {/* 템플릿 전환 출시 지표 (T-365b) */}
+          <TransitionMetricsCard />
 
           {/* 에러 목록 */}
           <section className="rounded-xl border border-slate-200 bg-white p-5">

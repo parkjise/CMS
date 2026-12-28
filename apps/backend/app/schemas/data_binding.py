@@ -88,3 +88,30 @@ class DataSourcePreviewResponse(BaseModel):
     # 실제 결과 앞 3개 — {위젯 자리: 값}
     items: list[dict[str, str]]
     empty_text: str | None = None
+
+
+class BoundItemField(BaseModel):
+    # 위젯 자리 · 이름 · 원본 칸(title · summary · thumbnail · field:키)
+    slot: str
+    label: str
+    field: str
+    kind: str
+    value: str
+    # 스튜디오에서 바로 고칠 수 있는 칸인지 — 글자 칸만 (T-378d)
+    editable: bool
+
+
+class BoundItemView(BaseModel):
+    """연결된 블록의 항목 하나가 어느 데이터인지 (T-378d, 스튜디오 기획 4장)."""
+
+    source_kind: str
+    source_id: uuid.UUID
+    source_name: str
+    item_id: uuid.UUID
+    title: str
+    # 콘텐츠: PUBLISHED · DRAFT, 게시판 글은 공개 글만 보인다
+    status: str
+    published_at: str
+    # 콘텐츠이고 기본 언어 페이지일 때만 — 게시판 글 · 번역은 원본 화면에서
+    editable: bool
+    fields: list[BoundItemField]

@@ -3,6 +3,7 @@ import uuid
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.v1.endpoints.transition_plans import plan_response
 from app.core.deps import (
     get_current_user,
     get_db,
@@ -14,17 +15,22 @@ from app.models.user import User
 from app.schemas.common import ApiResponse
 from app.schemas.public_site import PublicSiteResponse
 from app.schemas.template import (
+    SampleBlock,
+    SwitchDesignReset,
     TemplateApplyRequest,
     TemplateCssOverrideUpdate,
     TemplateListItem,
     TemplateListResponse,
     TemplateResponse,
+    TemplateRollbackRequest,
     TemplateSwitchDetail,
     TemplateSwitchImpact,
     TenantTemplateOverrideResponse,
+    TransitionPlanResponse,
 )
 from app.services import template as template_service
-from app.services import template_impact
+from app.services import template_impact, transition_metrics
+from app.services import transition_plan as plan_service
 
 router = APIRouter(prefix="/templates", tags=["templates"])
 
@@ -69,16 +75,22 @@ async def apply_template(
     current_user: User = Depends(get_current_user),
     tenant_id: uuid.UUID = Depends(get_tenant_id),
 ):
-    override, added, carried = await template_service.apply_template(
+    override, added, carried, resets = await template_service.apply_template(
         db,
         tenant_id,
         body.template_id,
         current_user.id,
         content_mode=body.content_mode,
+        keep_style=body.keep_style,
     )
     response = TenantTemplateOverrideResponse.model_validate(override)
     response.added_section_count = added
     response.carried_count = carried
+    response.sample_blocks = [
+        SampleBlock.model_validate(b)
+        for b in await template_service.remaining_samples(db, tenant_id)
+    ]
+    response.design_reset = [SwitchDesignReset.model_validate(r) for r in resets]
     return ApiResponse.ok(response)
 
 
@@ -105,13 +117,38 @@ async def template_switch_impact(
 )
 async def template_switch_detail(
     template_id: uuid.UUID,
+    keep_style: bool = False,
     db: AsyncSession = Depends(get_db_with_rls),
     current_user: User = Depends(get_current_user),
     tenant_id: uuid.UUID = Depends(get_tenant_id),
 ):
-    """바꾸기 전 확인 창 펼쳐 보기 — 페이지 · 블록 · 메뉴 · 페이지 설정 (T-354)"""
-    detail = await template_impact.switch_detail(db, tenant_id, template_id)
+    """바꾸기 전 확인 창 펼쳐 보기 — 페이지 · 블록 · 메뉴 · 페이지 설정 (T-354).
+
+    keep_style: 내가 정한 디자인 유지를 골랐나 — 디자인 초기화 안내가 따른다 (T-374)
+    """
+    detail = await template_impact.switch_detail(
+        db, tenant_id, template_id, keep_style=keep_style
+    )
     return ApiResponse.ok(TemplateSwitchDetail.model_validate(detail))
+
+
+@router.post(
+    "/{template_id}/transition-plans",
+    response_model=ApiResponse[TransitionPlanResponse],
+    status_code=201,
+    dependencies=[Depends(require_feature("TEMPLATE_SELECT"))],
+)
+async def create_transition_plan(
+    template_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: uuid.UUID = Depends(get_tenant_id),
+):
+    """규칙으로 전환안을 만들어 저장 — 페이지별 결과 · 막힌 이유 · 미리보기 (T-360)"""
+    plan = await plan_service.create_plan(db, tenant_id, template_id, current_user.id)
+    # 출시 지표 — 전환 완료율의 분모 (T-365b)
+    await transition_metrics.record_created(db, current_user, tenant_id, plan)
+    return ApiResponse.ok(await plan_response(db, tenant_id, plan))
 
 
 @router.post(
@@ -120,11 +157,20 @@ async def template_switch_detail(
     dependencies=[Depends(require_feature("TEMPLATE_SELECT"))],
 )
 async def rollback_template(
+    body: TemplateRollbackRequest | None = None,
     db: AsyncSession = Depends(get_db_with_rls),
     current_user: User = Depends(get_current_user),
     tenant_id: uuid.UUID = Depends(get_tenant_id),
 ):
     override = await template_service.rollback_template(db, tenant_id)
+    # 출시 지표 — 되돌리기 사유 (T-365b, 고르지 않아도 된다)
+    await transition_metrics.record_rollback(
+        db,
+        current_user,
+        tenant_id,
+        body.reason if body else None,
+        body.note if body else None,
+    )
     # 첫 적용을 되돌리면 템플릿 선택이 없어져 data 는 null (T-326)
     if override is None:
         return ApiResponse.ok(None)

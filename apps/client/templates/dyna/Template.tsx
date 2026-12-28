@@ -19,8 +19,11 @@ import {
 } from '../shared/contracts'
 import { dynaManifest } from './manifest'
 import { Footer } from './components/Footer'
+import { chromeLook } from '../shared/looks'
+import { dynaLooks } from './looks'
 import { Header, type AllMenuInfo, type HeaderLink } from './components/Header'
 import { QuickMenu, type QuickLink } from './components/QuickMenu'
+import { quickMenuPlacement } from '@/lib/floatingLayout'
 import { ScrollReveal } from './components/ScrollReveal'
 import { MainPopup } from '../shared/popup/MainPopup'
 import { BrandIntro } from './components/sections/BrandIntro'
@@ -479,6 +482,7 @@ export default function DynaTemplate({
         tenantSlug={tenantSlug}
         memberEnabled={memberEnabled(site)}
         allMenu={allMenu}
+        look={chromeLook(dynaLooks, 'header', site.site_settings?.floating_layout)}
       />}
 
       <main className={`main${pageKey === 'home' ? '' : ' main--sub'}`} id="main" tabIndex={-1}>
@@ -583,6 +587,7 @@ export default function DynaTemplate({
       </main>
 
       <Footer
+        look={chromeLook(dynaLooks, 'footer', site.site_settings?.floating_layout)}
         contact={contactKey ? { href: hrefFor(contactKey), title: '온라인 문의' } : undefined}
         info={{
           ...siteInfo,
@@ -597,6 +602,12 @@ export default function DynaTemplate({
         phone={siteInfo.phone}
         kakaoUrl={quickKakaoUrl}
         locationHref={hrefFor('about-location')}
+        placement={quickMenuPlacement(site.site_settings?.floating_layout, pageKey, {
+          toPage: hrefFor,
+          phone: siteInfo.phone,
+          kakaoUrl: quickKakaoUrl,
+          locationHref: hrefFor('about-location'),
+        })}
       />
       <ScrollReveal templateKey={dynaManifest.key} />
       {/* 관리자 팝업 (T-299) — 메인 화면에서만 */}

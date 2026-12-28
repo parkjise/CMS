@@ -19,10 +19,10 @@ import {
   MoreHorizontal,
   Plus,
   Type,
+  Blocks,
+  Lock,
 } from 'lucide-react'
 import { toast } from '@cms/ui'
-import { AddSectionModal } from '@/components/content/AddSectionModal'
-import { DeleteSectionDialog } from '@/components/content/DeleteSectionDialog'
 import { useCanEdit } from '@/hooks/useCanEdit'
 import { useDuplicateSection } from '@/hooks/useDesignEdit'
 import { useDesignSession } from '@/hooks/useDesignSession'
@@ -70,6 +70,8 @@ interface TreeActions {
   onSelect: (selection: DesignSelection) => void
   onToggle: (section: DraftSection) => void
   onMenu: (section: DraftSection, anchor: { x: number; y: number }) => void
+  /** 지울 수 없는 이 페이지의 기능 블록 (코드형 상단 제목 띠 · 게시판 · 예약) — 🔒 (T-378a) */
+  isFixed: (section: DraftSection) => boolean
 }
 
 /**
@@ -88,10 +90,8 @@ export function LayerTree({ page, sections }: LayerTreeProps) {
   const duplicate = useDuplicateSection(page.id)
   const { apply, flush } = useDesignSession(page.id)
   const [menu, setMenu] = useState<{ section: DraftSection; x: number; y: number } | null>(null)
-  const deleteRequest = useDesignStore((s) => s.deleteRequest)
   const requestDelete = useDesignStore((s) => s.requestDelete)
-  const deleting = sections.find((s) => s.id === deleteRequest) ?? null
-  const [adding, setAdding] = useState(false)
+  const requestAdd = useDesignStore((s) => s.requestAdd)
   const tree = buildDesignTree(sections)
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
 
@@ -108,11 +108,6 @@ export function LayerTree({ page, sections }: LayerTreeProps) {
     await queryClient.invalidateQueries({ queryKey: pageDraftKey(page.id) })
     reloadCanvas()
   }
-  const sectionIds = () =>
-    (queryClient.getQueryData<{ sections: DraftSection[] }>(pageDraftKey(page.id))?.sections ?? [])
-      .map((s) => s.id)
-      .join(',')
-
   const applyStructure = (items: StructureItem[] | null, label: string) => {
     if (!items) return
     apply({ kind: 'structure', label, before: structureOf(sections), after: items })
@@ -137,6 +132,8 @@ export function LayerTree({ page, sections }: LayerTreeProps) {
         after: !section.is_active,
       }),
     onMenu: (section, { x, y }) => setMenu({ section, x, y }),
+    isFixed: (section) =>
+      !!limits.data?.deletable_types && !limits.data.deletable_types.includes(section.section_type),
   }
 
   const runMenu = async (action: MenuAction, section: DraftSection) => {
@@ -186,9 +183,7 @@ export function LayerTree({ page, sections }: LayerTreeProps) {
         <div className="shrink-0 border-t border-slate-200 p-2">
           <button
             type="button"
-            onClick={async () => {
-              if (await beforeServerChange()) setAdding(true)
-            }}
+            onClick={() => requestAdd()}
             className="flex w-full items-center justify-center gap-1.5 rounded-md border border-dashed border-slate-300 py-2 text-sm text-slate-600 hover:border-blue-400 hover:text-blue-600"
           >
             <Plus className="h-4 w-4" aria-hidden />
@@ -214,32 +209,6 @@ export function LayerTree({ page, sections }: LayerTreeProps) {
           )}
           onAction={(action) => void runMenu(action, menu.section)}
           onClose={() => setMenu(null)}
-        />
-      )}
-      <DeleteSectionDialog
-        section={deleting}
-        onClose={async () => {
-          const before = sectionIds()
-          requestDelete(null)
-          await afterServerChange()
-          // 정말 지웠으면 기록을 비운다 (취소면 그대로)
-          if (sectionIds() !== before) {
-            useDesignSessionStore.getState().clearHistory()
-            if (deleting && selection.sectionId === deleting.id) select(PAGE_SELECTION)
-          }
-        }}
-      />
-      {adding && limits.data && (
-        <AddSectionModal
-          open={adding}
-          limits={limits.data}
-          pageKey={page.page_key}
-          onClose={async () => {
-            const before = sectionIds()
-            setAdding(false)
-            await afterServerChange()
-            if (sectionIds() !== before) useDesignSessionStore.getState().clearHistory()
-          }}
         />
       )}
     </nav>
@@ -320,6 +289,21 @@ function SectionItem({ node, depth, selection, actions }: ItemProps) {
           <LayoutTemplate className="h-4 w-4 shrink-0" aria-hidden />
           <span className={`truncate ${hidden ? 'text-slate-400 line-through' : ''}`}>{section.label}</span>
           {hidden && <span className="sr-only">숨김</span>}
+          {section.block_id && (
+            <span title="공통 블록 — 고치면 이 블록을 쓰는 모든 페이지가 바뀌어요" className="ml-auto shrink-0 text-violet-500">
+              <Blocks className="h-3.5 w-3.5" aria-hidden />
+              <span className="sr-only">공통 블록</span>
+            </span>
+          )}
+          {actions.isFixed(section) && (
+            <span
+              title="이 페이지의 기능이라 지울 수 없어요 · 숨기기는 돼요"
+              className={`${section.block_id ? '' : 'ml-auto '}shrink-0 text-slate-400`}
+            >
+              <Lock className="h-3.5 w-3.5" aria-hidden />
+              <span className="sr-only">잠김 · 지울 수 없음</span>
+            </span>
+          )}
         </button>
         {actions.canEdit ? (
           <>

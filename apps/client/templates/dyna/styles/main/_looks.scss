@@ -1,0 +1,404 @@
+// ── 블록 · 헤더 · 푸터 모양 (T-387b, 스튜디오 기획 13.3) ─────────────
+// 모양 이름은 looks.ts (= 서버 TPL_DYNA.looks.json). 기본 모양은 원래 파일 그대로,
+// 여기에는 다른 모양의 수식 클래스(--look-*)만 둔다. 원래 파일 뒤에 읽혀 같은 우선순위면 이긴다.
+@use '../mixins' as *;
+
+// ── 서비스 카드 (SERVICES) ──
+.service-cards--look-big,
+.service-cards--look-list {
+  .service-cards__list.card-grid {
+    display: grid;
+    gap: 20px;
+    grid-template-columns: 1fr;
+
+    @include md {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 28px;
+    }
+  }
+}
+
+// 2칸 큰 사진 — 글은 처음부터 보인다
+.service-cards--look-big {
+  .service-cards__item {
+    height: 360px;
+
+    @include md {
+      height: 520px;
+    }
+  }
+  .service-cards__body {
+    grid-template-rows: auto auto 1fr;
+    padding: 2rem;
+  }
+  .service-cards__desc {
+    opacity: 1;
+  }
+  .service-cards__link:hover .service-cards__media,
+  .service-cards__link:focus-within .service-cards__media {
+    filter: none;
+  }
+}
+
+// 작은 사진 목록 — 왼쪽 사진, 오른쪽 글
+.service-cards--look-list {
+  background: var(--color-background);
+
+  .service-cards__item {
+    height: auto;
+  }
+  .service-cards__link {
+    display: grid;
+    grid-template-columns: 120px minmax(0, 1fr);
+    align-items: center;
+    gap: 20px;
+    height: auto;
+    padding: 16px;
+    border-radius: var(--border-radius-card);
+    background: #fff;
+    border: 1px solid var(--color-border);
+
+    @include md {
+      grid-template-columns: 160px minmax(0, 1fr);
+    }
+
+    &:hover .service-cards__media,
+    &:focus-within .service-cards__media {
+      filter: none;
+    }
+  }
+  .service-cards__media {
+    height: auto;
+    aspect-ratio: 1;
+    border-radius: 1rem;
+    overflow: hidden;
+
+    &::after {
+      display: none;
+    }
+  }
+  .service-cards__body {
+    position: static;
+    display: block;
+    padding: 0;
+    color: var(--color-text-primary);
+  }
+  .service-cards__eyebrow {
+    color: var(--color-primary);
+    font-size: 0.8125rem;
+  }
+  .service-cards__title {
+    margin-block: 0.5rem;
+    font-size: 1.25rem;
+  }
+  .service-cards__desc {
+    opacity: 1;
+    font-size: 1rem;
+    line-height: 1.5;
+    color: var(--color-text-secondary);
+  }
+}
+
+// ── 숫자 (STATS) ──
+// 제목 왼쪽 · 숫자 4칸
+.data-sect--look-split {
+  .data-sect__inner {
+    @include lg {
+      display: grid;
+      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+      align-items: start;
+      gap: 60px;
+    }
+  }
+  .data-sect__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .data-sect__card {
+    min-height: 160px;
+  }
+  .data-sect__media {
+    display: none;
+  }
+}
+
+// 사진 바탕 위 흰 숫자
+.data-sect--look-photo {
+  position: relative;
+  overflow: hidden;
+  color: #fff;
+  background-color: #10131a;
+
+  .data-sect__bg {
+    position: absolute;
+    inset: 0;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgb(10 14 22 / 62%);
+    }
+  }
+  .data-sect__bg-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .data-sect__inner {
+    position: relative;
+    z-index: 1;
+  }
+  .section-head__eyebrow,
+  .section-head__title,
+  .section-head__desc {
+    color: #fff;
+  }
+  .data-sect__grid {
+    @include lg {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  .data-sect__card {
+    min-height: 0;
+    background: transparent;
+    border: none;
+    border-top: 1px solid rgb(255 255 255 / 40%);
+    border-radius: 0;
+    padding: 24px 0 0;
+
+    &:hover,
+    &:focus-within {
+      transform: none;
+      box-shadow: none;
+    }
+  }
+  .data-sect__num,
+  .data-sect__desc {
+    color: #fff;
+  }
+  .data-sect__media {
+    display: none;
+  }
+}
+
+// ── 소개 (INTRO) ──
+.brand-intro__photos {
+  display: grid;
+  gap: 16px;
+  margin-top: 40px;
+}
+.brand-intro__photo {
+  overflow: hidden;
+  border-radius: var(--border-radius-card);
+  aspect-ratio: 4 / 3;
+}
+.brand-intro__photo-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+// 글 왼쪽 · 사진 오른쪽
+.brand-intro--look-split {
+  .brand-intro__top {
+    @include lg {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: center;
+      gap: 60px;
+    }
+  }
+  .brand-intro__photos {
+    @include lg {
+      margin-top: 0;
+    }
+  }
+  .brand-intro__signature {
+    margin-top: 80px;
+  }
+}
+
+// 가운데 글 · 사진 3칸
+.brand-intro--look-grid {
+  .brand-intro__head {
+    max-width: 760px;
+    margin-inline: auto;
+    text-align: center;
+  }
+  .brand-intro__photos {
+    margin-top: 60px;
+
+    @include md {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 24px;
+    }
+  }
+  .brand-intro__signature {
+    margin-top: 80px;
+  }
+}
+
+// ── 최근 소식 (NOTICE_LATEST) ──
+.notice--look-cards,
+.notice--look-feature {
+  .notice__inner {
+    @include md {
+      flex-direction: column;
+      align-items: stretch;
+    }
+  }
+  .notice__head {
+    @include md {
+      width: auto;
+    }
+  }
+}
+
+// 카드 3칸
+.notice--look-cards {
+  .notice__list {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: 1fr;
+
+    @include md {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 24px;
+    }
+  }
+  .notice__item,
+  .notice__item:last-child {
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius-card);
+    background: #f6f8fb;
+  }
+  .notice__link {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    justify-content: flex-end;
+    gap: 12px;
+    height: 100%;
+    min-height: 160px;
+    padding: 24px;
+  }
+  .notice__subject {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+  }
+}
+
+// 대표 글 + 목록 — 첫 글을 크게
+.notice--look-feature {
+  .notice__list {
+    @include md {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      column-gap: 40px;
+    }
+  }
+  .notice__item:first-child {
+    border: none;
+    border-radius: var(--border-radius-card);
+    background: var(--color-primary);
+    color: #fff;
+    margin-bottom: 16px;
+
+    @include md {
+      grid-row: span 5;
+      margin-bottom: 0;
+    }
+
+    .notice__link {
+      flex-direction: column-reverse;
+      align-items: flex-start;
+      justify-content: flex-end;
+      gap: 16px;
+      height: 100%;
+      min-height: 220px;
+      padding: 32px;
+    }
+    .notice__subject {
+      white-space: normal;
+      @include fluid-type(1.375rem, 1.875rem);
+    }
+    .notice__date {
+      color: rgb(255 255 255 / 80%);
+    }
+  }
+}
+
+// ── 헤더 ──
+// 위 안내 띠 — 스크롤하면 올라가고 메뉴 띠만 붙는다
+.header-bar {
+  background: var(--color-text-primary);
+  color: #fff;
+  font-size: 0.875rem;
+
+  &__inner {
+    @include flex(center, space-between, 16px);
+    min-height: 40px;
+  }
+  &__hours {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    opacity: 0.85;
+  }
+  &__phone {
+    flex-shrink: 0;
+    margin-left: auto;
+    color: #fff;
+    font-weight: 600;
+    @include focus-ring;
+  }
+
+  // 휴대폰은 전화만 — 전화가 없으면 영업시간을 남긴다
+  @include down(md) {
+    &:not(.header-bar--hours-only) .header-bar__hours {
+      display: none;
+    }
+  }
+}
+
+// 가장자리까지 꽉 찬 띠 — 처음부터 둥근 모서리 · 옆 여백 없이
+.header.header--look-full {
+  top: var(--preview-bar-h, 0px);
+  margin-inline: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+// ── 푸터 ──
+// 한 줄 간단 — 밝은 바탕, 약관 · 회사 정보만
+.footer.footer--look-simple {
+  padding: 32px 0;
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-primary);
+
+  .footer__inner {
+    display: block;
+  }
+  .footer__block--legal {
+    border: none;
+    padding: 0;
+    gap: 12px;
+  }
+  .footer__policy-list > li + li::before {
+    color: var(--color-text-secondary);
+  }
+  .footer__policy-link {
+    color: var(--color-text-primary);
+
+    &:hover {
+      color: var(--color-primary);
+    }
+  }
+  .footer__company,
+  .footer__copyright {
+    color: var(--color-text-secondary);
+  }
+}

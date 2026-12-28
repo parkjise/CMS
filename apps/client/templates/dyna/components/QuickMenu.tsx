@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { publicApi } from '@/lib/api'
 import { executeRecaptcha } from '@/lib/recaptcha'
+import { hiddenOn, mobileOnly, openTowards, pcOnly, type QuickMenuPlacement } from '@/lib/floatingLayout'
 
 export interface QuickLink {
   href: string
@@ -17,6 +18,17 @@ interface Props {
   phone?: string
   kakaoUrl?: string
   locationHref: string
+  /** 스튜디오에서 저장한 자리 · 페이지마다 숨기기 (T-380a) */
+  placement?: QuickMenuPlacement
+}
+
+// 고른 퀵메뉴 버튼 아이콘 (T-380b) — 상담 · 맨 위로는 원래 버튼 모양
+const QUICK_ICONS: Record<string, string> = {
+  reserve: 'ri-time-line',
+  call: 'ri-phone-line',
+  kakao: 'ri-kakao-talk-line',
+  location: 'ri-map-pin-line',
+  link: 'ri-arrow-right-line',
 }
 
 const TOPICS = ['서비스 안내', '예약 · 일정', '가격 · 결제', '기타 문의']
@@ -27,7 +39,7 @@ const PHONE_RE = /^01[016789]-?\d{3,4}-?\d{4}$/
  * - md 이상: 오른쪽 아래 세로 버튼 3개 / md 미만: 하단 고정 바
  * - 간편상담 접수: 문의 API (AD-04 로 들어감, ContactForm 과 같은 경로)
  */
-export function QuickMenu({ tenantSlug, links, phone, kakaoUrl, locationHref }: Props) {
+export function QuickMenu({ tenantSlug, links, phone, kakaoUrl, locationHref, placement }: Props) {
   const [shortcutOpen, setShortcutOpen] = useState(false)
   const [panelOpen, setPanelOpen] = useState(false)
   const [status, setStatus] = useState('')
@@ -121,66 +133,124 @@ export function QuickMenu({ tenantSlug, links, phone, kakaoUrl, locationHref }: 
   const telHref = phone ? `tel:${phone.replace(/[^0-9]/g, '')}` : undefined
   const shortcutStyle = { '--quick-menu-link-count': String(links.length) } as CSSProperties
 
+  if (hiddenOn(placement?.item, placement?.pageKey)) return null
+  const custom = placement?.buttons ?? null
+  const pcAttrs = pcOnly(placement?.item)
+  const mobileAttrs = mobileOnly(placement?.item)
+
   return (
-    <aside className="quick-menu" aria-label="빠른 메뉴">
-      <div className="quick-menu__rail">
-        <div
-          className={`quick-menu__shortcut${shortcutOpen ? ' quick-menu__shortcut--open' : ''}`}
-          style={shortcutStyle}
-        >
-          <ul className="quick-menu__links" id="quick-menu-links">
-            {links.map((link) => (
-              <li key={link.label}>
-                <a
-                  className="quick-menu__link"
-                  href={link.href}
-                  {...(link.external ? { target: '_blank', rel: 'noopener' } : {})}
+    <aside
+      className={`quick-menu${custom && placement?.direction === 'horizontal' ? ' quick-menu--row' : ''}`}
+      aria-label="빠른 메뉴"
+      data-floating=""
+      data-floating-key="quick_menu"
+      {...pcAttrs}
+      {...openTowards(placement?.item)}
+    >
+      <div className="quick-menu__rail" data-floating="" data-floating-key="quick_menu" {...mobileAttrs}>
+        {custom ? (
+          custom.map((button, i) => {
+            const key = `${button.key}-${i}`
+            if (button.key === 'consult')
+              return (
+                <button
+                  key={key}
+                  className="quick-menu__button quick-menu__button--consult"
+                  type="button"
+                  aria-expanded={panelOpen}
+                  aria-controls="quick-consult"
+                  onClick={(e) => openPanel(e.currentTarget)}
                 >
-                  <i className={link.icon} aria-hidden="true" />
-                  {link.external ? (
-                    <span>
-                      {link.label}
-                      <span className="sr-only">(새 창)</span>
-                    </span>
-                  ) : (
-                    link.label
-                  )}
-                </a>
-              </li>
-            ))}
-          </ul>
-          <button
-            ref={toggleRef}
-            className="quick-menu__button quick-menu__button--toggle"
-            type="button"
-            aria-expanded={shortcutOpen}
-            aria-controls="quick-menu-links"
-            onClick={() => setShortcutOpen((v) => !v)}
+                  <i className="ri-edit-2-line" aria-hidden="true" />
+                  {button.label}
+                </button>
+              )
+            if (button.key === 'top')
+              return (
+                <button
+                  key={key}
+                  className="quick-menu__button quick-menu__button--top"
+                  type="button"
+                  aria-label={button.label}
+                  onClick={toTop}
+                >
+                  <i className="ri-skip-up-line" aria-hidden="true" />
+                </button>
+              )
+            return (
+              <a
+                key={key}
+                className="quick-menu__button quick-menu__button--link"
+                href={button.href}
+                {...(button.external ? { target: '_blank', rel: 'noopener' } : {})}
+              >
+                <i className={QUICK_ICONS[button.key]} aria-hidden="true" />
+                {button.label}
+                {button.external && <span className="sr-only">(새 창)</span>}
+              </a>
+            )
+          })
+        ) : (
+          <>
+          <div
+            className={`quick-menu__shortcut${shortcutOpen ? ' quick-menu__shortcut--open' : ''}`}
+            style={shortcutStyle}
           >
-            <i className="ri-flashlight-fill" aria-hidden="true" />
-            퀵메뉴
+            <ul className="quick-menu__links" id="quick-menu-links">
+              {links.map((link) => (
+                <li key={link.label}>
+                  <a
+                    className="quick-menu__link"
+                    href={link.href}
+                    {...(link.external ? { target: '_blank', rel: 'noopener' } : {})}
+                  >
+                    <i className={link.icon} aria-hidden="true" />
+                    {link.external ? (
+                      <span>
+                        {link.label}
+                        <span className="sr-only">(새 창)</span>
+                      </span>
+                    ) : (
+                      link.label
+                    )}
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <button
+              ref={toggleRef}
+              className="quick-menu__button quick-menu__button--toggle"
+              type="button"
+              aria-expanded={shortcutOpen}
+              aria-controls="quick-menu-links"
+              onClick={() => setShortcutOpen((v) => !v)}
+            >
+              <i className="ri-flashlight-fill" aria-hidden="true" />
+              퀵메뉴
+            </button>
+          </div>
+
+          <button
+            className="quick-menu__button quick-menu__button--consult"
+            type="button"
+            aria-expanded={panelOpen}
+            aria-controls="quick-consult"
+            onClick={(e) => openPanel(e.currentTarget)}
+          >
+            <i className="ri-edit-2-line" aria-hidden="true" />
+            간편상담
           </button>
-        </div>
 
-        <button
-          className="quick-menu__button quick-menu__button--consult"
-          type="button"
-          aria-expanded={panelOpen}
-          aria-controls="quick-consult"
-          onClick={(e) => openPanel(e.currentTarget)}
-        >
-          <i className="ri-edit-2-line" aria-hidden="true" />
-          간편상담
-        </button>
-
-        <button
-          className="quick-menu__button quick-menu__button--top"
-          type="button"
-          aria-label="페이지 맨 위로"
-          onClick={toTop}
-        >
-          <i className="ri-skip-up-line" aria-hidden="true" />
-        </button>
+          <button
+            className="quick-menu__button quick-menu__button--top"
+            type="button"
+            aria-label="페이지 맨 위로"
+            onClick={toTop}
+          >
+            <i className="ri-skip-up-line" aria-hidden="true" />
+          </button>
+          </>
+        )}
       </div>
 
       <section

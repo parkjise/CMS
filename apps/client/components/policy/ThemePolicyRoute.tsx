@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { headers } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { FloatingButtons } from '@/components/layout/FloatingButtons'
+import { floatingConfig } from '@/lib/floatingLayout'
 import { Footer } from '@/components/layout/Footer'
 import { Navbar } from '@/components/layout/Navbar'
 import { fetchPublicSite } from '@/lib/publicSite'
@@ -62,6 +63,7 @@ export async function renderThemePolicy(
         kakaoUrl={site.sns_settings?.kakao_url ?? null}
         showKakao={site.sns_settings?.show_floating ?? true}
         kakaoPosition={site.sns_settings?.floating_position ?? 'BOTTOM_RIGHT'}
+        floating={floatingConfig(site, kind, noSlug ? '' : `/${slug}`)}
       />
     </div>
   )

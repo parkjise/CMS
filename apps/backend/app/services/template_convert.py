@@ -155,6 +155,8 @@ class Block:
     settings: dict[str, tuple[Any, bool]] = field(default_factory=dict)
     scalars: dict[str, str] = field(default_factory=dict)
     items: tuple[str, str, dict[str, str]] | None = None
+    # 고를 수 있는 다른 디자인 (T-362) — 항목을 잃지 않는 공통 목록, 기본값이 먼저
+    candidates: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -164,6 +166,10 @@ class Conversion:
     problems: list[str]
     # 고객이 넣은 값 중 재현할 수 없는 칸 (problems 중 예시가 아닌 것)
     edited_problems: list[str]
+    # 다른 디자인을 고를 수 있는 목록 블록 (T-362) — 블록마다 하나, 첫 목록
+    choice: Block | None = None
+    # 규칙이 고른 기본 디자인
+    default_layout: str | None = None
 
 
 def _blank(value: Any) -> bool:
@@ -370,6 +376,49 @@ def _item_map(layout: str, keys: set[str]) -> dict[str, str]:
     return mapping
 
 
+# 다른 디자인 후보로 볼 공통 목록 (T-362) — 표 · 조직도는 구조가 달라 빼둔다
+CHOICE_LAYOUTS = (CARDS, LIST, GALLERY, TIMELINE, FAQ, TEAM)
+# 그 디자인이 꼭 받아야 하는 칸 — 없으면 후보가 아니다
+_REQUIRED = {
+    GALLERY: ("image_url",),
+    TIMELINE: ("year", "event"),
+    FAQ: ("question", "answer"),
+    TEAM: ("role", "name"),
+}
+
+
+def _has_image(item: dict[str, Any]) -> bool:
+    return any(not _blank(item.get(k)) for k in ITEM_IMAGE)
+
+
+def _lossless(layout: str, keys: set[str], items: list[dict[str, Any]]) -> bool:
+    """이 디자인으로 바꿔도 항목 수 · 순서 · 값을 하나도 잃지 않나 (T-362)"""
+    mapping = _item_map(layout, keys)
+    if any(r not in mapping for r in _REQUIRED.get(layout, ())):
+        return False
+    images = any(_has_image(i) for i in items)
+    if layout == LIST:
+        # 목록은 사진을 그리지 않는다
+        return not images
+    if layout == GALLERY and not all(_has_image(i) for i in items):
+        return False
+    if layout in (CARDS, LIST, TEAM):
+        # 옮길 곳 없는 글자 칸은 설명 끝에 붙인다 — 사진만 못 옮긴다
+        return not (images and "image_url" not in mapping)
+    return not _extra_keys(keys, mapping)
+
+
+def list_candidates(default: str, keys: set[str], items: list[dict]) -> list[str]:
+    """기본 디자인 + 항목을 잃지 않는 다른 공통 목록 (T-362, 전환 기획서 4.2)"""
+    if default not in CHOICE_LAYOUTS:
+        return [default]
+    return [default] + [
+        layout
+        for layout in CHOICE_LAYOUTS
+        if layout != default and _lossless(layout, keys, items)
+    ]
+
+
 def _extra_keys(keys: set[str], mapping: dict[str, str]) -> list[str]:
     """옮길 곳이 없는 항목 칸 — 설명 끝에 붙인다"""
     used = set(mapping.values())
@@ -384,16 +433,27 @@ def _extra_keys(keys: set[str], mapping: dict[str, str]) -> list[str]:
 
 
 def _list_block(
-    key: str, items: list[Any], sample: bool, normalized: bool
+    key: str,
+    items: list[Any],
+    sample: bool,
+    normalized: bool,
+    choose: str | None = None,
 ) -> tuple[Block | None, list[str]]:
-    """목록 칸 하나 → 공통 반복 블록. (블록, 재현할 수 없는 칸)"""
+    """목록 칸 하나 → 공통 반복 블록. (블록, 재현할 수 없는 칸)
+
+    choose: 관리자가 고른 디자인 (T-362) — 후보에 있을 때만 따른다.
+    """
     problems: list[str] = []
     if all(isinstance(v, str) for v in items):
-        # 글자 목록 → 목록 블록 (실적 · 안내 문구)
+        # 글자 목록 → 목록 블록 (실적 · 안내 문구) — 카드로도 그릴 수 있다
         rows = [{"title": v} for v in items if v.strip()]
         if not rows:
             return None, problems
-        return Block(LIST, {"items": (rows, sample)}), problems
+        layout = choose if choose in (LIST, CARDS) else LIST
+        return (
+            Block(layout, {"items": (rows, sample)}, candidates=[LIST, CARDS]),
+            problems,
+        )
     flat: list[dict[str, Any]] = []
     for raw in items:
         if not isinstance(raw, dict):
@@ -407,9 +467,11 @@ def _list_block(
     if not flat:
         return None, problems
     keys: set[str] = set().union(*(set(i) for i in flat))
-    layout = _item_layout(keys)
-    if layout == TABLE:
+    default = _item_layout(keys)
+    if default == TABLE:
         return _table_block(key, flat, keys, sample), problems
+    candidates = list_candidates(default, keys, flat)
+    layout = choose if choose in candidates else default
     mapping = _item_map(layout, keys)
     extras = _extra_keys(keys, mapping) if layout in (CARDS, LIST, TEAM) else []
     target_desc = "description"
@@ -427,7 +489,7 @@ def _list_block(
             desc = row.get(target_desc, "")
             row[target_desc] = "\n".join([desc, *lines] if desc else lines)
         rows.append(row)
-    block = Block(layout, {LIST_KEYS[layout]: (rows, sample)})
+    block = Block(layout, {LIST_KEYS[layout]: (rows, sample)}, candidates=candidates)
     if not normalized and not extras:
         block.items = (LIST_KEYS[layout], key, mapping)
     return block, problems
@@ -566,8 +628,13 @@ def _put(
         block.scalars[target] = key
 
 
-def convert(section_type: str, fields: dict[str, Value]) -> Conversion:
-    """한 블록의 칸 → 공통 블록 목록 (원래 순서)"""
+def convert(
+    section_type: str, fields: dict[str, Value], choose: str | None = None
+) -> Conversion:
+    """한 블록의 칸 → 공통 블록 목록 (원래 순서).
+
+    choose: 첫 목록 블록에 관리자가 고른 디자인 (T-362) — 후보에 없으면 기본값.
+    """
     take = _Taker(fields)
     problems: list[str] = []
 
@@ -647,7 +714,10 @@ def convert(section_type: str, fields: dict[str, Value]) -> Conversion:
             take.used.add(key)  # 게시판 예시 글 — 게시판 기능이 그린다
             continue
         items, normalized = _normalize_list(key, value.value)
-        made, list_problems = _list_block(key, items, value.sample, normalized)
+        first = not any(b.candidates for b in lists)
+        made, list_problems = _list_block(
+            key, items, value.sample, normalized, choose if first else None
+        )
         take.used.add(key)
         for p in list_problems:
             problem(p)
@@ -748,7 +818,15 @@ def convert(section_type: str, fields: dict[str, Value]) -> Conversion:
         blocks.append(block)
 
     edited_problems = [p for p in problems if p in fields and not fields[p].sample]
-    return Conversion(blocks, problems, edited_problems)
+    # 다른 디자인을 고를 수 있는 첫 목록 — 기본 디자인은 후보 맨 앞 (T-362)
+    choice = next((b for b in blocks if len(b.candidates) > 1), None)
+    return Conversion(
+        blocks,
+        problems,
+        edited_problems,
+        choice=choice,
+        default_layout=choice.candidates[0] if choice else None,
+    )
 
 
 # ── 원래 템플릿으로 돌아갈 때 — 사본에서 고친 글을 원본으로 ───────────────

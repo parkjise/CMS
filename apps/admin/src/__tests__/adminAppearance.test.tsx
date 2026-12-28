@@ -91,15 +91,16 @@ describe('tenant admin appearance', () => {
         <CollapsedSidebar />
       </MemoryRouter>
     )
-    expect(screen.getByRole('link', { name: '월간 리포트' })).toBeInTheDocument()
+    // 분석 묶음 — 보이는 첫 하위 메뉴로 연다 (방문자 분석이 꺼져 있으면 월간 리포트, T-383)
+    expect(screen.getByRole('link', { name: '분석' })).toHaveAttribute('href', '/admin/reports')
     expect(screen.queryByRole('link', { name: '게시글 관리' })).not.toBeInTheDocument()
-    await userEvent.hover(screen.getByRole('link', { name: '게시판 관리' }))
-    const flyout = screen.getByRole('navigation', { name: '게시판 관리 바로가기' })
+    await userEvent.hover(screen.getByRole('link', { name: '게시판' }))
+    const flyout = screen.getByRole('navigation', { name: '게시판 바로가기' })
     expect(within(flyout).getByRole('link', { name: '게시판 목록' })).toBeInTheDocument()
     await userEvent.hover(within(flyout).getByRole('link', { name: '게시글 관리' }))
     await userEvent.click(within(flyout).getByRole('link', { name: '게시글 관리' }))
     expect(
-      screen.queryByRole('navigation', { name: '게시판 관리 바로가기' })
+      screen.queryByRole('navigation', { name: '게시판 바로가기' })
     ).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: '방문자 분석' })).not.toBeInTheDocument()
   })
@@ -124,14 +125,14 @@ describe('tenant admin appearance', () => {
   })
 
   it.each([
-    ['/admin/boards/b1/posts/new', ['게시판 관리', '게시글 목록', '글쓰기']],
-    ['/admin/boards/b1/posts/p1/edit', ['게시판 관리', '게시글 목록', '게시글 수정']],
-    ['/admin/boards/b1/settings', ['게시판 관리', '게시판 설정']],
-    ['/admin/boards/b1/connection', ['게시판 관리', '홈페이지 연결']],
-    ['/admin/boards/b1/fields', ['게시판 관리', '필드 관리']],
-    ['/admin/boards/b1/design', ['게시판 관리', '게시판 디자인']],
-    ['/admin/boards/b1/posts', ['게시판 관리', '게시글 목록']],
-    ['/admin/boards/trash', ['게시판 관리', '휴지통']],
+    ['/admin/boards/b1/posts/new', ['게시판', '게시글 목록', '글쓰기']],
+    ['/admin/boards/b1/posts/p1/edit', ['게시판', '게시글 목록', '게시글 수정']],
+    ['/admin/boards/b1/settings', ['게시판', '게시판 설정']],
+    ['/admin/boards/b1/connection', ['게시판', '홈페이지 연결']],
+    ['/admin/boards/b1/fields', ['게시판', '필드 관리']],
+    ['/admin/boards/b1/design', ['게시판', '게시판 디자인']],
+    ['/admin/boards/b1/posts', ['게시판', '게시글 목록']],
+    ['/admin/boards/trash', ['게시판', '휴지통']],
     ['/admin/pages', ['페이지 관리']],
     ['/admin/pages/event', ['페이지 관리', '페이지 편집']],
     ['/admin/pages/home/sections/section1', ['페이지 관리', '페이지 편집', '섹션 편집']],

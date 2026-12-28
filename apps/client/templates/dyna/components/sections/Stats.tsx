@@ -3,6 +3,10 @@ import type { CodeSectionProps } from '../../../shared/contracts'
 import { TemplateText } from '../../../shared/TemplateText'
 import { ImageEditButtons, TemplateImage } from '../../../shared/TemplateImage'
 import { TemplateListText } from '../../../shared/TemplateListText'
+import { blockLook, lookClass } from '../../../shared/looks'
+import { dynaLooks } from '../../looks'
+
+const LOOKS = dynaLooks.blocks.STATS
 
 interface StatItem {
   number: string
@@ -21,10 +25,29 @@ const BENTO_COUNT = 5
 export function Stats({ section, editable }: CodeSectionProps) {
   const stats = getJson<StatItem[]>(section.settings, 'stats', [])
   const titleId = `data-sect-title-${section.id}`
+  const look = blockLook(dynaLooks, section)
+  // 목업 배치는 기본 모양에서만 — 다른 모양은 고른 격자 (칸 수 · 보일 개수가 먹도록)
+  const bento = look === LOOKS.default && stats.length === BENTO_COUNT
 
   return (
-    <section data-section-root={section.id} className="data-sect" aria-labelledby={titleId}>
-      <div className="page-container">
+    <section data-section-root={section.id} className={`data-sect${lookClass('data-sect', look, LOOKS)}`} aria-labelledby={titleId}>
+      {look === 'photo' && (
+        // 사진 바탕 (T-387b) — 고를 때 예시 사진, 지우면 '이미지 없음'
+        <div className="data-sect__bg" data-style-media>
+          <TemplateImage
+            section={section}
+            editable={editable}
+            field="background_image_url"
+            className="data-sect__bg-image"
+            sizes="100vw"
+            maxWidth={1920}
+            alt=""
+            loading="lazy"
+            placeholder
+          />
+        </div>
+      )}
+      <div className="page-container data-sect__inner">
         <header className="section-head">
           <TemplateText section={section} editable={editable} field="eyebrow" as="p" className="section-head__eyebrow" lang="en" maxLength={40} />
           <TemplateText
@@ -48,7 +71,10 @@ export function Stats({ section, editable }: CodeSectionProps) {
           />
         </header>
 
-        <ul className={`data-sect__grid${stats.length === BENTO_COUNT ? ' data-sect__grid--bento' : ''}`}>
+        <ul
+          data-style-grid={look === LOOKS.default ? undefined : ''}
+          className={`data-sect__grid${bento ? ' data-sect__grid--bento' : ''}`}
+        >
           {stats.map((stat, i) => (
             <li data-style-card className="data-sect__card" key={`${stat.number}-${i}`}>
               <div className="data-sect__text-box">

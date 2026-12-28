@@ -6,6 +6,7 @@
  * - 에러는 공통 형식(5.1) `{ success: false, error: { code, message, field, details } }`
  */
 import { browserApiBase } from './apiBase'
+import { guardPreviewSends } from './previewGuard'
 import { onCustomHost } from './siteHost'
 import axios from 'axios'
 import type { SocialProvider } from './memberSocial'
@@ -17,6 +18,7 @@ export const memberHttp = axios.create({
   withCredentials: true,
   headers: { 'Content-Type': 'application/json' },
 })
+guardPreviewSends(memberHttp)
 
 export interface MemberSummary {
   id: string

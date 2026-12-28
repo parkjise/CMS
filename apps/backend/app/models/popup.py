@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, text
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base, SoftDeleteMixin, TimestampMixin
@@ -42,3 +42,6 @@ class Popup(Base, TimestampMixin, SoftDeleteMixin):
     is_active: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default=text("true")
     )
+    # 위치 · 크기 · 휴대폰 모양 (T-379) — 공개본 · [공개] 전 초안, 비면 가운데 · 보통
+    layout: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    layout_draft: Mapped[dict | None] = mapped_column(JSONB, nullable=True)

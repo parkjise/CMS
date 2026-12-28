@@ -1,8 +1,19 @@
 import { create } from 'zustand'
+import type { FloatingKey } from '@cms/types'
 import { type DesignSelection, PAGE_SELECTION } from '@/lib/designTree'
 
 export type DesignDevice = 'pc' | 'tablet' | 'mobile'
 export type InspectorTab = 'content' | 'design' | 'data'
+/** 상단 화면 전환 (T-376) — 나란히는 PC · 모바일을 같이 띄운다 */
+export type DesignView = DesignDevice | 'both'
+/** 아래 도구 막대 — 고르기 · 화면 이동 */
+export type CanvasTool = 'select' | 'hand'
+/** 오른쪽 [페이지] [디자인] (T-376) */
+export type RightView = 'page' | 'design'
+/** 고른 떠 있는 요소 — 팝업은 `popup:{id}` (T-381) */
+export type FloatingTarget = FloatingKey | `popup:${string}`
+/** 왼쪽 세로 메뉴 7개 (T-377, 목업 RAIL) */
+export type LeftPanel = 'pages' | 'design' | 'elem' | 'layers' | 'media' | 'ai' | 'admin'
 
 /** 캔버스에서 두 번 눌러 연 바꾸기 창 (T-270) */
 export interface CanvasDialog {
@@ -24,14 +35,59 @@ export const DEVICE_WIDTHS: Record<DesignDevice, number | null> = {
 export interface PendingMove {
   selection?: DesignSelection
   selectedFrom?: 'tree' | 'canvas'
+  selectedFrame?: DesignDevice | null
   tab?: InspectorTab
+  rightView?: RightView
 }
 
 interface DesignState {
   selection: DesignSelection
+  /** 고른 떠 있는 요소 (T-380c) — 있으면 오른쪽 패널이 그 요소 설정을 보여 준다 */
+  floatingTarget: FloatingTarget | null
+  setFloatingTarget: (key: FloatingTarget | null) => void
   /** 선택을 바꾼 곳 — 캔버스에서 누른 선택은 캔버스로 되돌려 스크롤하지 않는다 */
   selectedFrom: 'tree' | 'canvas'
+  /** 캔버스에서 누른 선택이 온 화면 — 나란히 볼 때 다른 화면에는 선택을 알려 준다 */
+  selectedFrame: DesignDevice | null
+  /** 고치는 기기 — 디자인 값을 PC · 모바일 중 어디에 넣을지. 나란히 볼 때는 마지막에 누른 화면 */
   device: DesignDevice
+  view: DesignView
+  tool: CanvasTool
+  /** 맞춤 요청 — 숫자가 바뀌면 캔버스가 화면에 맞춘다 */
+  fitVersion: number
+  /** 미리보기 중인 기기 — null 이면 편집 중 (T-376) */
+  previewing: DesignDevice | null
+  rightView: RightView
+  /** 아래 도구 막대 [＋ 블록] — 숫자가 바뀌면 레이어 트리가 블록 추가 창을 연다 */
+  addRequest: number
+  /**
+   * 넣을 자리 (T-378a) — 섹션 id 면 그 아래, null 이면 맨 위, undefined 면 고른 섹션 아래(없으면 맨 아래).
+   * 캔버스 블록 사이 ＋ 가 정한다
+   */
+  addAfter: string | null | undefined
+  /** 새로 넣은 섹션 — 캔버스가 그쪽으로 내리고 잠깐 깜빡인다 (n 이 바뀔 때마다) */
+  flashRequest: { id: string; n: number } | null
+  flashSection: (id: string) => void
+  /** 캔버스가 알려 준 템플릿 색 — 글자색 견본 (T-378b) */
+  palette: string[]
+  setPalette: (palette: string[]) => void
+  /** 디자인 라이브러리 [크게 보기] 창 (T-378e) */
+  libraryOpen: boolean
+  setLibraryOpen: (open: boolean) => void
+  /** 라이브러리 [미리 보기]로 캔버스에 끼워 둔 블록 — "이걸로 할까요?" 띠 (T-378e) */
+  libraryPreview: { sectionId: string; label: string } | null
+  /** 모양 카드에 마우스를 올린 동안 캔버스에 그 모양으로 (T-388b) — 저장하지 않는다 */
+  lookPreview: LookPreview | null
+  setLookPreview: (preview: LookPreview | null) => void
+  /** AI 제안을 캔버스에 미리 보는 중 (T-392) — "아직 바뀌지 않았어요" 띠, 저장하지 않는다 */
+  aiPreview: boolean
+  setAiPreview: (on: boolean) => void
+  setLibraryPreview: (preview: { sectionId: string; label: string } | null) => void
+  /** 왼쪽 세로 메뉴에서 연 패널 — null 이면 닫혀 캔버스가 넓어진다 (T-377) */
+  leftPanel: LeftPanel | null
+  /** 같은 메뉴를 다시 누르면 닫는다 (목업과 같다) */
+  toggleLeftPanel: (panel: LeftPanel) => void
+  openLeftPanel: (panel: LeftPanel | null) => void
   tab: InspectorTab
   /** 캔버스 다시 그리기 — 저장한 뒤 새 미리보기 주소로 */
   canvasVersion: number
@@ -43,8 +99,25 @@ interface DesignState {
   deleteRequest: string | null
   requestDelete: (sectionId: string | null) => void
   openDialog: (dialog: CanvasDialog | null) => void
-  select: (selection: DesignSelection, from?: 'tree' | 'canvas') => void
+  /**
+   * 캔버스에서 누른 칸 그대로 (T-378b) — selection 은 목록 안 칸(slides.0.title)을 목록(slides)으로
+   * 묶지만, 글자 스타일은 누른 그 글에 준다
+   */
+  exactField: string | null
+  select: (
+    selection: DesignSelection,
+    from?: 'tree' | 'canvas',
+    frame?: DesignDevice | null,
+    exactField?: string | null,
+  ) => void
   setDevice: (device: DesignDevice) => void
+  setView: (view: DesignView) => void
+  setTool: (tool: CanvasTool) => void
+  requestFit: () => void
+  setPreviewing: (device: DesignDevice | null) => void
+  setRightView: (view: RightView) => void
+  /** 블록 추가 창 열기 — 인자는 넣을 자리(addAfter). 버튼 onClick 에 그대로 걸어도 이벤트는 무시한다 */
+  requestAdd: (after?: unknown) => void
   setTab: (tab: InspectorTab) => void
   /**
    * 속성 패널 입력칸에 저장하지 않은 글이 있다 (T-328) — 폼은 [저장]을 눌러야 저장되므로
@@ -60,11 +133,51 @@ interface DesignState {
   reset: () => void
 }
 
+/** 미리 보는 모양 (T-388b) — 대상은 블록 id 또는 header · footer */
+export interface LookPreview {
+  target: string
+  look: string
+  label: string
+}
+
 /** 디자인 편집기 (T-269, PM-03) — 트리 · 캔버스 · 속성 패널이 같은 선택을 본다 */
 export const useDesignStore = create<DesignState>()((set) => ({
   selection: PAGE_SELECTION,
+  floatingTarget: null,
+  // 떠 있는 요소를 고르면 블록 선택은 페이지로 — 오른쪽 패널이 하나만 보여 준다
+  setFloatingTarget: (floatingTarget) =>
+    set(floatingTarget ? { floatingTarget, selection: PAGE_SELECTION, exactField: null } : { floatingTarget }),
   selectedFrom: 'tree',
+  selectedFrame: null,
   device: 'pc',
+  view: 'pc',
+  tool: 'select',
+  fitVersion: 0,
+  previewing: null,
+  rightView: 'page',
+  addRequest: 0,
+  addAfter: undefined,
+  flashRequest: null,
+  palette: [],
+  setPalette: (palette) => set({ palette }),
+  flashSection: (id) => set((s) => ({ flashRequest: { id, n: (s.flashRequest?.n ?? 0) + 1 } })),
+  libraryOpen: false,
+  setLibraryOpen: (libraryOpen) => set({ libraryOpen }),
+  libraryPreview: null,
+  setLibraryPreview: (libraryPreview) => set({ libraryPreview }),
+  lookPreview: null,
+  // 같은 값이면 그대로 — 카드 위를 움직일 때마다 캔버스를 다시 그리지 않게
+  setLookPreview: (lookPreview) =>
+    set((s) =>
+      s.lookPreview?.target === lookPreview?.target && s.lookPreview?.look === lookPreview?.look
+        ? {}
+        : { lookPreview }
+    ),
+  aiPreview: false,
+  setAiPreview: (aiPreview) => set({ aiPreview }),
+  leftPanel: 'layers',
+  toggleLeftPanel: (panel) => set((s) => ({ leftPanel: s.leftPanel === panel ? null : panel })),
+  openLeftPanel: (leftPanel) => set({ leftPanel }),
   tab: 'content',
   canvasVersion: 0,
   dialog: null,
@@ -73,21 +186,84 @@ export const useDesignStore = create<DesignState>()((set) => ({
   deleteRequest: null,
   requestDelete: (deleteRequest) => set({ deleteRequest }),
   openDialog: (dialog) => set({ dialog }),
-  select: (selection, from = 'tree') =>
+  exactField: null,
+  select: (selection, from = 'tree', frame = null, exactField) =>
     set((s) =>
       s.formDirty && s.selection.sectionId !== selection.sectionId
-        ? { pendingMove: { selection, selectedFrom: from } }
-        : { selection, selectedFrom: from }
+        ? { pendingMove: { selection, selectedFrom: from, selectedFrame: frame } }
+        : {
+            selection,
+            floatingTarget: null,
+            selectedFrom: from,
+            selectedFrame: frame,
+            // 목록 안 그 칸일 때만 — 나머지는 고른 칸 그대로
+            exactField:
+              exactField && selection.field && exactField.startsWith(`${selection.field}.`) ? exactField : selection.field,
+            ...viewFor(selection),
+          }
     ),
   setDevice: (device) => set({ device }),
+  setView: (view) =>
+    set((s) => ({
+      view,
+      // 나란히 — 고치던 기기가 모바일이면 그대로, 아니면 PC
+      device: view === 'both' ? (s.device === 'mobile' ? 'mobile' : 'pc') : view,
+      fitVersion: s.fitVersion + 1,
+    })),
+  setTool: (tool) => set({ tool }),
+  requestFit: () => set((s) => ({ fitVersion: s.fitVersion + 1 })),
+  setPreviewing: (previewing) => set({ previewing }),
+  // 탭을 바꾸면 그쪽 입력칸(섹션 폼 · 페이지 설정)이 닫힌다 — 저장 안 한 글이 있으면 먼저 묻는다
+  setRightView: (rightView) =>
+    set((s) =>
+      s.formDirty && s.rightView !== rightView ? { pendingMove: { rightView } } : { rightView },
+    ),
+  requestAdd: (after) =>
+    set((s) => ({
+      addRequest: s.addRequest + 1,
+      addAfter: typeof after === 'string' || after === null ? after : undefined,
+    })),
   setTab: (tab) =>
     set((s) => (s.formDirty && s.tab === 'content' && tab !== 'content' ? { pendingMove: { tab } } : { tab })),
   formDirty: false,
   setFormDirty: (formDirty) => set({ formDirty }),
   pendingMove: null,
-  confirmMove: () => set((s) => ({ ...(s.pendingMove ?? {}), pendingMove: null, formDirty: false })),
+  confirmMove: () =>
+    set((s) => ({
+      ...(s.pendingMove ?? {}),
+      ...(s.pendingMove?.selection ? viewFor(s.pendingMove.selection) : {}),
+      pendingMove: null,
+      formDirty: false,
+    })),
   cancelMove: () => set({ pendingMove: null }),
   reloadCanvas: () => set((s) => ({ canvasVersion: s.canvasVersion + 1 })),
   reset: () =>
-    set({ selection: PAGE_SELECTION, selectedFrom: 'tree', device: 'pc', tab: 'content', canvasVersion: 0, dialog: null, deleteRequest: null, formDirty: false, pendingMove: null }),
+    set((s) => ({
+      selection: PAGE_SELECTION,
+      floatingTarget: null,
+      exactField: null,
+      selectedFrom: 'tree',
+      selectedFrame: null,
+      device: 'pc',
+      view: 'pc',
+      tool: 'select',
+      fitVersion: s.fitVersion + 1,
+      previewing: null,
+      rightView: 'page',
+      tab: 'content',
+      canvasVersion: 0,
+      dialog: null,
+      deleteRequest: null,
+      formDirty: false,
+      pendingMove: null,
+      libraryOpen: false,
+      libraryPreview: null,
+      lookPreview: null,
+      aiPreview: false,
+    })),
 }))
+
+/** 무엇을 골랐는지에 따라 오른쪽 탭 — 섹션이면 [디자인], 페이지면 [페이지] (목업과 같다) */
+function viewFor(selection: DesignSelection): { rightView: RightView } {
+  return { rightView: selection.sectionId ? 'design' : 'page' }
+}

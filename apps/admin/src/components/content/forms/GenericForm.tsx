@@ -9,6 +9,7 @@ import { ListField } from './ListField'
 import { isImageKey, parseList } from './listValue'
 import { getSetting, isRichSetting, strSetting } from './utils'
 import type { SectionFormProps } from './types'
+import { BASIC_SHAPE_KEYS, isBasicLayoutValue } from '@/lib/basicBlock'
 import { fieldLabel } from '@/lib/fieldLabels'
 
 // 게시판 샘플 글은 목록 편집기로 보여 주지 않는다 (실제 글은 문의 · 게시판 관리에서)
@@ -85,6 +86,9 @@ export function GenericForm({ section, isSaving, onSubmit }: SectionFormProps) {
     section.settings
       .filter((s) => !(isBoardSection && HIDDEN_BOARD_KEYS.has(s.field_key)))
       .filter((s) => !MOBILE_KEYS.has(s.field_key))
+      // 기본 블록 모양 칸 · 배치 이름 (T-378c) — 디자인 › [모양] 에서 고른다
+      .filter((s) => !BASIC_SHAPE_KEYS.has(s.field_key))
+      .filter((s) => !(s.field_key === 'layout' && isBasicLayoutValue(s.field_value ?? '')))
       .map((s) => [s.field_key, getSetting(section.settings, s.field_key)])
   )
   const isNotice =
@@ -231,8 +235,8 @@ function BoundFieldNote({ label }: { label: string }) {
       role="note"
     >
       <span className="font-medium">{label}</span> — 콘텐츠에 연결돼 있어 여기서 고칠 수 없어요.
-      페이지 디자인 편집기의 [데이터 연결] 탭에서 연결을 바꾸거나, 연결을 해제하고 직접 고쳐
-      주세요.
+      캔버스에서 그 칸을 누르면 원본 콘텐츠를 바로 고칠 수 있어요. 연결을 바꾸거나 해제하려면
+      [데이터 연결] 탭으로 가 주세요.
     </p>
   )
 }

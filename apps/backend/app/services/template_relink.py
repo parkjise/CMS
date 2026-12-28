@@ -164,10 +164,14 @@ async def relink(
     source_ids: list[uuid.UUID],
     target_ids: list[uuid.UUID],
     before: list[dict] | None = None,
+    *,
+    copies: bool = False,
 ) -> dict[uuid.UUID, uuid.UUID]:
     """연결을 다시 잇는다 — {원본 블록 id: 이은 블록 id}. commit 은 부른 쪽에서.
 
     before 를 주면 되살린 블록의 바꾸기 전 연결을 [{id, data_source}] 로 남긴다.
+    copies 면 target 은 원본 블록 하나를 공통 블록으로 바꾼 사본들 — 같은 블록을 다른
+    모양으로 보여 주는 것이라 종류(카드 → 목록)가 달라도 자리가 맞으면 잇는다 (T-365).
     """
     sources = [
         s
@@ -201,18 +205,28 @@ async def relink(
             continue
         if (block.kind, _source_key(source.data_source)) in already:
             continue
-        target_block = _pick(block, target_blocks, used)
-        if target_block is None:
+        if copies:
+            choices = [b for b in target_blocks if b.id not in used]
+        else:
+            picked = _pick(block, target_blocks, used)
+            choices = [picked] if picked else []
+        found = None
+        for target_block in choices:
+            target = target_rows[target_block.id]
+            widget = data_binding.widget_for(
+                target.section_type,
+                target.template_code,
+                layouts.get(target.id) or None,
+            )
+            if widget is None or source.data_source is None:
+                continue
+            clean = await _relinked_source(db, tenant_id, source.data_source, widget)
+            if clean is not None:
+                found = (target, clean)
+                break
+        if found is None:
             continue
-        target = target_rows[target_block.id]
-        widget = data_binding.widget_for(
-            target.section_type, target.template_code, layouts.get(target.id) or None
-        )
-        if widget is None or source.data_source is None:
-            continue
-        clean = await _relinked_source(db, tenant_id, source.data_source, widget)
-        if clean is None:
-            continue
+        target, clean = found
         if before is not None:
             before.append({"id": str(target.id), "data_source": target.data_source})
         target.data_source = clean

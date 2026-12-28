@@ -15,8 +15,11 @@ export function LeaveGuard({ pageId }: { pageId: string }) {
   const formDirty = useDesignStore((s) => s.formDirty)
   const dirty = sessionDirty || formDirty
   const { flush } = useDesignSession(pageId)
+  // 막을지는 옮기는 순간의 값으로 — 저장 직후 바로 옮길 때(새 주소로) 지난 화면 값으로 막지 않게 (T-377)
   const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) => dirty && currentLocation.pathname !== nextLocation.pathname,
+    ({ currentLocation, nextLocation }) =>
+      (isDirty(useDesignSessionStore.getState()) || useDesignStore.getState().formDirty) &&
+      currentLocation.pathname !== nextLocation.pathname,
   )
 
   useEffect(() => {

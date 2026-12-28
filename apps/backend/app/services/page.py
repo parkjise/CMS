@@ -1395,6 +1395,17 @@ async def public_pages(
     return [row for row in rows if visible(row)]
 
 
+async def hidden_keys(db: AsyncSession, tenant_id: UUID) -> set[str]:
+    """공개 데이터에서 섹션을 뺄 페이지 주소 (T-365) — 접근 권한을 건 페이지(T-305) +
+    숨긴 페이지 · 홈페이지에 나오지 않는 페이지(스위치가 꺼진 직접 만든 페이지 등).
+
+    다른 언어로 공개된 같은 주소는 남기고, 페이지 행이 없는 템플릿 페이지는 그대로 둔다.
+    """
+    rows = [r for r in await _all_rows(db, tenant_id) if r.deleted_at is None]
+    shown = {p.page_key for p in await public_pages(db, tenant_id) if p.is_public}
+    return ({r.page_key for r in rows} - shown) | await locked_keys(db, tenant_id)
+
+
 async def locked_keys(db: AsyncSession, tenant_id: UUID) -> set[str]:
     """접근 권한을 건 페이지 주소 (T-305) — 이 페이지 섹션은 공개 데이터에서 뺀다."""
     rows = await db.execute(

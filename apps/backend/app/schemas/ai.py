@@ -2,7 +2,10 @@ import uuid
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+# 직접 쓴 AI 요청 글자 수 (T-385) — 대화형 편집 메시지와 같다
+INSTRUCTION_MAX_LENGTH = 500
 
 
 class TenantContext(BaseModel):
@@ -20,6 +23,13 @@ class CopySuggestRequest(BaseModel):
     tenant_context: TenantContext = Field(default_factory=TenantContext)
     tone: str = "professional"  # professional | warm | energetic
     count: int = Field(default=3, ge=1, le=5)
+    # 직접 쓴 요청 (T-385) — 대화형 편집과 같은 500자, 월 한도는 문구 추천과 같이
+    instruction: str = Field(default="", max_length=INSTRUCTION_MAX_LENGTH)
+
+    @field_validator("instruction")
+    @classmethod
+    def _strip_instruction(cls, value: str) -> str:
+        return value.strip()
 
 
 class CopyUsageInfo(BaseModel):
@@ -41,7 +51,7 @@ class ChatMessage(BaseModel):
 
 
 class ChatEditRequest(BaseModel):
-    message: str = Field(..., min_length=1, max_length=500)
+    message: str = Field(..., min_length=1, max_length=INSTRUCTION_MAX_LENGTH)
     conversation_history: list[ChatMessage] = Field(default_factory=list)
 
 

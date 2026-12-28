@@ -1,6 +1,11 @@
 import type { ReactNode } from 'react'
 import { notFound } from 'next/navigation'
-import { fetchPublicSite, fetchSectionDraft, fetchTemplatePreview } from '@/lib/publicSite'
+import {
+  fetchPublicSite,
+  fetchSectionDraft,
+  fetchTemplatePreview,
+  fetchTransitionPreview,
+} from '@/lib/publicSite'
 import { type PublicPage, type PublicSite, routePages, withPreviewPage } from '@/lib/publicSite.types'
 import { boardPageKey } from '@/lib/publicPosts'
 import { buildCssVarBody } from '@/lib/theme'
@@ -10,6 +15,7 @@ import { Navbar } from '@/components/layout/Navbar'
 import { Footer } from '@/components/layout/Footer'
 import { PreviewBanner } from '@/components/preview/PreviewBanner'
 import { DesignBridge } from '@/components/design/DesignBridge'
+import { parseLookPreview, withLookPreview } from '@/lib/lookPreview'
 import { PreviewDeviceFrame, PreviewDeviceSwitch } from '@/components/preview/PreviewDevices'
 import { previewDevice } from '@/lib/previewDevice'
 import { CodeTemplateRenderer } from '@/templates/CodeTemplateRenderer'
@@ -37,6 +43,12 @@ type PreviewQuery = {
   device?: string
   /** 디자인 편집기 캔버스 (T-269) — 관리자 편집기 iframe 안, 배너 · 기기 전환 없이 선택 테두리 */
   design?: string
+  /** 템플릿 전환안 미리보기 토큰 (T-361) — 관리자 전환안 화면 iframe 안 */
+  plan?: string
+  /** 전환안 버전 — 배너에 보인다 */
+  v?: string
+  /** 모양 미리 보기 (T-388b) — 편집기 캔버스에서만, `블록 id:모양` · `header:모양` · `footer:모양` */
+  look?: string
 }
 
 // 미리보기는 검색엔진 색인 대상이 아니다.
@@ -52,6 +64,10 @@ export default async function TemplatePreviewPage({ params, searchParams }: Prop
   if (query.design === '1' && query.draft) {
     return await previewContent(tenant_slug, query)
   }
+  // 전환안 미리보기 — PC · 모바일 · 비교는 관리자 화면이 iframe 폭으로 정한다 (T-361)
+  if (query.plan) {
+    return await previewContent(tenant_slug, query)
+  }
   const device = previewDevice(query.device)
   if (device !== 'pc') {
     return <PreviewDeviceFrame device={device} query={query} />
@@ -65,7 +81,19 @@ export default async function TemplatePreviewPage({ params, searchParams }: Prop
 }
 
 async function previewContent(tenant_slug: string, query: PreviewQuery) {
-  const { tpl, draft, content, page, id, q, p, c, design } = query
+  const { tpl, draft, content, page, id, q, p, c, design, plan, v, look } = query
+  if (plan) {
+    return (
+      <TransitionPreview
+        tenantSlug={tenant_slug}
+        token={plan}
+        version={v}
+        pageKey={page}
+        detailId={id}
+        query={{ q, p, c }}
+      />
+    )
+  }
 
   // 저장 전 미리보기 (T-206) — 관리자 섹션 편집의 [미리보기]
   if (draft) {
@@ -76,6 +104,7 @@ async function previewContent(tenant_slug: string, query: PreviewQuery) {
         detailId={id}
         query={{ q, p, c }}
         design={design === '1'}
+        look={design === '1' ? look : undefined}
       />
   }
 
@@ -153,6 +182,73 @@ async function previewContent(tenant_slug: string, query: PreviewQuery) {
   )
 }
 
+interface TransitionProps {
+  tenantSlug: string
+  token: string
+  version?: string
+  pageKey?: string
+  detailId?: string
+  query: { q?: string; p?: string; c?: string }
+}
+
+/**
+ * 템플릿 전환안 미리보기 (T-361) — 전환안대로 바꾼 내 홈페이지. 토큰은 10분.
+ * 새 템플릿 예시 페이지는 '추가 가능한 메뉴'라 고르기 전까지 비공개다.
+ */
+async function TransitionPreview({ tenantSlug, token, version, pageKey, detailId, query }: TransitionProps) {
+  const site = await fetchTransitionPreview(tenantSlug, token)
+  const banner = <PreviewBanner transition={{ version }} />
+  const codeTemplate = site?.template?.code ? findCodeTemplate(site.template.code) : undefined
+  if (!site || !codeTemplate) {
+    return (
+      <>
+        {banner}
+        <section className="px-6 py-24 text-center">
+          <p className="text-base text-slate-600">
+            미리보기 시간이 지났거나 전환안이 바뀌었어요. 관리자 화면에서 [다시 불러오기]를 눌러 주세요.
+          </p>
+        </section>
+      </>
+    )
+  }
+  const key = pageKey ?? 'home'
+  const own = routePages(site).find((pg) => pg.page_key === key)
+  const board = site.boards?.find((b) => boardPageKey(b.slug) === key)
+  const unpicked = site.pages?.some((pg) => pg.page_key === key && !pg.is_public && pg.origin === 'TEMPLATE')
+  if (unpicked) {
+    return (
+      <>
+        {banner}
+        <section className="px-6 py-24 text-center">
+          <p className="text-base text-slate-600">
+            새 템플릿의 예시 페이지예요. 메뉴에 추가하기로 고르기 전까지는 공개되지 않아요.
+          </p>
+        </section>
+      </>
+    )
+  }
+  if (!board && !own && !codeTemplate.manifest.pages.some((pg) => pg.key === key)) {
+    notFound()
+  }
+  return (
+    <>
+      {banner}
+      <CodeTemplateRenderer
+        entry={codeTemplate}
+        site={site}
+        tenantSlug={tenantSlug}
+        pageKey={key}
+        preview
+        contentSource="tenant"
+        previewQuery={`plan=${encodeURIComponent(token)}${version ? `&v=${encodeURIComponent(version)}` : ''}`}
+        detailId={detailId}
+        query={query}
+        board={board}
+      />
+    </>
+  )
+}
+
 interface DraftProps {
   tenantSlug: string
   token: string
@@ -160,11 +256,14 @@ interface DraftProps {
   detailId?: string
   query: { q?: string; p?: string; c?: string }
   design?: boolean
+  look?: string
 }
 
 /** 저장하지 않은 섹션 설정을 덮어 지금 템플릿으로 그린다 (T-206). 토큰은 10분 */
-async function SectionDraftPreview({ tenantSlug, token, pageKey, detailId, query, design }: DraftProps) {
-  const draftSite = await fetchSectionDraft(tenantSlug, token)
+async function SectionDraftPreview({ tenantSlug, token, pageKey, detailId, query, design, look }: DraftProps) {
+  const fetched = await fetchSectionDraft(tenantSlug, token)
+  // 스튜디오에서 모양 카드에 마우스를 올린 동안만 — 저장하지 않는다 (T-388b)
+  const draftSite = fetched ? withLookPreview(fetched, parseLookPreview(look)) : fetched
   // 편집기 캔버스는 배너 대신 선택 연결 (T-269)
   const banner = design ? <DesignBridge /> : <PreviewBanner draft />
   if (!draftSite) {

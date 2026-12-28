@@ -4,8 +4,7 @@ import { ImageUploadField } from '@/components/content/forms/ImageUploadField'
 import { type CanvasChange, fieldsOp } from '@/hooks/useDesignEdit'
 import { useDesignSession } from '@/hooks/useDesignSession'
 import type { DraftSection } from '@/hooks/usePageDraft'
-import { fieldLabel } from '@/lib/fieldLabels'
-import { linkError, linkUrlField, listKeyOf, readField } from '@/lib/fieldPath'
+import { linkError, linkUrlField, pathLabel, readField } from '@/lib/fieldPath'
 import { type CanvasDialog, useDesignStore } from '@/stores/designStore'
 
 interface CanvasEditDialogsProps {
@@ -13,15 +12,6 @@ interface CanvasEditDialogsProps {
   sections: DraftSection[]
 }
 
-
-/** 칸 경로의 화면 이름 — 목록 안 칸이면 '슬라이드 1 · 제목' */
-const pathLabel = (field: string): string => {
-  const parts = field.split('.')
-  if (parts.length === 1) return fieldLabel(field)
-  const index = parts.find((p) => /^\d+$/.test(p))
-  const last = parts[parts.length - 1]
-  return `${fieldLabel(listKeyOf(field))} ${index !== undefined ? Number(index) + 1 : ''} · ${fieldLabel(/^\d+$/.test(last) ? listKeyOf(field) : last)}`
-}
 
 /**
  * 캔버스에서 두 번 눌러 여는 바꾸기 창 (T-270, PM-03) — 사진 바꾸기 · 버튼 · 링크 고치기.
