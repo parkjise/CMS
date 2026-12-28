@@ -169,6 +169,15 @@ export function applyToDraft(draft: PageDraft, op: DesignOp, dir: Direction): Pa
 }
 
 /** 바뀐 것이 없는 변경인지 — 기록하지 않는다 */
+/** 반대 방향 변경 — 기록이 비워진 뒤 알림 [되돌리기]로 돌릴 때 (T-393a, 블록 넣기가 기록을 비운다) */
+export function reverseOp(op: DesignOp): DesignOp {
+  if (op.kind === 'batch') return { ...op, ops: [...op.ops].reverse().map(reverseOp) }
+  if (op.kind === 'fields') return { ...op, before: op.after, after: op.before }
+  if (op.kind === 'structure') return { ...op, before: op.after, after: op.before }
+  if (op.kind === 'visibility') return { ...op, before: op.after, after: op.before }
+  return { ...op, before: op.after, after: op.before }
+}
+
 export function isNoop(op: DesignOp): boolean {
   if (op.kind === 'batch') return op.ops.every(isNoop)
   if (op.kind === 'visibility') return op.before === op.after

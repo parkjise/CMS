@@ -1976,7 +1976,9 @@ describe('왼쪽 메뉴 · 페이지 · AI (T-377, 스튜디오 기획 3장 · �
     const panel = screen.getByRole('region', { name: 'AI 편집' })
     expect(within(panel).getByText('무엇을 바꿀까요?')).toBeInTheDocument()
     expect(within(panel).getByRole('button', { name: '따뜻한 말투로' })).toBeDisabled()
-    expect(within(panel).getByText(/블록을 먼저 골라 주세요/)).toBeInTheDocument()
+    // 블록을 고르기 전에는 페이지 전체 (T-393a)
+    expect(within(panel).getByText(/^◎ 페이지 · .* 전체$/)).toBeInTheDocument()
+    expect(within(panel).getByRole('button', { name: '이 블록' })).toBeDisabled()
 
     act(() => useDesignStore.getState().select({ sectionId: 'hero', field: null }, 'canvas'))
     expect(await within(panel).findByText(/이번 달 남은 횟수 18/)).toBeInTheDocument()
@@ -2007,8 +2009,8 @@ describe('왼쪽 메뉴 · 페이지 · AI (T-377, 스튜디오 기획 3장 · �
     await user.click(within(screen.getByRole('toolbar', { name: '캔버스 도구' })).getByRole('button', { name: 'AI' }))
     const panel = screen.getByRole('region', { name: 'AI 편집' })
     const box = within(panel).getByRole('textbox', { name: 'AI 에게 요청' })
-    // 블록을 고르기 전에는 쓸 수 없다
-    expect(box).toBeDisabled()
+    // 블록을 고르기 전에도 페이지 전체로 쓸 수 있다 (T-393a)
+    expect(box).toBeEnabled()
     expect(box).toHaveAttribute('maxlength', '500')
 
     // 글 칸을 고르면 그 칸의 문구 3개
@@ -2117,6 +2119,7 @@ describe('왼쪽 메뉴 · 페이지 · AI (T-377, 스튜디오 기획 3장 · �
     expect(requests.find((r) => r.url === '/v1/ai/studio-edit')?.body).toEqual({
       page_id: PAGE.id,
       section_id: 'hero',
+      scope: 'block',
       instruction: '휴대폰은 왼쪽 정렬, 위 여백 넉넉히',
     })
     expect(requests.some((r) => r.url === '/v1/ai/suggest-copy')).toBe(false)
@@ -2153,6 +2156,94 @@ describe('왼쪽 메뉴 · 페이지 · AI (T-377, 스튜디오 기획 3장 · �
     expect(op.ops[1].after).toEqual({ main_title: { value: '반가워요', format: 'plain' } })
     expect(within(panel).getByText('적용했어요 · ⌘Z 한 번이면 모두 되돌려요.')).toBeInTheDocument()
     expect(within(panel).queryByRole('button', { name: '적용' })).not.toBeInTheDocument()
+  })
+
+  it('[AI] 이 페이지 전체 (T-393a) — 블록 없이 보내면 페이지 범위, 블록 이름별 줄 · 글 미리 보기, 블록 넣기는 알림 [되돌리기]', async () => {
+    useFeatureStore.setState({ loaded: true, flags: { DRAG_SECTION_ORDER: true, AI_COPY_SUGGEST: true } } as never)
+    toastAction.mockClear()
+    const NEW = section('fresh', { label: '새 소개', section_type: 'INTRO', display_order: 2 })
+    server.use(
+      http.post(`${BASE}/v1/sections`, async ({ request }) => {
+        requests.push({ method: 'POST', url: '/v1/sections', body: await request.json() })
+        sections = [...sections, NEW]
+        return HttpResponse.json({ success: true, data: NEW }, { status: 201 })
+      }),
+      http.post(`${BASE}/v1/ai/studio-edit`, async ({ request }) => {
+        requests.push({ method: 'POST', url: '/v1/ai/studio-edit', body: await request.json() })
+        const ok = (index: number, op: string, sectionId: string | null, after: unknown) => ({
+          index,
+          op,
+          ok: true,
+          reason: null,
+          block: sectionId === 'hero' ? 'b1' : sectionId ? 'b2' : null,
+          section_id: sectionId,
+          after,
+        })
+        return HttpResponse.json({
+          success: true,
+          data: {
+            scope: 'page',
+            summary: '소개를 맨 위로 올리고 새 소개를 넣었어요',
+            results: [
+              ok(0, 'set_fields', 'hero', { main_title: { value: '반가워요', format: 'plain' } }),
+              ok(1, 'move_block', 'intro', { after_section_id: null }),
+              ok(2, 'set_visible', 'hero', { visible: false }),
+              ok(3, 'insert_block', null, {
+                section_type: 'INTRO',
+                variant: null,
+                label: '소개',
+                saved_design: null,
+                after_section_id: 'hero',
+                settings: {},
+              }),
+            ],
+            ok_count: 4,
+            rejected_count: 0,
+            usage: { used: 3, limit: 20, remaining: 17 },
+            prompt_version: 'studio-page-v1',
+            boards: {},
+          },
+        })
+      }),
+    )
+    await open()
+    const user = userEvent.setup()
+    await user.click(within(screen.getByRole('toolbar', { name: '캔버스 도구' })).getByRole('button', { name: 'AI' }))
+    const panel = screen.getByRole('region', { name: 'AI 편집' })
+    const box = within(panel).getByRole('textbox', { name: 'AI 에게 요청' })
+    expect(box.getAttribute('placeholder')).toMatch(/공지사항 최근 글/)
+    expect(within(panel).getByRole('button', { name: '이 페이지 전체' })).toHaveAttribute('aria-pressed', 'true')
+
+    await user.type(box, '소개를 맨 위로{Enter}')
+    const list = await within(panel).findByRole('list', { name: '바뀌는 것' })
+    expect(requests.find((r) => r.url === '/v1/ai/studio-edit')?.body).toEqual({
+      page_id: PAGE.id,
+      scope: 'page',
+      instruction: '소개를 맨 위로',
+    })
+    // 블록 순서대로 · 블록 이름과 함께, 넣을 블록은 뒤에
+    expect(list).toHaveTextContent('메인 배너메인 제목안녕하세요 → 반가워요')
+    expect(list).toHaveTextContent('메인 배너보이기보임 → 숨김')
+    expect(list).toHaveTextContent('소개순서지금 자리 → 맨 위로')
+    expect(list).toHaveTextContent('새 블록‘소개’ 넣기없음 → ‘메인 배너’ 뒤')
+    // 글은 캔버스에 글자만 바꿔 보인다
+    expect(useDesignStore.getState().textPreview).toEqual([{ sectionId: 'hero', field: 'main_title', value: '반가워요' }])
+
+    // 블록을 고르면 [이 블록]으로 — 다시 [이 페이지 전체]를 누를 수 있다
+    act(() => useDesignStore.getState().select({ sectionId: 'hero', field: null }, 'canvas'))
+    expect(await within(panel).findByText(/메인 배너 · 블록 전체/)).toBeInTheDocument()
+    await user.click(within(panel).getByRole('button', { name: '이 페이지 전체' }))
+    expect(within(panel).getByText(/^◎ 페이지 · 회사 소개 전체$/)).toBeInTheDocument()
+
+    await user.click(within(panel).getByRole('button', { name: '적용' }))
+    await waitFor(() => expect(requests.some((r) => r.url === '/v1/sections')).toBe(true))
+    expect(requests.find((r) => r.url === '/v1/sections')?.body).toMatchObject({ section_type: 'INTRO', page_key: 'about' })
+    await waitFor(() => expect(toastAction).toHaveBeenCalled())
+    const [message, action] = toastAction.mock.calls.at(-1) as [string, { label: string }]
+    expect(message).toMatch(/블록 1개를 넣고/)
+    expect(action.label).toBe('되돌리기')
+    expect(useDesignStore.getState().textPreview).toEqual([])
+    expect(within(panel).getByText('적용했어요 · 알림의 [되돌리기]를 누르면 모두 되돌려요.')).toBeInTheDocument()
   })
 
   it('[AI] 말로 꾸미기 — [취소]는 미리 보기를 거두고, [다시 요청]은 요청을 칸에 돌려놓는다 · 실패하면 다시 요청 안내', async () => {
@@ -2709,8 +2800,9 @@ describe('섹션 위에 얹은 요소 (T-384b, 스튜디오 기획 2장 2번)', 
     const region = await screen.findByRole('region', { name: '위치' })
     expect(within(region).getByText('X 600 · Y 80 · 폭 360')).toBeInTheDocument()
     await user.click(screen.getByRole('radio', { name: /^모바일$/ }))
+    // 기기를 바꾼 뒤 다시 그려질 때까지 — 느린 CI 에서 앞 기기 글을 읽지 않게
+    expect(await screen.findByText(/휴대폰에서 따로 놓음/)).toBeInTheDocument()
     const mobile = screen.getByRole('region', { name: '위치' })
-    expect(within(mobile).getByText(/휴대폰에서 따로 놓음/)).toBeInTheDocument()
     await user.click(within(mobile).getByRole('button', { name: 'PC 배치 따르기' }))
     expect(lastOp()?.after).toEqual({ place: { pc: { x: 600, y: 80, w: 360 } } })
   })

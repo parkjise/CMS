@@ -82,6 +82,9 @@ interface DesignState {
   /** AI 제안을 캔버스에 미리 보는 중 (T-392) — "아직 바뀌지 않았어요" 띠, 저장하지 않는다 */
   aiPreview: boolean
   setAiPreview: (on: boolean) => void
+  /** AI 제안 글 — 캔버스에 글자만 바꿔 보인다, 비우면 캔버스를 다시 그린다 (T-393a) */
+  textPreview: TextPreview[]
+  setTextPreview: (texts: TextPreview[]) => void
   setLibraryPreview: (preview: { sectionId: string; label: string } | null) => void
   /** 왼쪽 세로 메뉴에서 연 패널 — null 이면 닫혀 캔버스가 넓어진다 (T-377) */
   leftPanel: LeftPanel | null
@@ -138,6 +141,15 @@ export interface LookPreview {
   target: string
   look: string
   label: string
+  /** 함께 미리 볼 모양 (T-393a AI 제안 — 블록 여럿 · 헤더 · 푸터) */
+  more?: { target: string; look: string }[]
+}
+
+/** AI 제안 글 미리 보기 한 칸 (T-393a) */
+export interface TextPreview {
+  sectionId: string
+  field: string
+  value: string
 }
 
 /** 디자인 편집기 (T-269, PM-03) — 트리 · 캔버스 · 속성 패널이 같은 선택을 본다 */
@@ -169,12 +181,16 @@ export const useDesignStore = create<DesignState>()((set) => ({
   // 같은 값이면 그대로 — 카드 위를 움직일 때마다 캔버스를 다시 그리지 않게
   setLookPreview: (lookPreview) =>
     set((s) =>
-      s.lookPreview?.target === lookPreview?.target && s.lookPreview?.look === lookPreview?.look
+      s.lookPreview?.target === lookPreview?.target &&
+      s.lookPreview?.look === lookPreview?.look &&
+      JSON.stringify(s.lookPreview?.more ?? []) === JSON.stringify(lookPreview?.more ?? [])
         ? {}
         : { lookPreview }
     ),
   aiPreview: false,
   setAiPreview: (aiPreview) => set({ aiPreview }),
+  textPreview: [],
+  setTextPreview: (textPreview) => set({ textPreview }),
   leftPanel: 'layers',
   toggleLeftPanel: (panel) => set((s) => ({ leftPanel: s.leftPanel === panel ? null : panel })),
   openLeftPanel: (leftPanel) => set({ leftPanel }),
@@ -260,6 +276,7 @@ export const useDesignStore = create<DesignState>()((set) => ({
       libraryPreview: null,
       lookPreview: null,
       aiPreview: false,
+      textPreview: [],
     })),
 }))
 

@@ -598,6 +598,14 @@ function DesignFrame({ device, src, pageId, title, sections, current, onExpired 
     }
   }, [ready, sections, post])
 
+  // AI 제안 글 미리 보기 (T-393a) — 준비되면(다시 그린 뒤에도) 글자만 바꿔 보인다.
+  // 거둘 때는 AI 패널이 캔버스를 다시 그린다
+  const textPreview = useDesignStore((s) => s.textPreview)
+  useEffect(() => {
+    if (!ready) return
+    for (const t of textPreview) post(designMessage('text', t.sectionId, t.field, { value: t.value }))
+  }, [ready, textPreview, post])
+
   // 새로 넣은 블록 — 다시 그린 캔버스가 준비되면 그쪽으로 내리고 깜빡인다 (T-378a)
   const flashRequest = useDesignStore((s) => s.flashRequest)
   const flashed = useRef(0)

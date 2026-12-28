@@ -103,8 +103,13 @@ export function listItemCount(section: Pick<DraftSection, 'settings'>): number |
 export const LOOK_PREVIEW_DELAY_MS = 400
 
 /** 캔버스 주소에 미리 볼 모양 — 홈페이지 미리보기가 이번 그림에만 덮는다 (T-388b) */
-export function withLookParam(src: string, preview: { target: string; look: string }): string {
+export function withLookParam(
+  src: string,
+  preview: { target: string; look: string; more?: { target: string; look: string }[] },
+): string {
   const url = new URL(src)
-  url.searchParams.set('look', `${preview.target}:${preview.look}`)
+  // 여러 개는 쉼표로 (T-393a AI 제안 미리 보기)
+  const all = [preview, ...(preview.more ?? [])].map((p) => `${p.target}:${p.look}`)
+  url.searchParams.set('look', all.join(','))
   return url.toString()
 }

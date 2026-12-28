@@ -28,6 +28,8 @@ export type DesignMessageType =
   | 'move'
   // 캔버스 → 관리자: 섹션 위에 얹은 요소 자리 (sectionId, value = {x, y, w?, h?, device} JSON, T-384b)
   | 'place'
+  // 관리자 → 캔버스: AI 제안 글 미리 보기 (sectionId · field · value, T-393a)
+  | 'text'
 
 export interface DesignMessage {
   source: typeof DESIGN_SOURCE
@@ -58,6 +60,7 @@ const TYPES: ReadonlySet<string> = new Set([
   'popup',
   'move',
   'place',
+  'text',
 ])
 
 export const MAX_EDIT_VALUE = 20000
