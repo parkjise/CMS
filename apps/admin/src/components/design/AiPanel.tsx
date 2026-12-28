@@ -7,24 +7,37 @@ import { useAiUsage } from '@/hooks/useAiUsage'
 import { useCanEdit } from '@/hooks/useCanEdit'
 import { fieldsOp } from '@/hooks/useDesignEdit'
 import { useDesignSession } from '@/hooks/useDesignSession'
+import { useFloatingEditor } from '@/hooks/useFloatingLayout'
+import { useLibraryInsert } from '@/hooks/useLibraryInsert'
+import type { Page } from '@/hooks/usePages'
 import { type DraftSection, type PageDraft, pageDraftKey } from '@/hooks/usePageDraft'
 import { useTemplateLooks } from '@/hooks/useTemplateLooks'
 import { INSTRUCTION_MAX, TONES, copyFields } from '@/lib/aiCopy'
 import { api } from '@/lib/api'
-import type { DesignOp } from '@/lib/designOps'
+import { type DesignOp, reverseOp } from '@/lib/designOps'
 import { pickErrorMessage } from '@/lib/errorMessages'
 import { fieldLabel } from '@/lib/fieldLabels'
-import { type LookGroup, lookKindOf } from '@/lib/looks'
+import { lookKindOf } from '@/lib/looks'
 import type { CommandResult } from '@/lib/studioCommands'
-import { type ChangeRow, type StudioEditResponse, buildEditOp, changeRows } from '@/lib/studioEdit'
+import { UNDO_MS } from '@/lib/designLibrary'
+import {
+  type ChangeRow,
+  type EditPlan,
+  type RowContext,
+  type StudioEditResponse,
+  buildEditPlan,
+  changeRows,
+  textPreviews,
+} from '@/lib/studioEdit'
 import { useDesignStore } from '@/stores/designStore'
 import { useFeatureStore } from '@/stores/featureStore'
 
 interface AiPanelProps {
-  pageId: string
-  pageTitle: string
+  page: Page
   sections: DraftSection[]
 }
+
+type Scope = 'block' | 'page'
 
 interface CopyTurn {
   kind: 'copy'
@@ -36,16 +49,19 @@ interface CopyTurn {
   failed?: boolean
 }
 
-/** 말로 꾸미기 (T-392) — 고른 블록 하나의 변경 목록 */
+/** 말로 꾸미기 — 고른 블록 하나(T-392) · 페이지 전체(T-393a)의 변경 목록 */
 export interface BlockTurn {
   kind: 'block'
   id: number
-  sectionId: string
+  scope: Scope
+  /** 고른 블록 — 페이지 전체에서 블록 없이 보냈으면 null */
+  sectionId: string | null
   ask: string
   status: 'pending' | 'ready' | 'failed' | 'applied' | 'cancelled'
-  /** 요청을 보낼 때의 블록 — 미리 보기 · 적용은 이 값을 기준으로 */
-  base?: DraftSection
-  looks?: LookGroup
+  /** 답을 받은 때의 페이지 블록 — 미리 보기 · 적용은 이 값을 기준으로 */
+  bases?: DraftSection[]
+  /** 블록 넣기 · 헤더 · 푸터가 있어 알림 [되돌리기]로 돌린다 (⌘Z 기록이 비워진다) */
+  undoByToast?: boolean
   summary?: string
   rows?: ChangeRow[]
   rejected?: CommandResult[]
@@ -62,7 +78,11 @@ const MSG_SAVE_FIRST = '저장하지 못한 변경이 있어 보내지 않았어
 
 class SaveFirstError extends Error {}
 
-const editLabel = (section: DraftSection) => `AI 말로 꾸미기 — ${section.label}`
+const editLabel = (turn: BlockTurn, pageTitle: string) => {
+  const one = turn.scope === 'block' ? turn.bases?.find((s) => s.id === turn.sectionId) : undefined
+  return `AI 말로 꾸미기 — ${one ? one.label : `${pageTitle} 전체`}`
+}
+const PART_LABEL = { header: '헤더', footer: '푸터' } as const
 
 /**
  * 스튜디오 왼쪽 [AI] 패널 (T-377, 목업 AI 편집 · 기획 3장 · 14장) — 위에 대화가 쌓이고 아래 입력칸이 붙어 있다.
@@ -71,7 +91,9 @@ const editLabel = (section: DraftSection) => `AI 말로 꾸미기 — ${section.
  *   (저장하지 않는다) 줄마다 체크를 뺄 수 있다. [적용]은 묶음 하나로 넣어 ⌘Z 한 번에 되돌린다
  * 빠른 요청(말투)은 고른 글 칸 · 없으면 첫 문구 칸의 문구 3개. 발행해야 홈페이지에 보인다.
  */
-export function AiPanel({ pageId, pageTitle, sections }: AiPanelProps) {
+export function AiPanel({ page, sections }: AiPanelProps) {
+  const pageId = page.id
+  const pageTitle = page.title
   const queryClient = useQueryClient()
   const enabled = useFeatureStore((s) => s.isEnabled('AI_COPY_SUGGEST'))
   const canEdit = useCanEdit()
@@ -80,6 +102,15 @@ export function AiPanel({ pageId, pageTitle, sections }: AiPanelProps) {
   const selection = useDesignStore((s) => s.selection)
   const setAiPreview = useDesignStore((s) => s.setAiPreview)
   const setLookPreview = useDesignStore((s) => s.setLookPreview)
+  const setTextPreview = useDesignStore((s) => s.setTextPreview)
+  const reloadCanvas = useDesignStore((s) => s.reloadCanvas)
+  const library = useLibraryInsert(page)
+  const chromeEditor = useFloatingEditor({
+    onSaved: reloadCanvas,
+    onError: () => toast.error('헤더 · 푸터 모양을 저장하지 못했어요. 다시 시도해 주세요.'),
+  })
+  const layoutRef = useRef(chromeEditor.layout)
+  layoutRef.current = chromeEditor.layout
   const section = sections.find((s) => s.id === selection.sectionId)
   const fields = section ? copyFields(section.settings) : []
   const [field, setField] = useState('')
@@ -90,10 +121,16 @@ export function AiPanel({ pageId, pageTitle, sections }: AiPanelProps) {
   const boxRef = useRef<HTMLTextAreaElement>(null)
   /** 지금 캔버스에 미리 보이는 변경 — 되돌릴 때 반대로 */
   const shown = useRef<DesignOp | null>(null)
+  /** 캔버스에 글자를 바꿔 보였으면 거둘 때 다시 그린다 */
+  const textShown = useRef(false)
+  const [scopeChoice, setScopeChoice] = useState<Scope | null>(null)
 
   // 글 칸을 골랐으면 문구 3개, 블록만 골랐으면 말로 꾸미기
-  const mode: 'copy' | 'block' =
-    section && selection.field && fields.some((f) => f.field_key === selection.field) ? 'copy' : 'block'
+  const copyMode = Boolean(section && selection.field && fields.some((f) => f.field_key === selection.field))
+  // 블록을 골랐으면 [이 블록], 아니면 [이 페이지 전체] — 사용자가 고르면 그대로
+  const scope: Scope = !section ? 'page' : (scopeChoice ?? 'block')
+  const mode: 'copy' | Scope = copyMode && scope === 'block' ? 'copy' : scope
+  useEffect(() => setScopeChoice(null), [selection.sectionId])
 
   // 고른 칸이 문구 칸이면 그 칸, 아니면 첫 문구 칸
   const fieldKeys = fields.map((f) => f.field_key).join(',')
@@ -114,22 +151,47 @@ export function AiPanel({ pageId, pageTitle, sections }: AiPanelProps) {
     shown.current = null
     setAiPreview(false)
     setLookPreview(null)
-  }, [preview, setAiPreview, setLookPreview])
+    setTextPreview([])
+    if (textShown.current) reloadCanvas()
+    textShown.current = false
+  }, [preview, setAiPreview, setLookPreview, setTextPreview, reloadCanvas])
 
   // 패널을 닫거나 다른 페이지로 가면 미리 보기를 거둔다
   useEffect(() => stopPreview, [stopPreview])
 
+  const lookGroupOf = (s: DraftSection) => looks.data?.blocks[lookKindOf(s)]
+
+  const planOf = (turn: BlockTurn, checked: string[]): EditPlan | null => {
+    if (!turn.bases || !turn.rows) return null
+    const rows = turn.rows.filter((r) => checked.includes(r.id))
+    return buildEditPlan(turn.bases, rows, editLabel(turn, pageTitle))
+  }
+
   const startPreview = (turn: BlockTurn, checked: string[]) => {
     stopPreview()
-    if (!turn.base || !turn.rows) return
+    const plan = planOf(turn, checked)
+    if (!plan || !turn.rows || !turn.bases) return
     const rows = turn.rows.filter((r) => checked.includes(r.id))
-    const op = buildEditOp(turn.base, rows, editLabel(turn.base))
-    if (op) preview(op, 'forward')
-    shown.current = op
+    if (plan.op) preview(plan.op, 'forward')
+    shown.current = plan.op
     setAiPreview(true)
-    const look = rows.find((r) => r.kind === 'look')
-    const key = look?.kind === 'look' ? (look.look ?? turn.looks?.default) : undefined
-    if (look && key) setLookPreview({ target: turn.base.id, look: key, label: look.after })
+    // 모양 — 블록 여럿 · 헤더 · 푸터를 캔버스 주소 하나로
+    const shownLooks: { target: string; look: string; label: string }[] = []
+    for (const r of rows) {
+      if (r.kind === 'look' && r.sectionId) {
+        const base = turn.bases.find((s) => s.id === r.sectionId)
+        const key = r.look ?? (base ? lookGroupOf(base)?.default : undefined)
+        if (key) shownLooks.push({ target: r.sectionId, look: key, label: r.after })
+      } else if (r.kind === 'chrome') {
+        const key = r.look ?? looks.data?.[r.part]?.default
+        if (key) shownLooks.push({ target: r.part, look: key, label: r.after })
+      }
+    }
+    const [first, ...more] = shownLooks
+    if (first) setLookPreview({ ...first, ...(more.length ? { more } : {}) })
+    const texts = textPreviews(rows)
+    setTextPreview(texts)
+    textShown.current = texts.length > 0
   }
 
   /** 앞에서 미리 보던 답은 넣지 않은 것으로 */
@@ -173,31 +235,43 @@ export function AiPanel({ pageId, pageTitle, sections }: AiPanelProps) {
   })
 
   const edit = useMutation({
-    mutationFn: async ({ target, instruction }: { target: DraftSection; instruction: string; id: number }) => {
+    mutationFn: async ({
+      target,
+      instruction,
+      scope: asked,
+    }: {
+      target: DraftSection | null
+      instruction: string
+      scope: Scope
+      id: number
+    }) => {
       // 서버는 저장된 값을 본다 — 기다리던 변경을 먼저 저장
       if (!(await flush())) throw new SaveFirstError(MSG_SAVE_FIRST)
       const { data } = await api.post('/v1/ai/studio-edit', {
         page_id: pageId,
-        section_id: target.id,
+        ...(target ? { section_id: target.id } : {}),
+        scope: asked,
         instruction,
       })
       return data.data as StudioEditResponse
     },
-    onSuccess: (res, { id, target }) => {
-      const fresh = queryClient
-        .getQueryData<PageDraft>(pageDraftKey(pageId))
-        ?.sections.find((s) => s.id === target.id)
-      const base = fresh ?? target
-      const group = looks.data?.blocks[lookKindOf(base)]
-      const rows = changeRows(res.results, base, group)
+    onSuccess: (res, { id, target, scope: asked }) => {
+      const bases = queryClient.getQueryData<PageDraft>(pageDraftKey(pageId))?.sections ?? sections
+      const chrome: NonNullable<RowContext['chrome']> = {}
+      for (const part of ['header', 'footer'] as const) {
+        const group = looks.data?.[part]
+        const now = chromeEditor.layout?.chrome?.[part]
+        if (group) chrome[part] = { group, current: typeof now === 'string' ? now : null }
+      }
+      const rows = changeRows(res.results, bases, { looksOf: lookGroupOf, boards: res.boards, chrome })
       const turn: BlockTurn = {
         kind: 'block',
         id,
-        sectionId: base.id,
+        scope: asked,
+        sectionId: target?.id ?? null,
         ask: '',
         status: 'ready',
-        base,
-        looks: group,
+        bases,
         summary: res.summary,
         rows,
         rejected: res.results.filter((r) => !r.ok),
@@ -236,19 +310,24 @@ export function AiPanel({ pageId, pageTitle, sections }: AiPanelProps) {
   /** 직접 쓴 요청 — 글 칸이면 문구 3개(T-385, 말투는 기본), 블록이면 말로 꾸미기(T-392) */
   const send = () => {
     const text = draft.trim()
-    if (!section || !text || busy) return
-    if (mode === 'copy' && !field) return
+    if (!text || busy) return
+    if (mode === 'copy' && (!section || !field)) return
+    if (mode === 'block' && !section) return
     const id = ++turnId
-    if (mode === 'copy') {
+    if (mode === 'copy' && section) {
       setTurns((list) => [
         ...list,
         { kind: 'copy', id, sectionId: section.id, field, ask: text, suggestions: null },
       ])
       suggest.mutate({ target: section, tone: 'professional', key: field, instruction: text, id })
     } else {
+      const asked: Scope = mode === 'copy' ? 'block' : mode
       closeOpenTurns()
-      setTurns((list) => [...list, { kind: 'block', id, sectionId: section.id, ask: text, status: 'pending' }])
-      edit.mutate({ target: section, instruction: text, id })
+      setTurns((list) => [
+        ...list,
+        { kind: 'block', id, scope: asked, sectionId: section?.id ?? null, ask: text, status: 'pending' },
+      ])
+      edit.mutate({ target: section ?? null, instruction: text, scope: asked, id })
     }
     setDraft('')
   }
@@ -271,20 +350,73 @@ export function AiPanel({ pageId, pageTitle, sections }: AiPanelProps) {
     startPreview(turn, checked)
   }
 
-  const applyEdit = (turn: BlockTurn) => {
-    if (!turn.base || !turn.rows) return
-    const checked = turn.checked ?? []
-    const op = buildEditOp(
-      turn.base,
-      turn.rows.filter((r) => checked.includes(r.id)),
-      editLabel(turn.base),
-    )
+  /** 헤더 · 푸터 모양 — 기본 모양이면 비운다 (헤더 · 푸터 디자인 창과 같게) */
+  const setChrome = (changes: { part: 'header' | 'footer'; look: string | null }[]) => {
+    const layout = layoutRef.current
+    if (!layout || !changes.length) return
+    const chrome = { ...(layout.chrome ?? {}) }
+    for (const c of changes) {
+      const group = looks.data?.[c.part]
+      chrome[c.part] = c.look === null || c.look === group?.default ? null : c.look
+    }
+    chromeEditor.change({ ...layout, chrome })
+  }
+
+  const applyEdit = async (turn: BlockTurn) => {
+    const plan = planOf(turn, turn.checked ?? [])
     stopPreview()
-    if (!op) return
+    if (!plan || (!plan.op && !plan.inserts.length && !plan.chrome.length)) return
     // 글 · 모양은 홈페이지가 다시 그려야 보인다
-    apply(op, { reload: true })
-    updateTurn(turn.id, { status: 'applied' })
-    toast.success('적용했어요 · ⌘Z 한 번이면 모두 되돌려요')
+    if (plan.op) apply(plan.op, { reload: true })
+    if (!plan.inserts.length && !plan.chrome.length) {
+      updateTurn(turn.id, { status: 'applied' })
+      toast.success('적용했어요 · ⌘Z 한 번이면 모두 되돌려요')
+      return
+    }
+    updateTurn(turn.id, { status: 'applied', undoByToast: true })
+    const chromeBefore = plan.chrome.map((c) => {
+      const now = layoutRef.current?.chrome?.[c.part]
+      return { part: c.part, look: typeof now === 'string' ? now : null }
+    })
+    setChrome(plan.chrome)
+    // 블록 넣기 — 블록 추가 창과 같은 길 (서버가 만들고 자리로 옮김). 게시판은 넣은 뒤 연결
+    const inserted: DraftSection[] = []
+    for (const ins of plan.inserts) {
+      const fresh = await library.insert(
+        { section_type: ins.section_type, variant: ins.variant, label: ins.label },
+        ins.after_section_id ?? undefined,
+      )
+      if (!fresh) break
+      inserted.push(fresh)
+      const linked = Object.entries(ins.settings).map(([field, value]) => ({ field, value }))
+      const op = linked.length ? fieldsOp(fresh, linked, `${fresh.label} 게시판 연결`) : null
+      if (op) {
+        apply(op, { reload: true })
+        await flush()
+      }
+    }
+    const parts = plan.chrome.map((c) => PART_LABEL[c.part]).join(' · ')
+    const what = [inserted.length ? `블록 ${inserted.length}개를 넣고` : '', parts ? `${parts} 모양을 바꾸고` : '']
+      .filter(Boolean)
+      .join(' ')
+    toast.action(
+      `적용했어요 · ${what} 나머지도 넣었어요.`,
+      {
+        label: '되돌리기',
+        onClick: () => {
+          void (async () => {
+            for (const s of [...inserted].reverse()) await library.undo(s.id)
+            if (plan.op) {
+              // 넣기가 기록을 비웠다 — 반대 방향 묶음을 새로 넣어 돌린다
+              apply(reverseOp(plan.op), { reload: true })
+              await flush()
+            }
+            setChrome(chromeBefore)
+          })()
+        },
+      },
+      { duration: UNDO_MS * 2 },
+    )
   }
 
   const cancelEdit = (turn: BlockTurn) => {
@@ -299,13 +431,14 @@ export function AiPanel({ pageId, pageTitle, sections }: AiPanelProps) {
   }
 
   const remaining = usage.data?.copy_suggest.remaining
-  const target = section
-    ? mode === 'copy'
+  const target =
+    mode === 'copy' && section
       ? `${section.label} › ${fieldLabel(field)}`
-      : `${section.label} · 블록 전체`
-    : `페이지 · ${pageTitle}`
-  const ready = enabled && canEdit && Boolean(section)
-  const canSend = ready && (mode === 'block' || Boolean(field))
+      : mode === 'block' && section
+        ? `${section.label} · 블록 전체`
+        : `페이지 · ${pageTitle} 전체`
+  const ready = enabled && canEdit
+  const canSend = ready && (mode === 'page' || (Boolean(section) && (mode === 'block' || Boolean(field))))
 
   return (
     <div className="flex min-h-full flex-col">
@@ -317,7 +450,7 @@ export function AiPanel({ pageId, pageTitle, sections }: AiPanelProps) {
             </span>
             <b className="text-[13px] text-slate-900">무엇을 바꿀까요?</b>
             <p className="leading-[18px]">
-              캔버스에서 블록을 고르고 원하는 것을 쓰면 글 · 디자인 · 모양을 바꿔 드려요. 글 칸을 고르면 바꿀 문구 3개를
+              원하는 것을 쓰면 이 페이지를 바꿔 드려요. 블록을 고르면 그 블록만, 글 칸을 고르면 바꿀 문구 3개를
               제안해요.
             </p>
           </div>
@@ -376,7 +509,9 @@ export function AiPanel({ pageId, pageTitle, sections }: AiPanelProps) {
         <p className="rounded-lg bg-[#f5f6f8] p-2.5 text-xs leading-relaxed text-slate-600">
           {mode === 'copy'
             ? 'AI 는 선택한 칸만 바꿔요.'
-            : 'AI 는 고른 블록의 글 · 디자인 · 모양만 바꿔요. 공개 · 결제 · 블록 지우기는 직접 해 주세요.'}{' '}
+            : mode === 'page'
+              ? 'AI 는 이 페이지의 블록 넣기 · 순서 · 숨기기 · 글 · 디자인과 헤더 · 푸터 모양을 바꿔요. 공개 · 결제 · 블록 지우기는 직접 해 주세요.'
+              : 'AI 는 고른 블록의 글 · 디자인 · 모양만 바꿔요. 공개 · 결제 · 블록 지우기는 직접 해 주세요.'}{' '}
           넣은 것은 초안이라 발행해야 홈페이지에 보여요.
         </p>
         <div ref={endRef} />
@@ -393,7 +528,7 @@ export function AiPanel({ pageId, pageTitle, sections }: AiPanelProps) {
                 <button
                   key={tone.key}
                   type="button"
-                  disabled={!ready || !field || busy}
+                  disabled={!ready || !section || !field || busy}
                   onClick={() => ask(tone)}
                   className="h-7 whitespace-nowrap rounded-full border border-[#e6e6e6] bg-white px-2.5 text-xs text-slate-700 hover:border-[#7b61ff] hover:text-[#5b45d6] disabled:opacity-40"
                 >
@@ -402,9 +537,32 @@ export function AiPanel({ pageId, pageTitle, sections }: AiPanelProps) {
               ))}
             </div>
             <div className="mx-3 rounded-xl border border-[#dcdde3] bg-white p-2 shadow-[0_1px_3px_#0000000f]">
-              <p className="flex h-[22px] max-w-full items-center truncate rounded-md bg-[#f3f4f7] px-2 text-xs text-slate-600">
-                ◎ {target}
-              </p>
+              <div className="flex items-center gap-1.5">
+                <p className="flex h-[22px] min-w-0 flex-1 items-center truncate rounded-md bg-[#f3f4f7] px-2 text-xs text-slate-600">
+                  ◎ {target}
+                </p>
+                <div role="group" aria-label="바꿀 범위" className="flex shrink-0 rounded-md bg-[#f3f4f7] p-0.5">
+                  {(
+                    [
+                      ['block', '이 블록'],
+                      ['page', '이 페이지 전체'],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      aria-pressed={scope === key}
+                      disabled={key === 'block' && !section}
+                      onClick={() => setScopeChoice(key)}
+                      className={`h-[18px] rounded px-1.5 text-[11px] ${
+                        scope === key ? 'bg-white font-semibold text-[#5b45d6] shadow-sm' : 'text-slate-500'
+                      } disabled:opacity-40`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
               {mode === 'copy' && fields.length > 1 && (
                 <select
                   aria-label="바꿀 칸"
@@ -432,7 +590,9 @@ export function AiPanel({ pageId, pageTitle, sections }: AiPanelProps) {
                       ? ''
                       : mode === 'copy'
                         ? '예) 주말 브런치를 강조해서 짧게'
-                        : '예) 휴대폰에서는 한 줄에 하나씩, 사진은 크게'
+                        : mode === 'page'
+                          ? '예) 공지사항 최근 글을 소개 아래에 넣고, 후기는 숨겨 줘'
+                          : '예) 휴대폰에서는 한 줄에 하나씩, 사진은 크게'
                   }
                   onChange={(e) => setDraft(e.target.value)}
                   onKeyDown={(e) => {
@@ -455,9 +615,7 @@ export function AiPanel({ pageId, pageTitle, sections }: AiPanelProps) {
               </div>
               <p className="mt-1.5 flex justify-between gap-2 text-[11px] text-slate-400">
                 <span>
-                  {!section
-                    ? '캔버스나 레이어에서 블록을 먼저 골라 주세요.'
-                    : remaining === null
+                  {remaining === null
                       ? '이번 달 남은 횟수 · 무제한'
                       : remaining !== undefined
                         ? `이번 달 남은 횟수 ${remaining}`

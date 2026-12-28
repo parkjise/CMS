@@ -15,6 +15,7 @@ from app.services import ai as ai_service
 from app.services import feature as feature_service
 from app.services import section_look, section_manage, site_cache, studio_ai
 from tests.test_ai_assist import _enable, _fill_usage
+from tests.test_board_latest import _board
 from tests.test_code_layout import _sql
 from tests.test_template_carry import (
     A_SAMPLE,
@@ -279,6 +280,121 @@ class TestStudioEdit:
         await feature_service.invalidate_cache(test_tenant["id"])
         resp = await client.post(URL, json=body, headers=auth_headers)
         assert resp.status_code == 403
+        assert model.messages == []
+
+
+class TestPageScope:
+    """페이지 전체 (T-393a) — 블록 넣기 · 순서 · 숨기기 · 게시판 · 헤더 · 푸터"""
+
+    async def test_page_commands_checked_with_aliases(
+        self, client, auth_headers, two_code_templates, monkeypatch
+    ):
+        page_id, by_type = await _home(client, auth_headers, two_code_templates)
+        intro, intro_section = by_type["INTRO"]
+        hero, _ = by_type["HERO_SLIDER"]
+        board = await _board(client, auth_headers, "studio-ai-news")
+        looks = {
+            "blocks": {},
+            "header": {
+                "default": "bar",
+                "looks": [{"key": "bar", "label": "기본"}, {"key": "center"}],
+            },
+        }
+        monkeypatch.setattr(section_look, "load_looks", lambda code: looks)
+        model = _Model(
+            monkeypatch,
+            _answer(
+                {"op": "set_style", "block": hero, "style": {"pc": {"gap": 8}}},
+                {"op": "move_block", "block": intro},
+                {"op": "set_visible", "block": hero, "visible": False},
+                {
+                    "op": "insert_block",
+                    "section_type": "BOARD_LATEST",
+                    "after": intro,
+                    "board": "g1",
+                    "count": 3,
+                },
+                {"op": "set_chrome_look", "part": "header", "look": "center"},
+                {"op": "link_board", "block": intro, "board": "g1"},
+                {"op": "publish"},
+                summary="공지 블록을 넣었어요",
+            ),
+        )
+        resp = await client.post(
+            URL,
+            json={
+                "page_id": page_id,
+                "scope": "page",
+                "instruction": "공지사항을 소개 아래에 넣어 줘",
+            },
+            headers=auth_headers,
+        )
+        assert resp.status_code == 200, resp.text
+        data = resp.json()["data"]
+        assert data["scope"] == "page"
+        assert data["prompt_version"] == "studio-page-v1"
+        results = data["results"]
+        assert [r["ok"] for r in results] == [
+            True,
+            True,
+            True,
+            True,
+            True,
+            False,
+            False,
+        ], results
+        inserted = results[3]["after"]
+        assert inserted["settings"]["latest_board"] == board["id"]
+        assert inserted["after_section_id"] == intro_section["id"]
+        assert inserted["label"]  # 블록 추가 창과 같은 이름
+        assert results[4]["after"] == {"part": "header", "look": "center"}
+        assert "게시판" in results[5]["reason"]  # 최근 글 블록만
+        assert data["boards"] == {board["id"]: board["name"]}
+
+        # AI 에는 별명만 — 블록 · 게시판 진짜 id 는 보내지 않는다
+        human = model.messages[1].content
+        assert f'"block": "{intro}"' in human
+        assert '"board": "g1"' in human
+        assert board["id"] not in human
+        assert intro_section["id"] not in human
+        assert '"insertable"' in human
+        assert '"header"' in human
+        assert "focus" not in human
+
+    async def test_scope_rules(
+        self, client, auth_headers, two_code_templates, monkeypatch
+    ):
+        page_id, by_type = await _home(client, auth_headers, two_code_templates)
+        intro, section = by_type["INTRO"]
+        model = _Model(monkeypatch, _answer())
+        # 블록 범위는 블록이 있어야 한다
+        resp = await client.post(
+            URL, json={"page_id": page_id, "instruction": "x"}, headers=auth_headers
+        )
+        assert resp.status_code == 400
+        # 페이지 전체에서 고른 블록은 focus 로
+        resp = await client.post(
+            URL,
+            json={
+                "page_id": page_id,
+                "scope": "page",
+                "section_id": section["id"],
+                "instruction": "이 블록을 맨 위로",
+            },
+            headers=auth_headers,
+        )
+        assert resp.status_code == 200, resp.text
+        assert f'"focus": "{intro}"' in model.messages[1].content
+        # 블록이 너무 많으면 모델을 부르지 않는다
+        model.messages = []
+        monkeypatch.setattr(studio_ai, "PAGE_BLOCK_MAX", 1)
+        resp = await client.post(
+            URL,
+            json={"page_id": page_id, "scope": "page", "instruction": "x"},
+            headers=auth_headers,
+        )
+        assert resp.status_code == 400
+        assert resp.json()["error"]["message"] == studio_ai.MSG_PAGE_TOO_BIG
         assert model.messages == []
 
 

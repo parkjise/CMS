@@ -5,9 +5,10 @@
 [적용]을 누르면 지금 저장 길로 넣는다.
 """
 
+from typing import Literal, Self
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.schemas.ai import CopyUsageInfo
 from app.schemas.studio_command import CommandResult
@@ -19,14 +20,25 @@ class StudioEditRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     page_id: UUID
-    section_id: UUID
+    # 블록이면 그 블록, 페이지 전체면 고른 블록이 있을 때 그 블록을 먼저 본다 (T-393a)
+    section_id: UUID | None = None
     instruction: str = Field(..., min_length=1, max_length=INSTRUCTION_MAX)
+    scope: Literal["block", "page"] = "block"
+
+    @model_validator(mode="after")
+    def _block_needs_section(self) -> Self:
+        if self.scope == "block" and self.section_id is None:
+            raise ValueError("바꿀 블록을 골라 주세요.")
+        return self
 
 
 class StudioEditResponse(BaseModel):
+    scope: Literal["block", "page"] = "block"
     summary: str
     results: list[CommandResult]
     ok_count: int
     rejected_count: int
     usage: CopyUsageInfo
     prompt_version: str
+    # 게시판 연결 명령의 게시판 이름 (id → 이름) — 화면 줄에 이름으로 보인다
+    boards: dict[str, str] = Field(default_factory=dict)
