@@ -23,6 +23,7 @@ from app.schemas.data_binding import (
 )
 from app.schemas.section import (
     PlacedCreate,
+    ReviewConfirm,
     SectionCreate,
     SectionLimitsResponse,
     SectionOrderUpdate,
@@ -255,6 +256,25 @@ async def add_placed(
     except section_manage.SectionTypeError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     section = await section_service.get_section_by_id(db, child_id, tenant_id)
+    return ApiResponse.ok(_response(section))
+
+
+@router.post(
+    "/{section_id}/review/confirm", response_model=ApiResponse[SectionResponse]
+)
+async def confirm_section_review(
+    section_id: UUID,
+    body: ReviewConfirm,
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """[확인했어요] (T-396) — 초안의 확인 필요 표시만 푼다 (홈페이지는 그대로)."""
+    section = await section_service.confirm_review(
+        db, section_id, tenant_id, body.field_key
+    )
+    if section is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="NOT_FOUND")
     return ApiResponse.ok(_response(section))
 
 

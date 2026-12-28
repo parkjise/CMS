@@ -130,3 +130,9 @@ class BatchSaveSection(BaseModel):
 
 class BatchSaveRequest(BaseModel):
     sections: list[BatchSaveSection]
+
+
+class ReviewConfirm(BaseModel):
+    """[확인했어요] (T-396) — field_key 가 없으면 블록의 확인 필요 전부를 푼다."""
+
+    field_key: str | None = Field(None, min_length=1, max_length=100)

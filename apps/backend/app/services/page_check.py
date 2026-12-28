@@ -46,6 +46,7 @@ CODE_LINK_BROKEN = "LINK_BROKEN"
 CODE_LINK_TRASHED = "LINK_TRASHED"
 CODE_LINK_PRIVATE = "LINK_PRIVATE"
 CODE_ALT_MISSING = "ALT_MISSING"
+CODE_REVIEW = "REVIEW_NEEDED"
 
 HOME_PAGE = "home"
 
@@ -90,6 +91,12 @@ MSG_LINK_BROKEN = "없는 페이지로 가는 링크예요: {path}"
 MSG_LINK_TRASHED = "휴지통에 있는 페이지로 가는 링크예요: {path}"
 MSG_LINK_PRIVATE = "비공개 페이지로 가는 링크예요: {path}"
 MSG_ALT_MISSING = "사진 대체 텍스트(설명)가 비었어요."
+# 확인 필요 (T-396) — AI 가 예시로 둔 가격 · 영업시간 · 주소 · 후기 등
+MSG_REVIEW = "확인 필요 칸이 남았어요: {field}. 고치거나 [확인했어요]를 눌러 주세요."
+MSG_REVIEW_BLOCK = (
+    "AI 가 예시 글을 넣은 블록이에요. 확인하고 [확인했어요]를 눌러 주세요."
+)
+REVIEW_ALL = "*"
 
 # 지금 칸 이름 → 사람이 읽는 이름 (관리자 fieldLabels 와 같은 말)
 FIELD_NAMES: dict[str, str] = {
@@ -414,6 +421,14 @@ def _check_section(
             if problem:
                 add(WARNING, problem[0], problem[1], key)
 
+    # 확인 필요 (T-396) — 남아 있으면 공개를 막는다
+    for mark in review_marks(section):
+        if mark == REVIEW_ALL:
+            add(ERROR, CODE_REVIEW, MSG_REVIEW_BLOCK)
+        else:
+            name = FIELD_NAMES.get(mark, mark)
+            add(ERROR, CODE_REVIEW, MSG_REVIEW.format(field=name), mark)
+
     # 사진 대체 텍스트
     for key in _missing_alt(section.section_type, values):
         add(WARNING, CODE_ALT_MISSING, MSG_ALT_MISSING, key)
@@ -478,6 +493,16 @@ async def check_pages(
             )
         )
     return sorted(issues, key=lambda i: 0 if i["level"] == ERROR else 1)
+
+
+def review_marks(section: Section) -> list[str]:
+    """블록의 확인 필요 칸 (블록 디자인 값 style.review, T-394) — '*' 는 블록 전체."""
+    marks = (section.style or {}).get("review")
+    return [m for m in marks if isinstance(m, str)] if isinstance(marks, list) else []
+
+
+def reviews_of(issues: list[Issue]) -> list[Issue]:
+    return [i for i in issues if i["code"] == CODE_REVIEW]
 
 
 def errors_of(issues: list[Issue]) -> list[Issue]:
