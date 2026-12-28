@@ -134,7 +134,7 @@ def make_aliases(sections: list[Section]) -> dict[str, AliasTarget]:
     }
 
 
-async def _load(db: AsyncSession, tenant_id: UUID, page_id: UUID) -> Page:
+async def load_page(db: AsyncSession, tenant_id: UUID, page_id: UUID) -> Page:
     page = (
         await db.execute(
             select(Page).where(
@@ -380,7 +380,7 @@ async def check_commands(
     commands: list[dict[str, Any]],
 ) -> list[CommandResult]:
     """명령마다 통과 · 거절 — 저장은 하지 않는다. 페이지가 없으면 PageMissing"""
-    page = await _load(db, tenant_id, page_id)
+    page = await load_page(db, tenant_id, page_id)
     sections = await page_sections(db, tenant_id, page)
     ctx = _Ctx(
         db=db,

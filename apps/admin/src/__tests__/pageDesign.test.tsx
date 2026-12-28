@@ -1980,7 +1980,8 @@ describe('왼쪽 메뉴 · 페이지 · AI (T-377, 스튜디오 기획 3장 · �
 
     act(() => useDesignStore.getState().select({ sectionId: 'hero', field: null }, 'canvas'))
     expect(await within(panel).findByText(/이번 달 남은 횟수 18/)).toBeInTheDocument()
-    expect(within(panel).getByText(/메인 배너 ›/)).toBeInTheDocument()
+    // 블록만 고르면 블록 전체(말로 꾸미기) — 빠른 요청은 첫 문구 칸
+    expect(within(panel).getByText(/메인 배너 · 블록 전체/)).toBeInTheDocument()
     await user.click(within(panel).getByRole('button', { name: '따뜻한 말투로' }))
     const list = await within(panel).findByRole('list', { name: '제안 문구' })
     expect(requests.find((r) => r.url === '/v1/ai/suggest-copy')?.body).toEqual({
@@ -2010,7 +2011,9 @@ describe('왼쪽 메뉴 · 페이지 · AI (T-377, 스튜디오 기획 3장 · �
     expect(box).toBeDisabled()
     expect(box).toHaveAttribute('maxlength', '500')
 
-    act(() => useDesignStore.getState().select({ sectionId: 'hero', field: null }, 'canvas'))
+    // 글 칸을 고르면 그 칸의 문구 3개
+    act(() => useDesignStore.getState().select({ sectionId: 'hero', field: 'main_title' }, 'canvas'))
+    expect(await within(panel).findByText(/메인 배너 › /)).toBeInTheDocument()
     await waitFor(() => expect(box).toBeEnabled())
     expect(within(panel).getByRole('button', { name: '보내기' })).toBeDisabled()
 
@@ -2051,6 +2054,168 @@ describe('왼쪽 메뉴 · 페이지 · AI (T-377, 스튜디오 기획 3장 · �
     expect(within(panel).getByRole('button', { name: '보내기' })).toBeDisabled()
     expect(requests.some((r) => r.url === '/v1/ai/suggest-copy')).toBe(false)
     expect(within(panel).getByText('무엇을 바꿀까요?')).toBeInTheDocument()
+  })
+
+  it('[AI] 말로 꾸미기 (T-392) — 블록을 고르고 요청하면 바뀌는 것 목록 · 미리 보기, 체크를 뺀 줄은 빼고 묶음 하나로 넣는다', async () => {
+    useFeatureStore.setState({ loaded: true, flags: { DRAG_SECTION_ORDER: true, AI_COPY_SUGGEST: true } } as never)
+    server.use(
+      http.post(`${BASE}/v1/ai/studio-edit`, async ({ request }) => {
+        requests.push({ method: 'POST', url: '/v1/ai/studio-edit', body: await request.json() })
+        return HttpResponse.json({
+          success: true,
+          data: {
+            summary: '휴대폰은 한 줄로, 제목은 짧게 바꿨어요',
+            results: [
+              {
+                index: 0,
+                op: 'set_fields',
+                ok: true,
+                reason: null,
+                block: 'b1',
+                section_id: 'hero',
+                after: { main_title: { value: '반가워요', format: 'plain' } },
+              },
+              {
+                index: 1,
+                op: 'set_style',
+                ok: true,
+                reason: null,
+                block: 'b1',
+                section_id: 'hero',
+                after: { pc: { paddingTop: 80 }, mobile: { textAlign: 'left' } },
+              },
+              {
+                index: 2,
+                op: 'publish',
+                ok: false,
+                reason: '공개은(는) AI 가 하지 않아요. 직접 해 주세요.',
+                block: null,
+                section_id: null,
+                after: null,
+              },
+            ],
+            ok_count: 2,
+            rejected_count: 1,
+            usage: { used: 3, limit: 20, remaining: 17 },
+            prompt_version: 'studio-v1',
+          },
+        })
+      }),
+    )
+    await open()
+    const user = userEvent.setup()
+    await user.click(within(screen.getByRole('toolbar', { name: '캔버스 도구' })).getByRole('button', { name: 'AI' }))
+    const panel = screen.getByRole('region', { name: 'AI 편집' })
+    act(() => useDesignStore.getState().select({ sectionId: 'hero', field: null }, 'canvas'))
+    const box = within(panel).getByRole('textbox', { name: 'AI 에게 요청' })
+    await waitFor(() => expect(box).toBeEnabled())
+    expect(box).toHaveAttribute('placeholder', '예) 휴대폰에서는 한 줄에 하나씩, 사진은 크게')
+    const before = useDesignSessionStore.getState().past.length
+
+    await user.type(box, '휴대폰은 왼쪽 정렬, 위 여백 넉넉히{Enter}')
+    const list = await within(panel).findByRole('list', { name: '바뀌는 것' })
+    expect(requests.find((r) => r.url === '/v1/ai/studio-edit')?.body).toEqual({
+      page_id: PAGE.id,
+      section_id: 'hero',
+      instruction: '휴대폰은 왼쪽 정렬, 위 여백 넉넉히',
+    })
+    expect(requests.some((r) => r.url === '/v1/ai/suggest-copy')).toBe(false)
+    expect(within(panel).getByText('휴대폰은 한 줄로, 제목은 짧게 바꿨어요')).toBeInTheDocument()
+    const rows = within(list).getAllByRole('checkbox')
+    expect(rows).toHaveLength(3)
+    expect(within(list).getByText('메인 제목')).toBeInTheDocument()
+    expect(within(list).getByText('PC 위 여백')).toBeInTheDocument()
+    expect(within(list).getByText('휴대폰 정렬')).toBeInTheDocument()
+    // 전 → 후 (지금 값이 없으면 기본, 휴대폰은 위 기기 값을 따른다)
+    expect(list).toHaveTextContent('메인 제목안녕하세요 → 반가워요')
+    expect(list).toHaveTextContent('PC 위 여백기본 → 80px')
+    expect(list).toHaveTextContent('휴대폰 정렬기본 → 왼쪽')
+    // 하지 않은 것은 이유와 함께
+    expect(within(within(panel).getByRole('list', { name: '하지 않은 것' })).getByText(/공개은\(는\) AI 가 하지 않아요/)).toBeInTheDocument()
+
+    // 미리 보기 — 캔버스 띠, 기록 · 저장은 아직 없다
+    expect(useDesignStore.getState().aiPreview).toBe(true)
+    expect(screen.getByText(/AI 제안 미리 보는 중 — 아직 바뀌지 않았어요/)).toBeInTheDocument()
+    expect(useDesignSessionStore.getState().past).toHaveLength(before)
+    expect(useDesignSessionStore.getState().status).toBe('saved')
+
+    // 정렬 줄은 빼고 적용 — 묶음 하나(⌘Z 한 번)
+    await user.click(within(list).getByRole('checkbox', { name: /휴대폰 정렬/ }))
+    await user.click(within(panel).getByRole('button', { name: '적용' }))
+    expect(toastSuccess).toHaveBeenCalledWith('적용했어요 · ⌘Z 한 번이면 모두 되돌려요')
+    expect(useDesignStore.getState().aiPreview).toBe(false)
+    const past = useDesignSessionStore.getState().past
+    expect(past).toHaveLength(before + 1)
+    const op = past.at(-1)?.op as { kind: string; ops: { kind: string; after: unknown }[] }
+    expect(op.kind).toBe('batch')
+    expect(op.ops.map((o) => o.kind)).toEqual(['style', 'fields'])
+    expect(op.ops[0].after).toEqual({ pc: { paddingTop: 80 } })
+    expect(op.ops[1].after).toEqual({ main_title: { value: '반가워요', format: 'plain' } })
+    expect(within(panel).getByText('적용했어요 · ⌘Z 한 번이면 모두 되돌려요.')).toBeInTheDocument()
+    expect(within(panel).queryByRole('button', { name: '적용' })).not.toBeInTheDocument()
+  })
+
+  it('[AI] 말로 꾸미기 — [취소]는 미리 보기를 거두고, [다시 요청]은 요청을 칸에 돌려놓는다 · 실패하면 다시 요청 안내', async () => {
+    useFeatureStore.setState({ loaded: true, flags: { DRAG_SECTION_ORDER: true, AI_COPY_SUGGEST: true } } as never)
+    let fail = false
+    server.use(
+      http.post(`${BASE}/v1/ai/studio-edit`, () =>
+        fail
+          ? HttpResponse.json(
+              { success: false, error: { code: 'INTERNAL_ERROR', message: 'AI 가 답을 만들지 못했어요. 다시 요청해 주세요.' } },
+              { status: 502 },
+            )
+          : HttpResponse.json({
+              success: true,
+              data: {
+                summary: '여백을 넓혔어요',
+                results: [
+                  {
+                    index: 0,
+                    op: 'set_style',
+                    ok: true,
+                    reason: null,
+                    block: 'b1',
+                    section_id: 'hero',
+                    after: { pc: { paddingBottom: 120 } },
+                  },
+                ],
+                ok_count: 1,
+                rejected_count: 0,
+                usage: { used: 3, limit: 20, remaining: 17 },
+                prompt_version: 'studio-v1',
+              },
+            }),
+      ),
+    )
+    await open()
+    const user = userEvent.setup()
+    await user.click(within(screen.getByRole('toolbar', { name: '캔버스 도구' })).getByRole('button', { name: 'AI' }))
+    const panel = screen.getByRole('region', { name: 'AI 편집' })
+    act(() => useDesignStore.getState().select({ sectionId: 'hero', field: null }, 'canvas'))
+    const box = within(panel).getByRole('textbox', { name: 'AI 에게 요청' })
+    await waitFor(() => expect(box).toBeEnabled())
+    const before = useDesignSessionStore.getState().past.length
+
+    await user.type(box, '아래 여백 넓게{Enter}')
+    await within(panel).findByRole('list', { name: '바뀌는 것' })
+    expect(useDesignStore.getState().aiPreview).toBe(true)
+    await user.click(within(panel).getByRole('button', { name: '취소' }))
+    expect(useDesignStore.getState().aiPreview).toBe(false)
+    expect(useDesignSessionStore.getState().past).toHaveLength(before)
+    expect(within(panel).getByText('넣지 않았어요.')).toBeInTheDocument()
+
+    await user.type(box, '아래 여백 더{Enter}')
+    await waitFor(() => expect(within(panel).getAllByRole('list', { name: '바뀌는 것' })).toHaveLength(2))
+    await user.click(within(panel).getByRole('button', { name: '다시 요청' }))
+    expect(box).toHaveValue('아래 여백 더')
+    expect(useDesignStore.getState().aiPreview).toBe(false)
+
+    fail = true
+    await user.clear(box)
+    await user.type(box, '또{Enter}')
+    expect(await within(panel).findByText('AI 가 답을 만들지 못했어요. 다시 요청해 주세요.')).toBeInTheDocument()
+    expect(useDesignSessionStore.getState().past).toHaveLength(before)
   })
 
   it('[미디어] — 이 페이지 사진 목록, 사진 칸을 고르고 누르면 그 사진으로', async () => {

@@ -252,7 +252,8 @@ async def member_counts(
         SiteMember.tenant_id == tenant_id, SiteMember.deleted_at.is_(None)
     )
     total = (await db.execute(base)).scalar_one()
-    week = (
-        await db.execute(base.where(func.date(SiteMember.created_at) >= week_start))
-    ).scalar_one()
+    # 이번 주는 한국 시간 월요일부터 — 가입 시각도 한국 날짜로
+    # (월요일 0~9시 가입이 빠지던 문제)
+    joined = func.date(func.timezone("Asia/Seoul", SiteMember.created_at))
+    week = (await db.execute(base.where(joined >= week_start))).scalar_one()
     return {"new_members_week": week, "total_members": total}
