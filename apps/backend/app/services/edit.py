@@ -20,6 +20,7 @@ from app.services.link_settings import (
     validate_nested_urls,
 )
 from app.services.rich_text import RICH_TEXT_VALUE_TYPE, normalize_rich_text
+from app.services.section import drop_review
 from app.services.section_limits import changed_field_limit, check_field_length
 
 # Per-field max lengths; any field not listed falls back to _DEFAULT_MAX_LEN
@@ -167,6 +168,8 @@ async def batch_save(
                         updated_at=datetime.now(UTC),
                     )
                 )
+            # 고친 칸은 확인 필요가 풀린다 (T-396) — 블록 전체('*')는 [확인했어요]로만
+            drop_review(section, {change.field})
             saved_count += 1
         except Exception:
             failed_count += 1

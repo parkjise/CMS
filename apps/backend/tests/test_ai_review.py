@@ -86,6 +86,19 @@ class TestReview:
         )
         assert resp.status_code == 200, resp.text
         assert await _marks(client, auth_headers, hours) == ["section_title"]
+        # 스튜디오 · 홈페이지 편집 모드의 한꺼번에 저장도 같다
+        await _mark(hours, ["body", "section_title"])
+        saved = await client.post(
+            "/api/v1/edit/batch-save",
+            headers=auth_headers,
+            json={
+                "changes": [
+                    {"section_id": hours, "field": "body", "value": "화~일 11시"}
+                ]
+            },
+        )
+        assert saved.json()["data"]["saved_count"] == 1, saved.text
+        assert await _marks(client, auth_headers, hours) == ["section_title"]
         await client.put(
             f"{SECTIONS}/{hours}/style", headers=auth_headers, json={"style": {}}
         )

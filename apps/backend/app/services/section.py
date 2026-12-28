@@ -133,7 +133,7 @@ async def update_section_settings(
                 )
 
         # 고친 칸은 확인 필요가 풀린다 (T-396) — 블록 전체('*')는 [확인했어요]로만
-        _drop_review(section, {s.field_key for s in data.settings})
+        drop_review(section, {s.field_key for s in data.settings})
 
     await db.commit()
     db.expire_all()
@@ -143,7 +143,7 @@ async def update_section_settings(
 REVIEW_ALL = "*"
 
 
-def _drop_review(section: Section, keys: set[str] | None) -> bool:
+def drop_review(section: Section, keys: set[str] | None) -> bool:
     """확인 필요 칸 빼기 — keys 가 None 이면 전부. 바뀌었으면 True."""
     marks = (section.style or {}).get("review")
     if not isinstance(marks, list) or not marks:
@@ -166,7 +166,7 @@ async def confirm_review(
     section = await get_section_by_id(db, section_id, tenant_id)
     if section is None:
         return None
-    if _drop_review(section, None if field_key is None else {field_key}):
+    if drop_review(section, None if field_key is None else {field_key}):
         await db.commit()
         db.expire_all()
         return await get_section_by_id(db, section_id, tenant_id)
