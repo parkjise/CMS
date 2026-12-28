@@ -6,7 +6,7 @@ import {
 } from '../../apps/client/templates/shared/select/Select'
 import type { SharedSelectId } from '../../apps/client/templates/shared/select/registry'
 import sites from './sites.json'
-// @ts-ignore
+// @ts-expect-error esbuild dataurl asset import
 import glassBg from './glass-bg.jpg'
 
 type Design = {

@@ -2,7 +2,7 @@ import React, { useState, useRef, useLayoutEffect, useEffect } from 'react'
 import { SharedButton, type ButtonSize } from '../../apps/client/templates/shared/button/Button'
 import type { SharedButtonId } from '../../apps/client/templates/shared/button/registry'
 import sites from './sites.json'
-// @ts-ignore
+// @ts-expect-error esbuild dataurl asset import
 import glassBg from './glass-bg.jpg'
 
 type Design = {
