@@ -44,6 +44,8 @@ class StartUsage(BaseModel):
     used: int
     limit: int
     remaining: int
+    # 가입할 때 고른 업종 — 한 줄 소개 화면에 미리 채운다 (T-394b)
+    industry: Industry | None = None
 
 
 class QuestionsResponse(BaseModel):
