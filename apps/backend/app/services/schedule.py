@@ -22,7 +22,7 @@ from app.models.content import ReviewRequest, ScheduledPublication
 from app.models.user import User
 from app.services import content_item as item_service
 from app.services import page as page_service
-from app.services import review, team
+from app.services import page_check, review, team
 
 logger = logging.getLogger(__name__)
 
@@ -55,6 +55,7 @@ MSG_TIMEZONE = "시간대를 다시 골라 주세요."
 MSG_TOO_SOON = "예약 시각은 지금보다 1분 이상 뒤로 정해 주세요."
 MSG_TOO_LATE = "예약은 1년 안으로 정해 주세요."
 MSG_TAKEN = "이미 예약이 있어요. 예약을 취소한 뒤 다시 정해 주세요."
+MSG_REVIEW_LEFT = "확인 필요 {n}곳이 남아 있어 예약할 수 없어요. 먼저 확인해 주세요."
 MSG_NOT_FOUND = "예약을 찾을 수 없습니다."
 MSG_STATE = "이미 실행했거나 취소한 예약이에요."
 MSG_FORBIDDEN_LATER = "예약한 사람에게 이제 발행 권한이 없어요."
@@ -167,6 +168,11 @@ async def create(
     label, _, diff = await review._target(db, tenant_id, kind, key)
     if not review._has_changes(kind, diff):
         raise _err(409, review.MSG_NO_CHANGES)
+    if kind == review.KIND_PAGE:
+        # 확인 필요가 남은 페이지는 예약도 막는다 (T-396) — 그때 가서 실패하지 않게
+        left = page_check.reviews_of(await page_check.check_pages(db, tenant_id, [key]))
+        if left:
+            raise _err(400, MSG_REVIEW_LEFT.format(n=len(left)))
     taken = (
         await db.execute(
             select(ScheduledPublication.id).where(

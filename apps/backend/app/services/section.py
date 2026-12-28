@@ -132,9 +132,45 @@ async def update_section_settings(
                     )
                 )
 
+        # 고친 칸은 확인 필요가 풀린다 (T-396) — 블록 전체('*')는 [확인했어요]로만
+        drop_review(section, {s.field_key for s in data.settings})
+
     await db.commit()
     db.expire_all()
     return await get_section_by_id(db, section_id, tenant_id)
+
+
+REVIEW_ALL = "*"
+
+
+def drop_review(section: Section, keys: set[str] | None) -> bool:
+    """확인 필요 칸 빼기 — keys 가 None 이면 전부. 바뀌었으면 True."""
+    marks = (section.style or {}).get("review")
+    if not isinstance(marks, list) or not marks:
+        return False
+    left = [] if keys is None else [m for m in marks if m not in keys]
+    if left == marks:
+        return False
+    style = {k: v for k, v in (section.style or {}).items() if k != "review"}
+    if left:
+        style["review"] = left
+    section.style = style
+    section.updated_at = datetime.now(UTC)
+    return True
+
+
+async def confirm_review(
+    db: AsyncSession, section_id: UUID, tenant_id: UUID, field_key: str | None
+) -> Section | None:
+    """[확인했어요] (T-396) — 그 칸만, field_key 가 없으면 블록의 확인 필요 전부."""
+    section = await get_section_by_id(db, section_id, tenant_id)
+    if section is None:
+        return None
+    if drop_review(section, None if field_key is None else {field_key}):
+        await db.commit()
+        db.expire_all()
+        return await get_section_by_id(db, section_id, tenant_id)
+    return section
 
 
 # 모바일 설정 (T-037-D) — 휴대폰에서 숨기기
@@ -228,7 +264,8 @@ async def update_style(
     if section is None:
         return None
     # 모양(look)은 '블록 모양 바꾸기'로만 (T-387) — 디자인 저장은 지금 모양을 둔다
-    # 확인 필요(review)도 디자인 저장으로 바뀌지 않는다 (T-395, 지우기는 T-396)
+    # 확인 필요(review)도 디자인 저장으로 바뀌지 않는다 (T-395 — 풀기는 칸 고치기 ·
+    # [확인했어요], T-396)
     style = {k: v for k, v in style.items() if k not in ("look", "review")}
     for kept in ("look", "review"):
         value = (section.style or {}).get(kept)
