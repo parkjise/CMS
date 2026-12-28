@@ -1,0 +1,101 @@
+"""AI 로 처음 만들기 · 구성안 (스튜디오 기획 14.1 ②, T-394).
+
+한 줄 소개 → 짧은 질문(최대 3개) → 추천 템플릿 3개와 템플릿마다 페이지 · 블록 구성안.
+여기서는 아무것도 만들지 않는다 — 초안 만들기는 T-395.
+"""
+
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+DESCRIPTION_MAX = 300
+QUESTION_TEXT_MAX = 60
+ANSWER_MAX = 200
+QUESTION_MAX = 3
+CHOICE_MAX = 5
+CHOICE_TEXT_MAX = 20
+
+# 목업 ① 업종 — 식당 · 카페 · 병원 · 기업 · 사무실 · 숙박 · 그 밖
+Industry = Literal["RESTAURANT", "HOSPITAL", "STARTUP", "PENSION", "GENERAL"]
+
+
+class StartBrief(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    industry: Industry
+    description: str = Field(..., min_length=1, max_length=DESCRIPTION_MAX)
+    # 있으면 좋아요 — 파일은 T-395 에서 받는다. 여기서는 있는지만
+    has_logo: bool = False
+    has_photos: bool = False
+    color: str | None = Field(None, pattern=r"^#[0-9A-Fa-f]{6}$")
+
+
+class StartQuestion(BaseModel):
+    id: str
+    text: str
+    kind: Literal["choice", "text"]
+    choices: list[str] = Field(default_factory=list)
+    placeholder: str | None = None
+
+
+class StartUsage(BaseModel):
+    """처음 만들기 횟수 — 말로 꾸미기 · 문구 추천 한도와 따로 (14.5 결정 3)"""
+
+    used: int
+    limit: int
+    remaining: int
+
+
+class QuestionsResponse(BaseModel):
+    questions: list[StartQuestion]
+    usage: StartUsage
+    source: Literal["ai", "rule"]
+
+
+class StartAnswer(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    id: str = Field(..., min_length=1, max_length=20)
+    question: str = Field(..., min_length=1, max_length=QUESTION_TEXT_MAX)
+    # 비우면 건너뛴 질문 — 그 자리는 확인 필요로 남는다
+    answer: str = Field("", max_length=ANSWER_MAX)
+
+
+class PlanRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    brief: StartBrief
+    answers: list[StartAnswer] = Field(default_factory=list, max_length=QUESTION_MAX)
+
+
+class PlanBlock(BaseModel):
+    # 템플릿 예시 블록 자리 — "{페이지 주소}:{순서}" (T-395 가 이 블록을 복사해 만든다)
+    ref: str
+    section_type: str
+    label: str
+    look: str | None = None
+    # AI 가 모르는 사업 정보가 들어갈 블록 (주소 · 영업시간 · 가격 · 후기 …)
+    review: bool = False
+
+
+class PlanPage(BaseModel):
+    key: str
+    title: str
+    blocks: list[PlanBlock]
+
+
+class TemplatePlan(BaseModel):
+    template_id: str
+    code: str
+    name: str
+    reason: str
+    pages: list[PlanPage]
+
+
+class PlanResponse(BaseModel):
+    plans: list[TemplatePlan]
+    # 템플릿마다 더할 수 있는 페이지 · 블록 전체
+    # (구성안에서 [+ 페이지 더하기] · [+ 블록 더하기])
+    catalogs: dict[str, list[PlanPage]]
+    usage: StartUsage
+    source: Literal["ai", "rule"]
