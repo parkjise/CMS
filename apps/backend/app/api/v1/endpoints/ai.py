@@ -24,10 +24,17 @@ from app.schemas.ai import (
     TemplateRecommendResponse,
 )
 from app.schemas.ai_assist import AssistRequest, AssistResponse
+from app.schemas.ai_start import (
+    PlanRequest,
+    PlanResponse,
+    QuestionsResponse,
+    StartBrief,
+    StartUsage,
+)
 from app.schemas.common import ApiResponse
 from app.schemas.studio_ai import StudioEditRequest, StudioEditResponse
 from app.services import ai as ai_service
-from app.services import ai_assist, ai_report, ai_template, studio_ai
+from app.services import ai_assist, ai_report, ai_start, ai_template, studio_ai
 
 router = APIRouter(prefix="/ai", tags=["ai"])
 
@@ -75,6 +82,60 @@ async def studio_edit(
     """
     result = await studio_ai.studio_edit(db, tenant_id, current_user, body)
     return ApiResponse.ok(result)
+
+
+_start_feature = [Depends(require_feature("AI_COPY_SUGGEST"))]
+
+
+@router.get(
+    "/start/usage",
+    response_model=ApiResponse[StartUsage],
+    dependencies=_start_feature,
+)
+async def start_usage(
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """AI 로 처음 만들기 — 이번 달 횟수 (T-394, 말로 꾸미기 한도와 따로)"""
+    return ApiResponse.ok(await ai_start.start_usage(db, tenant_id))
+
+
+@router.post(
+    "/start/questions",
+    response_model=ApiResponse[QuestionsResponse],
+    dependencies=_start_feature,
+)
+async def start_questions(
+    body: StartBrief,
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """AI 로 처음 만들기 · 짧은 질문 최대 3개 (스튜디오 기획 14.1 ②, T-394).
+
+    저장하지 않고 횟수도 쓰지 않는다. 모델이 답하지 못하면 업종 기본 질문.
+    """
+    return ApiResponse.ok(await ai_start.questions(db, tenant_id, current_user, body))
+
+
+@router.post(
+    "/start/plan",
+    response_model=ApiResponse[PlanResponse],
+    dependencies=_start_feature,
+)
+async def start_plan(
+    body: PlanRequest,
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """AI 로 처음 만들기 · 구성안 — 추천 템플릿 3개와 페이지 · 블록 (T-394).
+
+    블록은 그 템플릿 예시 블록 중에서만. 저장하지 않고 횟수도 쓰지 않는다
+    (횟수는 T-395 [초안 만들기]에서). 모델이 답하지 못하면 기본 구성안.
+    """
+    return ApiResponse.ok(await ai_start.plan(db, tenant_id, current_user, body))
 
 
 @router.post("/assist/{kind}", response_model=ApiResponse[AssistResponse])
