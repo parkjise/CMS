@@ -233,7 +233,12 @@ def _log(db: AsyncSession, tenant_id: uuid.UUID, user: User, action: str, n: int
 
 
 def _json(content: str) -> dict[str, Any]:
-    parsed = json.loads(ai_service._strip_code_fence(content))
+    """모델 답의 첫 JSON 객체 — 앞뒤에 덧붙인 글은 버린다 (실제 Gemini 답에서 본 일)"""
+    text = ai_service._strip_code_fence(content)
+    start = text.find("{")
+    if start < 0:
+        raise ValueError("답에 JSON 이 없어요.")
+    parsed, _ = json.JSONDecoder().raw_decode(text, start)
     if not isinstance(parsed, dict):
         raise ValueError("답이 객체가 아니에요.")
     return parsed

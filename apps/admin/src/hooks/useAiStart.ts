@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import type { IndustryType } from '@/hooks/useTemplates'
 
@@ -104,4 +104,59 @@ export function useStartPlan() {
       return data.data
     },
   })
+}
+
+// ─── 초안 만들기 (T-395) ───────────────────────────────────────────
+
+export interface BuildPage {
+  key: string
+  refs: string[]
+}
+
+export interface BuildRequest {
+  request_id: string
+  brief: StartBrief
+  answers: StartAnswer[]
+  template_id: string
+  pages: BuildPage[]
+  confirm_switch: boolean
+  photos: string[]
+}
+
+export type BuildStatus = 'pending' | 'done' | 'failed'
+
+export interface BuildPageState {
+  key: string
+  title: string
+  status: BuildStatus
+  message: string | null
+}
+
+export interface BuildJob {
+  request_id: string
+  template_code: string
+  template_name: string
+  switched: boolean
+  pages: BuildPageState[]
+  usage: StartUsage
+}
+
+/** [초안 만들기] — 처음 만들기 횟수 1번. 같은 request_id 로 다시 보내면 같은 작업 */
+export function useStartBuild() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (body: BuildRequest): Promise<BuildJob> => {
+      const { data } = await api.post('/v1/ai/start/build', body)
+      return data.data
+    },
+    onSuccess: (job) => queryClient.setQueryData(START_USAGE_KEY, job.usage),
+  })
+}
+
+/** 페이지 하나 만들기 — 실패한 페이지만 다시 불러도 된다 (횟수 그대로) */
+export const buildStartPage = async (requestId: string, pageKey: string): Promise<BuildJob> => {
+  const { data } = await api.post(
+    `/v1/ai/start/build/${requestId}/pages/${encodeURIComponent(pageKey)}`,
+  )
+  return data.data
 }
