@@ -22,8 +22,24 @@ import { useFeatureStore } from '@/stores/featureStore'
 
 // AI 로 처음 만들기 — 한 줄 소개 · 짧은 질문 · 구성안 (T-394b)
 
-const { get, post } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }))
+const { get, post, toastInfo } = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), toastInfo: vi.fn() }))
 vi.mock('@/lib/api', () => ({ api: { get, post } }))
+vi.mock('@cms/ui', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@cms/ui')>()
+  return { ...actual, toast: { ...actual.toast, info: toastInfo, success: vi.fn(), error: vi.fn() } }
+})
+
+const job = (home: string, location: string) => ({
+  request_id: 'r1',
+  template_code: 'TPL_OLIVA',
+  template_name: '올리바',
+  switched: true,
+  pages: [
+    { key: 'home', title: '홈', status: home, message: home === 'failed' ? '이 페이지 글을 만들지 못했어요.' : null },
+    { key: 'location', title: '오시는 길', status: location, message: null },
+  ],
+  usage: { used: 2, limit: 5, remaining: 3, industry: 'RESTAURANT' },
+})
 
 const block = (ref: string, label: string, extra: Partial<PlanBlock> = {}): PlanBlock => ({
   ref,
@@ -82,6 +98,7 @@ const planResponse: PlanResponse = {
 beforeEach(() => {
   get.mockReset()
   post.mockReset()
+  toastInfo.mockReset()
   useAuthStore.setState({ user: { id: 'u1', role: 'TENANT_ADMIN' } } as never)
   useFeatureStore.setState({ loaded: true, flags: { AI_COPY_SUGGEST: true } } as never)
   get.mockResolvedValue({ data: { data: usage } })
@@ -92,6 +109,7 @@ const renderPage = () =>
     <MemoryRouter initialEntries={['/admin/ai-start']}>
       <Routes>
         <Route path="/admin/ai-start" element={<AiStartPage />} />
+        <Route path="/admin/pages/:key/design" element={<p>스튜디오 열림</p>} />
       </Routes>
     </MemoryRouter>,
   )
@@ -208,10 +226,86 @@ describe('AI 로 처음 만들기 화면', () => {
     await user.click(screen.getByRole('radio', { name: /올리바/ }))
     expect(pageList().getAllByRole('listitem')).toHaveLength(2)
 
-    // [초안 만들기]는 다음 작업(T-395)
-    expect(screen.getByRole('button', { name: '초안 만들기' })).toBeDisabled()
-    expect(screen.getByText('다음 업데이트에서 만들 수 있어요.')).toBeInTheDocument()
-  })
+    // [초안 만들기] — 다른 템플릿이면 바로 바뀐다는 확인 뒤 다시 (T-395b)
+    let builds = 0
+    let homeTries = 0
+    let home = 'pending'
+    let location = 'pending'
+    post.mockImplementation((url: string, body: Record<string, unknown>) => {
+      if (url === '/v1/ai/start/build') {
+        builds += 1
+        if (!body.confirm_switch)
+          return Promise.reject({
+            response: {
+              status: 409,
+              data: { error: { code: 'CONFLICT', message: '템플릿이 바뀌면 홈페이지 모양이 바로 바뀌어요. 확인한 뒤 다시 눌러 주세요.' } },
+            },
+          })
+        return Promise.resolve({ data: { data: job('pending', 'pending') } })
+      }
+      if (url.endsWith('/pages/home')) {
+        homeTries += 1
+        home = homeTries === 1 ? 'failed' : 'done'
+      } else location = 'done'
+      return Promise.resolve({ data: { data: job(home, location) } })
+    })
+    await user.click(screen.getByRole('button', { name: '초안 만들기' }))
+    const dialog = await screen.findByRole('alertdialog', { name: '템플릿 바꾸기 확인' })
+    expect(dialog).toHaveTextContent('홈페이지 모양이 바로 바뀌어요')
+    await user.click(within(dialog).getByRole('button', { name: '바꾸고 만들기' }))
+
+    // ④ 만드는 중 — 실패한 페이지만 다시
+    expect(await screen.findByRole('button', { name: '실패한 페이지 다시 만들기' })).toBeInTheDocument()
+    // 실패한 페이지가 있어도 다음 페이지는 만든다
+    const rows = within(screen.getByRole('list', { name: '만드는 페이지' })).getAllByRole('listitem')
+    expect(rows[0]).toHaveTextContent('실패')
+    expect(rows[1]).toHaveTextContent('다 만들었어요')
+    const first = post.mock.calls.find(([u]) => u === '/v1/ai/start/build')
+    expect(first?.[1]).toMatchObject({
+      template_id: 't1',
+      pages: [
+        { key: 'home', refs: ['home:1', 'home:0', 'home:3'] },
+        { key: 'location', refs: ['location:0'] },
+      ],
+      photos: [],
+    })
+    const ids = post.mock.calls.filter(([u]) => u === '/v1/ai/start/build').map(([, b]) => b.request_id)
+    expect(new Set(ids).size).toBe(1)
+    await user.click(screen.getByRole('button', { name: '실패한 페이지 다시 만들기' }))
+    // 다 만들면 홈 스튜디오로 + 첫 안내
+    expect(await screen.findByText('스튜디오 열림')).toBeInTheDocument()
+    expect(toastInfo).toHaveBeenCalledWith('초안을 만들었어요. 첫 화면 제목을 직접 고쳐 보세요.')
+    expect(builds).toBe(2)
+  }, 20000)
+
+  it('가게 사진 올리기 · 빼기 — 올리면 사진이 있다고 알린다', async () => {
+    post.mockImplementation((url: string) =>
+      url === '/v1/upload/image'
+        ? Promise.resolve({ data: { data: { id: 'f1', url: 'https://cdn.example.com/a.webp' } } })
+        : Promise.reject(new Error('멈춤')),
+    )
+    const user = userEvent.setup({ applyAccept: false })
+    renderPage()
+    await user.upload(
+      await screen.findByLabelText('가게 사진 올리기'),
+      new File(['x'], 'shop.jpg', { type: 'image/jpeg' }),
+    )
+    expect(await screen.findByRole('img', { name: '올린 사진 1' })).toHaveAttribute(
+      'src',
+      'https://cdn.example.com/a.webp',
+    )
+    await user.type(screen.getByLabelText('한 줄 소개'), '동네 빵집')
+    await user.click(screen.getByRole('button', { name: '다음' }))
+    expect(post).toHaveBeenLastCalledWith('/v1/ai/start/questions', expect.objectContaining({ has_photos: true }))
+    await user.click(screen.getByRole('button', { name: '올린 사진 1 빼기' }))
+    expect(screen.queryByRole('img', { name: '올린 사진 1' })).not.toBeInTheDocument()
+    // 사진이 아닌 파일은 올리지 않는다
+    await user.upload(
+      screen.getByLabelText('가게 사진 올리기'),
+      new File(['x'], 'memo.txt', { type: 'text/plain' }),
+    )
+    expect(await screen.findByText('사진 파일(20MB 이하)만 올릴 수 있어요.')).toBeInTheDocument()
+  }, 15000)
 
   it('질문을 못 가져오면 알림, 보기 전용 계정은 막힘', async () => {
     post.mockRejectedValue(new Error('네트워크'))

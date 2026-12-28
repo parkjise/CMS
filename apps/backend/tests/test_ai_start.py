@@ -342,3 +342,9 @@ class TestCatalog:
             ai_start.parse_plan('{"templates": []}', [OLIVA], {"TPL_OLIVA": []})
         with pytest.raises(ValueError):
             ai_start.parse_questions('{"questions": [{"text": ""}]}')
+
+
+def test_json_ignores_extra_text():
+    assert ai_start._json('설명 {"a": 1} 덧붙인 글 {"b": 2}') == {"a": 1}
+    with pytest.raises(ValueError):
+        ai_start._json("JSON 없음")

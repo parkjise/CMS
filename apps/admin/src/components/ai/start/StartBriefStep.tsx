@@ -1,4 +1,9 @@
+import { useState } from 'react'
+import { Link } from 'react-router'
+import { X } from 'lucide-react'
 import type { StartBrief } from '@/hooks/useAiStart'
+import { isUploadableImage, useUploadImage } from '@/hooks/useUploadImage'
+import { pickErrorMessage } from '@/lib/errorMessages'
 import type { IndustryType } from '@/hooks/useTemplates'
 
 interface StartBriefStepProps {
@@ -7,7 +12,12 @@ interface StartBriefStepProps {
   onNext: () => void
   busy: boolean
   failed: boolean
+  /** 올린 가게 사진 주소 — 초안 사진 칸에 차례로 (T-395b) */
+  photos: string[]
+  onPhotos: (photos: string[]) => void
 }
+
+export const PHOTO_MAX = 10
 
 // 목업 ① — 업종은 쉬운 말로
 const START_INDUSTRIES: { value: IndustryType; label: string }[] = [
@@ -29,8 +39,44 @@ const chip = (on: boolean) =>
   }`
 
 /** ① 한 줄 소개 (T-394b) */
-export function StartBriefStep({ brief, onChange, onNext, busy, failed }: StartBriefStepProps) {
+export function StartBriefStep({
+  brief,
+  onChange,
+  onNext,
+  busy,
+  failed,
+  photos,
+  onPhotos,
+}: StartBriefStepProps) {
   const text = brief.description.trim()
+  const upload = useUploadImage()
+  const [uploadError, setUploadError] = useState<string | null>(null)
+
+  const addPhotos = async (files: FileList | null) => {
+    setUploadError(null)
+    const picked = Array.from(files ?? []).slice(0, PHOTO_MAX - photos.length)
+    if (picked.some((f) => !isUploadableImage(f))) {
+      setUploadError('사진 파일(20MB 이하)만 올릴 수 있어요.')
+      return
+    }
+    const urls = [...photos]
+    for (const file of picked) {
+      try {
+        urls.push((await upload.mutateAsync({ file, context: 'gallery' })).url)
+      } catch (e) {
+        setUploadError(pickErrorMessage(e, '사진을 올리지 못했어요.'))
+        break
+      }
+    }
+    onPhotos(urls)
+    onChange({ ...brief, has_photos: urls.length > 0 })
+  }
+
+  const removePhoto = (url: string) => {
+    const urls = photos.filter((p) => p !== url)
+    onPhotos(urls)
+    onChange({ ...brief, has_photos: urls.length > 0 })
+  }
   return (
     <div className="space-y-5">
       <div>
@@ -98,9 +144,52 @@ export function StartBriefStep({ brief, onChange, onNext, busy, failed }: StartB
             />
           )}
         </div>
+        <div className="mt-3">
+          <label className="inline-flex cursor-pointer items-center rounded-full border border-slate-200 px-3 py-1.5 text-sm text-slate-700 hover:border-slate-300">
+            {upload.isPending ? '올리는 중…' : '가게 사진 올리기'}
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              aria-label="가게 사진 올리기"
+              disabled={upload.isPending || photos.length >= PHOTO_MAX}
+              onChange={(e) => {
+                void addPhotos(e.target.files)
+                e.target.value = ''
+              }}
+              className="sr-only"
+            />
+          </label>
+          {photos.length > 0 && (
+            <ul aria-label="올린 사진" className="mt-2 flex flex-wrap gap-2">
+              {photos.map((url, i) => (
+                <li key={url} className="relative">
+                  <img src={url} alt={`올린 사진 ${i + 1}`} className="h-16 w-16 rounded-md object-cover" />
+                  <button
+                    type="button"
+                    aria-label={`올린 사진 ${i + 1} 빼기`}
+                    onClick={() => removePhoto(url)}
+                    className="absolute -right-1.5 -top-1.5 rounded-full bg-white p-0.5 text-slate-500 shadow hover:text-red-600"
+                  >
+                    <X className="h-3.5 w-3.5" aria-hidden />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {uploadError && (
+            <p role="alert" className="mt-1 text-xs text-red-600">
+              {uploadError}
+            </p>
+          )}
+        </div>
         <p className="mt-2 text-xs text-slate-500">
-          로고 · 가게 사진은 초안을 만들 때 올려요. 사진은 AI 가 만들지 않아요 — 올린 사진이
-          없으면 템플릿 예시 사진을 넣어 둬요.
+          사진은 AI 가 만들지 않아요 — 올린 사진을 사진 칸에 차례로 넣고, 없으면 템플릿 예시
+          사진을 넣어 둬요. 로고는{' '}
+          <Link to="/admin/site/info" className="underline">
+            사이트 정보
+          </Link>
+          에서 올려요 (바로 홈페이지에 보여요).
         </p>
       </fieldset>
 

@@ -1,29 +1,34 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { Sparkles } from 'lucide-react'
 import { PageTitle } from '@/components/layout/PageTitle'
 import { StartBriefStep } from '@/components/ai/start/StartBriefStep'
 import { StartQuestionsStep } from '@/components/ai/start/StartQuestionsStep'
 import { StartPlanStep } from '@/components/ai/start/StartPlanStep'
+import { StartBuildStep } from '@/components/ai/start/StartBuildStep'
 import {
+  type BuildJob,
+  type PlanPage,
   type PlanResponse,
+  type TemplatePlan,
   type StartAnswer,
   type StartBrief,
   type StartQuestion,
+  useStartBuild,
   useStartPlan,
   useStartQuestions,
   useStartUsage,
 } from '@/hooks/useAiStart'
 import { useCanEdit } from '@/hooks/useCanEdit'
+import { pickErrorMessage } from '@/lib/errorMessages'
 
 /**
- * AI 로 처음 만들기 (스튜디오 기획 14.1 ②, T-394b) — ① 한 줄 소개 → ② 짧은 질문 → ③ 구성안.
- * 여기서는 아무것도 만들지 않는다 — [초안 만들기]와 ④ 만드는 중은 T-395.
+ * AI 로 처음 만들기 (스튜디오 기획 14.1 ②, T-394b · T-395b) — ① 한 줄 소개 → ② 짧은 질문
+ * → ③ 구성안 → [초안 만들기] → ④ 만드는 중 → 스튜디오.
  */
 
-type Step = 1 | 2 | 3
+type Step = 1 | 2 | 3 | 4
 
-// ④ 만들기는 T-395
 const STEP_LABELS = ['소개', '질문', '구성안', '만들기']
 
 const EMPTY_BRIEF: StartBrief = {
@@ -39,6 +44,9 @@ export function AiStartPage() {
   const usage = useStartUsage(canEdit)
   const askQuestions = useStartQuestions()
   const askPlan = useStartPlan()
+  const startBuild = useStartBuild()
+  // 같은 [초안 만들기]를 두 번 눌러도 한 번만 (서버가 같은 작업을 돌려준다)
+  const requestId = useRef(crypto.randomUUID())
 
   const [step, setStep] = useState<Step>(1)
   const [brief, setBrief] = useState<StartBrief>(EMPTY_BRIEF)
@@ -46,6 +54,13 @@ export function AiStartPage() {
   const [questions, setQuestions] = useState<StartQuestion[]>([])
   const [answers, setAnswers] = useState<Record<string, string>>({})
   const [plan, setPlan] = useState<PlanResponse | null>(null)
+  const [photos, setPhotos] = useState<string[]>([])
+  const [job, setJob] = useState<BuildJob | null>(null)
+  const [pending, setPending] = useState<{ template: TemplatePlan; pages: PlanPage[] } | null>(
+    null,
+  )
+  const [confirmSwitch, setConfirmSwitch] = useState(false)
+  const [buildError, setBuildError] = useState<string | null>(null)
 
   // 가입할 때 고른 업종을 미리 채운다 — 고객이 고르기 전까지만
   const signupIndustry = usage.data?.industry
@@ -89,6 +104,43 @@ export function AiStartPage() {
     )
   }
 
+  const build = (template: TemplatePlan, pages: PlanPage[], confirm = false) => {
+    setBuildError(null)
+    setPending({ template, pages })
+    const list: StartAnswer[] = questions.map((q) => ({
+      id: q.id,
+      question: q.text,
+      answer: answers[q.id] ?? '',
+    }))
+    startBuild.mutate(
+      {
+        request_id: requestId.current,
+        brief,
+        answers: list,
+        template_id: template.template_id,
+        pages: pages.map((p) => ({ key: p.key, refs: p.blocks.map((b) => b.ref) })),
+        confirm_switch: confirm,
+        photos,
+      },
+      {
+        onSuccess: (data) => {
+          setConfirmSwitch(false)
+          setJob(data)
+          setStep(4)
+        },
+        onError: (e) => {
+          const message = pickErrorMessage(e, '초안을 만들지 못했어요. 잠시 뒤 다시 눌러 주세요.')
+          // 지금과 다른 템플릿 — 바로 바뀐다는 확인을 받고 다시 보낸다
+          if ((e as { response?: { status?: number } })?.response?.status === 409 && message.includes('바로 바뀌어요')) {
+            setConfirmSwitch(true)
+            return
+          }
+          setBuildError(message)
+        },
+      },
+    )
+  }
+
   return (
     <div className="mx-auto max-w-5xl space-y-6 p-6 md:p-8">
       <PageTitle
@@ -125,6 +177,8 @@ export function AiStartPage() {
             onNext={toQuestions}
             busy={askQuestions.isPending}
             failed={askQuestions.isError}
+            photos={photos}
+            onPhotos={setPhotos}
           />
         )}
         {step === 2 && (
@@ -139,8 +193,22 @@ export function AiStartPage() {
           />
         )}
         {step === 3 && plan && (
-          <StartPlanStep plan={plan} usage={usage.data ?? plan.usage} onBack={() => setStep(2)} />
+          <StartPlanStep
+            plan={plan}
+            usage={usage.data ?? plan.usage}
+            onBack={() => setStep(2)}
+            onBuild={(template, pages) => {
+              setConfirmSwitch(false)
+              build(template, pages)
+            }}
+            building={startBuild.isPending}
+            buildError={buildError}
+            confirmSwitch={confirmSwitch}
+            onConfirmSwitch={() => pending && build(pending.template, pending.pages, true)}
+            onCancelSwitch={() => setConfirmSwitch(false)}
+          />
         )}
+        {step === 4 && job && <StartBuildStep job={job} />}
       </div>
 
       <p className="flex items-center gap-1.5 text-xs text-slate-500">

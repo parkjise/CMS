@@ -607,6 +607,16 @@ export function AiPanel({ page, sections }: AiPanelProps) {
               원하는 것을 쓰면 이 페이지를 바꿔 드려요. 블록을 고르면 그 블록만, 글 칸을 고르면 바꿀
               문구 3개를 제안해요.
             </p>
+            {/* 빈 페이지 — AI 로 처음 만들기 입구 (스튜디오 기획 14.1 ②, T-395b) */}
+            {sections.length === 0 && (
+              <button
+                type="button"
+                onClick={() => navigate('/admin/ai-start')}
+                className="mt-2 rounded-md border border-[#d9d0ff] bg-[#f7f5ff] px-3 py-1.5 text-[12px] font-medium text-[#5b3fd6] hover:bg-[#efeaff]"
+              >
+                AI 로 처음부터 만들기
+              </button>
+            )}
           </div>
         ) : (
           <ol aria-label="AI 대화" className="space-y-3">

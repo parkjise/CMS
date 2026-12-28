@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ArrowDown, ArrowUp, X } from 'lucide-react'
-import type { PlanPage, PlanResponse, StartUsage } from '@/hooks/useAiStart'
+import type { PlanPage, PlanResponse, StartUsage, TemplatePlan } from '@/hooks/useAiStart'
 import {
   BLOCK_MAX,
   HOME_KEY,
@@ -19,13 +19,31 @@ interface StartPlanStepProps {
   plan: PlanResponse
   usage: StartUsage
   onBack: () => void
+  /** [초안 만들기] — 고른 템플릿과 고친 구성안 (T-395b) */
+  onBuild: (template: TemplatePlan, pages: PlanPage[]) => void
+  building: boolean
+  buildError: string | null
+  /** 지금과 다른 템플릿 — 바로 바뀐다는 확인을 기다리는 중 */
+  confirmSwitch: boolean
+  onConfirmSwitch: () => void
+  onCancelSwitch: () => void
 }
 
 /**
  * ③ 구성안 (T-394b) — 템플릿 3개 중 고르고, 페이지 · 블록을 빼거나 더하거나 순서를 바꾼다.
- * 템플릿마다 고친 구성안을 따로 기억한다. [초안 만들기]는 T-395.
+ * 템플릿마다 고친 구성안을 따로 기억한다. [초안 만들기]는 부모가 보낸다 (T-395b).
  */
-export function StartPlanStep({ plan, usage, onBack }: StartPlanStepProps) {
+export function StartPlanStep({
+  plan,
+  usage,
+  onBack,
+  onBuild,
+  building,
+  buildError,
+  confirmSwitch,
+  onConfirmSwitch,
+  onCancelSwitch,
+}: StartPlanStepProps) {
   const [code, setCode] = useState(plan.plans[0]?.code ?? '')
   const [edited, setEdited] = useState<Record<string, PlanPage[]>>(() =>
     Object.fromEntries(plan.plans.map((p) => [p.code, p.pages])),
@@ -39,6 +57,7 @@ export function StartPlanStep({ plan, usage, onBack }: StartPlanStepProps) {
   const morePages = addablePages(pages, catalog)
   const moreBlocks = current ? addableBlocks(pages, catalog, current.key) : []
   const review = reviewCount(pages)
+  const chosen = plan.plans.find((p) => p.code === code)
 
   if (plan.plans.length === 0) {
     return (
@@ -70,6 +89,7 @@ export function StartPlanStep({ plan, usage, onBack }: StartPlanStepProps) {
             onClick={() => {
               setCode(p.code)
               setPageKey(HOME_KEY)
+              onCancelSwitch()
             }}
             className={`rounded-lg border p-4 text-left ${
               p.code === code ? 'border-blue-600 ring-2 ring-blue-100' : 'border-slate-200 hover:border-slate-300'
@@ -220,6 +240,37 @@ export function StartPlanStep({ plan, usage, onBack }: StartPlanStepProps) {
         </p>
       </div>
 
+      {confirmSwitch && chosen && (
+        <div role="alertdialog" aria-label="템플릿 바꾸기 확인" className="space-y-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+          <p>
+            <b>{chosen.name}</b> 템플릿으로 바꾸면 <b>홈페이지 모양이 바로 바뀌어요.</b> 지금 글 ·
+            사진은 새 템플릿으로 옮겨 두고, 새로 만든 글은 공개 전까지 초안이에요.
+          </p>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={onCancelSwitch}
+              className="h-9 rounded-lg border border-amber-300 bg-white px-3 text-amber-900"
+            >
+              취소
+            </button>
+            <button
+              type="button"
+              onClick={onConfirmSwitch}
+              disabled={building}
+              className="h-9 rounded-lg bg-amber-600 px-3 font-medium text-white hover:bg-amber-700 disabled:bg-slate-300"
+            >
+              바꾸고 만들기
+            </button>
+          </div>
+        </div>
+      )}
+      {buildError && (
+        <p role="alert" className="text-sm text-red-600">
+          {buildError}
+        </p>
+      )}
+
       <div className="flex items-center justify-between gap-3">
         <button
           type="button"
@@ -229,17 +280,16 @@ export function StartPlanStep({ plan, usage, onBack }: StartPlanStepProps) {
           이전
         </button>
         <div className="flex items-center gap-3">
-          <span className="text-xs text-slate-500">
-            {usage.remaining === 0
-              ? '이번 달 처음 만들기를 다 썼어요.'
-              : '다음 업데이트에서 만들 수 있어요.'}
-          </span>
+          {usage.remaining === 0 && (
+            <span className="text-xs text-slate-500">이번 달 처음 만들기를 다 썼어요.</span>
+          )}
           <button
             type="button"
-            disabled
-            className="h-10 cursor-not-allowed rounded-lg bg-slate-300 px-5 text-sm font-medium text-white"
+            disabled={usage.remaining === 0 || building || !chosen || confirmSwitch}
+            onClick={() => chosen && onBuild(chosen, pages)}
+            className="h-10 rounded-lg bg-blue-600 px-5 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300"
           >
-            초안 만들기
+            {building ? '준비하는 중…' : '초안 만들기'}
           </button>
         </div>
       </div>

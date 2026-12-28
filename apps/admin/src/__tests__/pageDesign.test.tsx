@@ -1976,6 +1976,8 @@ describe('왼쪽 메뉴 · 페이지 · AI (T-377, 스튜디오 기획 3장 · �
     const panel = screen.getByRole('region', { name: 'AI 편집' })
     expect(within(panel).getByText('무엇을 바꿀까요?')).toBeInTheDocument()
     expect(within(panel).getByRole('button', { name: '따뜻한 말투로' })).toBeDisabled()
+    // 블록이 있는 페이지에는 [AI 로 처음부터 만들기] 입구가 없다 (빈 페이지에만, T-395b)
+    expect(within(panel).queryByRole('button', { name: 'AI 로 처음부터 만들기' })).not.toBeInTheDocument()
     // 블록을 고르기 전에는 페이지 전체 (T-393a)
     expect(within(panel).getByText(/^◎ 페이지 · .* 전체$/)).toBeInTheDocument()
     expect(within(panel).getByRole('button', { name: '이 블록' })).toBeDisabled()
