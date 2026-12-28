@@ -1,4 +1,5 @@
 import { SAVED_DRAFT } from '@/lib/publishStatus'
+import { ReviewBox } from '@/components/design/ReviewNotice'
 import type { FloatingKey } from '@cms/types'
 import { FloatingInspector } from '@/components/design/FloatingInspector'
 import { PopupInspector } from '@/components/design/PopupInspector'
@@ -137,6 +138,7 @@ export function InspectorPanel({ page, sections }: InspectorPanelProps) {
         ) : (
           section && (
             <>
+              <ReviewBox key={`review-${section.id}`} pageId={page.id} section={section} />
               <div
                 role="tablist"
                 aria-label="속성"

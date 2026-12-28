@@ -41,6 +41,7 @@ export function DesignToolbar({ page, version }: DesignToolbarProps) {
   const view = useDesignStore((s) => s.view)
   const setView = useDesignStore((s) => s.setView)
   const setPreviewing = useDesignStore((s) => s.setPreviewing)
+  const select = useDesignStore((s) => s.select)
   const canEdit = useCanEdit()
   const siteName = useAuthStore((s) => s.user?.tenant_name || s.tenantSlug) ?? ''
   const { undo, redo, flush } = useDesignSession(page.id)
@@ -139,7 +140,16 @@ export function DesignToolbar({ page, version }: DesignToolbarProps) {
           <span className="max-[1440px]:hidden">미리보기</span>
         </button>
         {/* 발행 (T-275) — 기다리던 변경을 먼저 저장하고 발행 */}
-        <PublishControls page={page} beforePublish={flush} size="sm" collapseOnMobile withFloating />
+        <PublishControls
+          page={page}
+          beforePublish={flush}
+          size="sm"
+          collapseOnMobile
+          withFloating
+          onIssue={(issue) =>
+            issue.section_id && select({ sectionId: issue.section_id, field: issue.field_key }, 'tree')
+          }
+        />
       </div>
     </header>
   )

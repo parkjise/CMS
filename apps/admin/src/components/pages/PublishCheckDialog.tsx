@@ -13,13 +13,23 @@ interface PublishCheckDialogProps {
   publishing?: boolean
   /** 페이지 말고 함께 공개될 것 — "떠 있는 요소 위치 변경됨" (T-380c) */
   notes?: string[]
+  /** 있으면 [고치기]가 링크 대신 이것을 부른다 — 스튜디오에서 그 블록 고르기 (T-396b) */
+  onIssue?: (issue: CheckIssue) => void
 }
 
 /**
  * 발행 전 검사 결과 (T-276, 페이지 기획서 PM-06) — 오류는 고쳐야 발행되고, 경고는 확인 뒤 발행할 수 있다.
  * 문제마다 그 섹션 편집 화면으로 가는 링크를 둔다.
  */
-export function PublishCheckDialog({ title, check, onPublish, onClose, publishing, notes = [] }: PublishCheckDialogProps) {
+export function PublishCheckDialog({
+  title,
+  check,
+  onPublish,
+  onClose,
+  publishing,
+  notes = [],
+  onIssue,
+}: PublishCheckDialogProps) {
   const blocked = check.errors.length > 0
   const issues = check.errors.length + check.warnings.length
   return (
@@ -39,8 +49,10 @@ export function PublishCheckDialog({ title, check, onPublish, onClose, publishin
             ))}
           </ul>
         )}
-        {blocked && <IssueList label="오류 (발행 막힘)" issues={check.errors} tone="error" />}
-        {check.warnings.length > 0 && <IssueList label="경고" issues={check.warnings} tone="warning" />}
+        {blocked && <IssueList label="오류 (발행 막힘)" issues={check.errors} tone="error" onIssue={onIssue} />}
+        {check.warnings.length > 0 && (
+          <IssueList label="경고" issues={check.warnings} tone="warning" onIssue={onIssue} />
+        )}
         <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">
           <Button type="button" variant="secondary" onClick={onClose}>
             {blocked ? '확인' : '취소'}
@@ -56,7 +68,17 @@ export function PublishCheckDialog({ title, check, onPublish, onClose, publishin
   )
 }
 
-function IssueList({ label, issues, tone }: { label: string; issues: CheckIssue[]; tone: 'error' | 'warning' }) {
+function IssueList({
+  label,
+  issues,
+  tone,
+  onIssue,
+}: {
+  label: string
+  issues: CheckIssue[]
+  tone: 'error' | 'warning'
+  onIssue?: (issue: CheckIssue) => void
+}) {
   const Icon = tone === 'error' ? XCircle : AlertTriangle
   const color = tone === 'error' ? 'text-red-600' : 'text-amber-600'
   return (
@@ -70,11 +92,20 @@ function IssueList({ label, issues, tone }: { label: string; issues: CheckIssue[
               {issue.section_label && <p className="text-xs text-slate-500">{issue.section_label}</p>}
               <p className="text-slate-800">{issue.message}</p>
             </div>
-            {issue.section_id && (
-              <Link to={issueLink(issue)} className="shrink-0 text-xs font-medium text-blue-600 hover:underline">
-                고치기
-              </Link>
-            )}
+            {issue.section_id &&
+              (onIssue ? (
+                <button
+                  type="button"
+                  onClick={() => onIssue(issue)}
+                  className="shrink-0 text-xs font-medium text-blue-600 hover:underline"
+                >
+                  고치기
+                </button>
+              ) : (
+                <Link to={issueLink(issue)} className="shrink-0 text-xs font-medium text-blue-600 hover:underline">
+                  고치기
+                </Link>
+              ))}
           </li>
         ))}
       </ul>

@@ -44,6 +44,8 @@ export type DesignMessageType =
   | 'place'
   // 관리자 → 캔버스: AI 제안 글 미리 보기 (sectionId · field · value, T-393a) — 저장 전 글자만 바꿔 보인다
   | 'text'
+  // 관리자 → 캔버스: 확인 필요 블록 노란 테두리 (value = 섹션 id 목록 JSON, T-396b)
+  | 'review'
 
 export interface DesignMessage {
   source: typeof DESIGN_SOURCE
@@ -78,6 +80,7 @@ const TYPES: ReadonlySet<string> = new Set([
   'move',
   'place',
   'text',
+  'review',
 ])
 
 /** 고친 글자 최대 길이 — 서버 목록 칸 한도(20000)와 같게, 넘으면 받지 않는다 */
@@ -369,4 +372,14 @@ export function templatePalette(doc: Document): string[] {
   }
   probe.remove()
   return out.slice(0, 8)
+}
+
+/** 확인 필요 id 목록 — 관리자가 보낸 JSON, 틀리면 빈 목록 */
+export const reviewIdsOf = (value: string | null | undefined): string[] => {
+  try {
+    const ids: unknown = JSON.parse(value ?? '[]')
+    return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string').slice(0, 200) : []
+  } catch {
+    return []
+  }
 }

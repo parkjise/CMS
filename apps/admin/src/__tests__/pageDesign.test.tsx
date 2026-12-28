@@ -1433,10 +1433,8 @@ describe('발행 · 발행 취소 · 발행 이력 (T-275, PM-06)', () => {
     await user.click(screen.getByRole('button', { name: /^발행(?! 이력)/ }))
     const dialog = await screen.findByRole('dialog', { name: '회사 소개 발행 전 검사' })
     expect(within(dialog).getByText('사진 대체 텍스트(설명)가 비었어요.')).toBeInTheDocument()
-    expect(within(dialog).getByRole('link', { name: '고치기' })).toHaveAttribute(
-      'href',
-      '/admin/pages/about/sections/hero'
-    )
+    // 스튜디오에서는 [고치기]가 다른 화면으로 가지 않고 그 블록을 고른다 (T-396b)
+    expect(within(dialog).getByRole('button', { name: '고치기' })).toBeInTheDocument()
     expect(requests.some((r) => r.url === '/v1/pages/publish')).toBe(false)
     await user.click(within(dialog).getByRole('button', { name: '그래도 발행' }))
     await waitFor(() =>
@@ -2948,5 +2946,109 @@ describe('섹션 위에 얹은 요소 (T-384b, 스튜디오 기획 2장 2번)', 
     await ready()
     expect(await screen.findByText(/지금 디자인\(템플릿\)에서는 아직 쓸 수 없어요/)).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: '섹션 위에 얹기' })).toBeNull()
+  })
+})
+
+describe('확인 필요 표시 · [보기] · [확인했어요] (T-396b, 스튜디오 기획 14.3)', () => {
+  const MENU = section('menu', {
+    label: '대표 메뉴',
+    section_type: 'INTRO',
+    display_order: 1,
+    settings: [setting('intro_text', '파스타 18,000원')],
+    style: { review: ['intro_text'] },
+  })
+  const REVIEWS = section('reviews', {
+    label: '손님 이야기',
+    section_type: 'INTRO',
+    display_order: 2,
+    settings: [setting('intro_text', '맛있어요')],
+    style: { review: ['*'] },
+  })
+  const HIDDEN = section('hidden', { label: '숨긴 블록', is_active: false, display_order: 3, style: { review: ['*'] } })
+
+  it('위쪽 N곳 · [보기] 차례로 · 레이어 점 · 캔버스 테두리 · [확인했어요]', async () => {
+    sections = [HERO, MENU, REVIEWS, HIDDEN]
+    const confirms: unknown[] = []
+    server.use(
+      http.post(`${BASE}/v1/sections/:id/review/confirm`, async ({ params, request }) => {
+        confirms.push({ id: params.id, body: await request.json() })
+        sections = sections.map((s) => (s.id === params.id ? { ...s, style: {} } : s))
+        return HttpResponse.json({ success: true, data: {} })
+      })
+    )
+    const user = userEvent.setup()
+    renderAt('/admin/pages/about/design')
+    const frame = await canvas()
+    const post = vi.spyOn(frame.contentWindow!, 'postMessage')
+    fromCanvas(frame, designMessage('ready'))
+
+    // 숨긴 블록은 공개를 막지 않아 세지 않는다 — 표시는 남는다
+    const bar = await screen.findByRole('status', { name: '확인 필요' })
+    expect(bar).toHaveTextContent('확인 필요 2곳')
+    const tree = screen.getByRole('tree', { name: '페이지 구조' })
+    expect(within(tree).getAllByText('확인 필요')).toHaveLength(3)
+    expect(post).toHaveBeenCalledWith(
+      designMessage('review', null, null, { value: JSON.stringify(['menu', 'reviews', 'hidden']) }),
+      CLIENT
+    )
+
+    await user.click(within(bar).getByRole('button', { name: '보기' }))
+    expect(useDesignStore.getState().selection).toEqual({ sectionId: 'menu', field: 'intro_text' })
+    const box = await screen.findByRole('region', { name: '확인 필요 칸' })
+    expect(box).toHaveTextContent('실제 정보로 고치면 저절로 풀리고')
+    await user.click(within(bar).getByRole('button', { name: '보기' }))
+    expect(useDesignStore.getState().selection).toEqual({ sectionId: 'reviews', field: null })
+    // 끝이면 처음으로
+    await user.click(within(bar).getByRole('button', { name: '보기' }))
+    expect(useDesignStore.getState().selection.sectionId).toBe('menu')
+
+    await user.click(within(screen.getByRole('region', { name: '확인 필요 칸' })).getByRole('button', { name: /확인했어요$/ }))
+    await waitFor(() => expect(confirms).toEqual([{ id: 'menu', body: { field_key: 'intro_text' } }]))
+    expect(await screen.findByText('확인 필요 1곳')).toBeInTheDocument()
+
+    await user.click(within(screen.getByRole('status', { name: '확인 필요' })).getByRole('button', { name: '보기' }))
+    const all = await screen.findByRole('region', { name: '확인 필요 칸' })
+    expect(all).toHaveTextContent('AI 가 예시 글을 넣은 블록이에요')
+    await user.click(within(all).getByRole('button', { name: '블록 전체 (예시 글) 확인했어요' }))
+    await waitFor(() => expect(confirms).toHaveLength(2))
+    expect(confirms[1]).toEqual({ id: 'reviews', body: {} })
+    await waitFor(() => expect(screen.queryByRole('status', { name: '확인 필요' })).toBeNull())
+  })
+
+  it('발행이 막히면 [고치기]가 그 블록을 고른다', async () => {
+    sections = [HERO, MENU]
+    checkResult = {
+      errors: [
+        {
+          level: 'error',
+          code: 'REVIEW_NEEDED',
+          message: '확인 필요 칸이 남았어요: 소개 글. 고치거나 [확인했어요]를 눌러 주세요.',
+          page_key: 'about',
+          section_id: 'menu',
+          section_label: '대표 메뉴',
+          field_key: 'intro_text',
+        },
+      ],
+      warnings: [],
+    }
+    const user = userEvent.setup()
+    renderAt('/admin/pages/about/design')
+    fromCanvas(await canvas(), designMessage('ready'))
+    await user.click(await screen.findByRole('button', { name: /^발행(?! 이력)/ }))
+    const dialog = await screen.findByRole('dialog', { name: '회사 소개 발행 전 검사' })
+    await user.click(within(dialog).getByRole('button', { name: '고치기' }))
+    expect(screen.queryByRole('dialog', { name: '회사 소개 발행 전 검사' })).toBeNull()
+    expect(useDesignStore.getState().selection).toEqual({ sectionId: 'menu', field: 'intro_text' })
+    expect(await screen.findByRole('region', { name: '확인 필요 칸' })).toBeInTheDocument()
+  })
+
+  it('보기 전용 계정은 [확인했어요]가 없다', async () => {
+    sections = [MENU]
+    useAuthStore.setState({ user: { ...useAuthStore.getState().user, role: 'TENANT_VIEWER' } } as never)
+    renderAt('/admin/pages/about/design')
+    fromCanvas(await canvas(), designMessage('ready'))
+    act(() => useDesignStore.getState().select({ sectionId: 'menu', field: null }, 'tree'))
+    expect(await screen.findByRole('region', { name: '확인 필요 칸' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /확인했어요$/ })).toBeNull()
   })
 })
