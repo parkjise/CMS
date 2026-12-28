@@ -1,0 +1,102 @@
+[
+  {
+    "id": "SELECT001",
+    "name": "클린 아웃라인 기본형",
+    "platform": "Dribbble (Untitled UI)",
+    "desc": "깔끔한 아웃라인 트리거와 포커스 링, 체크 아이콘 드롭다운",
+    "label": "문의 유형",
+    "placeholder": "유형을 선택하세요",
+    "accent": "#5340c8",
+    "darkCanvas": false
+  },
+  {
+    "id": "SELECT002",
+    "name": "언더라인 에디토리얼",
+    "platform": "Behance (Design System UI Kit)",
+    "desc": "하단 보더만 남긴 미니멀 언더라인 셀렉트",
+    "label": "선호 지점",
+    "placeholder": "지점을 선택하세요",
+    "accent": "#111827",
+    "darkCanvas": false
+  },
+  {
+    "id": "SELECT003",
+    "name": "검색형 콤보박스",
+    "platform": "Mobbin / Korea Web Design",
+    "desc": "드롭다운 패널 상단에 실시간 검색 입력창을 내장",
+    "label": "진료 과목 / 부서",
+    "placeholder": "검색하여 선택",
+    "accent": "#0f766e",
+    "darkCanvas": false
+  },
+  {
+    "id": "SELECT004",
+    "name": "다중 선택 칩/체크박스",
+    "platform": "Behance / Carbon Design System",
+    "desc": "여러 항목을 동시에 선택하고 트리거 내 태그 칩으로 표시 및 개별 제거",
+    "label": "관심 분야 (복수 선택)",
+    "placeholder": "여러 항목 선택 가능",
+    "accent": "#5340c8",
+    "darkCanvas": false
+  },
+  {
+    "id": "SELECT005",
+    "name": "다크 글로우 SaaS형",
+    "platform": "Uiverse.io",
+    "desc": "딥 다크 서피스 위에 인디고 포커스 글로우와 배지 표시",
+    "label": "워크스페이스 플랜",
+    "placeholder": "플랜 선택",
+    "accent": "#818cf8",
+    "darkCanvas": true
+  },
+  {
+    "id": "SELECT006",
+    "name": "아이콘·보조설명 리치 옵션",
+    "platform": "Dribbble (Product UI)",
+    "desc": "옵션별 보조 설명 2줄과 상태 배지를 함께 노출",
+    "label": "배송/수령 방식",
+    "placeholder": "방식을 선택하세요",
+    "accent": "#2563eb",
+    "darkCanvas": false
+  },
+  {
+    "id": "SELECT007",
+    "name": "네오 브루탈리즘 오프셋",
+    "platform": "Uiverse.io",
+    "desc": "굵은 테두리(2px)와 하드 섀도우가 적용된 개성 있는 셀렉트",
+    "label": "캠페인 테마",
+    "placeholder": "테마 선택",
+    "accent": "#111827",
+    "darkCanvas": false
+  },
+  {
+    "id": "SELECT008",
+    "name": "글라스모피즘 블러",
+    "platform": "Uiverse.io",
+    "desc": "다크 배경 위 반투명 프로스트 글래스 트리거 및 블러 메뉴",
+    "label": "언어 / 지역",
+    "placeholder": "Select Region",
+    "accent": "#38bdf8",
+    "darkCanvas": true
+  },
+  {
+    "id": "SELECT009",
+    "name": "필(Pill) 필터 스코프",
+    "platform": "GDWEB / KRDS",
+    "desc": "둥근 알약형 필터 셀렉트. 선택 시 틴트 강조 및 X 초기화 지원",
+    "label": "정렬 기준",
+    "placeholder": "전체 보기",
+    "accent": "#5340c8",
+    "darkCanvas": false
+  },
+  {
+    "id": "SELECT010",
+    "name": "모바일 바텀시트 대응형",
+    "platform": "Page Flows / Mobbin",
+    "desc": "클릭 시 하단 바텀시트 오버레이로 열리는 터치 최적화 셀렉트",
+    "label": "예약 시간대",
+    "placeholder": "시간대 선택",
+    "accent": "#0284c7",
+    "darkCanvas": false
+  }
+]

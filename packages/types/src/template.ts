@@ -110,6 +110,10 @@ export interface TemplateManifest {
   /** 샘플 콘텐츠·마크업 변경 추적 (샘플 이미지 경로에도 사용) */
   version: string
   pages: TemplatePage[]
+  /** 코드형 템플릿 공용 헤더 ID. 생략하면 전용 헤더 유지 */
+  gnb_variant?: string
+  /** 방문자 로그인 화면 ID. 생략하면 기존 회원 화면 유지 */
+  login_variant?: string
   /** 지원 섹션 타입 — 없는 타입은 렌더링 생략 */
   sections: SectionType[]
   /** theme.ts KEY_MAP 짧은 키 기준 기본 토큰 */

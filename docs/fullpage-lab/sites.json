@@ -1,0 +1,30 @@
+[
+  {
+    "id": "FULLPAGE001",
+    "name": "글로벌 바이오·체외진단 기업 전체페이지",
+    "origin": "웰스바이오 (Wells Bio)",
+    "country": "대한민국",
+    "industry": "바이오 · 체외진단 의료기기",
+    "pageUrl": "https://www.wellsbio.net/",
+    "note": "투명 오버레이 GNB(KR/EN 토글·SHOP) → 3단 탭 히어로 → 비전 스테이트먼트 → 4대 진단 기술 카드 → 다크 비즈니스 3열 → 고객문의/자료실 CTA → 엔딩 배너 → 패밀리사이트 다크 푸터까지 풀페이지 흐름을 독립 브랜드(NovaBio)로 구현",
+    "shots": { "pc": "fp01.jpg", "mobile": "fp01m.jpg" },
+    "brandName": "NovaBio",
+    "visionTitle": "한 생명에 대한 책임감으로 정확한 진단을 만듭니다",
+    "visionSubtitle": "정밀한 데이터와 끊임없는 R&D 투자를 통해 글로벌 의료 현장에 신뢰할 수 있는 진단 기준을 제시합니다.",
+    "accent": "#d9e021"
+  },
+  {
+    "id": "FULLPAGE002",
+    "name": "국민 생활형 AI 플랫폼 전체페이지",
+    "origin": "KT 모두의 AI · 이음큐브",
+    "country": "대한민국",
+    "industry": "IT · AI 플랫폼 서비스",
+    "pageUrl": "https://ax.kt.com/eeumcube",
+    "note": "블러 스티키 GNB → 오로라 그라데이션 프롬프트 히어로 → 카테고리 필터 생활 관심사 카드 → 스플릿 스마트폰 채팅 프리뷰 → 5종 멀티플랫폼 벤토 → 큰 글씨 토글·음성·사진 접근성 섹션 → 런칭 이벤트 → 파트너 그리드 → FAQ 아코디언 → 다크 푸터까지 풀페이지 흐름을 독립 브랜드(링큐브)로 구현",
+    "shots": { "pc": "fp02.jpg", "mobile": "fp02m.jpg" },
+    "brandName": "링큐브",
+    "visionTitle": "모두의 삶마다, 저마다의 답을",
+    "visionSubtitle": "생활 관심사를 해결하고 전국민 AI 사각지대를 해소하는 누구나 쉽게 만나는 서비스예요.",
+    "accent": "#f43f5e"
+  }
+]

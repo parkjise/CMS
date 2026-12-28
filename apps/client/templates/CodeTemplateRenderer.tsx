@@ -1,3 +1,4 @@
+import { isLoginId, type LoginId } from './shared/login/registry'
 import type { PublicBoard } from '@cms/types'
 import { buildCssVarBody } from '@/lib/theme'
 import { latestBoard, latestCount } from '@/lib/latestBoard'
@@ -10,10 +11,13 @@ import { commonStyleCss, commonStyleOf } from './shared/common/commonStyle'
 import { sampleSiteInfo, sampleSiteView } from './shared/sampleSite'
 import { CodeSectionControls } from '@/components/edit/CodeSectionControls'
 import { codeSectionControls } from '@/lib/codeSectionControls'
+import { isGnbId, type GnbId } from './shared/gnb/registry'
 
 const LATEST_NOTICE_COUNT = 4
 
 interface Props {
+  loginVariant?: LoginId
+  gnbVariant?: GnbId
   entry: CodeTemplateEntry
   site: PublicSite
   tenantSlug: string
@@ -46,6 +50,8 @@ interface Props {
  *   미리보기에서는 템플릿 기본 토큰을 그대로 보여준다.
  */
 export async function CodeTemplateRenderer({
+  gnbVariant,
+  loginVariant,
   entry,
   site,
   tenantSlug,
@@ -86,6 +92,35 @@ export async function CodeTemplateRenderer({
       })
     : null
   const overrideBody = preview ? '' : buildCssVarBody(site.template?.css_variables)
+  const navigation = {
+    site: viewSite, tenantSlug, onCustomDomain, pageKey, siteInfo, previewQuery,
+    menuItems: useSample ? null : site.site_settings?.menu_items,
+    menuTree: useSample ? null : site.site_settings?.menu_tree,
+    boards: useSample ? [] : site.boards,
+  }
+  const variant = gnbVariant ?? entry.manifest.gnb_variant
+  const loginId = preview ? loginVariant : member?.page === 'login' ? entry.manifest.login_variant : undefined
+  let loginScreen
+  if (!locked && isLoginId(loginId)) {
+    const design = { variant: loginId, brand: siteInfo.brand_name, logoUrl: siteInfo.logo_url }
+    if (preview) {
+      const { DemoLogin } = await import('./shared/login/DemoLogin')
+      loginScreen = <><p role="note">미리보기 · 실제 계정 정보를 입력하지 마세요.</p><DemoLogin {...design} /></>
+    } else {
+      const { default: MemberProviders } = await import('@/components/member/MemberProviders')
+      const { TenantLogin } = await import('./shared/login/TenantLogin')
+      loginScreen = (
+        <MemberProviders>
+          <TenantLogin {...design} tenantSlug={tenantSlug} onCustomDomain={onCustomDomain} next={member?.query.next} />
+        </MemberProviders>
+      )
+    }
+  }
+  let headerSlot
+  if (isGnbId(variant)) {
+    const { TenantGnb } = await import('./shared/gnb/TenantGnb')
+    headerSlot = <TenantGnb {...navigation} manifest={entry.manifest} variant={variant} />
+  }
 
   return (
     <div data-template={entry.manifest.key} data-template-version={entry.manifest.version}>
@@ -103,19 +138,12 @@ export async function CodeTemplateRenderer({
           }}
         />
       )}
-      <Template
-        site={viewSite}
-        tenantSlug={tenantSlug}
-        onCustomDomain={onCustomDomain}
-        pageKey={pageKey}
+      {loginScreen ?? (<Template
+        {...navigation}
+        headerSlot={headerSlot}
         sections={sections}
-        siteInfo={siteInfo}
         preview={preview}
-        menuItems={useSample ? null : site.site_settings?.menu_items}
-        menuTree={useSample ? null : site.site_settings?.menu_tree}
-        boards={useSample ? [] : site.boards}
         board={board}
-        previewQuery={previewQuery}
         latestNotices={latestNotices}
         latestFrom={latestFrom ? { pageKey: boardPageKey(latestFrom.slug), name: latestFrom.name } : null}
         detailId={detailId}
@@ -124,9 +152,9 @@ export async function CodeTemplateRenderer({
         policy={policy}
         draftToken={draftToken}
         locked={locked}
-      />
+      />)}
       {/* 편집 모드 섹션 위/아래 · 숨기기 (T-308) — 실제 사업체 섹션일 때만 */}
-      {!preview && !locked && <CodeSectionControls sections={codeSectionControls(sections)} />}
+      {!loginScreen && !preview && !locked && <CodeSectionControls sections={codeSectionControls(sections)} />}
     </div>
   )
 }

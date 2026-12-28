@@ -1,0 +1,276 @@
+.tsl-root {
+  --tsl-bg: #ffffff;
+  --tsl-fg: #111827;
+  --tsl-muted: #6b7280;
+  --tsl-accent: #5340c8;
+  --tsl-border: #d1d5db;
+  --tsl-radius: 10px;
+  position: relative;
+  width: 100%;
+  max-width: 340px;
+  font-family: 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+  color: var(--tsl-fg);
+}
+
+.tsl-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.tsl-trigger {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  background: var(--tsl-bg);
+  color: var(--tsl-fg);
+  border: 1.5px solid var(--tsl-border);
+  border-radius: var(--tsl-radius);
+  padding: 0 14px;
+  min-height: 44px;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+}
+
+.tsl-root[data-size='sm'] .tsl-trigger {
+  min-height: 36px;
+  font-size: 13px;
+  padding: 0 12px;
+}
+
+.tsl-root[data-size='lg'] .tsl-trigger {
+  min-height: 52px;
+  font-size: 15px;
+  padding: 0 16px;
+}
+
+.tsl-trigger:focus-visible {
+  outline: none;
+  border-color: var(--tsl-accent);
+  box-shadow: 0 0 0 3px rgba(83, 64, 200, 0.18);
+}
+
+.tsl-trigger:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.tsl-root[data-error='true'] .tsl-trigger {
+  border-color: #dc2626;
+}
+
+.tsl-placeholder {
+  color: var(--tsl-muted);
+}
+
+.tsl-chev {
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+.tsl-root[data-open='true'] .tsl-chev {
+  transform: rotate(180deg);
+}
+
+.tsl-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 40;
+  background: var(--tsl-bg);
+  border: 1px solid rgba(17, 24, 39, 0.12);
+  border-radius: var(--tsl-radius);
+  box-shadow: 0 16px 34px -8px rgba(17, 24, 39, 0.16);
+  padding: 6px;
+  max-height: 250px;
+  overflow-y: auto;
+}
+
+.tsl-opt {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13.5px;
+  padding: 9px 10px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tsl-opt:hover,
+.tsl-opt[data-active='true'] {
+  background: rgba(83, 64, 200, 0.08);
+}
+
+.tsl-opt[aria-selected='true'] {
+  font-weight: 700;
+  color: var(--tsl-accent);
+}
+
+.tsl-opt:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.tsl-help {
+  margin: 5px 0 0;
+  font-size: 12px;
+  color: var(--tsl-muted);
+}
+
+.tsl-err {
+  margin: 5px 0 0;
+  font-size: 12px;
+  color: #dc2626;
+  font-weight: 600;
+}
+
+/* 02: 플로팅 라벨 언더라인 */
+.tsl-v2 .tsl-trigger {
+  border-width: 0 0 1.5px 0;
+  border-radius: 0;
+  padding-inline: 2px;
+  background: transparent;
+}
+.tsl-v2 .tsl-trigger:focus-visible {
+  box-shadow: none;
+  border-bottom-color: var(--tsl-accent);
+}
+
+/* 03: 검색형 콤보박스 */
+.tsl-search-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid rgba(17, 24, 39, 0.08);
+}
+.tsl-search-box input {
+  width: 100%;
+  border: 0;
+  outline: none;
+  font: inherit;
+  font-size: 13px;
+  background: transparent;
+  color: inherit;
+}
+
+/* 04: 다중 선택 칩 */
+.tsl-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding-block: 5px;
+}
+.tsl-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(83, 64, 200, 0.12);
+  color: var(--tsl-accent);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* 05: 다크 글로우 SaaS */
+.tsl-v5 {
+  --tsl-bg: #0f1117;
+  --tsl-fg: #f8fafc;
+  --tsl-muted: #94a3b8;
+  --tsl-accent: #818cf8;
+  --tsl-border: rgba(255, 255, 255, 0.16);
+}
+.tsl-v5 .tsl-menu {
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.55);
+}
+.tsl-v5 .tsl-opt:hover,
+.tsl-v5 .tsl-opt[data-active='true'] {
+  background: rgba(129, 140, 248, 0.16);
+}
+
+/* 07: 네오 브루탈리즘 오프셋 */
+.tsl-v7 .tsl-trigger {
+  border: 2px solid #111827;
+  border-radius: 6px;
+  box-shadow: 4px 4px 0 #111827;
+  background: #fef08a;
+  color: #111827;
+  font-weight: 700;
+}
+.tsl-v7 .tsl-menu {
+  border: 2px solid #111827;
+  border-radius: 6px;
+  box-shadow: 4px 4px 0 #111827;
+}
+
+/* 08: 글라스모피즘 블러 */
+.tsl-v8 .tsl-trigger {
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #ffffff;
+  backdrop-filter: blur(12px);
+}
+.tsl-v8 .tsl-placeholder {
+  color: rgba(255, 255, 255, 0.72);
+}
+.tsl-v8 .tsl-menu {
+  background: rgba(20, 28, 42, 0.88);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(14px);
+}
+
+/* 09: 필 필터 스코프 */
+.tsl-v9 .tsl-trigger {
+  border-radius: 999px;
+  background: #f1f5f9;
+  border-color: transparent;
+}
+.tsl-v9[data-filled='true'] .tsl-trigger {
+  background: rgba(83, 64, 200, 0.12);
+  color: var(--tsl-accent);
+  font-weight: 700;
+}
+
+/* 10: 바텀시트 대응형 */
+.tsl-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(15, 23, 42, 0.45);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.tsl-sheet {
+  width: 100%;
+  max-width: 480px;
+  background: var(--tsl-bg);
+  border-radius: 18px 18px 0 0;
+  padding: 18px 16px 24px;
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tsl-trigger,
+  .tsl-chev {
+    transition: none;
+  }
+}

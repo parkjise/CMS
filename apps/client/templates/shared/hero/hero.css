@@ -1,0 +1,820 @@
+.thr-root {
+  container-type: inline-size;
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
+  overflow: clip;
+  font-family: var(--thr-font-body, var(--font-body, 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Noto Sans KR', sans-serif));
+  color: var(--thr-fg, #ffffff);
+  background: var(--thr-bg, #111111);
+}
+
+.thr-root *,
+.thr-root *::before,
+.thr-root *::after {
+  box-sizing: border-box;
+}
+
+.thr-inner {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: var(--thr-max-w, 1280px);
+  margin-inline: auto;
+  min-width: 0;
+}
+
+.thr-kicker {
+  display: inline-block;
+  margin: 0 0 14px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--thr-accent, #ffffff);
+  animation: thr-fade-up 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.thr-title {
+  margin: 0;
+  font-family: var(--thr-font-heading, var(--font-heading, inherit));
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  animation: thr-fade-up 0.75s 0.08s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.thr-sub {
+  margin: 16px 0 0;
+  font-size: clamp(15px, 1.5cqi, 18px);
+  line-height: 1.65;
+  color: var(--thr-muted, rgba(255, 255, 255, 0.78));
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  animation: thr-fade-up 0.8s 0.16s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.thr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
+  animation: thr-fade-up 0.85s 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes thr-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes thr-shape-float {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+  50% {
+    transform: translate3d(18px, -16px, 0) rotate(8deg) scale(1.06);
+  }
+}
+
+@keyframes thr-shape-morph {
+  0%, 100% {
+    border-radius: 42% 58% 62% 38% / 45% 42% 58% 55%;
+  }
+  50% {
+    border-radius: 60% 40% 38% 62% / 55% 60% 40% 45%;
+  }
+}
+
+@keyframes thr-orbit-spin {
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+@keyframes thr-text-clip {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.thr-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 24px;
+  border-radius: var(--thr-radius, 999px);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: transform 0.2s ease, background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.thr-btn:focus-visible {
+  outline: 2px solid var(--thr-accent, #ffffff);
+  outline-offset: 3px;
+}
+
+.thr-btn--primary {
+  background: var(--thr-accent, #ffffff);
+  color: var(--thr-accent-fg, #111111);
+}
+
+.thr-btn--primary:hover {
+  transform: translateY(-1px);
+  filter: brightness(0.95);
+}
+
+.thr-btn--ghost {
+  background: transparent;
+  border-color: currentColor;
+  color: inherit;
+}
+
+.thr-btn--ghost:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* ── 01: LuxuryFullBleedHero (아난티) ─────────────────────────────────── */
+.thr-v1 {
+  --thr-bg: #161412;
+  --thr-fg: #f8f5f0;
+  --thr-muted: rgba(248, 245, 240, 0.84);
+  --thr-accent: #f8f5f0;
+  --thr-accent-fg: #161412;
+  min-height: clamp(460px, 68vh, 660px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 72px clamp(20px, 5cqi, 64px);
+}
+
+.thr-v1-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.thr-v1-bg img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  animation: thr-kenburns 22s ease-in-out infinite;
+}
+
+.thr-v1-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: radial-gradient(circle at 50% 45%, rgba(16, 14, 12, 0.38), rgba(16, 14, 12, 0.78));
+}
+
+.thr-v1 .thr-title {
+  font-size: var(--thr-title-size, clamp(32px, 4.4cqi, 56px));
+}
+
+.thr-v1 .thr-sub {
+  max-width: 580px;
+  margin-inline: auto;
+}
+
+.thr-v1 .thr-actions {
+  justify-content: center;
+}
+
+.thr-v1-dots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 24px;
+}
+
+.thr-v1-dot {
+  width: 24px;
+  height: 3px;
+  border-radius: 99px;
+  border: 0;
+  padding: 0;
+  background: rgba(255, 255, 255, 0.35);
+  cursor: pointer;
+  transition: width 0.25s ease, background-color 0.25s ease;
+}
+
+.thr-v1-dot[aria-pressed='true'] {
+  width: 40px;
+  background: #ffffff;
+}
+
+.thr-v1-scroll {
+  margin: 34px auto 0;
+  width: 24px;
+  height: 38px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
+  display: flex;
+  justify-content: center;
+  padding-top: 6px;
+}
+
+.thr-v1-scroll span {
+  width: 3px;
+  height: 8px;
+  border-radius: 99px;
+  background: #ffffff;
+  animation: thr-bob 1.8s ease-in-out infinite;
+}
+
+@keyframes thr-bob {
+  0%, 100% { transform: translateY(0); opacity: 0.9; }
+  50% { transform: translateY(8px); opacity: 0.35; }
+}
+
+/* ── 02: ShowcaseCarouselHero (현대자동차그룹) ───────────────────────── */
+.thr-v2 {
+  --thr-bg: #05070c;
+  --thr-fg: #ffffff;
+  --thr-muted: rgba(255, 255, 255, 0.78);
+  --thr-accent: #ffffff;
+  --thr-accent-fg: #05070c;
+  padding: 40px clamp(18px, 4cqi, 48px) 48px;
+}
+
+.thr-v2-stage {
+  position: relative;
+  border-radius: var(--thr-radius, 20px);
+  overflow: hidden;
+  min-height: clamp(360px, 50vh, 480px);
+  background: #141923;
+}
+
+.thr-v2-track {
+  display: flex;
+  height: 100%;
+  min-height: clamp(360px, 50vh, 480px);
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.thr-v2-slide {
+  position: relative;
+  flex: 0 0 100%;
+  width: 100%;
+  min-height: clamp(360px, 50vh, 480px);
+  display: grid;
+  align-items: end;
+}
+
+.thr-v2-slide--fade {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s ease;
+}
+
+.thr-v2-slide--fade.is-active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.thr-v2-slide--zoom {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: scale(1.06);
+  pointer-events: none;
+  transition: opacity 0.65s ease, transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.thr-v2-slide--zoom.is-active {
+  opacity: 1;
+  transform: scale(1);
+  pointer-events: auto;
+}
+
+.thr-v2-slide img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.thr-v2-stage-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(5, 7, 12, 0.12) 0%, rgba(5, 7, 12, 0.86) 100%);
+}
+
+.thr-v2-stage-body {
+  position: relative;
+  z-index: 2;
+  padding: clamp(24px, 4cqi, 44px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.thr-v2 .thr-title {
+  font-size: var(--thr-title-size, clamp(26px, 3.2cqi, 42px));
+}
+
+.thr-v2-controls {
+  position: absolute;
+  right: clamp(20px, 3cqi, 36px);
+  bottom: clamp(20px, 3cqi, 36px);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.thr-v2-arrow {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  background: rgba(5, 7, 12, 0.62);
+  backdrop-filter: blur(6px);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.thr-v2-arrow:hover {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: #ffffff;
+}
+
+.thr-v2-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.thr-v2-tile {
+  position: relative;
+  overflow: hidden;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--thr-muted);
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.thr-v2-tile[aria-pressed='true'] {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.65);
+  color: #ffffff;
+}
+
+.thr-v2-progress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 100%;
+  background: #ffffff;
+  transform-origin: left;
+  animation: thr-progress var(--thr-auto-ms, 4500ms) linear forwards;
+}
+
+@keyframes thr-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* ── 03: HorizonArcHero (JAFCO) ───────────────────────────────────────── */
+.thr-v3 {
+  --thr-bg: #232527;
+  --thr-fg: #f4f5f6;
+  --thr-muted: rgba(244, 245, 246, 0.78);
+  --thr-accent: #9bc4e2;
+  --thr-accent-fg: #111315;
+  padding: 84px clamp(20px, 5cqi, 64px) 64px;
+  text-align: center;
+}
+
+.thr-v3-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.24;
+  filter: saturate(0.5);
+  pointer-events: none;
+}
+
+.thr-v3-arc {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 12%;
+  width: 100%;
+  transform: scaleX(1.4);
+  height: 520px;
+  border-radius: 50% 50% 0 0;
+  background: radial-gradient(ellipse at 50% 0%, rgba(155, 196, 226, 0.34), rgba(35, 37, 39, 0.85) 68%);
+  border-top: 1px solid rgba(155, 196, 226, 0.48);
+  pointer-events: none;
+}
+
+.thr-v3 .thr-title {
+  font-size: var(--thr-title-size, clamp(30px, 3.8cqi, 52px));
+  font-weight: 600;
+  max-width: 18ch;
+  margin-inline: auto;
+}
+
+.thr-v3 .thr-sub {
+  max-width: 540px;
+  margin-inline: auto;
+}
+
+.thr-v3 .thr-actions {
+  justify-content: center;
+}
+
+.thr-v3-stats {
+  margin-top: 48px;
+  padding-top: 24px;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 16px;
+}
+
+.thr-v3-stat-val {
+  display: block;
+  font-size: 24px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.thr-v3-stat-lbl {
+  display: block;
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: var(--thr-muted);
+}
+
+/* ── 04: OversizedDisplayHero (Field Energy) ─────────────────────────── */
+.thr-v4 {
+  --thr-bg: #f8f3ed;
+  --thr-fg: #111111;
+  --thr-muted: #2d2a26;
+  --thr-accent: #111111;
+  --thr-accent-fg: #ffffff;
+  background: radial-gradient(circle at 75% 58%, #f47a38 0%, #ffbe66 42%, var(--thr-bg) 85%);
+  padding: 56px clamp(20px, 5cqi, 64px);
+  min-height: clamp(460px, 65vh, 620px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.thr-v4-shape {
+  position: absolute;
+  right: -6%;
+  top: 10%;
+  width: clamp(220px, 32cqi, 420px);
+  aspect-ratio: 1;
+  background: radial-gradient(circle at 35% 35%, rgba(255, 255, 255, 0.55), rgba(244, 122, 56, 0.38));
+  border: 1px solid rgba(17, 17, 17, 0.14);
+  pointer-events: none;
+  z-index: 1;
+  animation: thr-shape-float 9s ease-in-out infinite, thr-shape-morph 11s ease-in-out infinite;
+}
+
+.thr-v4-ring {
+  position: absolute;
+  right: 12%;
+  bottom: 18%;
+  width: clamp(120px, 16cqi, 210px);
+  aspect-ratio: 1;
+  border-radius: 999px;
+  border: 1.5px dashed rgba(17, 17, 17, 0.25);
+  pointer-events: none;
+  z-index: 1;
+  animation: thr-shape-float 12s 1s ease-in-out infinite reverse;
+}
+
+.thr-v4 .thr-title {
+  font-size: var(--thr-title-size, clamp(38px, 6.4cqi, 88px));
+  font-weight: 800;
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+  max-width: 15ch;
+  animation: thr-text-clip 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.thr-v4-bottom {
+  margin-top: 40px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  padding-top: 24px;
+  border-top: 1px solid rgba(17, 17, 17, 0.22);
+}
+
+.thr-v4-bottom .thr-sub {
+  margin: 0;
+  max-width: 520px;
+}
+
+.thr-v4-bottom .thr-actions {
+  margin-top: 0;
+}
+
+/* ── 05: DarkGlowProductHero (Raycast) ───────────────────────────────── */
+.thr-v5 {
+  --thr-bg: #07080a;
+  --thr-fg: #ffffff;
+  --thr-muted: rgba(255, 255, 255, 0.68);
+  --thr-accent: #ffffff;
+  --thr-accent-fg: #07080a;
+  padding: 72px clamp(20px, 5cqi, 64px) 56px;
+  text-align: center;
+}
+
+.thr-v5-glow {
+  position: absolute;
+  left: 50%;
+  top: -80px;
+  width: min(680px, 95%);
+  height: 400px;
+  background: radial-gradient(circle, rgba(255, 99, 99, 0.36), rgba(94, 106, 210, 0.26) 45%, transparent 72%);
+  pointer-events: none;
+  transition: transform 3.2s cubic-bezier(0.45, 0, 0.55, 1), filter 3.2s ease, opacity 3.2s ease;
+  will-change: transform, filter, opacity;
+}
+
+.thr-v5-orbit {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: clamp(320px, 48cqi, 560px);
+  aspect-ratio: 1;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+  animation: thr-orbit-spin 28s linear infinite;
+}
+
+.thr-v5-orbit::before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #ff6363;
+  box-shadow: 0 0 14px #ff6363;
+}
+
+.thr-v5 .thr-title {
+  font-size: var(--thr-title-size, clamp(34px, 4.8cqi, 64px));
+  max-width: 16ch;
+  margin-inline: auto;
+  background: linear-gradient(180deg, #ffffff 35%, rgba(255, 255, 255, 0.62) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: thr-text-clip 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.thr-v5 .thr-sub {
+  max-width: 540px;
+  margin-inline: auto;
+}
+
+.thr-v5 .thr-actions {
+  justify-content: center;
+}
+
+.thr-v5-card {
+  margin: 32px auto 0;
+  max-width: 460px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  box-shadow: 0 0 40px -12px rgba(255, 99, 99, 0.32);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-decoration: none;
+  color: inherit;
+  text-align: left;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.thr-v5-card:hover {
+  border-color: rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.thr-v5-showcase {
+  margin: 34px auto 0;
+  max-width: 820px;
+  aspect-ratio: 16 / 9;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 28px 60px -20px rgba(0, 0, 0, 0.85);
+}
+
+.thr-v5-showcase img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* ── 06: BioProgressHero (Wells Bio 3단 프로그레스 히어로) ──────────── */
+.thr-v6 {
+  --thr-bg: #0b1622;
+  --thr-fg: #ffffff;
+  --thr-muted: rgba(255, 255, 255, 0.85);
+  --thr-accent: #e2e812;
+  --thr-accent-fg: #111827;
+  min-height: clamp(480px, 60vh, 620px);
+  padding: clamp(64px, 9cqi, 112px) clamp(20px, 5cqi, 64px) 28px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.thr-v6-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.thr-v6-bg img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: opacity 0.5s ease;
+}
+
+.thr-v6-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(95deg, rgba(8, 16, 26, 0.78) 0%, rgba(8, 16, 26, 0.36) 55%, rgba(8, 16, 26, 0.18) 100%);
+}
+
+.thr-v6 .thr-inner {
+  position: relative;
+  z-index: 2;
+  margin-bottom: 36px;
+}
+
+.thr-v6 .thr-title {
+  font-size: var(--thr-title-size, clamp(30px, 4.4cqi, 54px));
+  font-weight: 600;
+  line-height: 1.18;
+  max-width: 18ch;
+}
+
+.thr-v6-tabs {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid rgba(255, 255, 255, 0.42);
+}
+
+.thr-v6-tab {
+  position: relative;
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.62);
+  padding: 18px 8px 6px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-align: center;
+  cursor: pointer;
+}
+
+.thr-v6-tab[aria-pressed='true'] {
+  color: #ffffff;
+}
+
+.thr-v6-tab[aria-pressed='true']::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: #e2e812;
+  transform: translateX(-50%);
+  box-shadow: 0 0 12px rgba(226, 232, 18, 0.8);
+}
+
+@container (max-width: 680px) {
+  .thr-v6-tabs {
+    grid-template-columns: 1fr;
+    border-top: 0;
+    gap: 8px;
+  }
+  .thr-v6-tab {
+    border-top: 1px solid rgba(255, 255, 255, 0.3);
+    text-align: left;
+  }
+  .thr-v6-tab[aria-pressed='true']::before {
+    left: 0;
+    transform: none;
+  }
+}
+
+@container (max-width: 840px) {
+  .thr-v4-top {
+    grid-template-columns: 1fr;
+  }
+}
+
+@container (max-width: 600px) {
+  .thr-v1,
+  .thr-v3,
+  .thr-v4,
+  .thr-v5 {
+    padding-block: 44px;
+    padding-inline: 18px;
+  }
+
+  .thr-v2 {
+    padding: 24px 16px 32px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thr-kicker,
+  .thr-title,
+  .thr-sub,
+  .thr-actions,
+  .thr-v1-bg img,
+  .thr-v1-scroll span,
+  .thr-v2-progress,
+  .thr-v4-shape,
+  .thr-v4-ring,
+  .thr-v5-glow,
+  .thr-v5-orbit {
+    animation: none;
+  }
+
+  .thr-btn,
+  .thr-v2-tile,
+  .thr-v2-track,
+  .thr-v2-slide--fade,
+  .thr-v2-slide--zoom,
+  .thr-v4-media img,
+  .thr-v5-card {
+    transition: none;
+  }
+}

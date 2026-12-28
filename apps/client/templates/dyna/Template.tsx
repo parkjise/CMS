@@ -4,6 +4,8 @@ import { snsShown } from '../shared/snsDisplay'
 // 한글 글꼴 Pretendard — 글자 범위별로 나눈 파일이라 화면에 쓴 글자 묶음만 받는다 (T-314a)
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css'
 import './styles/index.scss'
+import { isSharedSectionId } from '../shared/sections/registry'
+import { TenantSection } from '../shared/sections/TenantSection'
 import { CommonBlock } from '../shared/common/CommonBlock'
 
 
@@ -138,6 +140,7 @@ const toHeaderLinks = (links: MenuLink[]): HeaderLink[] =>
  * 섹션 순서는 매니페스트 페이지 정의를 따른다 (resolvePageSections)
  */
 export default function DynaTemplate({
+  headerSlot,
   site,
   tenantSlug,
   pageKey,
@@ -286,6 +289,10 @@ export default function DynaTemplate({
   ]
 
   const renderBlock = (props: CodeSectionProps): ReactNode => {
+    const variant = getString(props.section.settings, 'section_variant')
+    if (isSharedSectionId(variant)) {
+      return <TenantSection {...props} variant={variant} previewQuery={previewQuery} onCustomDomain={noSlug} />
+    }
     switch (getString(props.section.settings, 'layout')) {
       case 'page-intro':
         return <PageIntro {...props} />
@@ -463,7 +470,7 @@ export default function DynaTemplate({
       {/* 웹폰트 CSS 는 첫 화면을 막지 않게 — 미리 받고 화면을 그린 뒤 적용 (T-125) */}
       <DeferredStylesheets hrefs={FONT_URLS} />
 
-      <Header
+      {headerSlot ?? <Header
         brandName={siteInfo.brand_name}
         logoUrl={siteInfo.logo_url}
         homeHref={hrefFor('home')}
@@ -472,7 +479,7 @@ export default function DynaTemplate({
         tenantSlug={tenantSlug}
         memberEnabled={memberEnabled(site)}
         allMenu={allMenu}
-      />
+      />}
 
       <main className={`main${pageKey === 'home' ? '' : ' main--sub'}`} id="main" tabIndex={-1}>
         {/* 디자인 탭 값 (T-274, G-2) — 섹션을 감싸지 않는 템플릿이라 본문 맨 앞에 모아 둔다(섹션 사이에 두면 '다음 섹션' 규칙이 깨진다) */}
