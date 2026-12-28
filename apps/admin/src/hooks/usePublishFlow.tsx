@@ -2,7 +2,7 @@ import { type ReactNode, useState } from 'react'
 import { toast } from '@cms/ui'
 import { PublishCheckDialog } from '@/components/pages/PublishCheckDialog'
 import type { Page } from '@/hooks/usePages'
-import { type PageCheck, usePublishCheck } from '@/hooks/usePageVersions'
+import { type CheckIssue, type PageCheck, usePublishCheck } from '@/hooks/usePageVersions'
 import { usePublishPages } from '@/hooks/usePublish'
 import { useFloatingLayout, usePublishFloating } from '@/hooks/useFloatingLayout'
 import { usePermissions } from '@/hooks/usePermissions'
@@ -18,7 +18,10 @@ export const FLOATING_CHANGED_NOTE = '떠 있는 요소 위치 변경됨 — 모
 export function usePublishFlow(
   page: Page,
   beforePublish?: () => Promise<boolean>,
-  { withFloating = false }: { withFloating?: boolean } = {}
+  {
+    withFloating = false,
+    onIssue,
+  }: { withFloating?: boolean; onIssue?: (issue: CheckIssue) => void } = {}
 ): { run: () => Promise<void>; busy: boolean; dialog: ReactNode } {
   const publish = usePublishPages()
   const publishCheck = usePublishCheck()
@@ -71,6 +74,13 @@ export function usePublishFlow(
       onClose={() => setCheck(null)}
       publishing={publish.isPending || publishFloating.isPending}
       notes={floatingPending ? [FLOATING_CHANGED_NOTE] : []}
+      onIssue={
+        onIssue &&
+        ((issue: CheckIssue) => {
+          setCheck(null)
+          onIssue(issue)
+        })
+      }
     />
   )
 

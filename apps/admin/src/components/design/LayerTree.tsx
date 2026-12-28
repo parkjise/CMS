@@ -45,6 +45,7 @@ import {
   structureOf,
 } from '@/lib/designTree'
 import { pickErrorMessage } from '@/lib/errorMessages'
+import { reviewMarks } from '@/lib/reviewMarks'
 import { useDesignSessionStore } from '@/stores/designSessionStore'
 import { useDesignStore } from '@/stores/designStore'
 import { useFeatureStore } from '@/stores/featureStore'
@@ -289,6 +290,12 @@ function SectionItem({ node, depth, selection, actions }: ItemProps) {
           <LayoutTemplate className="h-4 w-4 shrink-0" aria-hidden />
           <span className={`truncate ${hidden ? 'text-slate-400 line-through' : ''}`}>{section.label}</span>
           {hidden && <span className="sr-only">숨김</span>}
+          {/* 확인 필요 (T-396b) — AI 가 예시로 둔 가격 · 영업시간 · 후기 등 */}
+          {reviewMarks(section).length > 0 && (
+            <span title="확인 필요 — AI 가 예시로 넣은 정보가 있어요" className="h-2 w-2 shrink-0 rounded-full bg-amber-400">
+              <span className="sr-only">확인 필요</span>
+            </span>
+          )}
           {section.block_id && (
             <span title="공통 블록 — 고치면 이 블록을 쓰는 모든 페이지가 바뀌어요" className="ml-auto shrink-0 text-violet-500">
               <Blocks className="h-3.5 w-3.5" aria-hidden />

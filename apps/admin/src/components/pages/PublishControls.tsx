@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import type { CheckIssue } from '@/hooks/usePageVersions'
 import { ScheduleButton } from '@/components/contents/ScheduleButton'
 import { RequestReviewButton } from '@/components/contents/ReviewBar'
 import { PUBLISH_LOCKED_MESSAGE, usePermissions } from '@/hooks/usePermissions'
@@ -28,6 +29,8 @@ interface PublishControlsProps {
   collapseOnMobile?: boolean
   /** 스튜디오 — 떠 있는 요소 위치 초안도 함께 공개 (T-380c) */
   withFloating?: boolean
+  /** 스튜디오 — 발행 전 검사 [고치기]가 다른 화면으로 가지 않고 그 블록을 고른다 (T-396b) */
+  onIssue?: (issue: CheckIssue) => void
 }
 
 // md 는 공통 Button(md, h-10)과 같은 높이 — [예약 발행] · [검토 요청]이 그 버튼이라 줄이 맞게 (T-342)
@@ -48,11 +51,12 @@ export function PublishControls({
   showVersions = true,
   collapseOnMobile = false,
   withFloating = false,
+  onIssue,
 }: PublishControlsProps) {
   const canEdit = useCanEdit()
   // 승인 흐름(T-286)이면 발행은 발행자 · 관리자만
   const { canPublish } = usePermissions()
-  const flow = usePublishFlow(page, beforePublish, { withFloating })
+  const flow = usePublishFlow(page, beforePublish, { withFloating, onIssue })
   const [historyOpen, setHistoryOpen] = useState(false)
   const pending = needsPublish(page.publish_status)
   const [moreOpen, setMoreOpen] = useState(false)

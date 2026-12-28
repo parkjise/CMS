@@ -6,6 +6,7 @@ import { CanvasEditDialogs } from '@/components/design/CanvasEditDialogs'
 import { CanvasFrame } from '@/components/design/CanvasFrame'
 import { DesignToolbar } from '@/components/design/DesignToolbar'
 import { InspectorPanel } from '@/components/design/InspectorPanel'
+import { ReviewBar } from '@/components/design/ReviewNotice'
 import { LeaveGuard } from '@/components/design/LeaveGuard'
 import { SectionDialogs } from '@/components/design/SectionDialogs'
 import { DesignLibraryModal, LibraryPreviewBar } from '@/components/design/DesignLibrary'
@@ -73,6 +74,7 @@ export function PageDesignPage() {
       ) : (
         <>
           <DesignToolbar page={page} version={draft.data.version} />
+          <ReviewBar sections={draft.data.sections} />
           <div role="tablist" aria-label="편집 칸" className="flex shrink-0 border-b border-slate-200 lg:hidden">
             {PANES.map(({ key, label }) => (
               <button

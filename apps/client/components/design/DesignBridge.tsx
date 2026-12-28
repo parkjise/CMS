@@ -29,6 +29,7 @@ import {
   originOf,
   parseDesignMessage,
   resolveTarget,
+  reviewIdsOf,
   sameTarget,
   targetElements,
   unionBox,
@@ -57,11 +58,19 @@ const boxOf = (target: DesignTarget | null): Box | null =>
 export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBLIC_ADMIN_URL }: Props) {
   const [hover, setHover] = useState<DesignTarget | null>(null)
   const [selected, setSelected] = useState<DesignTarget | null>(null)
-  const [boxes, setBoxes] = useState<{ hover: Box | null; selected: Box | null; flash: Box | null }>({
+  const [boxes, setBoxes] = useState<{
+    hover: Box | null
+    selected: Box | null
+    flash: Box | null
+    review: Box[]
+  }>({
     hover: null,
     selected: null,
     flash: null,
+    review: [],
   })
+  // 확인 필요 블록 (T-396b) — 관리자가 보낸 섹션 id 들, 노란 테두리
+  const [review, setReview] = useState<string[]>([])
 
   const [editable, setEditable] = useState(false)
   // 블록 사이 ＋ (T-378a) — 고칠 수 있을 때만, 마우스 가까운 자리 하나
@@ -160,6 +169,7 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
       const msg = parseDesignMessage(e.data)
       if (msg?.type === 'mode') setEditable(msg.value === 'edit')
       if (msg?.type === 'popup') useDesignCanvas.getState().showPopup(msg.field ?? null)
+      if (msg?.type === 'review') setReview(reviewIdsOf(msg.value))
       if (msg?.type === 'flash' && msg.sectionId) {
         const id = msg.sectionId
         targetElements(document, { sectionId: id, field: null })[0]?.scrollIntoView({
@@ -264,10 +274,13 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
           hover: sameTarget(hover, selected) ? null : boxOf(hover),
           selected: boxOf(selected),
           flash: flash ? boxOf({ sectionId: flash, field: null }) : null,
+          review: review.map((id) => boxOf({ sectionId: id, field: null })).filter((b): b is Box => b !== null),
         }
         return sameBox(prev.hover, next.hover) &&
           sameBox(prev.selected, next.selected) &&
-          sameBox(prev.flash, next.flash)
+          sameBox(prev.flash, next.flash) &&
+          prev.review.length === next.review.length &&
+          prev.review.every((b, i) => sameBox(b, next.review[i]))
           ? prev
           : next
       })
@@ -275,11 +288,14 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
     }
     tick()
     return () => window.cancelAnimationFrame(frame)
-  }, [framed, hover, selected, flash])
+  }, [framed, hover, selected, flash, review])
 
   if (!framed) return null
   return (
     <>
+      {boxes.review.map((box, i) => (
+        <ReviewOutline key={i} box={box} />
+      ))}
       {boxes.hover && <Outline box={boxes.hover} kind="hover" />}
       {boxes.selected && <Outline box={boxes.selected} kind="selected" />}
       {flash && boxes.flash && <Flash sectionId={flash} box={boxes.flash} />}
@@ -298,6 +314,23 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
 const sameBox = (a: Box | null, b: Box | null) =>
   a === b ||
   (!!a && !!b && a.top === b.top && a.left === b.left && a.width === b.width && a.height === b.height)
+
+/** 확인 필요 블록 테두리 (T-396b) — AI 가 예시로 둔 정보가 있는 블록 */
+function ReviewOutline({ box }: { box: Box }) {
+  return (
+    <div
+      aria-hidden
+      data-design-review=""
+      className="pointer-events-none fixed z-[2147483645] rounded-sm outline-dashed outline-2 outline-amber-400"
+      // 위치는 요소마다 달라 계산한 값 그대로
+      style={{ top: box.top, left: box.left, width: box.width, height: box.height }}
+    >
+      <span className="absolute right-1 top-1 rounded bg-amber-400 px-1.5 py-0.5 text-[11px] font-semibold text-amber-950">
+        확인 필요
+      </span>
+    </div>
+  )
+}
 
 function Outline({ box, kind }: { box: Box; kind: 'hover' | 'selected' }) {
   return (

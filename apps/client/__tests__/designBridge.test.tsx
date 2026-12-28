@@ -16,6 +16,7 @@ import {
   targetElements,
   topSections,
   unionBox,
+  reviewIdsOf,
 } from '@/lib/designBridge'
 
 const ADMIN = 'http://admin.test:3001'
@@ -506,6 +507,26 @@ describe('블록 사이 ＋ · 잠긴 영역 · 깜빡임 (T-378a)', () => {
     })
     expect(document.querySelector('[data-design-flash="b"]')).toBeNull()
     vi.useRealTimers()
+  })
+
+  it('review — 확인 필요 블록에 노란 테두리, 풀리면 사라진다 (T-396b)', () => {
+    vi.useFakeTimers()
+    render(<DesignBridge adminUrl={ADMIN} />)
+    fromAdmin(designMessage('review', null, null, { value: JSON.stringify(['a', 'b', 'none']) }))
+    act(() => {
+      vi.advanceTimersByTime(50)
+    })
+    const outlines = document.querySelectorAll('[data-design-review]')
+    expect(outlines).toHaveLength(2)
+    expect(outlines[0].textContent).toBe('확인 필요')
+    fromAdmin(designMessage('review', null, null, { value: '[]' }))
+    act(() => {
+      vi.advanceTimersByTime(50)
+    })
+    expect(document.querySelector('[data-design-review]')).toBeNull()
+    vi.useRealTimers()
+    expect(reviewIdsOf('틀린 값')).toEqual([])
+    expect(reviewIdsOf(JSON.stringify(['a', 3]))).toEqual(['a'])
   })
 
   it('새 메시지 종류도 받는다', () => {

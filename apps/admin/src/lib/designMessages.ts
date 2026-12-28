@@ -30,6 +30,8 @@ export type DesignMessageType =
   | 'place'
   // 관리자 → 캔버스: AI 제안 글 미리 보기 (sectionId · field · value, T-393a)
   | 'text'
+  // 관리자 → 캔버스: 확인 필요 블록 노란 테두리 (value = 섹션 id 목록 JSON, T-396b)
+  | 'review'
 
 export interface DesignMessage {
   source: typeof DESIGN_SOURCE
@@ -61,6 +63,7 @@ const TYPES: ReadonlySet<string> = new Set([
   'move',
   'place',
   'text',
+  'review',
 ])
 
 export const MAX_EDIT_VALUE = 20000

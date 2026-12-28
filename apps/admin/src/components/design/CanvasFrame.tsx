@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { reviewMarks } from '@/lib/reviewMarks'
 import { toast } from '@cms/ui'
 import { useCanEdit } from '@/hooks/useCanEdit'
 import { fieldsOp } from '@/hooks/useDesignEdit'
@@ -623,6 +624,13 @@ function DesignFrame({ device, src, pageId, title, sections, current, onExpired 
     const { selection: now } = useDesignStore.getState()
     if (now.sectionId) post(designMessage('select', now.sectionId, now.field))
   }, [ready, canEdit, movable, post])
+
+  // 확인 필요 블록 노란 테두리 (T-396b) — 다시 그린 뒤에도, 표시가 풀리면 바로
+  const reviewIds = JSON.stringify(sections.filter((s) => reviewMarks(s).length > 0).map((s) => s.id))
+  useEffect(() => {
+    if (!ready) return
+    post(designMessage('review', null, null, { value: reviewIds }))
+  }, [ready, reviewIds, post])
 
   // 고른 팝업을 캔버스에 띄운다 (T-381) — 다시 그린 뒤에도
   const floatingTarget = useDesignStore((s) => s.floatingTarget)
