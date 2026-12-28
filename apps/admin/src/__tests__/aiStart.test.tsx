@@ -101,7 +101,9 @@ beforeEach(() => {
   toastInfo.mockReset()
   useAuthStore.setState({ user: { id: 'u1', role: 'TENANT_ADMIN' } } as never)
   useFeatureStore.setState({ loaded: true, flags: { AI_COPY_SUGGEST: true } } as never)
-  get.mockResolvedValue({ data: { data: usage } })
+  get.mockImplementation((url: string) =>
+    Promise.resolve({ data: { data: url === '/v1/ai/start/build/current' ? null : usage } }),
+  )
 })
 
 const renderPage = () =>
@@ -264,8 +266,9 @@ describe('AI 로 처음 만들기 화면', () => {
     expect(first?.[1]).toMatchObject({
       template_id: 't1',
       pages: [
-        { key: 'home', refs: ['home:1', 'home:0', 'home:3'] },
-        { key: 'location', refs: ['location:0'] },
+        { key: 'home', refs: ['home:1', 'home:0', 'home:3'], review: [] },
+        // 구성안의 확인 필요 표시도 함께 보낸다 (T-397)
+        { key: 'location', refs: ['location:0'], review: ['location:0'] },
       ],
       photos: [],
     })
@@ -319,6 +322,50 @@ describe('AI 로 처음 만들기 화면', () => {
     useAuthStore.setState({ user: { id: 'u2', role: 'TENANT_VIEWER' } } as never)
     renderPage()
     expect(screen.getByText('보기 전용 계정은 홈페이지를 만들 수 없어요.')).toBeInTheDocument()
+  })
+})
+
+describe('검수에서 고친 것 (T-397)', () => {
+  it('만드는 중 새로 고침 — 같은 작업을 찾아 남은 페이지만 이어서, [초안 만들기]는 다시 부르지 않는다', async () => {
+    get.mockImplementation((url: string) =>
+      Promise.resolve({
+        data: { data: url === '/v1/ai/start/build/current' ? job('done', 'pending') : usage },
+      }),
+    )
+    post.mockResolvedValue({ data: { data: job('done', 'done') } })
+    renderPage()
+    expect(await screen.findByText(/만들던 초안을 이어서 만들어요/)).toBeInTheDocument()
+    expect(await screen.findByText('스튜디오 열림')).toBeInTheDocument()
+    expect(post.mock.calls.map(([u]) => u)).toEqual(['/v1/ai/start/build/r1/pages/location'])
+  })
+
+  it('[처음부터 새로 만들기]를 누르면 소개 단계로', async () => {
+    get.mockImplementation((url: string) =>
+      Promise.resolve({
+        data: { data: url === '/v1/ai/start/build/current' ? job('done', 'pending') : usage },
+      }),
+    )
+    post.mockImplementation(() => new Promise(() => {}))
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByRole('button', { name: /처음부터 새로 만들기/ }))
+    expect(await screen.findByLabelText('한 줄 소개')).toBeInTheDocument()
+  })
+
+  it('처음 만들기 횟수를 다 썼으면 소개 단계에서 알리고 [다음]을 막는다', async () => {
+    get.mockImplementation((url: string) =>
+      Promise.resolve({
+        data: {
+          data: url === '/v1/ai/start/build/current' ? null : { ...usage, used: 5, remaining: 0 },
+        },
+      }),
+    )
+    const user = userEvent.setup()
+    renderPage()
+    expect(await screen.findByRole('alert')).toHaveTextContent('이번 달 처음 만들기 횟수를 다 썼어요')
+    await user.type(screen.getByLabelText('한 줄 소개'), '동네 빵집')
+    expect(screen.getByRole('button', { name: '다음' })).toBeDisabled()
+    expect(post).not.toHaveBeenCalled()
   })
 })
 

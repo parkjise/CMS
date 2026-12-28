@@ -6,6 +6,7 @@ import uuid
 import pytest
 from sqlalchemy import select
 
+from app.core.redis import get_redis
 from app.models.template import Template
 from app.services import ai as ai_service
 from app.services import ai_start, ai_start_build
@@ -30,6 +31,18 @@ A_PLUS["pages"]["home"].append(
             "layout": "a-review",
             "title": "손님 이야기",
             "phone": "02-000-0000",
+        },
+    }
+)
+# 목록 안에 가격이 있는 메뉴 블록 (home:4) — 칸 이름엔 사실이 없어도 확인 필요 (T-397)
+A_PLUS["pages"]["home"].append(
+    {
+        "section_type": "CONTENT_BLOCK",
+        "label": "대표 메뉴",
+        "settings": {
+            "layout": "a-menu",
+            "title": "오늘의 메뉴",
+            "dishes": [{"name": "예시 파스타", "price": "24,000"}],
         },
     }
 )
@@ -322,6 +335,72 @@ class TestGuards:
         assert resp.status_code == 422
         assert "다 썼어요" in resp.json()["error"]["message"]
         assert model.calls == 0
+
+
+class TestQaFixes:
+    """T-397 검수에서 찾은 것 — 새로 고침 뒤 이어 만들기 · 확인 필요가 빠지지 않게"""
+
+    async def test_current_job_resumes(
+        self, client, auth_headers, test_tenant, templates, monkeypatch
+    ):
+        _Model(monkeypatch, GOOD)
+        tid = test_tenant["id"]
+        redis = await get_redis()
+        await redis.delete(ai_start_build._current_key(uuid.UUID(tid)))
+        resp = await client.get(f"{URL}/current", headers=auth_headers)
+        assert resp.status_code == 200, resp.text
+        assert resp.json()["data"] is None
+        body = _body(templates["a"])
+        await client.post(URL, json=body, headers=auth_headers)
+        rid = body["request_id"]
+        await client.post(f"{URL}/{rid}/pages/home", headers=auth_headers)
+        # 새로 고침 — 같은 작업을 찾아 남은 페이지만 이어서, 횟수는 그대로 1번
+        resp = await client.get(f"{URL}/current", headers=auth_headers)
+        job = resp.json()["data"]
+        assert job["request_id"] == rid
+        assert [p["status"] for p in job["pages"]] == ["done", "pending"]
+        assert job["usage"]["used"] == 1
+        resp = await client.post(f"{URL}/{rid}/pages/story", headers=auth_headers)
+        assert [p["status"] for p in resp.json()["data"]["pages"]] == ["done", "done"]
+        assert (await _actions(tid)).count(ai_start.ACTION_BUILD) == 1
+        assert (await client.get(f"{URL}/current")).status_code == 401
+
+    async def test_review_from_plan_and_list_facts(
+        self, client, auth_headers, test_tenant, templates, monkeypatch
+    ):
+        answer = {"blocks": {"b1": {"title": "새 소개"}}, "review": {}}
+        _Model(monkeypatch, json.dumps(answer, ensure_ascii=False))
+        body = _body(templates["a"])
+        # 구성안에서 AI 가 '소개'를 확인 필요로 — 목록에 없는 자리는 무시
+        body["pages"] = [
+            {
+                "key": "home",
+                "refs": ["home:1", "home:4"],
+                "review": ["home:1", "home:2"],
+            }
+        ]
+        resp = await client.post(URL, json=body, headers=auth_headers)
+        assert resp.status_code == 200, resp.text
+        rid = body["request_id"]
+        await client.post(f"{URL}/{rid}/pages/home", headers=auth_headers)
+        intro, menu = await _home(test_tenant["id"])
+        assert intro["style"] == {"review": ["*"]}
+        # 메뉴 가격은 예시 그대로 두고 그 목록을 확인 필요로
+        assert menu["style"] == {"review": ["dishes"]}
+        assert "24,000" in menu["settings"]["dishes"]
+
+
+def test_fact_keys_in_lists():
+    keys = ai_start_build._fact_keys(
+        {
+            "title": "제목",
+            "phone": "02",
+            "dishes": [{"name": "파스타", "price": "1"}],
+            "photos": [{"image_url": "/a.jpg"}],
+            "tags": ["a", "b"],
+        }
+    )
+    assert keys == ["dishes", "phone"]
 
 
 class TestStyleKeepsReview:

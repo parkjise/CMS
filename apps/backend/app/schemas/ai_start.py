@@ -116,6 +116,8 @@ class BuildPage(BaseModel):
     key: str = Field(..., min_length=1, max_length=60)
     # 구성안의 블록 자리 "{페이지}:{순서}" — 보일 순서대로
     refs: list[str] = Field(..., min_length=1, max_length=10)
+    # 구성안에서 확인 필요로 보인 블록 자리 — refs 안의 것만 쓴다 (T-397)
+    review: list[str] = Field(default_factory=list, max_length=10)
 
 
 class BuildRequest(BaseModel):

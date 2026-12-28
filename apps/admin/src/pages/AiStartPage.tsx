@@ -14,6 +14,7 @@ import {
   type StartAnswer,
   type StartBrief,
   type StartQuestion,
+  useCurrentBuild,
   useStartBuild,
   useStartPlan,
   useStartQuestions,
@@ -46,7 +47,7 @@ export function AiStartPage() {
   const askPlan = useStartPlan()
   const startBuild = useStartBuild()
   // 같은 [초안 만들기]를 두 번 눌러도 한 번만 (서버가 같은 작업을 돌려준다)
-  const requestId = useRef(crypto.randomUUID())
+  const requestId = useRef<string>(crypto.randomUUID())
 
   const [step, setStep] = useState<Step>(1)
   const [brief, setBrief] = useState<StartBrief>(EMPTY_BRIEF)
@@ -61,6 +62,29 @@ export function AiStartPage() {
   )
   const [confirmSwitch, setConfirmSwitch] = useState(false)
   const [buildError, setBuildError] = useState<string | null>(null)
+  const [resumed, setResumed] = useState(false)
+  const [skipResume, setSkipResume] = useState(false)
+
+  // 만드는 중에 새로 고침 · 창을 닫았다 열면 — 그 작업을 찾아 남은 페이지만 이어서 (T-397)
+  const current = useCurrentBuild(canEdit)
+  const unfinished = current.data && current.data.pages.some((p) => p.status !== 'done')
+  useEffect(() => {
+    if (unfinished && current.data && !job && step === 1 && !skipResume) {
+      requestId.current = current.data.request_id
+      setJob(current.data)
+      setResumed(true)
+      setStep(4)
+    }
+  }, [unfinished, current.data, job, step, skipResume])
+
+  // 이어 만들기 대신 처음부터 — 새 작업이라 [초안 만들기]에서 횟수를 한 번 더 쓴다
+  const startOver = () => {
+    requestId.current = crypto.randomUUID()
+    setSkipResume(true)
+    setResumed(false)
+    setJob(null)
+    setStep(1)
+  }
 
   // 가입할 때 고른 업종을 미리 채운다 — 고객이 고르기 전까지만
   const signupIndustry = usage.data?.industry
@@ -118,7 +142,11 @@ export function AiStartPage() {
         brief,
         answers: list,
         template_id: template.template_id,
-        pages: pages.map((p) => ({ key: p.key, refs: p.blocks.map((b) => b.ref) })),
+        pages: pages.map((p) => ({
+          key: p.key,
+          refs: p.blocks.map((b) => b.ref),
+          review: p.blocks.filter((b) => b.review).map((b) => b.ref),
+        })),
         confirm_switch: confirm,
         photos,
       },
@@ -179,6 +207,7 @@ export function AiStartPage() {
             failed={askQuestions.isError}
             photos={photos}
             onPhotos={setPhotos}
+            usedUp={usage.data?.remaining === 0}
           />
         )}
         {step === 2 && (
@@ -208,7 +237,22 @@ export function AiStartPage() {
             onCancelSwitch={() => setConfirmSwitch(false)}
           />
         )}
-        {step === 4 && job && <StartBuildStep job={job} />}
+        {step === 4 && job && (
+          <>
+            {resumed && (
+              <div
+                role="status"
+                className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-md bg-blue-50 p-3 text-sm text-blue-800"
+              >
+                <span>만들던 초안을 이어서 만들어요. 횟수는 다시 쓰지 않아요.</span>
+                <button type="button" onClick={startOver} className="text-xs underline">
+                  처음부터 새로 만들기 (횟수 1번 더 써요)
+                </button>
+              </div>
+            )}
+            <StartBuildStep job={job} />
+          </>
+        )}
       </div>
 
       <p className="flex items-center gap-1.5 text-xs text-slate-500">
