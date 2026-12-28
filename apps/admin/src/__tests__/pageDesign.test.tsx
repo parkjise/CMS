@@ -2246,6 +2246,95 @@ describe('왼쪽 메뉴 · 페이지 · AI (T-377, 스튜디오 기획 3장 · �
     expect(within(panel).getByText('적용했어요 · 알림의 [되돌리기]를 누르면 모두 되돌려요.')).toBeInTheDocument()
   })
 
+  it('[AI] 사이트 전체 (T-393b) — 다른 페이지 블록까지 페이지 · 블록 수와 목록, [적용]은 그 페이지에 바로 저장 · 알림 [되돌리기] 하나', async () => {
+    useFeatureStore.setState({ loaded: true, flags: { DRAG_SECTION_ORDER: true, AI_COPY_SUGGEST: true } } as never)
+    toastAction.mockClear()
+    const HOME = { ...PAGE, id: 'p-home', page_key: 'home', title: '홈' }
+    const TOP = section('top', { label: '위쪽 제목', page_key: 'home', style: { pc: { gap: 8 } } })
+    server.use(
+      http.get(`${BASE}/v1/pages/p-home/draft`, () =>
+        HttpResponse.json({ success: true, data: { page: HOME, sections: [TOP], version: 1 } }),
+      ),
+      http.put(`${BASE}/v1/sections/top/style`, async ({ request }) => {
+        requests.push({ method: 'PUT', url: '/v1/sections/top/style', body: await request.json() })
+        return HttpResponse.json({ success: true, data: TOP })
+      }),
+      http.post(`${BASE}/v1/ai/studio-edit`, async ({ request }) => {
+        requests.push({ method: 'POST', url: '/v1/ai/studio-edit', body: await request.json() })
+        return HttpResponse.json({
+          success: true,
+          data: {
+            scope: 'site',
+            summary: '제목 블록 위 여백을 넓혔어요',
+            results: [
+              { index: 0, op: 'set_style', ok: true, reason: null, block: 'b1', section_id: 'hero', page_id: PAGE.id, after: { pc: { paddingTop: 80 } } },
+              { index: 1, op: 'set_style', ok: true, reason: null, block: 'b3', section_id: 'top', page_id: 'p-home', after: { pc: { gap: 8, paddingTop: 80 } } },
+              {
+                index: 2,
+                op: 'set_fields',
+                ok: false,
+                reason: '사이트 전체에서는 디자인 · 모양 · 헤더 · 푸터만 바꿔요.',
+                block: 'b1',
+                section_id: null,
+                page_id: null,
+                after: null,
+              },
+            ],
+            ok_count: 2,
+            rejected_count: 1,
+            usage: { used: 3, limit: 20, remaining: 17 },
+            prompt_version: 'studio-site-v1',
+            boards: {},
+            pages: { [PAGE.id]: PAGE.title, 'p-home': '홈' },
+          },
+        })
+      }),
+    )
+    await open()
+    const user = userEvent.setup()
+    await user.click(within(screen.getByRole('toolbar', { name: '캔버스 도구' })).getByRole('button', { name: 'AI' }))
+    const panel = screen.getByRole('region', { name: 'AI 편집' })
+    await user.click(within(panel).getByRole('button', { name: '사이트 전체' }))
+    expect(within(panel).getByText(/^◎ 사이트 전체$/)).toBeInTheDocument()
+    const box = within(panel).getByRole('textbox', { name: 'AI 에게 요청' })
+    expect(box.getAttribute('placeholder')).toMatch(/모든 페이지/)
+    await user.type(box, '모든 페이지 제목 블록 위 여백을 넓게{Enter}')
+
+    const list = await within(panel).findByRole('list', { name: '바뀌는 것' })
+    expect(requests.find((r) => r.url === '/v1/ai/studio-edit')?.body).toEqual({
+      page_id: PAGE.id,
+      scope: 'site',
+      instruction: '모든 페이지 제목 블록 위 여백을 넓게',
+    })
+    expect(within(panel).getByText(/2개 페이지, 블록 2개가 바뀌어요/)).toBeInTheDocument()
+    const pages = within(panel).getByRole('list', { name: '바뀌는 페이지' })
+    expect(pages).toHaveTextContent('회사 소개홈')
+    expect(list).toHaveTextContent('회사 소개 · 메인 배너PC 위 여백기본 → 80px')
+    expect(list).toHaveTextContent('홈 · 위쪽 제목PC 위 여백기본 → 80px')
+    expect(within(panel).getByRole('list', { name: '하지 않은 것' })).toHaveTextContent('사이트 전체에서는')
+    // 지금 페이지만 캔버스 미리 보기
+    expect(useDesignStore.getState().aiPreview).toBe(true)
+
+    await user.click(within(panel).getByRole('button', { name: '적용' }))
+    await waitFor(() => expect(requests.some((r) => r.url === '/v1/sections/top/style')).toBe(true))
+    expect(requests.find((r) => r.url === '/v1/sections/top/style')?.body).toEqual({
+      style: { pc: { gap: 8, paddingTop: 80 } },
+    })
+    await waitFor(() => expect(toastAction).toHaveBeenCalled())
+    const [message, action] = toastAction.mock.calls.at(-1) as [string, { label: string; onClick: () => void }]
+    expect(message).toBe('사이트 전체에 적용했어요 · 페이지 2개')
+    // 다른 페이지는 이 페이지 ⌘Z 에 없다 — 기록을 비우고 알림 하나로
+    expect(useDesignSessionStore.getState().past).toHaveLength(0)
+    expect(within(pages).getByRole('button', { name: '홈' })).toBeInTheDocument()
+
+    // [되돌리기] — 다른 페이지도 처음 값으로
+    requests.length = 0
+    act(() => action.onClick())
+    await waitFor(() =>
+      expect(requests.find((r) => r.url === '/v1/sections/top/style')?.body).toEqual({ style: { pc: { gap: 8 } } }),
+    )
+  })
+
   it('[AI] 말로 꾸미기 — [취소]는 미리 보기를 거두고, [다시 요청]은 요청을 칸에 돌려놓는다 · 실패하면 다시 요청 안내', async () => {
     useFeatureStore.setState({ loaded: true, flags: { DRAG_SECTION_ORDER: true, AI_COPY_SUGGEST: true } } as never)
     let fail = false

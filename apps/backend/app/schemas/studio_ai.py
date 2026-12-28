@@ -23,7 +23,7 @@ class StudioEditRequest(BaseModel):
     # 블록이면 그 블록, 페이지 전체면 고른 블록이 있을 때 그 블록을 먼저 본다 (T-393a)
     section_id: UUID | None = None
     instruction: str = Field(..., min_length=1, max_length=INSTRUCTION_MAX)
-    scope: Literal["block", "page"] = "block"
+    scope: Literal["block", "page", "site"] = "block"
 
     @model_validator(mode="after")
     def _block_needs_section(self) -> Self:
@@ -33,7 +33,7 @@ class StudioEditRequest(BaseModel):
 
 
 class StudioEditResponse(BaseModel):
-    scope: Literal["block", "page"] = "block"
+    scope: Literal["block", "page", "site"] = "block"
     summary: str
     results: list[CommandResult]
     ok_count: int
@@ -42,3 +42,5 @@ class StudioEditResponse(BaseModel):
     prompt_version: str
     # 게시판 연결 명령의 게시판 이름 (id → 이름) — 화면 줄에 이름으로 보인다
     boards: dict[str, str] = Field(default_factory=dict)
+    # 사이트 전체 (T-393b) — AI 에 보낸 페이지 id → 제목, 화면에 영향 페이지 목록으로
+    pages: dict[str, str] = Field(default_factory=dict)

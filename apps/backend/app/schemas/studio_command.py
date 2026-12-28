@@ -141,6 +141,8 @@ class CommandResult(BaseModel):
     reason: str | None = None
     block: str | None = None
     section_id: UUID | None = None
+    # 사이트 전체 말로 꾸미기 (T-393b) — 그 블록이 있는 페이지
+    page_id: UUID | None = None
     # 검사를 통과한 명령의 적용할 값 — 스튜디오가 변경 기록으로 바꾼다
     after: Any = None
 

@@ -398,7 +398,132 @@ class TestPageScope:
         assert model.messages == []
 
 
+class TestSiteScope:
+    """사이트 전체 (T-393b) — 여러 페이지의 디자인 · 모양 · 헤더 · 푸터만"""
+
+    async def _story(self, test_tenant: dict) -> None:
+        # 샘플에 이야기 블록은 있고 페이지 줄이 없다 — 두 번째 페이지로 쓴다
+        await _sql(
+            "INSERT INTO pages (tenant_id, page_key, title, origin, display_order)"
+            " VALUES (:t, 'story', '이야기', 'CUSTOM', 1)",
+            {"t": test_tenant["id"]},
+        )
+
+    async def test_pages_checked_per_page(
+        self, client, auth_headers, two_code_templates, monkeypatch, test_tenant
+    ):
+        page_id, by_type = await _home(client, auth_headers, two_code_templates)
+        await self._story(test_tenant)
+        hero, hero_section = by_type["HERO_SLIDER"]
+        story_alias = f"b{len(by_type) + 1}"
+        looks = {
+            "blocks": {},
+            "header": {
+                "default": "bar",
+                "looks": [{"key": "bar", "label": "기본"}, {"key": "center"}],
+            },
+        }
+        monkeypatch.setattr(section_look, "load_looks", lambda code: looks)
+        model = _Model(
+            monkeypatch,
+            _answer(
+                {"op": "set_style", "block": hero, "style": {"pc": {"gap": 8}}},
+                {
+                    "op": "set_style",
+                    "block": story_alias,
+                    "style": {"pc": {"paddingTop": 80}},
+                },
+                {"op": "set_chrome_look", "part": "header", "look": "center"},
+                {"op": "set_fields", "block": hero, "values": {"title": "x"}},
+                {"op": "insert_block", "section_type": "INTRO"},
+                {"op": "publish"},
+                {"op": "set_style", "block": "b999", "style": {"pc": {"gap": 8}}},
+                summary="제목 블록 여백을 넓혔어요",
+            ),
+        )
+        resp = await client.post(
+            URL,
+            json={
+                "page_id": page_id,
+                "scope": "site",
+                "instruction": "모든 페이지 제목 블록 여백을 넓게",
+            },
+            headers=auth_headers,
+        )
+        assert resp.status_code == 200, resp.text
+        data = resp.json()["data"]
+        assert data["scope"] == "site"
+        assert data["prompt_version"] == "studio-site-v1"
+        results = data["results"]
+        assert [r["ok"] for r in results] == [
+            True,
+            True,
+            True,
+            False,
+            False,
+            False,
+            False,
+        ], results
+        story = data["pages"]
+        assert sorted(story.values()) == ["이야기", "홈"]
+        story_id = next(k for k, v in story.items() if v == "이야기")
+        assert results[0]["page_id"] == page_id
+        assert results[0]["section_id"] == hero_section["id"]
+        assert results[1]["page_id"] == story_id
+        assert results[2]["after"] == {"part": "header", "look": "center"}
+        assert results[3]["reason"] == studio_ai.MSG_SITE_ONLY
+        assert results[4]["reason"] == studio_ai.MSG_SITE_ONLY
+        assert "공개" in results[5]["reason"]
+        assert results[6]["page_id"] is None
+
+        # AI 에는 페이지 · 블록 별명 · 디자인만 — 글 · 진짜 id 는 보내지 않는다
+        human = model.messages[1].content
+        assert '"page": "이야기"' in human
+        assert f'"block": "{story_alias}"' in human
+        assert '"fields"' not in human
+        assert hero_section["id"] not in human
+        assert '"current": true' in human
+
+    async def test_site_too_big(
+        self, client, auth_headers, two_code_templates, monkeypatch
+    ):
+        page_id, _ = await _home(client, auth_headers, two_code_templates)
+        model = _Model(monkeypatch, _answer())
+        monkeypatch.setattr(studio_ai, "SITE_BLOCK_MAX", 1)
+        resp = await client.post(
+            URL,
+            json={"page_id": page_id, "scope": "site", "instruction": "x"},
+            headers=auth_headers,
+        )
+        assert resp.status_code == 400
+        assert resp.json()["error"]["message"] == studio_ai.MSG_SITE_TOO_BIG
+        assert model.messages == []
+
+
 class TestParse:
+    def test_style_without_device_goes_to_pc(self):
+        """실제 AI 가 pc 를 빼먹은 답 (T-393b 확인) — PC 값으로, 기기 칸 값이 먼저"""
+        fixed = studio_ai._fix_style(
+            {
+                "op": "set_style",
+                "block": "b1",
+                "style": {
+                    "paddingTop": 120,
+                    "textAlign": "center",
+                    "pc": {"paddingTop": 40},
+                    "mobile": {"columns": 1},
+                },
+            }
+        )
+        assert fixed["style"] == {
+            "pc": {"paddingTop": 40, "textAlign": "center"},
+            "mobile": {"columns": 1},
+        }
+        same = {"op": "set_style", "block": "b1", "style": {"pc": {"gap": 8}}}
+        assert studio_ai._fix_style(same) is same
+        look = {"op": "set_look", "block": "b1", "look": "x"}
+        assert studio_ai._fix_style(look) is look
+
     def test_parse_answer(self):
         summary, commands = studio_ai.parse_answer(
             '{"summary": " 바꿨어요 ", "commands": [{"op": "set_look"}, 3]}'

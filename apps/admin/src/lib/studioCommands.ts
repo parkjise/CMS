@@ -27,6 +27,8 @@ export interface CommandResult {
   /** 블록 별명 (b1 …) */
   block: string | null
   section_id: string | null
+  /** 사이트 전체 (T-393b) — 그 블록이 있는 페이지 */
+  page_id?: string | null
   /** 검사를 통과한 명령의 적용할 값 */
   after: unknown
 }

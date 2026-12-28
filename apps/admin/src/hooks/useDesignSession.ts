@@ -19,7 +19,8 @@ const BATCH_LIMIT = 50
 
 export class SaveError extends Error {}
 
-async function writeAll(pageId: string, writes: PendingWrites): Promise<void> {
+/** 변경을 서버에 — 사이트 전체 말로 꾸미기가 지금 페이지가 아닌 페이지에 넣을 때도 (T-393b) */
+export async function writeAll(pageId: string, writes: PendingWrites): Promise<void> {
   if (writes.structure) {
     await api.put(`/v1/pages/${pageId}/structure`, { items: writes.structure })
   }
