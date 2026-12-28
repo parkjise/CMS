@@ -128,6 +128,8 @@ class TextStyle(BaseModel):
 
 MOVE_LIMIT = 1440  # px — PC 캔버스 폭, 섹션 밖으로는 스튜디오가 막는다
 MOVE_MAX = 60
+# 확인 필요 칸 수 (T-395)
+REVIEW_MAX = 60
 
 
 class MoveOffset(BaseModel):
@@ -195,6 +197,9 @@ class SectionStyle(BaseModel):
     move: dict[str, FieldMove] | None = None
     place: Place | None = None
     look: str | None = None
+    # 확인 필요 칸 (T-395 처음 만들기 · 14.3) — "*" 는 블록 전체.
+    # 디자인 저장으로는 바뀌지 않는다 (지우기는 T-396 [확인했어요])
+    review: list[str] | None = Field(None, max_length=REVIEW_MAX)
 
     @field_validator("look")
     @classmethod
@@ -252,6 +257,8 @@ class SectionStyle(BaseModel):
                 out["place"] = place
         if self.look:
             out["look"] = self.look
+        if self.review:
+            out["review"] = self.review
         return out
 
 
