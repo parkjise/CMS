@@ -4,9 +4,10 @@
 여기서는 아무것도 만들지 않는다 — 초안 만들기는 T-395.
 """
 
+import uuid
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 DESCRIPTION_MAX = 300
 QUESTION_TEXT_MAX = 60
@@ -101,3 +102,65 @@ class PlanResponse(BaseModel):
     catalogs: dict[str, list[PlanPage]]
     usage: StartUsage
     source: Literal["ai", "rule"]
+
+
+# ─── 초안 만들기 (T-395) ────────────────────────────────────────────
+
+PHOTO_MAX = 10
+URL_MAX = 500
+
+
+class BuildPage(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    key: str = Field(..., min_length=1, max_length=60)
+    # 구성안의 블록 자리 "{페이지}:{순서}" — 보일 순서대로
+    refs: list[str] = Field(..., min_length=1, max_length=10)
+
+
+class BuildRequest(BaseModel):
+    """[초안 만들기] — 같은 request_id 로 다시 보내면 같은 작업 (중복 막기)"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    request_id: uuid.UUID
+    brief: StartBrief
+    answers: list[StartAnswer] = Field(default_factory=list, max_length=QUESTION_MAX)
+    template_id: uuid.UUID
+    pages: list[BuildPage] = Field(..., min_length=1, max_length=7)
+    # 지금과 다른 템플릿이면 고객이 "바로 바뀐다"를 확인했는지
+    confirm_switch: bool = False
+    # 고객이 올린 가게 사진 주소 — 사진 칸에 차례로 (T-395b 화면에서 올린다)
+    photos: list[str] = Field(default_factory=list, max_length=PHOTO_MAX)
+
+    @field_validator("photos")
+    @classmethod
+    def _photos(cls, value: list[str]) -> list[str]:
+        for url in value:
+            if (
+                len(url) > URL_MAX
+                or any(c.isspace() for c in url)
+                or not url.startswith(("https://", "http://", "/"))
+                or url.startswith("//")
+            ):
+                raise ValueError("사진 주소가 올바르지 않아요.")
+        return value
+
+
+BuildStatus = Literal["pending", "done", "failed"]
+
+
+class BuildPageState(BaseModel):
+    key: str
+    title: str
+    status: BuildStatus
+    message: str | None = None
+
+
+class BuildJob(BaseModel):
+    request_id: uuid.UUID
+    template_code: str
+    template_name: str
+    switched: bool
+    pages: list[BuildPageState]
+    usage: StartUsage

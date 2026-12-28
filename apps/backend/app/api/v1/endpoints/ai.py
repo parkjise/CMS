@@ -25,6 +25,8 @@ from app.schemas.ai import (
 )
 from app.schemas.ai_assist import AssistRequest, AssistResponse
 from app.schemas.ai_start import (
+    BuildJob,
+    BuildRequest,
     PlanRequest,
     PlanResponse,
     QuestionsResponse,
@@ -34,7 +36,14 @@ from app.schemas.ai_start import (
 from app.schemas.common import ApiResponse
 from app.schemas.studio_ai import StudioEditRequest, StudioEditResponse
 from app.services import ai as ai_service
-from app.services import ai_assist, ai_report, ai_start, ai_template, studio_ai
+from app.services import (
+    ai_assist,
+    ai_report,
+    ai_start,
+    ai_start_build,
+    ai_template,
+    studio_ai,
+)
 
 router = APIRouter(prefix="/ai", tags=["ai"])
 
@@ -136,6 +145,60 @@ async def start_plan(
     (횟수는 T-395 [초안 만들기]에서). 모델이 답하지 못하면 기본 구성안.
     """
     return ApiResponse.ok(await ai_start.plan(db, tenant_id, current_user, body))
+
+
+@router.post(
+    "/start/build",
+    response_model=ApiResponse[BuildJob],
+    dependencies=_start_feature,
+)
+async def start_build(
+    body: BuildRequest,
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """AI 로 처음 만들기 · [초안 만들기] (T-395a) — 처음 만들기 횟수를 여기서 한 번.
+
+    같은 request_id 로 다시 보내면 같은 작업. 다른 템플릿이면 confirm_switch 뒤에만
+    바꾼다. 구성안 페이지마다 지금 초안을 버전으로 남긴다. 페이지는 따로 만든다.
+    """
+    return ApiResponse.ok(await ai_start_build.start(db, tenant_id, current_user, body))
+
+
+@router.get(
+    "/start/build/{request_id}",
+    response_model=ApiResponse[BuildJob],
+    dependencies=_start_feature,
+)
+async def start_build_status(
+    request_id: UUID,
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """초안 만들기 진행 — 페이지마다 기다림 · 끝 · 실패"""
+    return ApiResponse.ok(await ai_start_build.status_of(db, tenant_id, request_id))
+
+
+@router.post(
+    "/start/build/{request_id}/pages/{page_key}",
+    response_model=ApiResponse[BuildJob],
+    dependencies=_start_feature,
+)
+async def start_build_page(
+    request_id: UUID,
+    page_key: str,
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """구성안 페이지 하나를 초안으로 — 실패한 페이지만 다시 불러도 된다 (횟수 그대로)"""
+    return ApiResponse.ok(
+        await ai_start_build.build_page(
+            db, tenant_id, current_user, request_id, page_key
+        )
+    )
 
 
 @router.post("/assist/{kind}", response_model=ApiResponse[AssistResponse])

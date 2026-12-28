@@ -228,10 +228,12 @@ async def update_style(
     if section is None:
         return None
     # 모양(look)은 '블록 모양 바꾸기'로만 (T-387) — 디자인 저장은 지금 모양을 둔다
-    style = {k: v for k, v in style.items() if k != "look"}
-    look = (section.style or {}).get("look")
-    if look:
-        style["look"] = look
+    # 확인 필요(review)도 디자인 저장으로 바뀌지 않는다 (T-395, 지우기는 T-396)
+    style = {k: v for k, v in style.items() if k not in ("look", "review")}
+    for kept in ("look", "review"):
+        value = (section.style or {}).get(kept)
+        if value:
+            style[kept] = value
     section.style = style
     section.updated_at = datetime.now(UTC)
     await db.commit()

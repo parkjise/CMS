@@ -56,6 +56,8 @@ ACTION_QUESTIONS = "ai_start_questions"
 ACTION_PLAN = "ai_start_plan"
 # T-395 [초안 만들기] — 이것만 처음 만들기 횟수에 든다
 ACTION_BUILD = "ai_start_build"
+# 초안 만들기 페이지마다 (비용 기록만 — 횟수에 들지 않는다)
+ACTION_PAGE = "ai_start_page"
 
 # 14.5 결정 3 — 한 달에 무료 1 · 베이직 2 · 스탠다드 5 · 프리미엄 10번
 # (원가를 본 뒤 조정)
@@ -75,6 +77,7 @@ _REVIEW_TYPES = frozenset({"MAP", "RESERVATION"})
 _REVIEW_WORDS = (
     "후기",
     "리뷰",
+    "손님",
     "가격",
     "요금",
     "비용",
