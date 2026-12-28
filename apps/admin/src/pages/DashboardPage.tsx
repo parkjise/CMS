@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { Eye, MessageCircle, MessageSquare, UserPlus, Users } from 'lucide-react'
+import { AiStartCard } from '@/components/dashboard/AiStartCard'
 import { RecentInquiryList } from '@/components/dashboard/RecentInquiryList'
 import { SampleReminder } from '@/components/dashboard/SampleReminder'
 import { StatCard } from '@/components/dashboard/StatCard'
@@ -65,6 +66,9 @@ export function DashboardPage() {
         <>
           {/* 템플릿 샘플이 남아 있으면 할 일 안내 (기획서 11.8) */}
           <SampleReminder count={stats.data?.sample_count ?? 0} />
+
+          {/* AI 로 처음 만들기 (T-394b) */}
+          <AiStartCard />
 
           {/* 통계 카드 — 회원 기능이 켜져 있으면 신규 회원 카드 추가 (T-115) */}
           <div

@@ -116,7 +116,7 @@ class TestQuestions:
         }
         # 고를 것이 하나뿐이면 직접 쓰는 질문
         assert qs[2]["kind"] == "text"
-        assert data["usage"] == {"used": 0, "limit": 5, "remaining": 5}
+        assert data["usage"]["remaining"] == 5
         # AI 에는 업종 이름 · 소개만 — 사업체 id 는 보내지 않는다
         human = model.messages[1].content
         assert "성수동 이탈리안" in human
@@ -303,13 +303,23 @@ class TestUsage:
         await _fill_usage(test_tenant["id"], 1, "COPY_SUGGEST")
         await _fill_usage(test_tenant["id"], 2, ai_start.ACTION_BUILD)
         resp = await client.get(USAGE, headers=auth_headers)
-        assert resp.json()["data"] == {"used": 2, "limit": 5, "remaining": 3}
+        usage = resp.json()["data"]
+        assert (usage["used"], usage["limit"], usage["remaining"]) == (2, 5, 3)
+        assert usage["industry"] in {
+            None,
+            "HOSPITAL",
+            "PENSION",
+            "RESTAURANT",
+            "STARTUP",
+            "GENERAL",
+        }
         await _sql(
             "UPDATE tenants SET plan_type = 'FREE' WHERE id = :t",
             {"t": test_tenant["id"]},
         )
         resp = await client.get(USAGE, headers=auth_headers)
-        assert resp.json()["data"] == {"used": 2, "limit": 1, "remaining": 0}
+        usage = resp.json()["data"]
+        assert (usage["used"], usage["limit"], usage["remaining"]) == (2, 1, 0)
         assert [ai_start.start_limit(p) for p in ("BASIC", "PREMIUM", None)] == [
             2,
             10,

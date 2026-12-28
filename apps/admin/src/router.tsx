@@ -22,6 +22,8 @@ import {
 // 로그인 화면도 따로 — 폼 라이브러리(react-hook-form · zod)가 다른 화면 첫 로딩에 섞이지 않게 (T-043-B)
 const LoginPage = lazyPage(() => import('@/pages/LoginPage'), 'LoginPage')
 const DashboardPage = lazyPage(() => import('@/pages/DashboardPage'), 'DashboardPage')
+// AI 로 처음 만들기 (T-394b)
+const AiStartPage = lazyPage(() => import('@/pages/AiStartPage'), 'AiStartPage')
 // 페이지 관리 (T-238) — 예전 콘텐츠 편집은 페이지별 [섹션] 탭으로
 const PagesPage = lazyPage(() => import('@/pages/PagesPage'), 'PagesPage')
 const PageDetailPage = lazyPage(() => import('@/pages/PageDetailPage'), 'PageDetailPage')
@@ -117,6 +119,7 @@ const ForbiddenPage = lazyPage(() => import('@/pages/ForbiddenPage'), 'Forbidden
 const ROUTE_PAGES: [RegExp, LazyPage][] = [
   [/^\/login\/?$/, LoginPage],
   [/^\/admin\/dashboard\/?$/, DashboardPage],
+  [/^\/admin\/ai-start\/?$/, AiStartPage],
   [/^\/admin\/pages\/?$/, PagesPage],
   [/^\/admin\/pages\/[^/]+\/sections\/[^/]+\/?$/, SectionEditorPage],
   [/^\/admin\/pages\/[^/]+\/?$/, PageDetailPage],
@@ -199,6 +202,10 @@ export const router = createBrowserRouter([
           {
             path: '/admin/dashboard',
             element: withSuspense(<DashboardPage />),
+          },
+          {
+            path: '/admin/ai-start',
+            element: withFeature('AI_COPY_SUGGEST', <AiStartPage />),
           },
           {
             path: '/admin/pages',

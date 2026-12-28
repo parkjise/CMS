@@ -172,7 +172,15 @@ async def start_usage(db: AsyncSession, tenant_id: uuid.UUID) -> StartUsage:
     tenant = await ai_service._get_tenant(db, tenant_id)
     limit = start_limit(tenant.plan_type)
     used = await start_used(db, tenant_id)
-    return StartUsage(used=used, limit=limit, remaining=max(limit - used, 0))
+    kind = (tenant.template_type or "").upper()
+    return StartUsage.model_validate(
+        {
+            "used": used,
+            "limit": limit,
+            "remaining": max(limit - used, 0),
+            "industry": kind if kind in _INDUSTRY_LABEL else None,
+        }
+    )
 
 
 def _brief(brief: StartBrief, answers: list[StartAnswer] | None = None) -> str:

@@ -195,6 +195,9 @@ export function breadcrumbsFor(pathname: string) {
     return [{ label: '게시판', to: '/admin/boards' }, { label: '게시글 관리' }]
   if (pathname === '/admin/posts/reports')
     return [{ label: '게시판', to: '/admin/boards' }, { label: '신고된 글' }]
+  // AI 로 처음 만들기 (T-394b) — 메뉴에 없고 대시보드에서 들어온다
+  if (pathname === '/admin/ai-start')
+    return [{ label: '대시보드', to: '/admin/dashboard' }, { label: 'AI 로 홈페이지 만들기' }]
   // 펼침 메뉴 안으로 옮긴 화면 (SNS 설정 · 방문자 분석 · 월간 리포트, T-383) — 묶음 이름 / 화면 이름
   if (!base) {
     const group = ADMIN_NAVIGATION.find((item) =>
