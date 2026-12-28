@@ -42,6 +42,8 @@ export type DesignMessageType =
   | 'move'
   // 캔버스 → 관리자: 섹션 위에 얹은 요소 자리 (sectionId, value = {x, y, w?, h?, device} JSON, T-384b)
   | 'place'
+  // 관리자 → 캔버스: AI 제안 글 미리 보기 (sectionId · field · value, T-393a) — 저장 전 글자만 바꿔 보인다
+  | 'text'
 
 export interface DesignMessage {
   source: typeof DESIGN_SOURCE
@@ -75,6 +77,7 @@ const TYPES: ReadonlySet<string> = new Set([
   'popup',
   'move',
   'place',
+  'text',
 ])
 
 /** 고친 글자 최대 길이 — 서버 목록 칸 한도(20000)와 같게, 넘으면 받지 않는다 */

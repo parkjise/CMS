@@ -170,6 +170,13 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
         window.clearTimeout(flashTimer.current)
         flashTimer.current = window.setTimeout(() => setFlash(null), 1600)
       }
+      // AI 제안 글 미리 보기 (T-393a) — 글자만 바꾼다(서식은 빼고). 거두면 관리자가 캔버스를 다시 그린다
+      if (msg?.type === 'text' && msg.sectionId && msg.field) {
+        for (const el of targetElements(document, { sectionId: msg.sectionId, field: msg.field })) {
+          // 목록 안 칸(field.0.title)은 빼고 그 칸만
+          if (el.getAttribute('data-field') === msg.field) el.textContent = msg.value ?? ''
+        }
+      }
       if (msg?.type === 'style' && msg.sectionId) {
         let style: unknown = null
         try {

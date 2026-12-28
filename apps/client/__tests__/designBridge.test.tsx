@@ -146,6 +146,34 @@ describe('DesignBridge 캔버스 (T-269)', () => {
     expect(scroll).toHaveBeenCalledTimes(1)
   })
 
+  it('AI 제안 글 미리 보기 (T-393a) — 관리자 주소에서 온 것만, 그 칸 글자만 바꾼다(목록 안 칸은 그대로)', () => {
+    render(<DesignBridge adminUrl={ADMIN} />)
+    const text = (sectionId: string, field: string, value: string) =>
+      act(() => {
+        window.dispatchEvent(
+          new MessageEvent('message', {
+            origin: ADMIN,
+            data: designMessage('text', sectionId, field, { value }),
+          }),
+        )
+      })
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          origin: 'http://evil.test',
+          data: designMessage('text', 's1', 'main_title', { value: '해킹' }),
+        }),
+      )
+    })
+    expect(document.querySelector('h2')!.textContent).toBe('제목')
+    text('s1', 'main_title', '<b>새 제목</b>')
+    // HTML 로 읽지 않고 글자 그대로
+    expect(document.querySelector('h2')!.textContent).toBe('<b>새 제목</b>')
+    expect(document.querySelector('h2 b')).toBeNull()
+    text('s2', 'slides', '바뀜')
+    expect(document.querySelector('[data-field="slides.0.title"]')!.textContent).toBe('슬라이드 1')
+  })
+
   it('시간이 지난 미리보기는 expired 를 보낸다', () => {
     render(<DesignBridge adminUrl={ADMIN} expired />)
     expect(postMessage).toHaveBeenCalledWith(designMessage('expired'), ADMIN)

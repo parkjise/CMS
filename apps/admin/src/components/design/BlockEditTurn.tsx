@@ -39,7 +39,7 @@ export function BlockEditTurn({ turn, onToggle, onApply, onCancel, onRetry }: Bl
       </p>
       {turn.status === 'pending' ? (
         <p className="text-xs text-slate-500" role="status">
-          블록을 살펴보고 있어요…
+          {turn.scope === 'page' ? '페이지를 살펴보고 있어요…' : '블록을 살펴보고 있어요…'}
         </p>
       ) : turn.status === 'failed' ? (
         <p className="text-xs text-rose-600">{turn.error}</p>
@@ -61,6 +61,9 @@ export function BlockEditTurn({ turn, onToggle, onApply, onCancel, onRetry }: Bl
                       className="mt-0.5 accent-[#7b61ff]"
                     />
                     <span className="flex-1">
+                      {turn.scope === 'page' && (
+                        <span className="block text-[11px] text-slate-500">{row.group}</span>
+                      )}
                       <b className="font-medium text-slate-900">{row.label}</b>
                       <span className="block text-xs text-slate-600">
                         {row.before} → <b className="font-semibold text-[#5b45d6]">{row.after}</b>
@@ -109,11 +112,17 @@ export function BlockEditTurn({ turn, onToggle, onApply, onCancel, onRetry }: Bl
           )}
           {open && rows.length > 0 && (
             <p className="mt-1.5 text-[11px] text-slate-500">
-              디자인 · 모양은 캔버스에 미리 보이는 중이에요. 바뀐 글은 [적용]하면 캔버스에 보여요.
+              {turn.scope === 'page'
+                ? '글 · 디자인 · 모양은 캔버스에 미리 보이는 중이에요. 새 블록 · 순서 · 숨기기는 [적용]하면 보여요.'
+                : '글 · 디자인 · 모양은 캔버스에 미리 보이는 중이에요.'}
             </p>
           )}
           {turn.status === 'applied' && (
-            <p className="mt-1.5 text-[11px] text-slate-500">적용했어요 · ⌘Z 한 번이면 모두 되돌려요.</p>
+            <p className="mt-1.5 text-[11px] text-slate-500">
+              {turn.undoByToast
+                ? '적용했어요 · 알림의 [되돌리기]를 누르면 모두 되돌려요.'
+                : '적용했어요 · ⌘Z 한 번이면 모두 되돌려요.'}
+            </p>
           )}
           {turn.status === 'cancelled' && rows.length > 0 && (
             <p className="mt-1.5 text-[11px] text-slate-500">넣지 않았어요.</p>

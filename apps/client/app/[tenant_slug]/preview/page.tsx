@@ -15,7 +15,7 @@ import { Navbar } from '@/components/layout/Navbar'
 import { Footer } from '@/components/layout/Footer'
 import { PreviewBanner } from '@/components/preview/PreviewBanner'
 import { DesignBridge } from '@/components/design/DesignBridge'
-import { parseLookPreview, withLookPreview } from '@/lib/lookPreview'
+import { parseLookPreviews, withLookPreviews } from '@/lib/lookPreview'
 import { PreviewDeviceFrame, PreviewDeviceSwitch } from '@/components/preview/PreviewDevices'
 import { previewDevice } from '@/lib/previewDevice'
 import { CodeTemplateRenderer } from '@/templates/CodeTemplateRenderer'
@@ -253,7 +253,7 @@ interface DraftProps {
 async function SectionDraftPreview({ tenantSlug, token, pageKey, detailId, query, design, look }: DraftProps) {
   const fetched = await fetchSectionDraft(tenantSlug, token)
   // 스튜디오에서 모양 카드에 마우스를 올린 동안만 — 저장하지 않는다 (T-388b)
-  const draftSite = fetched ? withLookPreview(fetched, parseLookPreview(look)) : fetched
+  const draftSite = fetched ? withLookPreviews(fetched, parseLookPreviews(look)) : fetched
   // 편집기 캔버스는 배너 대신 선택 연결 (T-269)
   const banner = design ? <DesignBridge /> : <PreviewBanner draft />
   if (!draftSite) {

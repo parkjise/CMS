@@ -22,6 +22,23 @@ export function parseLookPreview(raw: string | undefined): LookPreview | null {
   return { target, look }
 }
 
+/**
+ * 여러 개 — `look=a:list,header:center` (T-393a AI 제안 미리 보기). 모양 이름에는 쉼표가 없다.
+ * 하나도 못 읽으면 빈 목록
+ */
+export function parseLookPreviews(raw: string | undefined): LookPreview[] {
+  if (!raw) return []
+  return raw
+    .split(',')
+    .slice(0, 20)
+    .map((part) => parseLookPreview(part))
+    .filter((p): p is LookPreview => p !== null)
+}
+
+export function withLookPreviews(site: PublicSite, previews: LookPreview[]): PublicSite {
+  return previews.reduce((out, preview) => withLookPreview(out, preview), site)
+}
+
 export function withLookPreview(site: PublicSite, preview: LookPreview | null): PublicSite {
   if (!preview) return site
   if (preview.target === 'header' || preview.target === 'footer') {

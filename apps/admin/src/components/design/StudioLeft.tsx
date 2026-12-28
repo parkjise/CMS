@@ -113,7 +113,7 @@ export function StudioLeft({ page, sections }: StudioLeftProps) {
             {leftPanel === 'layers' && <LayerTree page={page} sections={sections} />}
             {leftPanel === 'media' && <MediaPanel pageId={page.id} sections={sections} />}
             {leftPanel === 'ai' && (
-              <AiPanel pageId={page.id} pageTitle={page.title} sections={sections} />
+              <AiPanel page={page} sections={sections} />
             )}
             {leftPanel === 'admin' && <AdminLinksPanel />}
           </div>

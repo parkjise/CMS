@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseLookPreview, withLookPreview } from '@/lib/lookPreview'
+import { parseLookPreview, parseLookPreviews, withLookPreview, withLookPreviews } from '@/lib/lookPreview'
 import type { PublicSite } from '@/lib/publicSite.types'
 
 // T-388b 스튜디오 모양 미리 보기 — 캔버스 주소 look=대상:모양 을 이번 그림에만 덮는다
@@ -35,5 +35,17 @@ describe('모양 미리 보기', () => {
     expect(out.site_settings?.floating_layout?.chrome).toEqual({ footer: 'simple', header: 'center' })
     const bare = withLookPreview({ ...site, site_settings: null }, { target: 'footer', look: 'simple' })
     expect(bare.site_settings?.floating_layout?.chrome).toEqual({ footer: 'simple' })
+  })
+
+  it('여러 개 (T-393a AI 제안) — 쉼표로, 틀린 것만 빼고 차례로 덮는다', () => {
+    expect(parseLookPreviews('a:list,header:center,bad')).toEqual([
+      { target: 'a', look: 'list' },
+      { target: 'header', look: 'center' },
+    ])
+    expect(parseLookPreviews(undefined)).toEqual([])
+    const out = withLookPreviews(site, parseLookPreviews('a:list,header:center'))
+    expect(out.sections[0].style).toEqual({ pc: { gap: 8 }, look: 'list' })
+    expect(out.site_settings?.floating_layout?.chrome).toEqual({ footer: 'simple', header: 'center' })
+    expect(withLookPreviews(site, [])).toBe(site)
   })
 })
