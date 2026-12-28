@@ -2800,8 +2800,9 @@ describe('섹션 위에 얹은 요소 (T-384b, 스튜디오 기획 2장 2번)', 
     const region = await screen.findByRole('region', { name: '위치' })
     expect(within(region).getByText('X 600 · Y 80 · 폭 360')).toBeInTheDocument()
     await user.click(screen.getByRole('radio', { name: /^모바일$/ }))
+    // 기기를 바꾼 뒤 다시 그려질 때까지 — 느린 CI 에서 앞 기기 글을 읽지 않게
+    expect(await screen.findByText(/휴대폰에서 따로 놓음/)).toBeInTheDocument()
     const mobile = screen.getByRole('region', { name: '위치' })
-    expect(within(mobile).getByText(/휴대폰에서 따로 놓음/)).toBeInTheDocument()
     await user.click(within(mobile).getByRole('button', { name: 'PC 배치 따르기' }))
     expect(lastOp()?.after).toEqual({ place: { pc: { x: 600, y: 80, w: 360 } } })
   })
