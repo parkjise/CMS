@@ -92,7 +92,7 @@ MSG_LINK_TRASHED = "휴지통에 있는 페이지로 가는 링크예요: {path}
 MSG_LINK_PRIVATE = "비공개 페이지로 가는 링크예요: {path}"
 MSG_ALT_MISSING = "사진 대체 텍스트(설명)가 비었어요."
 # 확인 필요 (T-396) — AI 가 예시로 둔 가격 · 영업시간 · 주소 · 후기 등
-MSG_REVIEW = "확인 필요 칸이 남았어요: {field}. 고치거나 [확인했어요]를 눌러 주세요."
+MSG_REVIEW = "확인 필요 칸이 남았어요{field}. 고치거나 [확인했어요]를 눌러 주세요."
 MSG_REVIEW_BLOCK = (
     "AI 가 예시 글을 넣은 블록이에요. 확인하고 [확인했어요]를 눌러 주세요."
 )
@@ -426,8 +426,10 @@ def _check_section(
         if mark == REVIEW_ALL:
             add(ERROR, CODE_REVIEW, MSG_REVIEW_BLOCK)
         else:
-            name = FIELD_NAMES.get(mark, mark)
-            add(ERROR, CODE_REVIEW, MSG_REVIEW.format(field=name), mark)
+            # 칸 이름을 모르면 영어 열쇠 대신 빼고 — 블록 이름은 따로 보인다
+            known = FIELD_NAMES.get(mark)
+            where = f": {known}" if known else ""
+            add(ERROR, CODE_REVIEW, MSG_REVIEW.format(field=where), mark)
 
     # 사진 대체 텍스트
     for key in _missing_alt(section.section_type, values):

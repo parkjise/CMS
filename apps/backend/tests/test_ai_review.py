@@ -71,6 +71,8 @@ class TestReview:
         by_field = {e["field_key"]: e for e in data["errors"]}
         assert by_field["body"]["section_label"] == "영업 안내 띠"
         assert "확인 필요" in by_field["body"]["message"]
+        # 모르는 칸 이름(영어 열쇠)은 문구에 넣지 않는다
+        assert "section_title" not in by_field["section_title"]["message"]
         assert by_field[None]["section_id"] == reviews
         await _save_title(client, auth_headers, sid, "고친 제목")
         blocked = await _publish(client, auth_headers)
