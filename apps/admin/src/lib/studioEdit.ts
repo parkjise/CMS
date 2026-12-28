@@ -21,7 +21,7 @@ import { TEXT_FONT_OPTIONS } from '@/lib/textStyle'
  * 블록 넣기 · 헤더 · 푸터는 서버 · 사이트 설정에 바로 넣고 알림 [되돌리기]로 함께 돌린다.
  */
 export interface StudioEditResponse {
-  scope?: 'block' | 'page'
+  scope?: 'block' | 'page' | 'site'
   summary: string
   results: CommandResult[]
   ok_count: number
@@ -30,6 +30,8 @@ export interface StudioEditResponse {
   prompt_version: string
   /** 게시판 id → 이름 */
   boards?: Record<string, string>
+  /** 사이트 전체 — 페이지 id → 제목 */
+  pages?: Record<string, string>
 }
 
 export interface InsertPlan {
@@ -42,6 +44,8 @@ export interface InsertPlan {
 
 interface RowBase {
   id: string
+  /** 사이트 전체 (T-393b) — 그 블록이 있는 페이지 */
+  pageId?: string
   /** 바뀌는 블록 — 넣을 블록 · 헤더 · 푸터는 null */
   sectionId: string | null
   /** 목록에서 묶어 보일 이름 (블록 이름 · 새 블록 · 사이트 전체) */

@@ -1,20 +1,26 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from 'react-router'
 import { ArrowUp, Sparkles } from 'lucide-react'
 import { toast } from '@cms/ui'
 import { BlockEditTurn } from '@/components/design/BlockEditTurn'
 import { useAiUsage } from '@/hooks/useAiUsage'
 import { useCanEdit } from '@/hooks/useCanEdit'
 import { fieldsOp } from '@/hooks/useDesignEdit'
-import { useDesignSession } from '@/hooks/useDesignSession'
+import { useDesignSession, writeAll } from '@/hooks/useDesignSession'
 import { useFloatingEditor } from '@/hooks/useFloatingLayout'
 import { useLibraryInsert } from '@/hooks/useLibraryInsert'
 import type { Page } from '@/hooks/usePages'
-import { type DraftSection, type PageDraft, pageDraftKey } from '@/hooks/usePageDraft'
+import {
+  type DraftSection,
+  type PageDraft,
+  fetchPageDraft,
+  pageDraftKey,
+} from '@/hooks/usePageDraft'
 import { useTemplateLooks } from '@/hooks/useTemplateLooks'
 import { INSTRUCTION_MAX, TONES, copyFields } from '@/lib/aiCopy'
 import { api } from '@/lib/api'
-import { type DesignOp, reverseOp } from '@/lib/designOps'
+import { type DesignOp, EMPTY_WRITES, addWrites, reverseOp } from '@/lib/designOps'
 import { pickErrorMessage } from '@/lib/errorMessages'
 import { fieldLabel } from '@/lib/fieldLabels'
 import { lookKindOf } from '@/lib/looks'
@@ -29,6 +35,7 @@ import {
   changeRows,
   textPreviews,
 } from '@/lib/studioEdit'
+import { useDesignSessionStore } from '@/stores/designSessionStore'
 import { useDesignStore } from '@/stores/designStore'
 import { useFeatureStore } from '@/stores/featureStore'
 
@@ -37,7 +44,15 @@ interface AiPanelProps {
   sections: DraftSection[]
 }
 
-type Scope = 'block' | 'page'
+type Scope = 'block' | 'page' | 'site'
+
+/** 사이트 전체 (T-393b) — 지금 페이지가 아닌 페이지의 블록 */
+interface OtherPage {
+  id: string
+  title: string
+  pageKey: string
+  sections: DraftSection[]
+}
 
 interface CopyTurn {
   kind: 'copy'
@@ -62,6 +77,8 @@ export interface BlockTurn {
   bases?: DraftSection[]
   /** 블록 넣기 · 헤더 · 푸터가 있어 알림 [되돌리기]로 돌린다 (⌘Z 기록이 비워진다) */
   undoByToast?: boolean
+  /** 사이트 전체 — 다른 페이지 초안 (목록 · 적용용, 캔버스 미리 보기는 지금 페이지만) */
+  others?: OtherPage[]
   summary?: string
   rows?: ChangeRow[]
   rejected?: CommandResult[]
@@ -80,6 +97,7 @@ class SaveFirstError extends Error {}
 
 const editLabel = (turn: BlockTurn, pageTitle: string) => {
   const one = turn.scope === 'block' ? turn.bases?.find((s) => s.id === turn.sectionId) : undefined
+  if (turn.scope === 'site') return 'AI 말로 꾸미기 — 사이트 전체'
   return `AI 말로 꾸미기 — ${one ? one.label : `${pageTitle} 전체`}`
 }
 const PART_LABEL = { header: '헤더', footer: '푸터' } as const
@@ -95,6 +113,7 @@ export function AiPanel({ page, sections }: AiPanelProps) {
   const pageId = page.id
   const pageTitle = page.title
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
   const enabled = useFeatureStore((s) => s.isEnabled('AI_COPY_SUGGEST'))
   const canEdit = useCanEdit()
   const usage = useAiUsage()
@@ -126,9 +145,12 @@ export function AiPanel({ page, sections }: AiPanelProps) {
   const [scopeChoice, setScopeChoice] = useState<Scope | null>(null)
 
   // 글 칸을 골랐으면 문구 3개, 블록만 골랐으면 말로 꾸미기
-  const copyMode = Boolean(section && selection.field && fields.some((f) => f.field_key === selection.field))
+  const copyMode = Boolean(
+    section && selection.field && fields.some((f) => f.field_key === selection.field)
+  )
   // 블록을 골랐으면 [이 블록], 아니면 [이 페이지 전체] — 사용자가 고르면 그대로
-  const scope: Scope = !section ? 'page' : (scopeChoice ?? 'block')
+  const scope: Scope =
+    scopeChoice === 'site' ? 'site' : !section ? 'page' : (scopeChoice ?? 'block')
   const mode: 'copy' | Scope = copyMode && scope === 'block' ? 'copy' : scope
   useEffect(() => setScopeChoice(null), [selection.sectionId])
 
@@ -144,7 +166,9 @@ export function AiPanel({ page, sections }: AiPanelProps) {
   }, [turns])
 
   const updateTurn = (id: number, patch: Partial<BlockTurn>) =>
-    setTurns((list) => list.map((t) => (t.id === id && t.kind === 'block' ? { ...t, ...patch } : t)))
+    setTurns((list) =>
+      list.map((t) => (t.id === id && t.kind === 'block' ? { ...t, ...patch } : t))
+    )
 
   const stopPreview = useCallback(() => {
     if (shown.current) preview(shown.current, 'backward')
@@ -198,7 +222,9 @@ export function AiPanel({ page, sections }: AiPanelProps) {
   const closeOpenTurns = () => {
     stopPreview()
     setTurns((list) =>
-      list.map((t) => (t.kind === 'block' && t.status === 'ready' ? { ...t, status: 'cancelled' } : t)),
+      list.map((t) =>
+        t.kind === 'block' && t.status === 'ready' ? { ...t, status: 'cancelled' } : t
+      )
     )
   }
 
@@ -226,9 +252,13 @@ export function AiPanel({ page, sections }: AiPanelProps) {
       return data.data.suggestions as string[]
     },
     onSuccess: (suggestions, { id }) =>
-      setTurns((list) => list.map((t) => (t.id === id && t.kind === 'copy' ? { ...t, suggestions } : t))),
+      setTurns((list) =>
+        list.map((t) => (t.id === id && t.kind === 'copy' ? { ...t, suggestions } : t))
+      ),
     onError: (err, { id }) => {
-      setTurns((list) => list.map((t) => (t.id === id && t.kind === 'copy' ? { ...t, failed: true } : t)))
+      setTurns((list) =>
+        list.map((t) => (t.id === id && t.kind === 'copy' ? { ...t, failed: true } : t))
+      )
       toast.error(pickErrorMessage(err, 'AI 문구를 받지 못했어요. 직접 써 주세요.'))
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['ai-usage'] }),
@@ -253,9 +283,25 @@ export function AiPanel({ page, sections }: AiPanelProps) {
         scope: asked,
         instruction,
       })
-      return data.data as StudioEditResponse
+      const res = data.data as StudioEditResponse
+      // 사이트 전체 — 바뀌는 다른 페이지의 지금 초안 (전 → 후를 보이고, 적용은 그 위에)
+      const others: OtherPage[] = []
+      if (asked === 'site') {
+        const ids = new Set(
+          res.results.flatMap((r) => (r.ok && r.page_id && r.page_id !== pageId ? [r.page_id] : []))
+        )
+        for (const id of ids) {
+          const d = await queryClient.fetchQuery({
+            queryKey: pageDraftKey(id),
+            queryFn: () => fetchPageDraft(id),
+            staleTime: 0,
+          })
+          others.push({ id, title: d.page.title, pageKey: d.page.page_key, sections: d.sections })
+        }
+      }
+      return { res, others }
     },
-    onSuccess: (res, { id, target, scope: asked }) => {
+    onSuccess: ({ res, others }, { id, target, scope: asked }) => {
       const bases = queryClient.getQueryData<PageDraft>(pageDraftKey(pageId))?.sections ?? sections
       const chrome: NonNullable<RowContext['chrome']> = {}
       for (const part of ['header', 'footer'] as const) {
@@ -263,7 +309,30 @@ export function AiPanel({ page, sections }: AiPanelProps) {
         const now = chromeEditor.layout?.chrome?.[part]
         if (group) chrome[part] = { group, current: typeof now === 'string' ? now : null }
       }
-      const rows = changeRows(res.results, bases, { looksOf: lookGroupOf, boards: res.boards, chrome })
+      const site = asked === 'site'
+      // 사이트 전체면 지금 페이지 결과 · 헤더 · 푸터만 여기서, 다른 페이지는 그 페이지 블록으로
+      const mine = site
+        ? res.results.filter((r) => !r.page_id || r.page_id === pageId)
+        : res.results
+      const here = changeRows(mine, bases, {
+        looksOf: lookGroupOf,
+        boards: res.boards,
+        chrome,
+      }).map((r) =>
+        site && r.sectionId ? { ...r, pageId, group: `${pageTitle} · ${r.group}` } : r
+      )
+      const there = others.flatMap((o) =>
+        changeRows(
+          res.results.filter((r) => r.page_id === o.id),
+          o.sections,
+          { looksOf: lookGroupOf }
+        ).map((r) => ({ ...r, pageId: o.id, group: `${o.title} · ${r.group}` }))
+      )
+      const rows = [
+        ...here.filter((r) => r.sectionId),
+        ...there,
+        ...here.filter((r) => !r.sectionId),
+      ]
       const turn: BlockTurn = {
         kind: 'block',
         id,
@@ -272,6 +341,7 @@ export function AiPanel({ page, sections }: AiPanelProps) {
         ask: '',
         status: 'ready',
         bases,
+        others,
         summary: res.summary,
         rows,
         rejected: res.results.filter((r) => !r.ok),
@@ -325,7 +395,14 @@ export function AiPanel({ page, sections }: AiPanelProps) {
       closeOpenTurns()
       setTurns((list) => [
         ...list,
-        { kind: 'block', id, scope: asked, sectionId: section?.id ?? null, ask: text, status: 'pending' },
+        {
+          kind: 'block',
+          id,
+          scope: asked,
+          sectionId: section?.id ?? null,
+          ask: text,
+          status: 'pending',
+        },
       ])
       edit.mutate({ target: section ?? null, instruction: text, scope: asked, id })
     }
@@ -334,7 +411,9 @@ export function AiPanel({ page, sections }: AiPanelProps) {
 
   const applyText = (turn: CopyTurn, text: string) => {
     const target = sections.find((s) => s.id === turn.sectionId)
-    const op = target && fieldsOp(target, [{ field: turn.field, value: text }], `AI 문구 — ${fieldLabel(turn.field)}`)
+    const op =
+      target &&
+      fieldsOp(target, [{ field: turn.field, value: text }], `AI 문구 — ${fieldLabel(turn.field)}`)
     if (!op) {
       toast.error('그 블록이 없어져 넣을 수 없어요.')
       return
@@ -362,7 +441,73 @@ export function AiPanel({ page, sections }: AiPanelProps) {
     chromeEditor.change({ ...layout, chrome })
   }
 
+  /** 사이트 전체 적용 (T-393b) — 지금 페이지는 편집 기록으로, 다른 페이지는 바로 저장,
+   * 헤더 · 푸터는 사이트 설정. ⌘Z 는 페이지마다라 기록을 비우고 알림 [되돌리기] 하나로 모두 */
+  const applySite = async (turn: BlockTurn) => {
+    const checked = (turn.rows ?? []).filter((r) => (turn.checked ?? []).includes(r.id))
+    const label = editLabel(turn, pageTitle)
+    const plan = planOf(turn, turn.checked ?? [])
+    stopPreview()
+    updateTurn(turn.id, { status: 'applied', undoByToast: true })
+    if (plan?.op) {
+      apply(plan.op, { reload: true })
+      await flush()
+    }
+    const written: { id: string; op: DesignOp }[] = []
+    let failed = false
+    for (const o of turn.others ?? []) {
+      const op = buildEditPlan(
+        o.sections,
+        checked.filter((r) => r.pageId === o.id),
+        label
+      ).op
+      if (!op) continue
+      try {
+        await writeAll(o.id, addWrites(EMPTY_WRITES, op, 'forward'))
+        written.push({ id: o.id, op })
+      } catch {
+        failed = true
+      }
+      void queryClient.invalidateQueries({ queryKey: pageDraftKey(o.id) })
+    }
+    const chromeBefore = (plan?.chrome ?? []).map((c) => {
+      const now = layoutRef.current?.chrome?.[c.part]
+      return { part: c.part, look: typeof now === 'string' ? now : null }
+    })
+    setChrome(plan?.chrome ?? [])
+    // 다른 페이지 변경은 이 페이지 ⌘Z 에 없다 — 되돌리기는 알림 하나로만
+    useDesignSessionStore.getState().clearHistory()
+    if (failed) toast.error('일부 페이지에 넣지 못했어요. 그 페이지에서 다시 요청해 주세요.')
+    const pages = new Set(checked.flatMap((r) => (r.pageId ? [r.pageId] : [])))
+    toast.action(
+      `사이트 전체에 적용했어요 · 페이지 ${pages.size}개`,
+      {
+        label: '되돌리기',
+        onClick: () => {
+          void (async () => {
+            if (plan?.op) {
+              apply(reverseOp(plan.op), { reload: true })
+              await flush()
+            }
+            for (const w of written) {
+              try {
+                await writeAll(w.id, addWrites(EMPTY_WRITES, reverseOp(w.op), 'forward'))
+              } catch {
+                toast.error('일부 페이지를 되돌리지 못했어요. 그 페이지에서 직접 고쳐 주세요.')
+              }
+              void queryClient.invalidateQueries({ queryKey: pageDraftKey(w.id) })
+            }
+            setChrome(chromeBefore)
+            useDesignSessionStore.getState().clearHistory()
+          })()
+        },
+      },
+      { duration: UNDO_MS * 2 }
+    )
+  }
+
   const applyEdit = async (turn: BlockTurn) => {
+    if (turn.scope === 'site') return applySite(turn)
     const plan = planOf(turn, turn.checked ?? [])
     stopPreview()
     if (!plan || (!plan.op && !plan.inserts.length && !plan.chrome.length)) return
@@ -384,7 +529,7 @@ export function AiPanel({ page, sections }: AiPanelProps) {
     for (const ins of plan.inserts) {
       const fresh = await library.insert(
         { section_type: ins.section_type, variant: ins.variant, label: ins.label },
-        ins.after_section_id ?? undefined,
+        ins.after_section_id ?? undefined
       )
       if (!fresh) break
       inserted.push(fresh)
@@ -396,7 +541,10 @@ export function AiPanel({ page, sections }: AiPanelProps) {
       }
     }
     const parts = plan.chrome.map((c) => PART_LABEL[c.part]).join(' · ')
-    const what = [inserted.length ? `블록 ${inserted.length}개를 넣고` : '', parts ? `${parts} 모양을 바꾸고` : '']
+    const what = [
+      inserted.length ? `블록 ${inserted.length}개를 넣고` : '',
+      parts ? `${parts} 모양을 바꾸고` : '',
+    ]
       .filter(Boolean)
       .join(' ')
     toast.action(
@@ -415,7 +563,7 @@ export function AiPanel({ page, sections }: AiPanelProps) {
           })()
         },
       },
-      { duration: UNDO_MS * 2 },
+      { duration: UNDO_MS * 2 }
     )
   }
 
@@ -436,9 +584,15 @@ export function AiPanel({ page, sections }: AiPanelProps) {
       ? `${section.label} › ${fieldLabel(field)}`
       : mode === 'block' && section
         ? `${section.label} · 블록 전체`
-        : `페이지 · ${pageTitle} 전체`
+        : mode === 'site'
+          ? '사이트 전체'
+          : `페이지 · ${pageTitle} 전체`
   const ready = enabled && canEdit
-  const canSend = ready && (mode === 'page' || (Boolean(section) && (mode === 'block' || Boolean(field))))
+  const canSend =
+    ready &&
+    (mode === 'page' ||
+      mode === 'site' ||
+      (Boolean(section) && (mode === 'block' || Boolean(field))))
 
   return (
     <div className="flex min-h-full flex-col">
@@ -450,8 +604,8 @@ export function AiPanel({ page, sections }: AiPanelProps) {
             </span>
             <b className="text-[13px] text-slate-900">무엇을 바꿀까요?</b>
             <p className="leading-[18px]">
-              원하는 것을 쓰면 이 페이지를 바꿔 드려요. 블록을 고르면 그 블록만, 글 칸을 고르면 바꿀 문구 3개를
-              제안해요.
+              원하는 것을 쓰면 이 페이지를 바꿔 드려요. 블록을 고르면 그 블록만, 글 칸을 고르면 바꿀
+              문구 3개를 제안해요.
             </p>
           </div>
         ) : (
@@ -468,6 +622,7 @@ export function AiPanel({ page, sections }: AiPanelProps) {
                     onApply={() => applyEdit(turn)}
                     onCancel={() => cancelEdit(turn)}
                     onRetry={() => retryEdit(turn)}
+                    onOpenPage={(key) => navigate(`/admin/pages/${key}/design`)}
                   />
                 ) : (
                   <div className="rounded-xl border border-[#ece8ff] bg-white p-2.5 text-[13px]">
@@ -476,7 +631,9 @@ export function AiPanel({ page, sections }: AiPanelProps) {
                       AI · 제안 {turn.suggestions?.length ?? 3}개
                     </p>
                     {turn.failed ? (
-                      <p className="text-xs text-rose-600">제안을 받지 못했어요. 잠시 뒤 다시 눌러 주세요.</p>
+                      <p className="text-xs text-rose-600">
+                        제안을 받지 못했어요. 잠시 뒤 다시 눌러 주세요.
+                      </p>
                     ) : !turn.suggestions ? (
                       <p className="text-xs text-slate-500" role="status">
                         문구를 만들고 있어요…
@@ -484,7 +641,10 @@ export function AiPanel({ page, sections }: AiPanelProps) {
                     ) : (
                       <ul aria-label="제안 문구" className="space-y-1.5">
                         {turn.suggestions.map((text) => (
-                          <li key={text} className="flex items-start gap-2 rounded-lg bg-[#f8f8fb] p-2">
+                          <li
+                            key={text}
+                            className="flex items-start gap-2 rounded-lg bg-[#f8f8fb] p-2"
+                          >
                             <span className="flex-1">{text}</span>
                             <button
                               type="button"
@@ -498,7 +658,9 @@ export function AiPanel({ page, sections }: AiPanelProps) {
                       </ul>
                     )}
                     {turn.suggestions && (
-                      <p className="mt-1.5 text-[11px] text-slate-500">적용해도 ⌘Z 로 한 번에 되돌릴 수 있어요.</p>
+                      <p className="mt-1.5 text-[11px] text-slate-500">
+                        적용해도 ⌘Z 로 한 번에 되돌릴 수 있어요.
+                      </p>
                     )}
                   </div>
                 )}
@@ -509,9 +671,11 @@ export function AiPanel({ page, sections }: AiPanelProps) {
         <p className="rounded-lg bg-[#f5f6f8] p-2.5 text-xs leading-relaxed text-slate-600">
           {mode === 'copy'
             ? 'AI 는 선택한 칸만 바꿔요.'
-            : mode === 'page'
-              ? 'AI 는 이 페이지의 블록 넣기 · 순서 · 숨기기 · 글 · 디자인과 헤더 · 푸터 모양을 바꿔요. 공개 · 결제 · 블록 지우기는 직접 해 주세요.'
-              : 'AI 는 고른 블록의 글 · 디자인 · 모양만 바꿔요. 공개 · 결제 · 블록 지우기는 직접 해 주세요.'}{' '}
+            : mode === 'site'
+              ? 'AI 는 모든 페이지 블록의 디자인 · 모양과 헤더 · 푸터 모양만 바꿔요. 글 · 블록 넣기는 [이 페이지 전체]에서 해 주세요.'
+              : mode === 'page'
+                ? 'AI 는 이 페이지의 블록 넣기 · 순서 · 숨기기 · 글 · 디자인과 헤더 · 푸터 모양을 바꿔요. 공개 · 결제 · 블록 지우기는 직접 해 주세요.'
+                : 'AI 는 고른 블록의 글 · 디자인 · 모양만 바꿔요. 공개 · 결제 · 블록 지우기는 직접 해 주세요.'}{' '}
           넣은 것은 초안이라 발행해야 홈페이지에 보여요.
         </p>
         <div ref={endRef} />
@@ -541,11 +705,16 @@ export function AiPanel({ page, sections }: AiPanelProps) {
                 <p className="flex h-[22px] min-w-0 flex-1 items-center truncate rounded-md bg-[#f3f4f7] px-2 text-xs text-slate-600">
                   ◎ {target}
                 </p>
-                <div role="group" aria-label="바꿀 범위" className="flex shrink-0 rounded-md bg-[#f3f4f7] p-0.5">
+                <div
+                  role="group"
+                  aria-label="바꿀 범위"
+                  className="flex shrink-0 rounded-md bg-[#f3f4f7] p-0.5"
+                >
                   {(
                     [
                       ['block', '이 블록'],
                       ['page', '이 페이지 전체'],
+                      ['site', '사이트 전체'],
                     ] as const
                   ).map(([key, label]) => (
                     <button
@@ -555,7 +724,9 @@ export function AiPanel({ page, sections }: AiPanelProps) {
                       disabled={key === 'block' && !section}
                       onClick={() => setScopeChoice(key)}
                       className={`h-[18px] rounded px-1.5 text-[11px] ${
-                        scope === key ? 'bg-white font-semibold text-[#5b45d6] shadow-sm' : 'text-slate-500'
+                        scope === key
+                          ? 'bg-white font-semibold text-[#5b45d6] shadow-sm'
+                          : 'text-slate-500'
                       } disabled:opacity-40`}
                     >
                       {label}
@@ -590,9 +761,11 @@ export function AiPanel({ page, sections }: AiPanelProps) {
                       ? ''
                       : mode === 'copy'
                         ? '예) 주말 브런치를 강조해서 짧게'
-                        : mode === 'page'
-                          ? '예) 공지사항 최근 글을 소개 아래에 넣고, 후기는 숨겨 줘'
-                          : '예) 휴대폰에서는 한 줄에 하나씩, 사진은 크게'
+                        : mode === 'site'
+                          ? '예) 모든 페이지 위쪽 제목 블록 배경을 어둡게, 글은 흰색으로'
+                          : mode === 'page'
+                            ? '예) 공지사항 최근 글을 소개 아래에 넣고, 후기는 숨겨 줘'
+                            : '예) 휴대폰에서는 한 줄에 하나씩, 사진은 크게'
                   }
                   onChange={(e) => setDraft(e.target.value)}
                   onKeyDown={(e) => {
@@ -616,10 +789,10 @@ export function AiPanel({ page, sections }: AiPanelProps) {
               <p className="mt-1.5 flex justify-between gap-2 text-[11px] text-slate-400">
                 <span>
                   {remaining === null
-                      ? '이번 달 남은 횟수 · 무제한'
-                      : remaining !== undefined
-                        ? `이번 달 남은 횟수 ${remaining}`
-                        : '요청을 쓰고 Enter 로 보내 주세요'}
+                    ? '이번 달 남은 횟수 · 무제한'
+                    : remaining !== undefined
+                      ? `이번 달 남은 횟수 ${remaining}`
+                      : '요청을 쓰고 Enter 로 보내 주세요'}
                 </span>
                 {draft && (
                   <span aria-label="글자 수" className="shrink-0 tabular-nums">

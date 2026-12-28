@@ -51,8 +51,10 @@ from app.services import (
 from app.services.ai_prompts import (
     STUDIO_PAGE_PROMPT_VERSION,
     STUDIO_PROMPT_VERSION,
+    STUDIO_SITE_PROMPT_VERSION,
     build_studio_messages,
     build_studio_page_messages,
+    build_studio_site_messages,
 )
 from app.services.rich_text import RICH_TEXT_VALUE_TYPE, to_plain_text
 
@@ -71,6 +73,11 @@ COMMAND_MAX = 15
 PAGE_FIELD_MAX = 8
 PAGE_VALUE_MAX = 80
 PAGE_BLOCK_MAX = 60
+# 사이트 전체 (T-393b) — 디자인 · 모양 · 헤더 · 푸터만, 글은 보내지 않는다
+SITE_OPS = frozenset({"set_style", "set_look", "set_chrome_look"})
+SITE_PAGE_MAX = 30
+SITE_BLOCK_MAX = 200
+SITE_COMMAND_MAX = 40
 SUMMARY_MAX = 120
 # 글 칸이 아닌 설정 (배치 · 게시판 연결 · 콘텐츠 연결)
 _NOT_TEXT = frozenset(
@@ -91,6 +98,13 @@ MSG_LATER = (
     "블록 넣기 · 순서는 [이 페이지 전체]에서 요청해 주세요."
 )
 MSG_PAGE_TOO_BIG = "블록이 너무 많아요. 블록을 골라 [이 블록]으로 요청해 주세요."
+MSG_SITE_ONLY = (
+    "사이트 전체에서는 디자인 · 모양 · 헤더 · 푸터만 바꿔요. "
+    "글 · 블록 넣기 · 순서 · 숨기기는 [이 페이지 전체]에서 요청해 주세요."
+)
+MSG_SITE_TOO_BIG = (
+    "페이지 · 블록이 너무 많아요. 페이지마다 [이 페이지 전체]로 요청해 주세요."
+)
 
 OUTCOME_DONE = "done"
 OUTCOME_FAILED = "failed"
@@ -187,7 +201,9 @@ def describe(alias: str, section: Section, code: str | None) -> dict[str, Any]:
     return block
 
 
-def parse_answer(content: str) -> tuple[str, list[dict[str, Any]]]:
+def parse_answer(
+    content: str, limit: int = COMMAND_MAX
+) -> tuple[str, list[dict[str, Any]]]:
     """모델 답 → (요약, 명령 목록). 형식이 틀리면 ValueError"""
     parsed = json.loads(ai_service._strip_code_fence(content))
     if not isinstance(parsed, dict):
@@ -197,7 +213,7 @@ def parse_answer(content: str) -> tuple[str, list[dict[str, Any]]]:
         raise ValueError("명령 목록이 없어요.")
     summary = parsed.get("summary")
     text = summary.strip()[:SUMMARY_MAX] if isinstance(summary, str) else ""
-    return text, [c for c in commands if isinstance(c, dict)][:COMMAND_MAX]
+    return text, [c for c in commands if isinstance(c, dict)][:limit]
 
 
 def _fix_fields(raw: dict[str, Any], section: Section | None) -> dict[str, Any]:
@@ -214,6 +230,24 @@ def _fix_fields(raw: dict[str, Any], section: Section | None) -> dict[str, Any]:
             given = {**given, "format": "rich"}
         fixed[key] = given
     return {**raw, "values": fixed}
+
+
+_DEVICES = ("pc", "tablet", "mobile")
+
+
+def _fix_style(raw: dict[str, Any]) -> dict[str, Any]:
+    """기기 없이 준 디자인 값(paddingTop …)은 PC 값으로 — 모델이 자주 pc 를 빼먹는다.
+    기기 칸 · 글자 스타일 등 다른 칸은 그대로 두고 검사기가 본다"""
+    style = raw.get("style")
+    if raw.get("op") != "set_style" or not isinstance(style, dict):
+        return raw
+    loose = {k: v for k, v in style.items() if k in DeviceStyle.model_fields}
+    if not loose:
+        return raw
+    rest = {k: v for k, v in style.items() if k not in loose}
+    given = rest.get("pc")
+    pc: dict[str, Any] = given if isinstance(given, dict) else {}
+    return {**raw, "style": {**rest, "pc": {**loose, **pc}}}
 
 
 async def _boards(db: AsyncSession, tenant_id: uuid.UUID) -> list[Board]:
@@ -348,6 +382,120 @@ def _label_inserts(results: list[CommandResult], ctx: PageContext) -> None:
             r.after["label"] = (kind or {}).get("label") or r.after.get("section_type")
 
 
+@dataclass
+class SitePage:
+    """사이트 전체 요청의 페이지 하나 — 블록 별명은 사이트 전체에서 하나뿐 (b1 …)"""
+
+    page: Page
+    sections: list[Section]
+    aliases: dict[str, Any]
+
+
+async def site_pages(
+    db: AsyncSession, tenant_id: uuid.UUID, current: Page
+) -> list[SitePage]:
+    """지금 페이지를 맨 앞에, 나머지는 메뉴 순서. 블록 없는 페이지는 뺀다"""
+    pages = list(
+        (
+            await db.execute(
+                select(Page)
+                .where(Page.tenant_id == tenant_id, Page.deleted_at.is_(None))
+                .order_by(Page.display_order, Page.created_at)
+            )
+        ).scalars()
+    )
+    pages.sort(key=lambda p: p.id != current.id)
+    out: list[SitePage] = []
+    count = 0
+    for page in pages:
+        sections = await studio_command.page_sections(db, tenant_id, page)
+        if not sections:
+            continue
+        aliases = {
+            f"b{count + i}": t
+            for i, t in enumerate(
+                studio_command.make_aliases(sections).values(), start=1
+            )
+        }
+        count += len(sections)
+        out.append(SitePage(page=page, sections=sections, aliases=aliases))
+    return out
+
+
+def describe_site(
+    site: list[SitePage], code: str | None, focus: str | None
+) -> dict[str, Any]:
+    """사이트 전체 정보 — 페이지마다 블록 종류 · 이름 · 디자인 · 모양 (글은 빼고)"""
+    pages: list[dict[str, Any]] = []
+    for index, sp in enumerate(site):
+        by_id = {t.id: a for a, t in sp.aliases.items()}
+        blocks: list[dict[str, Any]] = []
+        for section in sp.sections:
+            block: dict[str, Any] = {
+                "block": by_id[section.id],
+                "type": section.section_type,
+                "name": section.label,
+                "style": _brief_style(section),
+            }
+            if not section.is_active:
+                block["hidden"] = True
+            if section.parent_section_id is not None:
+                block["inside"] = by_id.get(section.parent_section_id)
+            looks = _looks(code, section)
+            if looks:
+                block["looks"] = {
+                    "current": looks["current"],
+                    "choices": [
+                        {"key": c["key"], "label": c["label"]} for c in looks["choices"]
+                    ],
+                }
+            blocks.append(block)
+        entry: dict[str, Any] = {"page": sp.page.title, "blocks": blocks}
+        if index == 0:
+            entry["current"] = True
+        pages.append(entry)
+    info: dict[str, Any] = {"pages": pages}
+    for part in ("header", "footer"):
+        chrome = _chrome(code, part)
+        if chrome:
+            info[part] = chrome
+    if focus:
+        info["focus"] = focus
+    return info
+
+
+async def check_site(
+    db: AsyncSession,
+    tenant_id: uuid.UUID,
+    site: list[SitePage],
+    commands: list[dict[str, Any]],
+) -> list[CommandResult]:
+    """페이지마다 검사기로 — 디자인 · 모양 · 헤더 · 푸터만, 나머지는 이유와 함께 거절.
+    헤더 · 푸터와 모르는 블록은 지금 페이지(맨 앞)에서 검사한다"""
+    results: dict[int, CommandResult] = {}
+    groups: dict[uuid.UUID, list[tuple[int, dict[str, Any]]]] = {}
+    for index, raw in enumerate(commands):
+        op = raw.get("op") if isinstance(raw.get("op"), str) else None
+        block = raw.get("block") if isinstance(raw.get("block"), str) else None
+        if op in studio_command._KNOWN_OPS and op not in SITE_OPS:
+            results[index] = CommandResult(
+                index=index, op=op, ok=False, reason=MSG_SITE_ONLY, block=block
+            )
+            continue
+        owner = next((sp for sp in site if block in sp.aliases), site[0])
+        groups.setdefault(owner.page.id, []).append((index, raw))
+    by_page = {sp.page.id: sp for sp in site}
+    for page_id, items in groups.items():
+        checked = await studio_command.check_commands(
+            db, tenant_id, page_id, by_page[page_id].aliases, [r for _, r in items]
+        )
+        for (index, _), result in zip(items, checked, strict=True):
+            results[index] = result.model_copy(
+                update={"index": index, "page_id": page_id if result.ok else None}
+            )
+    return [results[i] for i in sorted(results)]
+
+
 async def _ask(messages: list) -> tuple[str, int]:
     options: dict[str, Any] = {"max_retries": 0}
     if settings.ai_layout_reasoning_effort:
@@ -420,17 +568,42 @@ async def studio_edit(
             status_code=status.HTTP_404_NOT_FOUND, detail=MSG_NO_SECTION
         )
     whole_page = request.scope == "page"
+    whole_site = request.scope == "site"
     if whole_page and len(sections) > PAGE_BLOCK_MAX:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail=MSG_PAGE_TOO_BIG
         )
-    audit_target = ("page", page.id) if whole_page else ("section", request.section_id)
+    site: list[SitePage] = []
+    if whole_site:
+        site = await site_pages(db, tenant_id, page)
+        if not site:
+            site = [SitePage(page=page, sections=sections, aliases=aliases)]
+        blocks = sum(len(sp.sections) for sp in site)
+        if len(site) > SITE_PAGE_MAX or blocks > SITE_BLOCK_MAX:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail=MSG_SITE_TOO_BIG
+            )
+        # 지금 페이지가 맨 앞이라 별명이 같다 — 고른 블록도 그대로
+    version = (
+        STUDIO_SITE_PROMPT_VERSION
+        if whole_site
+        else STUDIO_PAGE_PROMPT_VERSION
+        if whole_page
+        else STUDIO_PROMPT_VERSION
+    )
+    audit_target = (
+        ("section", request.section_id)
+        if request.scope == "block"
+        else ("page", page.id)
+    )
 
     tenant = await ai_service._get_tenant(db, tenant_id)
     limit = ai_service.monthly_limit(tenant.plan_type)
     used = await ai_service.copy_quota_used(db, tenant_id)
     if limit is not None and used >= limit:
-        await _audit(db, user, tenant_id, audit_target, OUTCOME_LIMIT, 0, 0, 0, 0)
+        await _audit(
+            db, user, tenant_id, audit_target, version, OUTCOME_LIMIT, 0, 0, 0, 0
+        )
         await db.commit()
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=MSG_LIMIT
@@ -439,7 +612,13 @@ async def studio_edit(
 
     code = await code_layout.current_code(db, tenant_id)
     ctx = PageContext()
-    if whole_page:
+    if whole_site:
+        messages = build_studio_site_messages(
+            site_json=json.dumps(describe_site(site, code, focus), ensure_ascii=False),
+            style_guide=style_guide(),
+            instruction=request.instruction,
+        )
+    elif whole_page:
         info, ctx = await describe_page(
             db, tenant_id, page, sections, aliases, code, focus
         )
@@ -448,7 +627,6 @@ async def studio_edit(
             style_guide=style_guide(),
             instruction=request.instruction,
         )
-        version = STUDIO_PAGE_PROMPT_VERSION
     else:
         assert focus is not None  # 스키마가 블록 범위엔 section_id 를 요구한다
         block = describe(focus, by_alias[focus], code)
@@ -458,7 +636,6 @@ async def studio_edit(
             style_guide=style_guide(),
             instruction=request.instruction,
         )
-        version = STUDIO_PROMPT_VERSION
     started = time.monotonic()
     try:
         content, tokens = await _ask(messages)
@@ -487,11 +664,22 @@ async def studio_edit(
         ai_service.estimate_cost_usd(tokens),
     )
     try:
-        summary, commands = parse_answer(content)
+        summary, commands = parse_answer(
+            content, SITE_COMMAND_MAX if whole_site else COMMAND_MAX
+        )
     except (ValueError, TypeError):
         logger.warning("AI 말로 꾸미기 형식 오류 page=%s", page.id)
         await _audit(
-            db, user, tenant_id, audit_target, OUTCOME_FAILED, 0, 0, ms, tokens
+            db,
+            user,
+            tenant_id,
+            audit_target,
+            version,
+            OUTCOME_FAILED,
+            0,
+            0,
+            ms,
+            tokens,
         )
         await db.commit()
         raise HTTPException(
@@ -502,16 +690,22 @@ async def studio_edit(
     for raw in commands:
         block_alias = raw.get("block")
         section = by_alias.get(block_alias) if isinstance(block_alias, str) else None
-        fixed.append(_real_board(_fix_fields(raw, section), ctx))
-    target = None if whole_page else focus
-    results = await check(db, tenant_id, page.id, aliases, target, fixed)
-    _label_inserts(results, ctx)
+        fixed.append(_real_board(_fix_fields(_fix_style(raw), section), ctx))
+    if whole_site:
+        results = await check_site(
+            db, tenant_id, site, [_fix_style(raw) for raw in commands]
+        )
+    else:
+        target = None if whole_page else focus
+        results = await check(db, tenant_id, page.id, aliases, target, fixed)
+        _label_inserts(results, ctx)
     ok_count = sum(1 for r in results if r.ok)
     await _audit(
         db,
         user,
         tenant_id,
         audit_target,
+        version,
         OUTCOME_DONE,
         ok_count,
         len(results) - ok_count,
@@ -528,6 +722,7 @@ async def studio_edit(
         usage=_usage(used, limit),
         prompt_version=version,
         boards={str(b.id): b.name for b in ctx.boards.values()},
+        pages={str(sp.page.id): sp.page.title for sp in site},
     )
 
 
@@ -536,6 +731,7 @@ async def _audit(
     user: User,
     tenant_id: uuid.UUID,
     target: tuple[str, uuid.UUID | None],
+    version: str,
     outcome: str,
     ok: int,
     rejected: int,
@@ -555,9 +751,7 @@ async def _audit(
             "rejected": rejected,
             "ms": ms,
             "tokens": tokens,
-            "prompt_version": STUDIO_PROMPT_VERSION
-            if target[0] == "section"
-            else STUDIO_PAGE_PROMPT_VERSION,
+            "prompt_version": version,
         },
         tenant_id=tenant_id,
     )
@@ -568,6 +762,7 @@ __all__ = [
     "check",
     "describe",
     "describe_page",
+    "describe_site",
     "parse_answer",
     "studio_edit",
     "style_guide",

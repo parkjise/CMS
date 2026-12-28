@@ -24,15 +24,18 @@ export interface PageDraft {
 export const pageDraftKey = (pageId: string | undefined) =>
   [...PAGES_KEY, 'draft', pageId ?? 'none'] as const
 
+/** 페이지 초안 한 번 불러오기 — 사이트 전체 말로 꾸미기가 다른 페이지 블록을 볼 때도 (T-393b) */
+export async function fetchPageDraft(pageId: string): Promise<PageDraft> {
+  const { data } = await api.get(`/v1/pages/${pageId}/draft`)
+  return data.data
+}
+
 /** 디자인 편집기 초안 (T-269, PM-03) — 페이지와 그 섹션 · 위젯 칸 한 번에, 숨긴 섹션 포함 */
 export function usePageDraft(pageId: string | undefined) {
   return useQuery({
     queryKey: pageDraftKey(pageId),
     enabled: Boolean(pageId),
-    queryFn: async (): Promise<PageDraft> => {
-      const { data } = await api.get(`/v1/pages/${pageId}/draft`)
-      return data.data
-    },
+    queryFn: () => fetchPageDraft(pageId as string),
     staleTime: 0,
   })
 }
