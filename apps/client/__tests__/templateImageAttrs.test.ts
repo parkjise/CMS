@@ -10,13 +10,12 @@ describe('템플릿 사진 — 캔버스 칸 표시 (T-270)', () => {
     expect(imagePath({ field: 'slides', index: 1, key: 'image_url' })).toBe('slides.1.image_url')
     expect(imagePath({ field: 'slides', index: 1, key: '' })).toBe('')
   })
-  it('고칠 수 있는 섹션의 사진만 표시', () => {
-    expect(imageWidgetAttrs(section, true, { field: 'slides', index: 0, key: 'image_url' })).toEqual({
+  it('사진 칸 표시 — 경로가 없으면 달지 않는다', () => {
+    expect(imageWidgetAttrs(section, { field: 'slides', index: 0, key: 'image_url' })).toEqual({
       'data-section-id': 's1',
       'data-field': 'slides.0.image_url',
       'data-editable': 'image',
     })
-    expect(imageWidgetAttrs(section, false, { field: 'hero_image_url' })).toEqual({})
-    expect(imageWidgetAttrs(section, true, { field: '' })).toEqual({})
+    expect(imageWidgetAttrs(section, { field: '' })).toEqual({})
   })
 })

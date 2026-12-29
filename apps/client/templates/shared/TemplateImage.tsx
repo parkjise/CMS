@@ -147,10 +147,13 @@ export function ImageEditButtons({
 export const imagePath = (t: Target): string =>
   isList(t) ? (t.key ? `${t.field}.${t.index}.${t.key}` : '') : t.field
 
-/** 캔버스가 알아보는 사진 칸 표시 — 고칠 수 있는 섹션의 사진만 */
-export function imageWidgetAttrs(section: PublicSection, editable: boolean, target: Target) {
+/**
+ * 캔버스가 알아보는 사진 칸 표시 — 글 칸(TemplateText)처럼 늘 단다.
+ * editable 은 '사진 변경' 버튼을 어디 그릴지라(슬라이드는 아래 한 곳) 표시와는 따로다.
+ */
+export function imageWidgetAttrs(section: PublicSection, target: Target) {
   const path = imagePath(target)
-  if (!editable || !path) return {}
+  if (!path) return {}
   return { 'data-section-id': section.id, 'data-field': path, 'data-editable': 'image' }
 }
 
@@ -187,7 +190,7 @@ export function TemplateImage({
           maxWidth={maxWidth}
           {...imgProps}
           // 스튜디오 캔버스에서 누르면 이 사진을 고르고, 두 번 누르면 바꾸기 창 (T-270 — 글 칸과 같은 표시)
-          {...imageWidgetAttrs(section, editable, targets.pc)}
+          {...imageWidgetAttrs(section, targets.pc)}
         />
       ) : (
         placeholder && (
