@@ -383,12 +383,19 @@ function WidgetItem({ node, depth, selection, onSelect }: WidgetItemProps) {
       >
         <WidgetIcon type={node.type} />
         {/* 목업처럼 실제 내용을 앞에, 칸 이름은 오른쪽에 작게 — 내용이 비면 칸 이름만 */}
-        <span className="min-w-0 flex-1 truncate text-left" title={node.preview || node.label}>
-          {node.preview || node.label}
-        </span>
-        {node.preview && (
-          <span className="ml-2 shrink-0 text-[11px] text-slate-400">{node.label}</span>
-        )}
+        {/* 목록은 이름 · 개수, 나머지는 실제 내용 · 칸 이름 */}
+        {(() => {
+          const main = node.type === 'list' || !node.preview ? node.label : node.preview
+          const side = node.type === 'list' ? node.preview : node.preview ? node.label : ''
+          return (
+            <>
+              <span className="min-w-0 flex-1 truncate text-left" title={main}>
+                {main}
+              </span>
+              {side && <span className="ml-2 shrink-0 text-[11px] text-slate-400">{side}</span>}
+            </>
+          )
+        })()}
       </button>
     </li>
   )

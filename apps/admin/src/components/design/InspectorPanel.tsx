@@ -55,6 +55,7 @@ const TABS: { key: InspectorTab; label: string }[] = [
 export function InspectorPanel({ page, sections }: InspectorPanelProps) {
   const tab = useDesignStore((s) => s.tab)
   const setTab = useDesignStore((s) => s.setTab)
+  const exactField = useDesignStore((s) => s.exactField)
   const rightView = useDesignStore((s) => s.rightView)
   const setRightView = useDesignStore((s) => s.setRightView)
   const selection = useDesignStore((s) => s.selection)
@@ -173,7 +174,12 @@ export function InspectorPanel({ page, sections }: InspectorPanelProps) {
                   <SectionContent
                     key={section.id}
                     section={section}
-                    field={selection.field}
+                    field={
+                      // 목록 안 칸까지 (slides.1.copy_primary) — 캔버스에서 고른 그 칸으로 찾아간다
+                      exactField && selection.field && exactField.startsWith(`${selection.field}.`)
+                        ? exactField
+                        : selection.field
+                    }
                     pageId={page.id}
                   />
                 )}
