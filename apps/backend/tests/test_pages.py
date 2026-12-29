@@ -1796,6 +1796,85 @@ class TestSectionStyle:
         found = next(s for s in public["data"]["sections"] if s["id"] == sid)
         assert found["style"]["text"]["main_title"]["mobile"] == {"size": 30}
 
+    async def test_element_design_saved(
+        self, client: AsyncClient, auth_headers: dict, pages_on: dict
+    ):
+        """요소 디자인 (T-406) — 굵기 · 줄 높이 · 글자 사이 · 정렬 · 투명 색 ·
+        글 뒤 배경 · 둥글기 · 테두리 · 사진 채우기 · 비율 고정,
+        기기마다 여백 · 너비 · 높이"""
+        page = (await _create(client, auth_headers, "about")).json()["data"]
+        sid = await _add_section(pages_on["id"], "about")
+        entry = {
+            "pc": {
+                "weight": 600,
+                "lineHeight": 40,
+                "letterSpacing": -0.5,
+                "align": "center",
+                "color": "#11223380",
+                "bg": "#fff",
+                "radius": 12,
+                "border": True,
+                "opacity": 80,
+                "margin": {"t": 8, "b": 16},
+                "padding": {"t": 4, "r": 12, "b": 4, "l": 12},
+                "w": 320,
+            },
+            "mobile": {"size": 18, "margin": {"t": 4}, "w": 200, "h": 120},
+        }
+        style = {
+            "text": {
+                "main_title": entry,
+                "image_url": {"pc": {"fit": "contain", "ratioLock": True, "h": 240}},
+                # 비운 여백 묶음은 빼고 저장
+                "sub_copy": {"pc": {"margin": {}, "padding": {"t": None}}},
+            }
+        }
+        resp = await client.put(
+            f"/api/v1/sections/{sid}/style", headers=auth_headers, json={"style": style}
+        )
+        assert resp.status_code == 200, resp.text
+        draft = (
+            await client.get(f"{_URL}/{page['id']}/draft", headers=auth_headers)
+        ).json()["data"]
+        assert draft["sections"][0]["style"] == {
+            "text": {
+                "main_title": entry,
+                "image_url": {"pc": {"fit": "contain", "ratioLock": True, "h": 240}},
+            }
+        }
+
+    @pytest.mark.parametrize(
+        "pc",
+        [
+            {"weight": 450},
+            {"weight": 1000},
+            {"color": "#12"},
+            {"bg": "red"},
+            {"margin": {"t": 300}},
+            {"padding": {"x": 4}},
+            {"letterSpacing": 50},
+            {"lineHeight": 4},
+            {"w": 8},
+            {"h": 5000},
+            {"opacity": 120},
+            {"fit": "fill"},
+            {"align": "justify"},
+        ],
+    )
+    async def test_element_design_out_of_range(
+        self, client: AsyncClient, auth_headers: dict, pages_on: dict, pc: dict
+    ):
+        """요소 디자인 범위 밖 · 모르는 값은 400 (홈페이지 CSS 로 그대로 들어가서)"""
+        await _create(client, auth_headers, "about")
+        sid = await _add_section(pages_on["id"], "about")
+        resp = await client.put(
+            f"/api/v1/sections/{sid}/style",
+            headers=auth_headers,
+            json={"style": {"text": {"main_title": {"pc": pc}}}},
+        )
+        assert resp.status_code == 400, resp.text
+        assert resp.json()["error"]["code"] == "VALIDATION_ERROR"
+
     async def test_field_move_saved_and_public(
         self, client: AsyncClient, auth_headers: dict, pages_on: dict
     ):

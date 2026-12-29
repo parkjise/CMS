@@ -44,9 +44,44 @@ export interface DeviceStyle {
 
 /** 글자 스타일 (T-378b) — 글꼴 · 색 · 굵게 · 기울임은 모든 화면, 크기만 PC · 휴대폰 따로 */
 export type TextFont = 'sans' | 'serif' | 'serif-en' | 'mono'
+/** 바깥 · 안쪽 여백 네 방향 (T-406) — 위 · 오른쪽 · 아래 · 왼쪽 px */
+export interface BoxSides {
+  t?: number
+  r?: number
+  b?: number
+  l?: number
+}
+/** 기기마다 다른 요소 값 (T-406) — 휴대폰을 안 정하면 PC 값 (크기만 줄여 쓴다) */
+export interface ElementBox {
+  size?: number
+  margin?: BoxSides
+  padding?: BoxSides
+  w?: number
+  h?: number
+}
+/**
+ * 요소 디자인 (T-406, 스튜디오 기획 16.3) — 글 · 사진 · 버튼 칸 모양. 서버 schemas/section_style.py 와 같다.
+ * 굵기 · 줄 높이 · 글자 사이 · 정렬 · 색 · 글 뒤 배경 · 둥글기 · 테두리 · 투명도 · 사진 채우기는 모든 화면.
+ */
+export interface ElementPcStyle extends ElementBox {
+  font?: TextFont
+  color?: string
+  bold?: boolean
+  italic?: boolean
+  weight?: number
+  lineHeight?: number
+  letterSpacing?: number
+  align?: 'left' | 'center' | 'right'
+  opacity?: number
+  bg?: string
+  radius?: number
+  border?: boolean
+  fit?: 'cover' | 'contain'
+  ratioLock?: boolean
+}
 export interface TextStyleEntry {
-  pc?: { font?: TextFont; size?: number; color?: string; bold?: boolean; italic?: boolean }
-  mobile?: { size?: number }
+  pc?: ElementPcStyle
+  mobile?: ElementBox
 }
 
 export type SectionStyle = Partial<Record<StyleDevice, DeviceStyle>> & {
@@ -88,6 +123,40 @@ export const DEVICE_MEDIA: Record<StyleDevice, string | null> = {
 
 const SECTION_ID = /^[0-9a-fA-F-]{8,64}$/
 const HEX = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/
+// 요소 색 (T-406) — 투명도까지 #RRGGBBAA
+const HEX_ALPHA = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/
+const SPACE_MAX = 240
+const ELEMENT_BORDER = '1px solid rgba(15,23,42,.18)'
+const SIDES = [
+  ['t', 'top'],
+  ['r', 'right'],
+  ['b', 'bottom'],
+  ['l', 'left'],
+] as const
+
+/** 바깥 · 안쪽 여백 · 너비 · 높이 — 기기 한 대 값 (T-406) */
+function boxRules(box: ElementBox | undefined, ratioLock: boolean): string[] {
+  if (!box || typeof box !== 'object') return []
+  const out: string[] = []
+  for (const kind of ['margin', 'padding'] as const) {
+    const sides = box[kind]
+    if (!sides || typeof sides !== 'object') continue
+    for (const [key, side] of SIDES) {
+      const v = num(sides[key], 0, SPACE_MAX)
+      if (v !== null) out.push(`${kind}-${side}:${v}px !important`)
+    }
+  }
+  const w = num(box.w, 16, 1440)
+  const h = num(box.h, 16, 4000)
+  // 화면보다 넓어지지 않게
+  if (w !== null) out.push(`width:${w}px !important`, 'max-width:100% !important')
+  if (ratioLock && w !== null && h !== null) out.push(`aspect-ratio:${w}/${h} !important`, 'height:auto !important')
+  else if (h !== null) out.push(`height:${h}px !important`)
+  return out
+}
+
+const hasBox = (box: ElementBox | undefined): boolean =>
+  Boolean(box && (box.margin || box.padding || box.w !== undefined || box.h !== undefined))
 const IMAGE = /^(?:https?:\/\/|\/)[^\s"'()<>\\;{}]{1,499}$/
 const RATIOS = new Set(['1:1', '4:3', '3:2', '16:9', '3:4'])
 const SHADOWS: Record<string, string> = {
@@ -110,17 +179,43 @@ function textCss(sectionId: string, text: unknown): string {
     const inherited: string[] = []
     const font = typeof pc.font === 'string' ? TEXT_FONTS[pc.font] : undefined
     if (font) inherited.push(`font-family:${font} !important`)
-    const c = color(pc.color)
+    const c = colorA(pc.color)
     if (c) inherited.push(`color:${c} !important`, `-webkit-text-fill-color:${c} !important`)
     const size = num(pc.size, 10, 120)
     if (size !== null) own.push(`font-size:${size}px !important`)
-    if (typeof pc.bold === 'boolean') own.push(`font-weight:${pc.bold ? 700 : 400} !important`)
+    // 굵기(T-406)가 있으면 예전 굵게 대신
+    const weight = num(pc.weight, 100, 900)
+    if (weight !== null && weight % 100 === 0) own.push(`font-weight:${weight} !important`)
+    else if (typeof pc.bold === 'boolean') own.push(`font-weight:${pc.bold ? 700 : 400} !important`)
+    // 요소 디자인 (T-406)
+    const lh = num(pc.lineHeight, 8, 240)
+    if (lh !== null) own.push(`line-height:${lh}px !important`)
+    const ls = num(pc.letterSpacing, -10, 40)
+    if (ls !== null) own.push(`letter-spacing:${ls}px !important`)
+    const align = oneOf(pc.align, ['left', 'center', 'right'] as const)
+    if (align) own.push(`text-align:${align} !important`)
+    const opacity = num(pc.opacity, 0, 100)
+    if (opacity !== null) own.push(`opacity:${opacity / 100} !important`)
+    const bg = colorA(pc.bg)
+    if (bg) own.push(`background-color:${bg} !important`)
+    const radius = num(pc.radius, 0, 200)
+    if (radius !== null) own.push(`border-radius:${radius}px !important`)
+    if (typeof pc.border === 'boolean') own.push(`border:${pc.border ? ELEMENT_BORDER : '0'} !important`)
+    const fit = oneOf(pc.fit, ['cover', 'contain'] as const)
+    if (fit) own.push(`object-fit:${fit} !important`, `background-size:${fit} !important`)
+    const lock = pc.ratioLock === true
+    own.push(...boxRules(pc, lock))
+    // 줄 안 글(span · a)은 여백 · 너비가 먹게 줄 안 상자로 — 템플릿이 정한 표시는 그대로(:where 는 앞서지 않는다)
+    if (hasBox(pc) || hasBox(raw.mobile) || bg) pcRules.push(`:where(${sel}):where(span,a){display:inline-block}`)
     if (typeof pc.italic === 'boolean') inherited.push(`font-style:${pc.italic ? 'italic' : 'normal'} !important`)
     if (own.length) pcRules.push(`${sel}{${own.join(';')}}`)
     // 글꼴 · 색 · 기울임은 안의 글자(강조 · 줄 나눔 span)까지
     if (inherited.length) pcRules.push(`${sel},${sel} *{${inherited.join(';')}}`)
     const small = mobileTextSize(raw)
-    if (small !== null && num(small, 10, 120) !== null) mobileRules.push(`${sel}{font-size:${small}px !important}`)
+    const phone: string[] = []
+    if (small !== null && num(small, 10, 120) !== null) phone.push(`font-size:${small}px !important`)
+    phone.push(...boxRules(raw.mobile, lock))
+    if (phone.length) mobileRules.push(`${sel}{${phone.join(';')}}`)
   }
   const mobile = mobileRules.length ? `@media ${DEVICE_MEDIA.mobile}{${mobileRules.join('')}}` : ''
   return pcRules.join('') + mobile
@@ -129,6 +224,7 @@ function textCss(sectionId: string, text: unknown): string {
 const num = (v: unknown, min: number, max: number): number | null =>
   typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? v : null
 const color = (v: unknown): string | null => (typeof v === 'string' && HEX.test(v) ? v : null)
+const colorA = (v: unknown): string | null => (typeof v === 'string' && HEX_ALPHA.test(v) ? v : null)
 const oneOf = <T extends string>(v: unknown, values: readonly T[]): T | null =>
   typeof v === 'string' && (values as readonly string[]).includes(v) ? (v as T) : null
 

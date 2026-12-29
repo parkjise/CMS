@@ -10,6 +10,13 @@ PC 가 기본, 태블릿 · 휴대폰은 바꾼 칸만 덮어쓴다. 칸 이름 
 `data-field` 그대로(목록 안이면 `slides.0.title`). 글꼴 · 색 · 굵게 · 기울임은 모든
 화면, 크기만 PC · 휴대폰 따로 (휴대폰을 안 정하면 홈페이지가 PC 크기를 줄여 쓴다).
 
+요소 디자인 (T-406, 스튜디오 기획 16.3 — 피그마식 디자인 패널)
+같은 `text` 칸에 글 · 사진 · 버튼 요소 모양을 더한다 (사진도 칸 경로로).
+모든 화면: 굵기(weight) · 줄 높이 · 글자 사이 · 정렬 · 색(투명도 #RRGGBBAA) · 글 뒤
+배경 · 둥글기 · 테두리 · 투명도 · 사진 채우기 · 비율 고정. PC · 휴대폰 따로: 크기 ·
+바깥 · 안쪽 여백(네 방향) · 너비 · 높이 — 휴대폰을 안 정하면 PC 값을 쓴다
+(크기만 줄여 쓴다).
+
 옮긴 거리 (T-384a, 스튜디오 기획 2장 2번 — 템플릿 안 글 · 버튼)
 `move` = {칸 경로: {"pc": {"x", "y"}, "mobile": {"x", "y"}}}. 원래 자리에서 옮긴
 가로 · 세로 px. 휴대폰을 안 정하면 홈페이지가 PC 거리를 화면 폭 비율로 줄여 쓴다.
@@ -35,6 +42,8 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 _HEX = re.compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
+# 요소 색 (T-406) — 투명도까지 #RRGGBBAA
+_HEX_ALPHA = re.compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")
 # 배경 사진 — http(s) 또는 사이트 안 경로, CSS url("") 을 깨는 글자 없이
 _IMAGE = re.compile(r"^(?:https?://|/)[^\s\"'()<>\\;{}]{1,499}$")
 
@@ -96,27 +105,62 @@ TEXT_STYLE_MAX = 60
 TextFont = Literal["sans", "serif", "serif-en", "mono"]
 
 
-class TextPcStyle(BaseModel):
+SPACE_MAX = 240  # px — 섹션 위아래 여백과 같은 범위
+SIZE_MIN = 16
+SIZE_WIDTH_MAX = 1440  # px — PC 캔버스 폭
+SIZE_HEIGHT_MAX = 4000
+
+
+class BoxSides(BaseModel):
+    """바깥 · 안쪽 여백 네 방향 (T-406) — 위 · 오른쪽 · 아래 · 왼쪽 px."""
+
     model_config = ConfigDict(extra="forbid")
 
-    font: TextFont | None = None
+    t: int | None = Field(None, ge=0, le=SPACE_MAX)
+    r: int | None = Field(None, ge=0, le=SPACE_MAX)
+    b: int | None = Field(None, ge=0, le=SPACE_MAX)
+    l: int | None = Field(None, ge=0, le=SPACE_MAX)  # noqa: E741 — 왼쪽(left)
+
+
+class DeviceBox(BaseModel):
+    """기기마다 다른 요소 값 (T-406) — 크기 · 여백 · 너비 · 높이."""
+
+    model_config = ConfigDict(extra="forbid")
+
     size: int | None = Field(None, ge=10, le=120)
+    margin: BoxSides | None = None
+    padding: BoxSides | None = None
+    w: int | None = Field(None, ge=SIZE_MIN, le=SIZE_WIDTH_MAX)
+    h: int | None = Field(None, ge=SIZE_MIN, le=SIZE_HEIGHT_MAX)
+
+
+class TextPcStyle(DeviceBox):
+    font: TextFont | None = None
     color: str | None = None
     bold: bool | None = None
     italic: bool | None = None
+    # 요소 디자인 (T-406) — 모든 화면
+    weight: int | None = Field(None, ge=100, le=900, multiple_of=100)
+    lineHeight: int | None = Field(None, ge=8, le=240)
+    letterSpacing: float | None = Field(None, ge=-10, le=40)
+    align: Literal["left", "center", "right"] | None = None
+    opacity: int | None = Field(None, ge=0, le=100)
+    bg: str | None = None
+    radius: int | None = Field(None, ge=0, le=200)
+    border: bool | None = None
+    fit: Literal["cover", "contain"] | None = None
+    ratioLock: bool | None = None
 
-    @field_validator("color")
+    @field_validator("color", "bg")
     @classmethod
     def _color(cls, value: str | None) -> str | None:
-        if value is not None and not _HEX.match(value):
-            raise ValueError("색은 #RRGGBB 형식이어야 합니다.")
+        if value is not None and not _HEX_ALPHA.match(value):
+            raise ValueError("색은 #RRGGBB 또는 #RRGGBBAA 형식이어야 합니다.")
         return value
 
 
-class TextMobileStyle(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    size: int | None = Field(None, ge=10, le=120)
+class TextMobileStyle(DeviceBox):
+    pass
 
 
 class TextStyle(BaseModel):
@@ -177,6 +221,11 @@ def _check_paths(value: dict | None, limit: int, label: str) -> None:
             raise ValueError("글자 칸 이름 형식이 올바르지 않습니다.")
 
 
+def _drop_empty(values: dict) -> dict:
+    """비운 묶음(바깥 · 안쪽 여백 {})을 뺀 값."""
+    return {k: v for k, v in values.items() if not (isinstance(v, dict) and not v)}
+
+
 # 모양 이름 — 영문 소문자 · 숫자 · 붙임표 (CSS 클래스 이름에 들어간다)
 LOOK_KEY = re.compile(r"^[a-z][a-z0-9-]{0,29}$")
 
@@ -230,10 +279,11 @@ class SectionStyle(BaseModel):
                 out[device] = kept
         text: dict = {}
         for path, entry in (self.text or {}).items():
+            # 비운 여백 묶음({}) 까지 뺀다 (T-406)
             kept_entry = {
-                part: values
+                part: kept
                 for part, values in entry.model_dump(exclude_none=True).items()
-                if values
+                if (kept := _drop_empty(values))
             }
             if kept_entry:
                 text[path] = kept_entry
