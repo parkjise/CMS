@@ -1,1 +1,0 @@
-import{c as e}from"./vendor-query-tokR3mkP.js";import{k as t}from"./index-BnJKq6xr.js";const r=["ai-usage"];function i(){return e({queryKey:r,queryFn:async()=>{const{data:a}=await t.get("/v1/ai/usage");return a.data},staleTime:60*1e3})}export{i as u};
