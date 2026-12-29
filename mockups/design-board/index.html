@@ -2994,7 +2994,7 @@
   .fg-tog button::after { content: ''; position: absolute; left: 2px; top: 2px; width: 10px; height: 10px; border-radius: 50%; background: #fff; transition: left 0.12s; }
   .fg-tog button.on { background: #0d99ff; }
   .fg-tog button.on::after { left: 14px; }
-  .fg-range { display: grid; grid-template-columns: minmax(0, 1fr) 56px; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .fg-range { display: grid; grid-template-columns: minmax(0, 1fr) 72px; gap: 8px; align-items: center; margin-bottom: 8px; }
   .fg-range input[type='range'] { width: 100%; height: 16px; accent-color: #0d99ff; }
   .fg-btn { width: 100%; height: 28px; display: flex; align-items: center; gap: 6px; padding: 0 8px; border-radius: 5px; border: 1px solid #e6e6e6; background: #fff; color: #1e1e1e; }
   .fg-btn:hover { background: #f5f5f5; }
@@ -3051,6 +3051,36 @@
   @keyframes fg-type { from { clip-path: inset(0 100% 0 0) } }
   @keyframes fg-pop { 0% { opacity: 0; transform: scale(0.6) } 70% { transform: scale(1.06) } }
 
+
+  /* ── 새로: 거리 · 묶음 · 저장한 스타일 · 스크롤 효과 ── */
+  .dist { position: absolute; background: #f24822; z-index: 28; pointer-events: none; }
+  .dist b { position: absolute; left: 50%; top: 0; background: #f24822; color: #fff; font: 600 11px/16px Pretendard Variable, sans-serif; padding: 0 5px; border-radius: 3px; white-space: nowrap; transform-origin: 0 0; }
+  .grp { position: absolute; pointer-events: none; z-index: 19; }
+  .grp label { position: absolute; left: 0; top: 100%; margin-top: 4px; background: #9747ff; color: #fff; font-size: 11px; line-height: 16px; padding: 1px 6px; border-radius: 4px; white-space: nowrap; transform-origin: 0 0; }
+  .fg-saved { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+  .fg-saved button { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 7px 0 4px; border-radius: 5px; background: #f5f5f5; color: #1e1e1e; }
+  .fg-saved button i { width: 12px; height: 12px; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.12); }
+  .fg-saved button.on { box-shadow: 0 0 0 1.5px #0d99ff; background: #fff; }
+  .fg-styleRow { display: grid; grid-template-columns: minmax(0, 1fr) 64px 36px; gap: 6px; align-items: center; margin-bottom: 6px; }
+  .fg-styleRow > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #1e1e1e; }
+  .fg-iconbtn.onb { background: #e5f4ff; color: #0d99ff; }
+  #anim .kindBar { display: flex; align-items: center; gap: 12px; padding: 8px 16px; border-bottom: 1px solid #e6e6e6; }
+  #anim .kindBar .fg-seg { width: 300px; flex: none; }
+  .scrollDemo { position: relative; width: 240px; height: 130px; border-radius: 6px; background: #fff; box-shadow: inset 0 0 0 1px #e6e6e6; overflow: hidden; }
+  .sdPage { position: absolute; left: 12px; right: 22px; top: 0; display: flex; flex-direction: column; gap: 10px; padding-top: 12px; align-items: center; }
+  .sdBar { width: 100%; height: 10px; border-radius: 3px; background: #e2e8f0; flex: none; }
+  .sdBar.s { width: 60%; }
+  .sdEl { flex: none; font-size: 12px; padding: 6px 10px; max-width: 100%; }
+  .sdThumb { position: absolute; right: 6px; top: 6px; width: 5px; height: 40px; border-radius: 3px; background: #94a3b8; }
+  @keyframes fg-s-page { from { transform: translateY(0) } to { transform: translateY(-70px) } }
+  @keyframes fg-s-thumb { from { transform: translateY(0) } to { transform: translateY(78px) } }
+  @keyframes fg-s-par { from { translate: calc(var(--dx, 0) * -18px * var(--amt, 1)) calc(var(--dy, -1) * -26px * var(--amt, 1)) } to { translate: calc(var(--dx, 0) * 18px * var(--amt, 1)) calc(var(--dy, -1) * 26px * var(--amt, 1)) } }
+  @keyframes fg-s-fade { from { opacity: 0.1 } to { opacity: 1 } }
+  @keyframes fg-s-grow { from { transform: scale(calc(1 - 0.35 * var(--amt, 1))) } to { transform: scale(1) } }
+  @keyframes fg-s-slide { from { translate: calc(-40px * var(--amt, 1)) 0 } to { translate: calc(40px * var(--amt, 1)) 0 } }
+  @keyframes fg-s-rot { from { rotate: calc(-12deg * var(--amt, 1)) } to { rotate: calc(12deg * var(--amt, 1)) } }
+  @keyframes fg-s-stick { 0%, 100% { translate: 0 0 } 40%, 60% { translate: 0 70px } }
+  #anim .fx button:hover .mini i { animation-duration: 0.9s; animation-iteration-count: infinite; animation-timing-function: ease-out; }
   /* ── 미리보기 · 사진 · 알림 ── */
   #pv { position: fixed; inset: 0; z-index: 100; background: #f0f0f0; display: none; flex-direction: column; }
   #pv.on { display: flex; }
@@ -3133,9 +3163,18 @@
     link: fi('<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>'),
     vt: fi('<path d="M4 3h16"/><rect x="8" y="7" width="8" height="12" rx="1"/>'),
     vb: fi('<path d="M4 21h16"/><rect x="8" y="5" width="8" height="12" rx="1"/>'),
+    vm: fi('<path d="M4 12h16"/><rect x="8" y="6" width="8" height="12" rx="1"/>'),
+    copy: fi('<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16V5a1 1 0 0 1 1-1h11"/>'),
+    paste: fi('<rect x="8" y="3" width="8" height="4" rx="1"/><path d="M16 5h2a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/>'),
+    lock: fi('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
+    unlock: fi('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/>'),
+    stack: fi('<rect x="5" y="3" width="14" height="5" rx="1"/><rect x="5" y="10" width="14" height="5" rx="1"/><path d="M5 19h14"/>'),
+    row: fi('<rect x="3" y="5" width="5" height="14" rx="1"/><rect x="10" y="5" width="5" height="14" rx="1"/><path d="M19 5v14"/>'),
+    cursor: fi('<path d="M5 3l14 7-6 2-2 6z"/>'),
+    style: fi('<path d="M4 7V5h16v2"/><path d="M12 5v14"/><path d="M8 19h8"/><circle cx="19" cy="17" r="3"/>'),
   }
 
-  const S = { page: 'home', view: 'pc', device: 'pc', tool: 'select', left: 'layers', sel: null, hover: null, slide: {}, cpage: {}, cam: { x: 40, y: 70, z: 0.4 }, undo: [], redo: [], editing: null, openSettings: null, open: {}, tab: 'design', hdrScrolled: false, linkM: true, linkP: true }
+  const S = { page: 'home', view: 'pc', device: 'pc', tool: 'select', left: 'layers', sel: null, hover: null, slide: {}, cpage: {}, cam: { x: 40, y: 70, z: 0.4 }, undo: [], redo: [], editing: null, openSettings: null, open: {}, tab: 'design', hdrScrolled: false, linkM: true, linkP: true, hovView: false, alt: false, clip: null }
   const BOARD = JSON.parse(JSON.stringify(DATA))
   const pxn = (v, d = 0) => { const n = parseFloat(v); return Number.isFinite(n) ? n : d }
   // 카드 묶음 — 원래 자리 · 카드 안 요소를 기억해 두고, 칸 수 · 간격을 바꾸면 다시 놓는다
@@ -3163,6 +3202,26 @@
     floating: { side: 'right', gap: 40, mobileBar: true, anim: null },
   }
 
+  // 저장한 스타일 — 글자 스타일 · 색 (한 번 고치면 쓰는 곳이 모두 바뀐다)
+  const STYLES = { text: [], color: [{ id: 'c1', name: '회사 파란색', v: '#0064ff' }, { id: 'c2', name: '진한 남색', v: '#0f172a' }, { id: 'c3', name: '회색 글', v: '#64748b' }, { id: 'c4', name: '흰색', v: '#ffffff' }] }
+  {
+    const hx = (c) => { const m = String(c).match(/\d+/g); return m ? '#' + m.slice(0, 3).map((v) => Number(v).toString(16).padStart(2, '0')).join('') : '' }
+    const most = (arr) => { const c = {}; for (const v of arr) c[v] = (c[v] || 0) + 1; return Object.entries(c).sort((a, b) => b[1] - a[1])[0]?.[0] }
+    const mk = (id, name, type, minSize) => {
+      const pcs = []; for (const p in BOARD) for (const n of BOARD[p].pc.sections.flatMap((x) => x.nodes)) if (n.type === type && n.field && n.size >= minSize) pcs.push(n)
+      const sz = Number(most(pcs.map((n) => n.size))); const ref = pcs.find((n) => n.size === sz); if (!ref) return
+      let sizeM = Math.round(sz * 0.6)
+      for (const p in BOARD) BOARD[p].pc.sections.forEach((sec, si) => { for (const n of sec.nodes) { if (n.type !== type || n.size !== sz || !n.field || n.family !== ref.family || n.weight !== ref.weight) continue; n.tstyle = id; const ms = BOARD[p].mobile.sections.find((x) => x.id === sec.id); const t = ms?.nodes.find((m) => m.field === n.field && (m.slide ?? null) === (n.slide ?? null)); if (t) { t.tstyle = id; sizeM = t.size } } })
+      STYLES.text.push({ id, name, family: ref.family || 'Archivo', weight: String(ref.weight || 400), size: sz, sizeM, lh: Math.round((parseFloat(ref.lh) || sz * 1.3) / sz * 100) / 100, ls: ref.ls === 'normal' ? 0 : parseFloat(ref.ls) || 0 })
+    }
+    mk('t1', '큰 제목', 'title', 32); mk('t3', '본문', 'text', 12)
+    if (!STYLES.text.find((t) => t.id === 't1')) STYLES.text.push({ id: 't1', name: '큰 제목', family: 'Archivo', weight: '700', size: 48, sizeM: 30, lh: 1.25, ls: 0 })
+    STYLES.text.splice(1, 0, { id: 't2', name: '중간 제목', family: 'Archivo', weight: '700', size: 32, sizeM: 22, lh: 1.3, ls: 0 })
+    STYLES.text.push({ id: 't4', name: '작은 글', family: 'Pretendard Variable', weight: '500', size: 13, sizeM: 12, lh: 1.5, ls: 0 })
+    for (const p in BOARD) for (const d in BOARD[p]) for (const n of BOARD[p][d].sections.flatMap((x) => x.nodes)) if ((n.type === 'text' || n.type === 'title') && hx(n.color) === '#0064ff') n.cstyle = 'c1'
+  }
+  const effN = (n, dev) => { let o = n; const t = n.tstyle && STYLES.text.find((x) => x.id === n.tstyle); if (t) { const size = dev === 'mobile' ? t.sizeM : t.size; o = { ...o, family: t.family, weight: t.weight, size, lh: Math.round(size * t.lh) + 'px', ls: t.ls + 'px' } } const c = n.cstyle && STYLES.color.find((x) => x.id === n.cstyle); if (c) o = { ...o, color: c.v }; return o }
+  const usesOf = (k, id) => { let c = 0; for (const p in BOARD) for (const n of BOARD[p].pc.sections.flatMap((x) => x.nodes)) if (n[k] === id) c++; return c }
   const $ = (q, el = document) => el.querySelector(q)
   const $$ = (q, el = document) => [...el.querySelectorAll(q)]
   const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
@@ -3190,12 +3249,12 @@
 
   // ── 같은 칸 · 되돌리기 ─────────────────────────────
   const twins = (dev, si, n) => { const out = []; for (const d of ['pc', 'mobile']) { if (d === dev) continue; const s = BOARD[pageKey()][d].sections.find((x) => x.id === B(dev).sections[si].id); const t = s && n.field && s.nodes.find((m) => m.field === n.field && (m.slide ?? null) === (n.slide ?? null)); if (t) out.push(t) } return out }
-  const SHARED = new Set(['text', 'color', 'weight', 'italic', 'underline', 'family', 'align', 'local', 'hidden', 'bg', 'radius', 'fit', 'shade', 'changed', 'ls', 'mt', 'mr', 'mb', 'ml', 'pt', 'pr', 'pb', 'pl', 'opacity', 'anim', 'tbg', 'tbgOp', 'tradius', 'border', 'href'])
-  const snapshot = () => JSON.stringify({ b: BOARD[pageKey()], c: COMMON })
+  const SHARED = new Set(['text', 'color', 'weight', 'italic', 'underline', 'family', 'align', 'local', 'hidden', 'bg', 'radius', 'fit', 'shade', 'changed', 'ls', 'mt', 'mr', 'mb', 'ml', 'pt', 'pr', 'pb', 'pl', 'opacity', 'anim', 'tbg', 'tbgOp', 'tradius', 'border', 'href', 'tstyle', 'cstyle', 'hov', 'ratio'])
+  const snapshot = () => JSON.stringify({ b: BOARD[pageKey()], c: COMMON, st: STYLES })
   let pending = null
   const begin = () => { if (!pending) pending = snapshot() }
   const commit = () => { if (pending && pending !== snapshot()) { S.undo.push({ page: pageKey(), before: pending }); S.redo = []; saving() } pending = null; syncUndo() }
-  const restore = (txt, key) => { const o = JSON.parse(txt); BOARD[key] = o.b; for (const k in o.c) COMMON[k] = o.c[k] }
+  const restore = (txt, key) => { const o = JSON.parse(txt); BOARD[key] = o.b; for (const k in o.c) COMMON[k] = o.c[k]; if (o.st) { STYLES.text = o.st.text; STYLES.color = o.st.color } }
   const setNode = (dev, si, n, patch, { live = false, quiet = false } = {}) => {
     begin(); Object.assign(n, patch)
     const shared = Object.fromEntries(Object.entries(patch).filter(([k]) => SHARED.has(k)))
@@ -3217,14 +3276,14 @@
     if (!live) commit()
     live ? drawBoards() : render()
   }
-  const step = (from, to) => { const e = from.pop(); if (!e) return; to.push({ page: e.page, before: JSON.stringify({ b: BOARD[e.page], c: COMMON }) }); restore(e.before, e.page); if (S.page !== 'common') S.page = e.page; saving(); render(); syncUndo() }
+  const step = (from, to) => { const e = from.pop(); if (!e) return; to.push({ page: e.page, before: JSON.stringify({ b: BOARD[e.page], c: COMMON, st: STYLES }) }); restore(e.before, e.page); if (S.page !== 'common') S.page = e.page; saving(); render(); syncUndo() }
   const undoBtn = header.querySelector('svg[class*="undo"]')?.closest('button')
   const redoBtn = header.querySelector('svg[class*="redo"]')?.closest('button')
   const syncUndo = () => { if (undoBtn) undoBtn.disabled = !S.undo.length; if (redoBtn) redoBtn.disabled = !S.redo.length }
 
   // ── 고른 것 ─────────────────────────────────────
   const selNode = () => { const s = S.sel; if (!s || (s.kind !== 'node' && s.kind !== 'card')) return null; const sec = B(s.dev).sections[s.si]; if (!sec) return null; return s.kind === 'card' ? sec.cards.find((c) => c.uid === s.uid) : sec.nodes.find((n) => n.uid === s.uid) }
-  const select = (sel) => { if (S.editing) finishEdit(true); if (sel?.kind === 'section' && S.sel?.kind !== 'section') S.tab = 'design'; S.sel = sel; if (sel?.dev) S.device = sel.dev; render() }
+  const select = (sel) => { if (S.editing) finishEdit(true); S.hovView = false; if (sel?.kind === 'section' && S.sel?.kind !== 'section') S.tab = 'design'; S.sel = sel; if (sel?.dev) S.device = sel.dev; render() }
   const visibleNodes = (dev, si) => { const s = B(dev).sections[si]; const cur = S.slide[s.id] ?? 0; return s.nodes.filter((n) => !n.hidden && !n.fixed && (n.slide == null || n.slide === cur)) }
 
   // ── 카드 배치 ───────────────────────────────────────
@@ -3240,10 +3299,15 @@
     const h = cl.mode === 'list' ? Math.min(cs[0].o.h, 140) : cs[0].o.h
     return cs.map((c, i) => ({ x: A.x + (i % cols) * (w + cl.gx), y: A.y + Math.floor(i / cols) * (h + cl.gy), w, h, on: i < n && !c.hidden }))
   }
+  // 자동 간격 묶음 — 묶은 요소는 같은 간격으로 저절로 줄을 선다
+  const reflow = (dev) => { for (const sec of B(dev).sections) for (const g of sec.groups || []) { let cur = g.dir === 'v' ? g.y : g.x; for (const uid of g.uids) { const n = sec.nodes.find((m) => m.uid === uid); if (!n || n.hidden) continue; const outer = g.dir === 'v' ? n.h + (n.pt || 0) + (n.pb || 0) + (n.mt || 0) + (n.mb || 0) : n.w + (n.pl || 0) + (n.pr || 0) + (n.ml || 0) + (n.mr || 0); if (g.dir === 'v') { n.y = cur; if (g.align === 'l') n.x = g.x; if (g.align === 'c') n.x = Math.round(g.cx - n.w / 2) } else { n.x = cur; n.y = g.y } cur += outer + g.gap } } }
+  const groupOf = (dev, si, uid) => (B(dev).sections[si]?.groups || []).find((g) => g.uids.includes(uid))
+  const hovLift = (dev, s, ci) => { if (!S.hovView || !S.sel || S.sel.dev !== dev) return 0; const sel = S.sel; if (B(dev).sections[sel.si] !== s) return 0; const c = s.cards[ci]; const h = (sel.kind === 'card' && sel.uid === c.uid && (c.hov || s.cl?.hov)) || (sel.kind === 'cards' && s.cl?.hov); return h ? h.lift : 0 }
   // 그릴 자리 — 카드 안 요소는 카드를 따라가고, 바깥 여백만큼 밀린다
   const place = (dev, si, n) => {
     const s = B(dev).sections[si]; let x = n.x, y = n.y, w = n.w
     if (n.card != null && s.cl?.changed) { const c = s.cards[n.card], b = cardBoxes(dev, s)[n.card]; if (!b.on) return null; const k = b.w / c.o.w; const dp = s.cl.pad - s.cl.pad0; x = b.x + (n.x - c.o.x) * k + dp; y = b.y + (n.y - c.o.y) + dp; w = n.w * k - (n.type === 'image' ? 0 : dp * 2 > n.w * k * 0.5 ? 0 : dp * 2) }
+    if (n.card != null) y -= hovLift(dev, s, n.card)
     return { x: x + (n.ml || 0) - (n.mr || 0) * 0, y: y + (n.mt || 0), w: w + (n.pl || 0) + (n.pr || 0), h: n.h + (n.pt || 0) + (n.pb || 0), cw: w }
   }
 
@@ -3302,13 +3366,20 @@
     { k: 'left', name: '왼쪽에서', kf: 'fg-left' }, { k: 'right', name: '오른쪽에서', kf: 'fg-right' }, { k: 'zoom', name: '커지며 나타나기', kf: 'fg-zoom' },
     { k: 'blur', name: '흐릿하다 선명하게', kf: 'fg-blur' }, { k: 'flip', name: '세워지며', kf: 'fg-flip' }, { k: 'type', name: '글자가 써지듯', kf: 'fg-type' }, { k: 'pop', name: '톡 튀어나오기', kf: 'fg-pop' },
   ]
-  const fxName = (a) => (a ? FX.find((f) => f.k === a.fx)?.name : '없음')
-  const badge = (x, y, a) => (a ? `<div class="animBadge" style="left:${x}px;top:${y}px;transform:translate(-100%,-100%) scale(${1 / S.cam.z})">✦ ${esc(fxName(a))}</div>` : '')
-  const nodeHtml = (dev, si, n) => {
+  const SFX = [
+    { k: 'parallax', name: '천천히 따라오기', kf: 'fg-s-par', tip: '사진이 글보다 천천히 움직여 깊이가 생겨요' }, { k: 'fadein', name: '들어올수록 진해지기', kf: 'fg-s-fade' }, { k: 'grow', name: '들어올수록 커지기', kf: 'fg-s-grow' },
+    { k: 'slide', name: '옆으로 흘러가기', kf: 'fg-s-slide' }, { k: 'rotate', name: '살짝 돌아가기', kf: 'fg-s-rot' }, { k: 'stick', name: '잠깐 붙어 있기', kf: 'fg-s-stick' },
+  ]
+  const fxName = (a) => (a ? (a.kind === 'scroll' ? SFX.find((f) => f.k === a.sfx)?.name : FX.find((f) => f.k === a.fx)?.name) : '없음')
+  const badge = (x, y, a) => (a ? `<div class="animBadge" style="left:${x}px;top:${y}px;transform:translate(-100%,-100%) scale(${1 / S.cam.z})">${a.kind === 'scroll' ? '↕' : '✦'} ${esc(fxName(a))}</div>` : '')
+  const hovStyle = (h) => (h ? `transform:translateY(${-h.lift}px) scale(${h.scale / 100});${h.shadow ? 'box-shadow:0 14px 30px rgba(15,23,42,0.28);' : ''}filter:brightness(${1 - h.darken / 100});transition:none;` : '')
+  const nodeHtml = (dev, si, n0) => {
+    const n = effN(n0, dev)
     const p = place(dev, si, n); if (!p) return ''
+    const hv = S.hovView && S.sel?.kind === 'node' && S.sel.uid === n.uid && S.sel.dev === dev && n.hov ? hovStyle(n.hov) : ''
     const isText = n.type === 'text' || n.type === 'title'
     const pad = `padding:${n.pt || 0}px ${n.pr || 0}px ${n.pb || 0}px ${n.pl || 0}px;box-sizing:border-box;`
-    const st = `left:${p.x}px;top:${p.y}px;width:${p.w + (isText ? 2 : 0)}px;height:${p.h}px;${pad}${n.opacity != null && n.opacity < 100 ? `opacity:${n.opacity / 100};` : ''}`
+    const st = `left:${p.x}px;top:${p.y}px;width:${p.w + (isText ? 2 : 0)}px;height:${p.h}px;${pad}${n.opacity != null && n.opacity < 100 ? `opacity:${n.opacity / 100};` : ''}${hv}`
     const a = `data-dev="${dev}" data-si="${si}" data-uid="${n.uid}"`
     let h
     if (n.type === 'image') {
@@ -3323,14 +3394,15 @@
       const tb = n.tbg ? `background:${rgba(n.tbg, n.tbgOp ?? 100)};border-radius:${n.tradius || 0}px;` : ''
       h = `<div class="n ${n.type}" ${a} style="${st}${tb}${oneLine ? 'white-space:nowrap;' : ''}font:${font(n)};color:${n.color};text-align:${n.align === 'start' ? 'left' : n.align};letter-spacing:${n.ls};text-transform:${n.transform || 'none'};${n.underline ? 'text-decoration:underline;' : ''}">${esc(n.text)}</div>`
     }
-    return h + badge(p.x + p.w, p.y - 2, n.anim)
+    return h + badge(p.x + p.w, p.y - 2, n.anim) + (n.hov ? `<div class="animBadge" style="left:${p.x + p.w}px;top:${p.y + p.h + 2}px;transform:translate(-100%,0) scale(${1 / S.cam.z});transform-origin:100% 0;background:#0d99ff">↖ 올리면 바뀜</div>` : '')
   }
   const cardHtml = (dev, si, s) => {
     const cl = s.cl, bx = cardBoxes(dev, s); let h = ''
     s.cards.forEach((c, i) => {
       const b = bx[i]; if (!b.on) return
       const look = cl?.changed || c.own ? `background:${c.own?.bg ?? cl.bg};border:${(c.own?.border ?? cl.border) ? '1px solid #d6dbe3' : '0'};border-radius:${c.own?.radius ?? cl.radius}px;box-shadow:${cl.shadow ? '0 8px 24px #0f172a22' : 'none'};` : ''
-      h += `<div class="n card" data-dev="${dev}" data-si="${si}" data-card="${c.uid}" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;${look}"></div>` + badge(b.x + b.w, b.y - 2, c.anim)
+      const lift = hovLift(dev, s, i); const hc = lift ? hovStyle({ ...(c.hov || cl.hov), scale: 100 }) : ''
+      h += `<div class="n card" data-dev="${dev}" data-si="${si}" data-card="${c.uid}" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;${look}${hc}"></div>` + badge(b.x + b.w, b.y - 2, c.anim)
     })
     if (cl?.changed && cl.mode === 'slide') {
       const A = s.area, n = Math.min(cl.show, s.cards.length), pages = Math.ceil(n / Math.max(1, cl.pv)), cur = S.cpage[s.id] ?? 0
@@ -3402,7 +3474,10 @@
     const k = 1 / S.cam.z; let h = ''
     if (S.hover && S.hover.dev === dev) { const b = S.hover.box; h += `<div class="hover" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;outline:${1.5 * k}px solid #79c4ff"></div>` }
     if ((S.sel?.kind === 'cards' || S.sel?.kind === 'card') && S.sel.dev === dev && S.page !== 'common') { const sec = B(dev).sections[S.sel.si]; cardBoxes(dev, sec).forEach((b, i) => { if (b.on && sec.cards[i].uid !== S.sel.uid) h += `<div class="also" style="left:${b.x}px;top:${b.y + pageOff(dev)}px;width:${b.w}px;height:${b.h}px;outline:${1.5 * k}px dashed #049cff"></div>` }) }
+    if (S.page !== 'common') B(dev).sections.forEach((sc, si) => { const off = pageOff(dev); for (const g of sc.groups || []) { const show = S.sel && S.sel.dev === dev && S.sel.si === si && ((S.sel.kind === 'node' && g.uids.includes(S.sel.uid)) || (S.sel.kind === 'multi' && S.sel.uids.some((u) => g.uids.includes(u)))); if (!show) continue; const bx = g.uids.map((u) => sc.nodes.find((m) => m.uid === u)).filter((m) => m && !m.hidden).map((m) => place(dev, si, m)).filter(Boolean); if (!bx.length) continue; const x = Math.min(...bx.map((q) => q.x)) - 6, y = Math.min(...bx.map((q) => q.y)) - 6, w = Math.max(...bx.map((q) => q.x + q.w)) - x + 6, hh = Math.max(...bx.map((q) => q.y + q.h)) - y + 6; h += `<div class="grp" style="left:${x}px;top:${y + off}px;width:${w}px;height:${hh}px;outline:${1.5 * k}px dashed #9747ff"><label style="transform:scale(${k})">${g.dir === 'v' ? '↓ 세로' : '→ 가로'} 자동 간격 · ${g.gap}px</label></div>` } })
+    if (S.sel?.kind === 'multi' && S.sel.dev === dev) { const off = pageOff(dev); const sc = B(dev).sections[S.sel.si]; const bx = S.sel.uids.map((u) => sc.nodes.find((m) => m.uid === u)).filter(Boolean).map((m) => place(dev, S.sel.si, m)).filter(Boolean); for (const q of bx) h += `<div class="also" style="left:${q.x}px;top:${q.y + off}px;width:${q.w}px;height:${q.h}px;outline:${1.5 * k}px solid #049cff"></div>`; if (bx.length) { const x = Math.min(...bx.map((q) => q.x)), y = Math.min(...bx.map((q) => q.y)), w = Math.max(...bx.map((q) => q.x + q.w)) - x, hh = Math.max(...bx.map((q) => q.y + q.h)) - y; h += `<div class="frame" style="left:${x}px;top:${y + off}px;width:${w}px;height:${hh}px;outline:${1 * k}px solid #049cff"><label style="transform:scale(${k});margin-bottom:${4 * k}px">${bx.length}개 고름<span>Shift 로 더하기</span></label></div>` } }
     const b = boxOfSel(dev)
+    if (b && S.alt && !b.ghost && S.page !== 'common') h += distHtml(dev, b, k)
     if (b) {
       if (b.ghost) return h + `<div class="also" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;outline:${1.5 * k}px dashed #049cff"></div>`
       const n = b.n
@@ -3418,8 +3493,25 @@
     if (S.guide && S.guide.dev === dev) h += `<div class="guide" style="left:${S.guide.x}px;top:${S.guide.y + pageOff(dev)}px;width:${1.5 * k}px;height:${S.guide.h}px"></div>`
     return h
   }
+  // 거리 숫자 — Option(Alt) 키를 누르고 있으면 고른 것과 마우스 밑 요소 사이 거리를 보여 준다
+  const distHtml = (dev, a, k) => {
+    let o = S.hover && S.hover.dev === dev ? S.hover.box : null
+    if (o && Math.abs(o.x - a.x) < 1 && Math.abs(o.y - a.y) < 1 && Math.abs(o.w - a.w) < 1) o = null
+    if (!o) { const sec = B(dev).sections.find((x) => a.y >= x.box.y + pageOff(dev) && a.y < x.box.y + x.box.h + pageOff(dev)); if (!sec) return ''; o = { x: 0, y: sec.box.y + pageOff(dev), w: B(dev).width, h: sec.box.h } }
+    const L = []
+    const inside = a.x >= o.x && a.x + a.w <= o.x + o.w && a.y >= o.y && a.y + a.h <= o.y + o.h
+    const cy = a.y + a.h / 2, cx = a.x + a.w / 2
+    if (inside) { L.push(['h', o.x, a.x, cy], ['h', a.x + a.w, o.x + o.w, cy], ['v', o.y, a.y, cx], ['v', a.y + a.h, o.y + o.h, cx]) } else {
+      if (o.x >= a.x + a.w) L.push(['h', a.x + a.w, o.x, cy]); else if (a.x >= o.x + o.w) L.push(['h', o.x + o.w, a.x, cy])
+      if (o.y >= a.y + a.h) L.push(['v', a.y + a.h, o.y, cx]); else if (a.y >= o.y + o.h) L.push(['v', o.y + o.h, a.y, cx])
+    }
+    let h = `<div class="also" style="left:${o.x}px;top:${o.y}px;width:${o.w}px;height:${o.h}px;outline:${1 * k}px solid #f24822"></div>`
+    for (const [d, s1, s2, at] of L) { const len = Math.round(s2 - s1); if (len <= 0) continue; h += d === 'h' ? `<div class="dist" style="left:${s1}px;top:${at}px;width:${len}px;height:${1.5 * k}px"><b style="transform:translate(-50%,-130%) scale(${k})">${len}</b></div>` : `<div class="dist" style="left:${at}px;top:${s1}px;width:${1.5 * k}px;height:${len}px"><b style="transform:translate(8%,-50%) scale(${k});left:100%;top:50%">${len}</b></div>` }
+    return h
+  }
   const zPct = [...main.querySelectorAll('button')].find((b) => /%$/.test(b.textContent.trim()))
   const drawBoards = () => {
+    if (S.page !== 'common') for (const d of ['pc', 'mobile']) reflow(d)
     const xs = layout()
     world.style.transform = `translate(${S.cam.x}px,${S.cam.y}px) scale(${S.cam.z})`
     world.innerHTML = devices().map((d) => { const sz = boardSize(d); const on = S.view === 'both' && S.device === d; return `<div class="boardWrap" style="left:${xs[d]}px;width:${sz.w}px"><div class="boardName ${on ? 'on' : ''}" style="transform:scale(${1 / S.cam.z})"><b>${d === 'pc' ? 'PC' : '휴대폰'} — ${esc(PAGE_NAME[S.page])}</b><small>${sz.w} × ${Math.round(sz.h)}</small></div><div class="board ${on ? 'on' : ''}" data-board="${d}" style="width:${sz.w}px;height:${sz.h}px">${boardHtml(d)}${overlay(d)}</div></div>` }).join('')
@@ -3436,7 +3528,11 @@
   const sec = (title, body, acts = '') => `<div class="fg-sec"><div class="fg-h"><span>${title}</span><span class="acts">${acts}</span></div>${body}</div>`
   const PAL = ['#0f172a', '#334155', '#64748b', '#ffffff', '#0064ff', '#078bf3', '#0ea5e9', '#16a34a', '#f59e0b', '#ef4444', '#7c3aed', '#f8fafc']
   const fill = (k, color, opK, op, { pal = true, def } = {}) => `<div class="fg-fill"><label class="fg-in"><span class="fg-sw" style="background:${alphaOf(color) ? esc(color) : 'repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/8px 8px'}"><input type="color" data-set="${k}" value="${hex(color)}"></span><input type="text" data-set="${k}" data-hex="1" value="${alphaOf(color) ? hex(color).slice(1).toUpperCase() : '투명'}"></label>${opK ? `<label class="fg-in"><input type="number" data-set="${opK}" data-num="1" min="0" max="100" value="${op ?? 100}"><span class="u">%</span></label>` : '<span></span>'}${def ? `<button type="button" class="fg-iconbtn" data-act="${def}" title="원래 색으로">${I.reset}</button>` : '<span></span>'}</div>${pal ? `<div class="fg-pal">${PAL.map((c) => `<button type="button" data-seg="${k}" data-v="${c}" title="${c}" style="background:${c}" class="${hex(color).toLowerCase() === c ? 'on' : ''}"></button>`).join('')}</div>` : ''}`
-  const animBtn = (a) => sec('애니메이션', `<button type="button" class="fg-btn anim" data-act="anim">${I.spark}<span>애니메이션 설정</span><span class="r">${a ? `${esc(fxName(a))} · ${(a.dur / 1000).toFixed(1)}초` : '없음'} ›</span></button>`)
+  const savedColors = (k, n) => `<div class="fg-lb" style="margin-top:8px">저장한 색<button type="button" data-act="csSave">＋ 이 색 저장</button></div><div class="fg-saved">${STYLES.color.map((c) => `<button type="button" data-act="cs:${c.id}:${k}" title="${esc(c.name)}" class="${n.cstyle === c.id ? 'on' : ''}"><i style="background:${c.v}"></i>${esc(c.name)}</button>`).join('')}</div>${n.cstyle ? `<p class="fg-note">저장한 색 '${esc(STYLES.color.find((c) => c.id === n.cstyle)?.name)}'을 써요 — 그 색을 고치면 ${usesOf('cstyle', n.cstyle)}곳이 같이 바뀌어요.</p>` : ''}`
+  const hovSec = (h) => sec('마우스 올렸을 때<span class="newTag">새로</span>', h ? `<div class="fg-row">${numIn('hv.lift', h.lift, { ic: '↑', u: 'px', title: '떠오르기' })}${numIn('hv.scale', h.scale, { ic: '⤢', u: '%', title: '커지기' })}</div>${tog('hv.shadow', h.shadow, '그림자 생기기')}<div class="fg-lb">색 진하게</div><div class="fg-range"><input type="range" min="0" max="40" data-set="hv.darken" data-num="1" value="${h.darken}"><label class="fg-in"><input type="number" data-set="hv.darken" data-num="1" value="${h.darken}"><span class="u">%</span></label></div><div class="fg-row one">${seg('hvview', S.hovView ? 'on' : 'off', [['off', '평소 모양'], ['on', `${I.cursor}<span>올렸을 때 보기</span>`]])}</div><p class="fg-note">캔버스는 [올렸을 때 보기]를 누를 때만 바뀐 모양을 보여 줘요.</p>` : '<p class="fg-note">없음 — ＋ 를 누르면 마우스를 올렸을 때 살짝 떠오르고 색이 진해져요.</p>', h ? `<button type="button" data-act="hvOff" title="빼기">${I.minus}</button>` : `<button type="button" data-act="hvOn" title="넣기">${I.plus}</button>`)
+  const copyBtns = () => `<button type="button" class="fg-iconbtn" data-act="dcopy" title="디자인 복사 (⌘⌥C)">${I.copy}</button><button type="button" class="fg-iconbtn" data-act="dpaste" title="디자인 붙이기 (⌘⌥V)" ${S.clip ? '' : 'style="opacity:.35"'}>${I.paste}</button>`
+  const groupSec = (dev, si, n) => { const g = groupOf(dev, si, n.uid); if (!g) return ''; return sec('자동 간격 묶음<span class="newTag">새로</span>', `<div class="fg-row">${seg('gdir', g.dir, [['v', `${I.stack}<span>세로</span>`], ['h', `${I.row}<span>가로</span>`]])}${numIn('ggap', g.gap, { ic: I.gapV, u: 'px', min: 0, title: '간격' })}</div><p class="fg-note">${g.uids.length}개가 묶여 있어요. 하나를 숨기거나 크기를 바꾸면 나머지가 저절로 간격을 맞춰요. 이 요소는 끌어도 묶음 자리로 돌아가요.</p><button type="button" class="fg-btn" data-act="ungroup" style="margin-top:6px">${I.minus}<span>묶음 풀기</span></button>`) }
+  const animBtn = (a) => sec('애니메이션', `<button type="button" class="fg-btn anim" data-act="anim">${I.spark}<span>애니메이션 설정</span><span class="r">${a ? (a.kind === 'scroll' ? `↕ ${esc(fxName(a))} · 세기 ${a.amt}%` : `${esc(fxName(a))} · ${(a.dur / 1000).toFixed(1)}초`) : '없음'} ›</span></button>`)
   const topBar = (ic, t, sub, acts = '') => `<div class="fg-top"><span class="ico">${ic}</span><span class="t">${esc(t)}<small>${esc(sub)}</small></span>${acts}</div>`
   const scope = (t) => `<div class="fg-scope">${t}</div>`
   const devName = (d) => (d === 'mobile' ? '휴대폰' : 'PC')
@@ -3445,17 +3541,24 @@
     return `<div class="fg-box m"><span class="lbl">바깥 여백</span>${side('mt', 'left:50%;top:3px;transform:translateX(-50%)')}${side('mb', 'left:50%;bottom:3px;transform:translateX(-50%)')}${side('ml', 'left:-6px;top:50%;transform:translateY(-50%)')}${side('mr', 'right:-6px;top:50%;transform:translateY(-50%)')}<div class="fg-box p"><span class="lbl">안쪽 여백</span>${side('pt', 'left:50%;top:3px;transform:translateX(-50%)')}${side('pb', 'left:50%;bottom:3px;transform:translateX(-50%)')}${side('pl', 'left:-6px;top:50%;transform:translateY(-50%)')}${side('pr', 'right:-6px;top:50%;transform:translateY(-50%)')}<div class="core">${n.type === 'image' ? '사진' : n.type === 'button' ? '버튼' : '글'}</div></div></div>`
   }
   const spacing = (n) => sec('여백 · 간격', `${boxModel(n)}<div class="fg-row" style="margin-top:8px">${tog('linkM', S.linkM, '바깥 여백 네 방향 같이')}${tog('linkP', S.linkP, '안쪽 여백 네 방향 같이')}</div><p class="fg-note">주황 = 바깥 여백(다른 요소와 띄우는 간격) · 초록 = 안쪽 여백. 캔버스에 색으로 보여요.<span class="newTag">새로</span></p>`, `<button type="button" data-act="spaceReset" title="여백 모두 0">${I.reset}</button>`)
-  const layoutSec = (n, dev) => sec('위치 · 크기', `<div class="fg-row">${numIn('x', n.x, { ic: 'X' })}${numIn('y', n.y, { ic: 'Y' })}</div><div class="fg-row">${numIn('w', n.w, { ic: 'W', min: 10 })}${numIn('h', n.h, { ic: 'H', min: 10 })}</div><div class="fg-row">${seg('halign', '', [['l', I.hl, '섹션 왼쪽에 붙이기'], ['c', I.hc, '섹션 가운데'], ['r', I.hr, '섹션 오른쪽에 붙이기']])}<button type="button" class="fg-btn" data-act="reset" ${n.orig ? '' : 'disabled style="opacity:.45"'}>${I.reset}<span>원래 자리로</span></button></div><p class="fg-note">위치 · 크기는 ${devName(dev)}만 바뀌어요. 나머지 칸은 PC · 휴대폰이 같이 바뀌어요.</p>`)
+  const layoutSec = (n, dev) => sec('위치 · 크기', `<div class="fg-row">${numIn('x', n.x, { ic: 'X' })}${numIn('y', n.y, { ic: 'Y' })}</div><div class="fg-row ${n.type === 'image' ? 'r3' : ''}">${numIn('w', n.w, { ic: 'W', min: 10 })}${numIn('h', n.h, { ic: 'H', min: 10 })}${n.type === 'image' ? `<button type="button" class="fg-iconbtn ${n.ratio !== false ? 'onb' : ''}" data-act="ratio" title="${n.ratio !== false ? '비율 고정됨 — 누르면 풀어요' : '비율 고정하기'}">${n.ratio !== false ? I.lock : I.unlock}</button>` : ''}</div>${n.type === 'image' ? `<p class="fg-note" style="margin:-2px 0 6px">${n.ratio !== false ? '🔒 가로 · 세로 비율 고정 — 사진이 찌그러지지 않아요' : '비율이 풀려 있어요'}<span class="newTag">새로</span></p>` : ''}<div class="fg-row">${seg('halign', '', [['l', I.hl, '섹션 왼쪽에 붙이기'], ['c', I.hc, '섹션 가운데'], ['r', I.hr, '섹션 오른쪽에 붙이기']])}<button type="button" class="fg-btn" data-act="reset" ${n.orig ? '' : 'disabled style="opacity:.45"'}>${I.reset}<span>원래 자리로</span></button></div><p class="fg-note">위치 · 크기는 ${devName(dev)}만 바뀌어요. 나머지 칸은 PC · 휴대폰이 같이 바뀌어요.</p>`)
   const FAM = [['Archivo', '디자인 기본 (Archivo)'], ['Pretendard Variable', '프리텐다드'], ['Noto Sans KR', '본고딕'], ['Noto Serif KR', '본명조'], ['Georgia', '조지아 (영문 명조)']]
   const WEI = [['300', '가늘게'], ['400', '보통'], ['500', '중간'], ['600', '조금 굵게'], ['700', '굵게'], ['800', '아주 굵게']]
-  const typeSec = (n, dev) => sec('글자', `<div class="fg-row one">${selIn('family', n.family || 'Archivo', FAM)}</div><div class="fg-row">${selIn('weight', String(n.weight || 400), WEI)}${numIn('size', n.size, { ic: I.T, u: 'px', min: 6, title: `크기 (${devName(dev)})` })}</div><div class="fg-row">${numIn('lhpx', pxn(n.lh, Math.round(n.size * 1.3)), { ic: I.lh, u: 'px', title: '줄 높이' })}${numIn('lspx', n.ls === 'normal' ? 0 : pxn(n.ls), { ic: I.ls, u: 'px', step: 0.1, title: '글자 사이' })}</div><div class="fg-row">${seg('align', n.align === 'start' ? 'left' : n.align || 'left', [['left', I.left, '왼쪽 정렬'], ['center', I.center, '가운데 정렬'], ['right', I.right, '오른쪽 정렬']])}${seg('deco', '', [['b', '<b>B</b>', '굵게'], ['i', '<i style="font-family:Georgia">I</i>', '기울임'], ['u', '<u>U</u>', '밑줄']]).replace(/data-v="b"([^>]*)class=""/, `data-v="b"$1class="${Number(n.weight) >= 600 ? 'on' : ''}"`).replace(/data-v="i"([^>]*)class=""/, `data-v="i"$1class="${n.italic ? 'on' : ''}"`).replace(/data-v="u"([^>]*)class=""/, `data-v="u"$1class="${n.underline ? 'on' : ''}"`)}</div><p class="fg-note">크기 · 줄 높이는 ${devName(dev)}만 바뀌어요.</p>`)
+  const styleRow = (n) => { const t = n.tstyle && STYLES.text.find((x) => x.id === n.tstyle); return `<div class="fg-lb">글자 스타일<button type="button" data-act="tsSave">＋ 지금 모양 저장</button></div><div class="fg-row r3">${selIn('tstyle', n.tstyle || '', [['', '스타일 없음'], ...STYLES.text.map((x) => [x.id, `${x.name} · ${x.size}px`])])}<span class="fg-note" style="align-self:center">${t ? `${usesOf('tstyle', t.id)}곳에서 씀` : ''}</span>${t ? `<button type="button" class="fg-iconbtn" data-act="tsDetach" title="스타일과 끊기 — 이 글만 따로">${I.link}</button>` : '<span></span>'}</div>${t ? `<p class="fg-note new" style="margin:-2px 0 8px">아래 칸을 고치면 '${esc(t.name)}' 스타일이 바뀌어 쓰는 곳 모두 같이 바뀌어요.</p>` : ''}` }
+  const typeSec = (n0, dev) => { const n = effN(n0, dev); return sec('글자', styleRow(n0) + `<div class="fg-row one">${selIn('family', n.family || 'Archivo', FAM)}</div><div class="fg-row">${selIn('weight', String(n.weight || 400), WEI)}${numIn('size', n.size, { ic: I.T, u: 'px', min: 6, title: `크기 (${devName(dev)})` })}</div><div class="fg-row">${numIn('lhpx', pxn(n.lh, Math.round(n.size * 1.3)), { ic: I.lh, u: 'px', title: '줄 높이' })}${numIn('lspx', n.ls === 'normal' ? 0 : pxn(n.ls), { ic: I.ls, u: 'px', step: 0.1, title: '글자 사이' })}</div><div class="fg-row">${seg('align', n.align === 'start' ? 'left' : n.align || 'left', [['left', I.left, '왼쪽 정렬'], ['center', I.center, '가운데 정렬'], ['right', I.right, '오른쪽 정렬']])}${seg('deco', '', [['b', '<b>B</b>', '굵게'], ['i', '<i style="font-family:Georgia">I</i>', '기울임'], ['u', '<u>U</u>', '밑줄']]).replace(/data-v="b"([^>]*)class=""/, `data-v="b"$1class="${Number(n.weight) >= 600 ? 'on' : ''}"`).replace(/data-v="i"([^>]*)class=""/, `data-v="i"$1class="${n.italic ? 'on' : ''}"`).replace(/data-v="u"([^>]*)class=""/, `data-v="u"$1class="${n.underline ? 'on' : ''}"`)}</div><p class="fg-note">크기 · 줄 높이는 ${devName(dev)}만 바뀌어요.</p>`) }
   const content = (n, label) => sec(label, `<textarea class="fg-ta" data-content="1" rows="${Math.min(6, Math.max(2, Math.ceil(String(n.text).length / 30)))}">${esc(n.text)}</textarea><p class="fg-note">캔버스에서 두 번 눌러도 바로 고쳐요.</p>`)
   const effects = (n) => sec('효과', `<div class="fg-range"><input type="range" min="0" max="100" data-set="opacity" data-num="1" value="${n.opacity ?? 100}"><label class="fg-in"><span class="ic">${I.op}</span><input type="number" data-set="opacity" data-num="1" value="${n.opacity ?? 100}"><span class="u">%</span></label></div>`)
+  const stylesSec = () => sec('저장한 스타일<span class="newTag">새로</span>', `<div class="fg-lb">색 — 고치면 쓰는 곳이 모두 바뀌어요</div>${STYLES.color.map((c) => `<div class="fg-fill"><label class="fg-in"><span class="fg-sw" style="background:${c.v}"><input type="color" data-set="csv:${c.id}" value="${c.v}"></span><input type="text" data-set="csn:${c.id}" value="${esc(c.name)}"></label><span class="fg-note">${usesOf('cstyle', c.id)}곳</span><span></span></div>`).join('')}<div class="fg-lb" style="margin-top:10px">글자 스타일</div>${STYLES.text.map((t) => `<div class="fg-styleRow"><span style="font:${t.weight} ${Math.min(t.size, 22)}px/${1.2} '${t.family}', sans-serif">${esc(t.name)}</span><label class="fg-in" title="PC 크기"><span class="ic">${I.T}</span><input type="number" data-set="tss:${t.id}" data-num="1" value="${t.size}"></label><span class="fg-note">${usesOf('tstyle', t.id)}곳</span></div>`).join('')}`)
+  const multiPanel = (s) => { const sc = B(s.dev).sections[s.si]; return topBar(I.grid, `${s.uids.length}개 고름`, sc.label, copyBtns()) + scope('Shift 를 누른 채 누르면 더하거나 빼요')
+    + sec('줄 맞추기', `<div class="fg-row">${seg('malign', '', [['l', I.hl, '왼쪽'], ['c', I.hc, '가운데'], ['r', I.hr, '오른쪽']])}${seg('malign', '', [['t', I.vt, '위'], ['m', I.vm, '가운데'], ['b', I.vb, '아래']])}</div>`)
+    + sec('같은 간격으로 놓기', `<div class="fg-row">${seg('mdir', S.mdir || 'v', [['v', `${I.stack}<span>세로로</span>`], ['h', `${I.row}<span>가로로</span>`]])}${numIn('mgap', S.mgap ?? 24, { ic: I.gapV, u: 'px', min: 0, title: '간격' })}</div><button type="button" class="fg-btn" data-act="mspace">${I.gapV}<span>지금 한 번 맞추기</span></button>`)
+    + sec('자동 간격으로 묶기<span class="newTag">새로</span>', `<button type="button" class="fg-btn blue" data-act="mgroup">묶기</button><p class="fg-note" style="margin-top:6px">묶으면 하나를 숨기거나 글이 길어져도 나머지가 저절로 같은 간격을 지켜요.</p>`) }
   const renderRight = () => {
     const s = S.sel
     const put = (h) => { const keep = rightBody.querySelector('.fg-scroll')?.scrollTop || 0; const same = renderRight.lastKey === JSON.stringify(s); rightBody.innerHTML = `<div class="fg-scroll fg min-h-0 flex-1 overflow-y-auto">${h}</div>`; if (same) rightBody.querySelector('.fg-scroll').scrollTop = keep; renderRight.lastKey = JSON.stringify(s) }
     if (S.page === 'common') return put(commonPanel(s))
-    if (!s) return put(topBar(ICON.layers, PAGE_NAME[S.page], '고른 것이 없어요') + `<div class="fg-sec"><p class="fg-note">캔버스나 왼쪽 레이어에서 글 · 사진 · 버튼 · 카드 · 섹션을 누르면 여기에서 꾸며요.</p><p class="fg-note" style="margin-top:6px">페이지 이름 · 주소 · 검색 설정은 왼쪽 <b>[페이지]</b> 목록의 ⚙ 에서 바꿔요.<span class="newTag">바뀜</span></p></div>` + sec('헤더 · 푸터', `<p class="fg-note" style="margin-bottom:8px">모든 페이지가 같이 쓰는 칸은 <b>공통 영역</b>에서 따로 꾸며요.<span class="newTag">새로</span></p><button type="button" class="fg-btn blue" data-act="goCommon">공통 영역 열기</button>`))
+    if (!s) return put(topBar(ICON.layers, PAGE_NAME[S.page], '고른 것이 없어요') + `<div class="fg-sec"><p class="fg-note">캔버스나 왼쪽 레이어에서 글 · 사진 · 버튼 · 카드 · 섹션을 누르면 여기에서 꾸며요.</p><p class="fg-note" style="margin-top:6px">페이지 이름 · 주소 · 검색 설정은 왼쪽 <b>[페이지]</b> 목록의 ⚙ 에서 바꿔요.<span class="newTag">바뀜</span></p></div>` + sec('헤더 · 푸터', `<p class="fg-note" style="margin-bottom:8px">모든 페이지가 같이 쓰는 칸은 <b>공통 영역</b>에서 따로 꾸며요.<span class="newTag">새로</span></p><button type="button" class="fg-btn blue" data-act="goCommon">공통 영역 열기</button>`) + stylesSec())
+    if (s.kind === 'multi') return put(multiPanel(s))
     if (s.kind === 'chrome' || s.kind === 'floating') return put(topBar(s.kind === 'floating' ? I.float : s.which === 'header' ? I.head : I.foot, s.kind === 'floating' ? '떠 있는 버튼' : s.which === 'header' ? '헤더' : '푸터', '모든 페이지가 같이 써요') + `<div class="fg-sec"><p class="fg-note" style="margin-bottom:8px">헤더 · 푸터 · 떠 있는 버튼은 한 곳에서 고치면 모든 페이지가 같이 바뀌어요. 그래서 페이지 캔버스에서는 잠겨 있어요.</p><button type="button" class="fg-btn blue" data-act="goCommon">공통 영역에서 고치기</button></div>` + (s.kind === 'chrome' && s.which === 'header' ? sec('이 페이지만', `${seg('except', COMMON.header.except[S.page] || 'same', [['same', '같은 헤더'], ['hide', '헤더 숨기기']])}<p class="fg-note" style="margin-top:6px">이 페이지만 헤더를 숨길 수 있어요 (예: 이벤트 랜딩).</p>`) : ''))
     const sc = B(s.dev).sections[s.si]
     if (s.kind === 'section') {
@@ -3476,24 +3579,24 @@
       return put(topBar(I.card1, `카드 ${i + 1}`, `${sc.label} · 이 카드만`, `<button type="button" class="fg-iconbtn" data-act="cardHide" title="이 카드 숨기기">${n.hidden ? I.eyeOff : I.eye}</button>`) + scope(`<button type="button" class="fg-btn" data-act="toCards" style="height:24px">${I.grid}<span>카드 묶음 전체 고르기</span></button>`)
         + sec('채우기', fill('cbg', own.bg ?? sc.cl.bg, null, null, { def: 'cbg0' }))
         + sec('모서리 · 테두리', `<div class="fg-row">${numIn('cradius', own.radius ?? sc.cl.radius, { ic: I.rad, u: 'px', min: 0 })}${seg('cborder', String(own.border ?? sc.cl.border), [['false', '테두리 없음'], ['true', '테두리']])}</div>`)
-        + animBtn(n.anim)
+        + hovSec(n.hov) + animBtn(n.anim)
         + `<div class="fg-sec"><p class="fg-note">이 카드만 바뀌어요. 카드 안 글 · 사진은 그것을 눌러 따로 꾸며요. 개수 · 간격 · 칸 수는 카드 묶음에서 바꿔요.</p></div>`)
     }
-    const top = topBar(n.type === 'image' ? I.img : n.type === 'button' ? I.btn : I.T, label, sc.label, `<button type="button" class="fg-iconbtn" data-act="hide" title="숨기기">${I.eye}</button>`)
+    const top = topBar(n.type === 'image' ? I.img : n.type === 'button' ? I.btn : I.T, label, sc.label, `${copyBtns()}<button type="button" class="fg-iconbtn" data-act="hide" title="숨기기">${I.eye}</button>`)
     const sc2 = scope(`${devName(s.dev)} 화면 · 이 요소에만 적용돼요<span class="newTag">바뀜</span>`)
     if (n.type === 'image') {
       const realName = n.changed ? String(n.local).split('/').pop() : decodeURIComponent((String(n.src).match(/url=([^&]+)/) || [, n.src])[1]).split('/').pop()
       const photo = sec('사진', `<img class="fg-thumb" src="${esc(n.local)}" alt=""><div class="fg-row"><button type="button" class="fg-btn" data-act="replace">${I.img}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(realName)}</span><span class="r">바꾸기</span></button></div><div class="fg-row one">${seg('fit', n.fit || 'cover', [['cover', '꽉 채우기'], ['contain', '다 보이기']])}</div>`)
       if (n.bgPhoto) return put(top + sc2 + photo + sec('어둡게 덮기', `<div class="fg-range"><input type="range" min="0" max="90" data-set="shade" data-num="1" value="${n.shade ?? 45}"><label class="fg-in"><input type="number" data-set="shade" data-num="1" value="${n.shade ?? 45}"><span class="u">%</span></label></div><p class="fg-note">사진 위 글이 잘 읽히게 어둡게 덮어요.</p>`) + animBtn(n.anim))
-      return put(top + sc2 + layoutSec(n, s.dev) + photo + sec('모서리 · 테두리', `<div class="fg-row">${numIn('radiusPx', pxn(n.radius), { ic: I.rad, u: 'px', min: 0 })}${seg('iborder', n.border ? '1' : '0', [['0', '없음'], ['1', '테두리']])}</div>`) + effects(n) + spacing(n) + animBtn(n.anim))
+      return put(top + sc2 + layoutSec(n, s.dev) + photo + sec('모서리 · 테두리', `<div class="fg-row">${numIn('radiusPx', pxn(n.radius), { ic: I.rad, u: 'px', min: 0 })}${seg('iborder', n.border ? '1' : '0', [['0', '없음'], ['1', '테두리']])}</div>`) + effects(n) + spacing(n) + groupSec(s.dev, s.si, n) + hovSec(n.hov) + animBtn(n.anim))
     }
     if (n.type === 'button') {
-      return put(top + sc2 + content(n, '버튼 글') + sec('누르면 가는 곳', `<div class="fg-row one">${txtIn('href', n.href || '/inquiry', I.link)}</div>`) + layoutSec(n, s.dev) + typeSec(n, s.dev) + sec('채우기', `<div class="fg-lb">버튼 색</div>${fill('bg', n.bg, null, null, { pal: true })}<div class="fg-lb" style="margin-top:10px">글자색</div>${fill('color', n.color, null, null, { pal: false, def: 'color0' })}`) + sec('모서리', `<div class="fg-row">${numIn('radiusPx', pxn(n.radius), { ic: I.rad, u: 'px', min: 0 })}<span></span></div>`) + spacing(n) + animBtn(n.anim))
+      return put(top + sc2 + content(n, '버튼 글') + sec('누르면 가는 곳', `<div class="fg-row one">${txtIn('href', n.href || '/inquiry', I.link)}</div>`) + layoutSec(n, s.dev) + typeSec(n, s.dev) + sec('채우기', `<div class="fg-lb">버튼 색</div>${fill('bg', n.bg, null, null, { pal: true })}<div class="fg-lb" style="margin-top:10px">글자색</div>${fill('color', effN(n, s.dev).color, null, null, { pal: false, def: 'color0' })}${savedColors('color', n)}`) + sec('모서리', `<div class="fg-row">${numIn('radiusPx', pxn(n.radius), { ic: I.rad, u: 'px', min: 0 })}<span></span></div>`) + spacing(n) + groupSec(s.dev, s.si, n) + hovSec(n.hov) + animBtn(n.anim))
     }
     return put(top + sc2 + content(n, '내용') + layoutSec(n, s.dev) + typeSec(n, s.dev)
-      + sec('채우기', `<div class="fg-lb">글자색</div>${fill('color', n.color, 'opacity', n.opacity ?? 100, { def: 'color0' })}`)
+      + sec('채우기', `<div class="fg-lb">글자색</div>${fill('color', effN(n, s.dev).color, 'opacity', n.opacity ?? 100, { def: 'color0' })}${savedColors('color', n)}`)
       + sec('글 뒤 배경', n.tbg ? `${fill('tbg', n.tbg, 'tbgOp', n.tbgOp ?? 100, { pal: true })}<div class="fg-row" style="margin-top:8px">${numIn('tradius', n.tradius || 0, { ic: I.rad, u: 'px', min: 0, title: '모서리' })}<span></span></div><p class="fg-note">안쪽 여백을 주면 배경이 글 둘레로 넓어져요.</p>` : '<p class="fg-note">없음 — ＋ 를 누르면 글 뒤에 색을 깔아요 (안쪽 여백과 같이 쓰면 라벨처럼 보여요).</p>', n.tbg ? `<button type="button" data-act="tbgOff" title="배경 빼기">${I.minus}</button>` : `<button type="button" data-act="tbgOn" title="배경 넣기">${I.plus}</button>`)
-      + spacing(n) + animBtn(n.anim))
+      + spacing(n) + groupSec(s.dev, s.si, n) + animBtn(n.anim))
   }
   const cardsPanel = (s, sc) => {
     const cl = sc.cl, total = sc.cards.length
@@ -3506,7 +3609,7 @@
     h += sec('간격', `<div class="fg-lb">카드 사이 (가로)</div><div class="fg-range"><input type="range" min="0" max="80" data-set="gx" data-num="1" value="${cl.gx}"><label class="fg-in"><span class="ic">${I.gapH}</span><input type="number" data-set="gx" data-num="1" value="${cl.gx}"></label></div>${cl.mode !== 'slide' ? `<div class="fg-lb">줄 사이 (세로)</div><div class="fg-range"><input type="range" min="0" max="80" data-set="gy" data-num="1" value="${cl.gy}"><label class="fg-in"><span class="ic">${I.gapV}</span><input type="number" data-set="gy" data-num="1" value="${cl.gy}"></label></div>` : ''}<div class="fg-lb">카드 안 여백</div><div class="fg-range"><input type="range" min="0" max="64" data-set="pad" data-num="1" value="${cl.pad}"><label class="fg-in"><span class="ic">${I.pad}</span><input type="number" data-set="pad" data-num="1" value="${cl.pad}"></label></div>`)
     if (cl.mode === 'slide') h += sec('슬라이드', `<div class="fg-lb">한 번에 보이는 수</div><div class="fg-row">${stepper('pv', cl.pv, 1, Math.min(5, total), '한 번에 보이는 수')}<span></span></div><div class="fg-lb" style="margin-top:6px">넘기는 모양</div><div class="fg-row one">${seg('swipe', cl.swipe, [['slide', '옆으로 밀기'], ['fade', '서서히 바뀌기'], ['free', '손으로 끌기']])}</div><div style="margin-top:8px">${tog('auto', cl.auto, '저절로 넘기기')}${cl.auto ? `<div class="fg-row" style="margin:-2px 0 6px">${numIn('autoSec', cl.autoSec, { u: '초마다', min: 1, max: 20 })}<span></span></div>` : ''}${tog('arrows', cl.arrows, '좌우 화살표')}${tog('dots', cl.dots, '아래 점')}${tog('loop', cl.loop, '끝나면 처음으로')}</div><p class="fg-note">캔버스는 넘어가지 않아요. 오른쪽 위 숫자를 눌러 다음 묶음을 보고, 실제 움직임은 [미리보기]에서 봐요.</p>`)
     h += sec('카드 모양', `<div class="fg-lb">채우기</div>${fill('cbgAll', cl.bg, null, null)}<div class="fg-row" style="margin-top:8px">${numIn('radius', cl.radius, { ic: I.rad, u: 'px', min: 0, title: '모서리' })}<span></span></div>${tog('border', cl.border, '테두리')}${tog('shadow', cl.shadow, '그림자')}`)
-    h += animBtn(cl.anim)
+    h += hovSec(cl.hov) + animBtn(cl.anim)
     h += `<div class="fg-sec"><button type="button" class="fg-btn" data-act="cardsReset">${I.reset}<span>템플릿 처음 배치로</span></button></div>`
     return h
   }
@@ -3547,26 +3650,42 @@
   const openAnim = () => {
     const T = animTarget(); if (!T) return
     const cur = T.get()
-    const A = { fx: 'up', trigger: 'view', dur: 700, delay: 0, ease: 'ease-out', repeat: 'once', stagger: T.many, gap: 120, dist: 'mid', ...(cur || {}) }
+    const A = { kind: 'enter', fx: 'up', sfx: 'parallax', amt: 40, sdir: 'up', smooth: true, trigger: 'view', dur: 700, delay: 0, ease: 'ease-out', repeat: 'once', stagger: T.many, gap: 120, dist: 'mid', ...(cur || {}) }
     const el = $('#anim')
     const draw = () => {
       el.innerHTML = `<div class="win" role="dialog" aria-label="애니메이션 설정"><div class="hd">${I.spark}<span>애니메이션 설정</span><small>${esc(T.name)}</small><span style="flex:1"></span><button type="button" class="fg-iconbtn" data-a="close" title="닫기">✕</button></div>
-      <div class="bd"><div class="fx">${FX.map((f) => `<button type="button" data-fx="${f.k}" class="${A.fx === f.k ? 'on' : ''}"><div class="mini"><i style="animation-name:${f.kf}"></i></div>${f.name}</button>`).join('')}</div>
+      <div class="kindBar">${seg('kind', A.kind, [['enter', `${I.spark}<span>나타날 때</span>`], ['scroll', '<span>↕</span><span>스크롤에 맞춰</span>']])}<span class="fg-note">효과 위에 마우스를 올리면 오른쪽 미리보기가 바로 움직여요<span class="newTag">새로</span></span></div>
+      <div class="bd"><div class="fx">${A.kind === 'scroll' ? SFX.map((f) => `<button type="button" data-sfx="${f.k}" class="${A.sfx === f.k ? 'on' : ''}" title="${esc(f.tip || '')}"><div class="mini"><i style="animation-name:${f.kf};animation-direction:alternate"></i></div>${f.name}</button>`).join('') : FX.map((f) => `<button type="button" data-fx="${f.k}" class="${A.fx === f.k ? 'on' : ''}"><div class="mini"><i style="animation-name:${f.kf}"></i></div>${f.name}</button>`).join('')}</div>
       <div class="set"><div class="stage" id="animStage"></div>
+      ${A.kind === 'scroll' ? `
+        <div class="fg-lb">세기</div><div class="fg-range"><input type="range" min="10" max="100" step="5" data-a="amt" value="${A.amt}"><label class="fg-in"><input type="number" data-a="amt" value="${A.amt}"><span class="u">%</span></label></div>
+        <div class="fg-lb">방향</div><div class="fg-row one">${seg('sdir', A.sdir, [['up', '위로'], ['down', '아래로'], ['left', '왼쪽으로'], ['right', '오른쪽으로']])}</div>
+        <div style="margin-top:8px">${tog('smooth', A.smooth, '부드럽게 따라오기')}</div>
+        <p class="fg-note" style="margin-top:8px">스크롤하는 만큼만 움직여요. 멈추면 같이 멈춰요. 휴대폰에서는 세기를 절반으로 줄여요.</p>
+      ` : `
         <div class="fg-lb">언제 시작할까요</div><div class="fg-row one">${seg('trigger', A.trigger, [['view', '화면에 보일 때'], ['load', '페이지 열릴 때'], ['hover', '마우스 올릴 때']])}</div>
         <div class="fg-lb" style="margin-top:6px">길이</div><div class="fg-range"><input type="range" min="200" max="2000" step="100" data-a="dur" value="${A.dur}"><label class="fg-in"><input type="number" data-a="dur" value="${A.dur}" step="100"><span class="u">ms</span></label></div>
         <div class="fg-lb">늦게 시작</div><div class="fg-range"><input type="range" min="0" max="2000" step="100" data-a="delay" value="${A.delay}"><label class="fg-in"><input type="number" data-a="delay" value="${A.delay}" step="100"><span class="u">ms</span></label></div>
         <div class="fg-row"><div><div class="fg-lb">움직임</div>${selIn('ease', A.ease, EASE).replace('data-set=', 'data-a=')}</div><div><div class="fg-lb">거리</div>${seg('dist', A.dist, [['short', '짧게'], ['mid', '보통'], ['long', '길게']])}</div></div>
         <div class="fg-lb" style="margin-top:6px">몇 번</div><div class="fg-row one">${seg('repeat', A.repeat, [['once', '한 번만'], ['every', '볼 때마다']])}</div>
         ${T.many ? `<div style="margin-top:8px">${tog('stagger', A.stagger, '카드가 차례로 나타나기')}${A.stagger ? `<div class="fg-range"><input type="range" min="40" max="400" step="20" data-a="gap" value="${A.gap}"><label class="fg-in"><input type="number" data-a="gap" value="${A.gap}"><span class="u">ms 간격</span></label></div>` : ''}</div>` : ''}
-        <p class="fg-note" style="margin-top:8px">캔버스에서는 움직이지 않고 ✦ 표시만 붙어요. 실제 움직임은 [미리보기]에서 봐요.</p>
+      `}
+        <p class="fg-note" style="margin-top:8px">캔버스에서는 움직이지 않고 ${A.kind === 'scroll' ? '↕' : '✦'} 표시만 붙어요. 실제 움직임은 [미리보기]에서 봐요.</p>
       </div></div>
       <div class="ft">${cur ? `<button type="button" class="fg-btn" data-a="remove" style="margin-right:auto;color:#dc2626">애니메이션 없애기</button>` : ''}<button type="button" class="fg-btn" data-a="close">취소</button><button type="button" class="fg-btn blue" data-a="apply" style="width:auto;padding:0 16px">적용</button></div></div>`
       play()
     }
-    const play = () => {
+    const play = (over) => {
       const st = $('#animStage', el); if (!st) return
-      const kf = FX.find((f) => f.k === A.fx).kf, dist = { short: 0.5, mid: 1, long: 1.8 }[A.dist]
+      if (A.kind === 'scroll') {
+        const f = SFX.find((x) => x.k === (over || A.sfx)); const amt = A.amt / 50
+        st.innerHTML = `<div class="scrollDemo"><div class="sdPage"><div class="sdBar"></div><div class="sdBar s"></div>${T.img ? `<img class="smp sdEl" src="${esc(T.img)}" style="padding:0;width:110px;height:70px;object-fit:cover" alt="">` : `<div class="smp sdEl">${esc(T.sample || T.name)}</div>`}<div class="sdBar"></div><div class="sdBar s"></div></div><div class="sdThumb"></div></div>`
+        const el2 = st.querySelector('.sdEl'); el2.style.setProperty('--amt', amt); el2.style.setProperty('--dx', A.sdir === 'left' ? -1 : A.sdir === 'right' ? 1 : 0); el2.style.setProperty('--dy', A.sdir === 'up' ? -1 : A.sdir === 'down' ? 1 : 0)
+        el2.style.animation = `${f.kf} 2.4s ${A.smooth ? 'ease-in-out' : 'linear'} infinite alternate`
+        st.querySelector('.sdPage').style.animation = `fg-s-page 2.4s ${A.smooth ? 'ease-in-out' : 'linear'} infinite alternate`; st.querySelector('.sdThumb').style.animation = `fg-s-thumb 2.4s ${A.smooth ? 'ease-in-out' : 'linear'} infinite alternate`
+        return
+      }
+      const kf = FX.find((f) => f.k === (over || A.fx)).kf, dist = { short: 0.5, mid: 1, long: 1.8 }[A.dist]
       const items = T.many ? [0, 1, 2, 3] : [0]
       st.innerHTML = items.map((i) => T.many || T.card ? `<div class="smp card" style="--d:${dist}"></div>` : T.img ? `<img class="smp" src="${esc(T.img)}" style="padding:0;width:120px;height:90px;object-fit:cover" alt="">` : `<div class="smp">${esc(T.sample || T.name)}</div>`).join('') + `<button type="button" class="fg-btn play" data-a="play" style="width:auto">${I.play}<span>다시 보기</span></button>`
       ;[...st.querySelectorAll('.smp')].forEach((x, i) => { x.style.animation = 'none'; void x.offsetWidth; x.style.animation = `${kf} ${A.dur}ms ${A.ease} ${A.delay + (A.stagger && T.many ? i * A.gap : 0)}ms both`; if (dist !== 1) x.style.translate = '0 0' })
@@ -3574,16 +3693,20 @@
     el.className = 'on'; draw()
     el.onclick = (e) => {
       const f = e.target.closest('[data-fx]'); if (f) { A.fx = f.dataset.fx; draw(); return }
+      const sf = e.target.closest('[data-sfx]'); if (sf) { A.sfx = sf.dataset.sfx; draw(); return }
       const sg = e.target.closest('[data-seg]'); if (sg) { A[sg.dataset.seg] = sg.dataset.v; draw(); return }
       const tg = e.target.closest('[data-tog]'); if (tg) { A[tg.dataset.tog] = !A[tg.dataset.tog]; draw(); return }
       const a = e.target.closest('[data-a]')?.dataset.a
       if (a === 'play') play()
       if (a === 'close' || e.target === el) close()
       if (a === 'remove') { T.set(null); close(); toast('애니메이션을 없앴어요') }
-      if (a === 'apply') { T.set({ ...A }); close(); toast(`애니메이션 적용 — ${fxName(A)}`) }
+      if (a === 'apply') { T.set({ ...A }); close(); toast(`${A.kind === 'scroll' ? '스크롤 효과' : '애니메이션'} 적용 — ${fxName(A)}`) }
     }
     el.oninput = (e) => { const k = e.target.dataset.a; if (!k || k === 'play') return; A[k] = k === 'ease' ? e.target.value : Number(e.target.value); for (const x of el.querySelectorAll(`[data-a="${k}"]`)) if (x !== e.target) x.value = e.target.value; clearTimeout(el.t); el.t = setTimeout(play, 150) }
     el.onchange = el.oninput
+    // 효과에 마우스를 올리면 큰 미리보기가 바로 그 효과로 움직인다
+    el.onmouseover = (e) => { const b = e.target.closest('[data-fx], [data-sfx]'); if (!b || b === el.hovFx) return; el.hovFx = b; play(b.dataset.fx || b.dataset.sfx) }
+    el.onmouseout = (e) => { const b = e.target.closest('[data-fx], [data-sfx]'); if (!b || (e.relatedTarget && b.contains(e.relatedTarget))) return; el.hovFx = null; play() }
     const close = () => { el.className = ''; el.innerHTML = '' }
   }
 
@@ -3723,6 +3846,8 @@
     const si = Number(el.dataset.si)
     if (el.classList.contains('sect') || el.classList.contains('bg')) { select({ kind: 'section', dev, si }); return }
     if (el.dataset.card) { const grp = (S.sel?.kind === 'cards' || S.sel?.kind === 'card') && S.sel.si === si && S.sel.dev === dev; select(grp ? { kind: 'card', dev, si, uid: el.dataset.card } : { kind: 'cards', dev, si }); return }
+    if (e.shiftKey && S.sel && S.sel.dev === dev && S.sel.si === si && (S.sel.kind === 'node' || S.sel.kind === 'multi')) { const cur = S.sel.kind === 'node' ? [S.sel.uid] : S.sel.uids; const u = el.dataset.uid; const next = cur.includes(u) ? cur.filter((x) => x !== u) : [...cur, u]; select(next.length === 1 ? { kind: 'node', dev, si, uid: next[0] } : { kind: 'multi', dev, si, uids: next }); e.preventDefault(); return }
+    if (S.sel?.kind === 'multi' && S.sel.uids.includes(el.dataset.uid)) { e.preventDefault(); return }
     select({ kind: 'node', dev, si, uid: el.dataset.uid })
     const n = selNode(); begin()
     drag = { kind: 'move', n, dev, si, start: toBoard(dev, e), o: { x: n.x, y: n.y }, moved: false }
@@ -3752,7 +3877,7 @@
       if (Math.abs(x + drag.n.w / 2 - W / 2) < 8 / S.cam.z) { x = Math.round(W / 2 - drag.n.w / 2); S.guide = { dev: drag.dev, x: W / 2, y: sec.box.y, h: sec.box.h } }
       drag.n.x = x; drag.n.y = y; drawBoards(); return
     }
-    if (drag.kind === 'resize') { const o = drag.o, c = drag.c; let { x, y, w, h } = o; if (c.includes('e')) w = Math.max(20, o.w + dx); if (c.includes('s')) h = Math.max(10, o.h + dy); if (c.includes('w')) { w = Math.max(20, o.w - dx); x = o.x + o.w - w } if (c.includes('n')) { h = Math.max(10, o.h - dy); y = o.y + o.h - h } Object.assign(drag.n, { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) }); drawBoards() }
+    if (drag.kind === 'resize') { const o = drag.o, c = drag.c; let { x, y, w, h } = o; if (c.includes('e')) w = Math.max(20, o.w + dx); if (c.includes('s')) h = Math.max(10, o.h + dy); if (c.includes('w')) { w = Math.max(20, o.w - dx); x = o.x + o.w - w } if (c.includes('n')) { h = Math.max(10, o.h - dy); y = o.y + o.h - h } if (drag.n.type === 'image' && drag.n.ratio !== false) { h = Math.round(w * o.h / o.w); if (c.includes('n')) y = o.y + o.h - h } Object.assign(drag.n, { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) }); drawBoards() }
   })
   addEventListener('mouseup', () => { if (!drag) return; if (drag.kind === 'pan') host.classList.remove('panning'); if (drag.kind === 'scrub') { document.body.style.cursor = ''; commit(); renderRight(); drag = null; return } if (drag.kind === 'move' && !drag.moved) pending = null; else if (drag.kind !== 'pan') commit(); S.guide = null; const wasMove = drag.kind !== 'pan'; drag = null; wasMove ? render() : drawBoards() })
   host.addEventListener('mouseleave', () => { if (S.hover) { S.hover = null; drawBoards() } })
@@ -3781,6 +3906,11 @@
 
   // ── 오른쪽 입력 ─────────────────────────────────────
   const HDR = { hbg: 'bg', hbgOp: 'bgOp', hfg: 'fg', hmenu: 'menu', hheight: 'height', hside: 'side', htopText: 'topbarText' }
+  const hovObj = () => { const s = S.sel; if (!s) return null; if (s.kind === 'cards') return B(s.dev).sections[s.si].cl; return selNode() }
+  const DESIGN_KEYS = ['family', 'weight', 'size', 'lh', 'ls', 'color', 'italic', 'underline', 'align', 'tbg', 'tbgOp', 'tradius', 'mt', 'mr', 'mb', 'ml', 'pt', 'pr', 'pb', 'pl', 'opacity', 'anim', 'hov', 'tstyle', 'cstyle', 'radius', 'bg', 'border']
+  const TEXTY = new Set(['family', 'weight', 'size', 'lh', 'ls', 'color', 'italic', 'underline', 'align', 'tbg', 'tbgOp', 'tradius', 'tstyle', 'cstyle'])
+  const copyDesign = () => { const s = S.sel; const n = s?.kind === 'node' ? selNode() : s?.kind === 'multi' ? B(s.dev).sections[s.si].nodes.find((m) => m.uid === s.uids[0]) : null; if (!n) return toast('글 · 사진 · 버튼을 고른 뒤 복사해요'); S.clip = { type: n.type, v: Object.fromEntries(DESIGN_KEYS.filter((k) => n[k] !== undefined).map((k) => [k, JSON.parse(JSON.stringify(n[k]))])) }; toast('디자인을 복사했어요 — 다른 요소를 고르고 붙이기 (⌘⌥V)'); renderRight() }
+  const pasteDesign = () => { if (!S.clip) return toast('먼저 디자인을 복사해요 (⌘⌥C)'); const s = S.sel; const list = s?.kind === 'node' ? [s.uid] : s?.kind === 'multi' ? s.uids : []; if (!list.length) return toast('붙일 요소를 골라요'); begin(); const sc = B(s.dev).sections[s.si]; let c = 0; for (const uid of list) { const n = sc.nodes.find((m) => m.uid === uid); if (!n) continue; const isText = (t) => t === 'text' || t === 'title' || t === 'button'; const pp = Object.fromEntries(Object.entries(S.clip.v).filter(([k]) => !TEXTY.has(k) || (isText(n.type) && isText(S.clip.type)))); Object.assign(n, JSON.parse(JSON.stringify(pp))); for (const t of twins(s.dev, s.si, n)) for (const k in pp) if (SHARED.has(k)) t[k] = JSON.parse(JSON.stringify(pp[k])); c++ } commit(); render(); toast(`디자인을 ${c}개에 붙였어요`) }
   const applySet = (k, raw, live, input) => {
     const s = S.sel
     let v = raw
@@ -3793,14 +3923,23 @@
       if (k === 'flgap') return setCommon('floating', { gap: v }, { live })
       return
     }
+    if (k.startsWith('csv:') || k.startsWith('csn:') || k.startsWith('tss:')) { const id = k.slice(4); begin(); if (k[2] === 'v') STYLES.color.find((c) => c.id === id).v = v; else if (k[2] === 'n') STYLES.color.find((c) => c.id === id).name = v; else STYLES.text.find((t) => t.id === id).size = v; if (!live) commit(); drawBoards(); return }
+    if (k === 'mgap') { S.mgap = v; return }
     if (!s) return
     const sc = B(s.dev).sections[s.si]
+    if (k.startsWith('hv.')) { const o = hovObj(); if (!o) return; begin(); o.hov = { ...o.hov, [k.slice(3)]: v }; if (!live) commit(); drawBoards(); return }
+    if (k === 'ggap') { const g = groupOf(s.dev, s.si, s.uid); if (!g) return; begin(); g.gap = v; if (!live) commit(); drawBoards(); return }
     if (s.kind === 'cards') { if (k === 'cbgAll') return setCards(s.dev, s.si, { bg: v }, { live }); if (k === 'show') v = Math.max(1, Math.min(sc.cards.length, v)); if (k === 'cols') v = Math.max(1, Math.min(6, v)); if (k === 'pv') { v = Math.max(1, Math.min(5, v)); S.cpage[sc.id] = 0 } return setCards(s.dev, s.si, { [k]: v }, { live }) }
     if (s.kind === 'card') { const c = selNode(); begin(); c.own = { ...(c.own || {}) }; if (k === 'cbg') c.own.bg = v; if (k === 'cradius') c.own.radius = v; if (!live) commit(); live ? drawBoards() : render(); return }
     if (s.kind === 'section') { if (k === 'secbg') { begin(); for (const d of ['pc', 'mobile']) { const x = BOARD[pageKey()][d].sections.find((y) => y.id === sc.id); if (x) x.tint = v } if (!live) commit(); live ? drawBoards() : render() } return }
     const n = selNode(); if (!n) return
     const keepOrig = () => { if (!n.orig) n.orig = { x: n.x, y: n.y, w: n.w, h: n.h } }
     const patch = {}
+    // 스타일을 쓰는 글 — 글자 칸을 고치면 스타일이 바뀐다 (쓰는 곳 모두)
+    const ts = n.tstyle && STYLES.text.find((t) => t.id === n.tstyle)
+    if (ts && ['family', 'weight', 'size', 'lhpx', 'lspx'].includes(k)) { begin(); if (k === 'size') ts[s.dev === 'mobile' ? 'sizeM' : 'size'] = v; else if (k === 'lhpx') ts.lh = Math.round(v / (s.dev === 'mobile' ? ts.sizeM : ts.size) * 100) / 100; else if (k === 'lspx') ts.ls = v; else ts[k] = v; if (!live) commit(); drawBoards(); if (!live) renderRight(); return }
+    if (k === 'tstyle') { patch.tstyle = v || null; setNode(s.dev, s.si, n, patch); return }
+    if (n.type === 'image' && n.ratio !== false && (k === 'w' || k === 'h')) { keepOrig(); const r = n.h / n.w; if (k === 'w') { patch.w = v; patch.h = Math.round(v * r) } else { patch.h = v; patch.w = Math.round(v / r) } const other = rightBody.querySelector(`input[data-set="${k === 'w' ? 'h' : 'w'}"]`); if (other) other.value = k === 'w' ? patch.h : patch.w; setNode(s.dev, s.si, n, patch, { live, quiet: live }); return }
     if (['x', 'y', 'w', 'h'].includes(k)) { keepOrig(); patch[k] = v }
     else if (k === 'size') { if (v < 4) return; patch.size = v; patch.lh = (pxn(n.lh, n.size * 1.3) / n.size) * v + 'px' }
     else if (k === 'lhpx') patch.lh = v + 'px'
@@ -3808,6 +3947,7 @@
     else if (k === 'radiusPx') patch.radius = v + 'px'
     else if (/^[mp][trbl]$/.test(k)) { const link = k[0] === 'm' ? S.linkM : S.linkP; if (link) for (const sd of 'trbl') patch[k[0] + sd] = v; else patch[k] = v }
     else patch[k] = v
+    if (k === 'color') patch.cstyle = null
     setNode(s.dev, s.si, n, patch, { live, quiet: live })
   }
   rightBody.addEventListener('input', (e) => {
@@ -3834,6 +3974,16 @@
     const tg = e.target.closest('[data-tog]'); if (tg) return onTog(tg.dataset.tog)
     const a = e.target.closest('[data-act]')?.dataset.act; if (!a) return
     if (a === 'anim') return openAnim()
+    if (a === 'dcopy') return copyDesign()
+    if (a === 'dpaste') return pasteDesign()
+    if (a === 'csSave') { const n = selNode(); if (!n) return; begin(); const id = 'c' + Date.now(); STYLES.color.push({ id, name: `내 색 ${STYLES.color.length + 1}`, v: hex(effN(n, s.dev).color) }); n.cstyle = id; for (const t of twins(s.dev, s.si, n)) t.cstyle = id; commit(); render(); return toast('색을 저장했어요 — 이름은 아무것도 안 고른 상태의 [저장한 스타일]에서 바꿔요') }
+    if (a.startsWith('cs:')) { const [, id] = a.split(':'); const n = selNode(); if (!n) return; return setNode(s.dev, s.si, n, { cstyle: id }) }
+    if (a === 'tsSave') { const n = selNode(); if (!n) return; const e = effN(n, s.dev); begin(); const id = 't' + Date.now(); const tw = twins(s.dev, s.si, n)[0]; STYLES.text.push({ id, name: `내 글자 스타일 ${STYLES.text.length + 1}`, family: e.family || 'Archivo', weight: String(e.weight || 400), size: s.dev === 'pc' ? e.size : (tw?.size || e.size), sizeM: s.dev === 'mobile' ? e.size : (tw?.size || Math.round(e.size * 0.7)), lh: Math.round(pxn(e.lh, e.size * 1.3) / e.size * 100) / 100, ls: e.ls === 'normal' ? 0 : pxn(e.ls) }); n.tstyle = id; if (tw) tw.tstyle = id; commit(); render(); return toast('글자 스타일을 저장했어요 — 다른 글에서도 골라 쓸 수 있어요') }
+    if (a === 'tsDetach') { const n = selNode(); if (!n) return; const e = effN(n, s.dev); for (const t of twins(s.dev, s.si, n)) { const et = effN(t, s.dev === 'pc' ? 'mobile' : 'pc'); Object.assign(t, { family: et.family, weight: et.weight, size: et.size, lh: et.lh, ls: et.ls, tstyle: null }) } return setNode(s.dev, s.si, n, { family: e.family, weight: e.weight, size: e.size, lh: e.lh, ls: e.ls, tstyle: null }) }
+    if (a === 'hvOn' || a === 'hvOff') { const o = hovObj(); if (!o) return; begin(); o.hov = a === 'hvOn' ? { lift: 6, scale: 102, shadow: true, darken: 8 } : null; if (s.kind === 'cards') { for (const d of ['pc', 'mobile']) { const x = BOARD[pageKey()][d].sections.find((y) => y.id === B(s.dev).sections[s.si].id); if (x?.cl) x.cl.hov = o.hov } } else if (s.kind === 'node') for (const t of twins(s.dev, s.si, o)) t.hov = o.hov; S.hovView = a === 'hvOn'; commit(); return render() }
+    if (a === 'ratio') { const n = selNode(); if (!n) return; return setNode(s.dev, s.si, n, { ratio: n.ratio === false }) }
+    if (a === 'ungroup') { const sc = B(s.dev).sections[s.si]; begin(); sc.groups = (sc.groups || []).filter((g) => !g.uids.includes(s.uid)); commit(); return render() }
+    if (a === 'mspace' || a === 'mgroup') { const sc = B(s.dev).sections[s.si]; const dir = S.mdir || 'v', gap = S.mgap ?? 24; const ns = s.uids.map((u) => sc.nodes.find((m) => m.uid === u)).filter(Boolean).sort((p, q) => (dir === 'v' ? p.y - q.y : p.x - q.x)); begin(); for (const n of ns) if (!n.orig) n.orig = { x: n.x, y: n.y, w: n.w, h: n.h }; const g = { id: 'g' + Date.now(), dir, gap, uids: ns.map((n) => n.uid), x: Math.min(...ns.map((n) => n.x)), y: Math.min(...ns.map((n) => n.y)), align: dir === 'v' ? 'l' : null }; if (a === 'mgroup') { sc.groups = (sc.groups || []).filter((x) => !x.uids.some((u) => g.uids.includes(u))); sc.groups.push(g) } else { sc.groups = sc.groups || []; sc.groups.push(g); reflow(s.dev); sc.groups.pop() } commit(); render(); return toast(a === 'mgroup' ? `${ns.length}개를 자동 간격으로 묶었어요` : '같은 간격으로 놓았어요') }
     if (a === 'goCommon') return goPage('common', s?.kind === 'chrome' || s?.kind === 'floating' ? { ...s, dev: S.device } : null)
     if (a.startsWith('pick:')) { const w = a.slice(5); return select(w === 'floating' ? { kind: 'floating', dev: S.device } : { kind: 'chrome', which: w, dev: S.device }) }
     if (a === 'hdrScroll') { S.hdrScrolled = !S.hdrScrolled; return render() }
@@ -3857,6 +4007,10 @@
   const onSeg = (k, v) => {
     const s = S.sel
     if (k === 'tab') { S.tab = v; return renderRight() }
+    if (k === 'hvview') { S.hovView = v === 'on'; return render() }
+    if (k === 'mdir') { S.mdir = v; return renderRight() }
+    if (k === 'gdir' && s) { const g = groupOf(s.dev, s.si, s.uid); if (!g) return; begin(); g.dir = v; if (v === 'h') g.y = Math.min(...g.uids.map((u) => B(s.dev).sections[s.si].nodes.find((m) => m.uid === u)?.y ?? g.y)); commit(); return render() }
+    if (k === 'malign' && s?.kind === 'multi') { const sc = B(s.dev).sections[s.si]; const ns = s.uids.map((u) => sc.nodes.find((m) => m.uid === u)).filter(Boolean); const L = Math.min(...ns.map((n) => n.x)), Rr = Math.max(...ns.map((n) => n.x + n.w)), T = Math.min(...ns.map((n) => n.y)), Bb = Math.max(...ns.map((n) => n.y + n.h)); begin(); for (const n of ns) { if (!n.orig) n.orig = { x: n.x, y: n.y, w: n.w, h: n.h }; if (v === 'l') n.x = L; if (v === 'r') n.x = Rr - n.w; if (v === 'c') n.x = Math.round((L + Rr) / 2 - n.w / 2); if (v === 't') n.y = T; if (v === 'b') n.y = Bb - n.h; if (v === 'm') n.y = Math.round((T + Bb) / 2 - n.h / 2) } commit(); return render() }
     if (k === 'hview') { S.hdrScrolled = v === 'after'; return render() }
     if (S.page === 'common') {
       const H = { hpos: 'pos', sticky: 'sticky', scrolled: 'scrolled', hshape: 'shape', hlogo: 'logo', hmenuAlign: 'menuAlign', hmob: 'mobileMenu', hbg: 'bg' }
@@ -3879,11 +4033,12 @@
     if (k === 'halign') { if (!n.orig) n.orig = { x: n.x, y: n.y, w: n.w, h: n.h }; const W = B(s.dev).width, m = s.dev === 'mobile' ? 20 : 40; return setNode(s.dev, s.si, n, { x: v === 'l' ? m : v === 'c' ? Math.round(W / 2 - n.w / 2) : W - m - n.w }) }
     if (k === 'fit') return setNode(s.dev, s.si, n, { fit: v })
     if (k === 'iborder') return setNode(s.dev, s.si, n, { border: v === '1' ? '1px solid #d6dbe3' : null })
-    if (['color', 'bg', 'tbg'].includes(k)) return setNode(s.dev, s.si, n, { [k]: v })
+    if (['color', 'bg', 'tbg'].includes(k)) return setNode(s.dev, s.si, n, k === 'color' ? { color: v, cstyle: null } : { [k]: v })
   }
   const onTog = (k) => {
     const s = S.sel
     if (k === 'linkM' || k === 'linkP') { S[k] = !S[k]; return renderRight() }
+    if (k === 'hv.shadow') { const o = hovObj(); if (!o?.hov) return; begin(); o.hov = { ...o.hov, shadow: !o.hov.shadow }; commit(); return render() }
     if (S.page === 'common') {
       const H = COMMON.header, F = COMMON.footer
       if (k === 'hline') return setCommon('header', { line: !H.line })
@@ -3919,6 +4074,9 @@
     if ($('#pv').classList.contains('on')) { if (e.key === 'Escape') closePreview(); return }
     if ($('#anim').classList.contains('on')) { if (e.key === 'Escape') { $('#anim').className = ''; $('#anim').innerHTML = '' } return }
     if (e.target.closest?.('input, textarea, select, [contenteditable="plaintext-only"], [contenteditable="true"]')) return
+    if (e.key === 'Alt') { if (!S.alt) { S.alt = true; drawBoards() } e.preventDefault() }
+    if ((e.metaKey || e.ctrlKey) && e.altKey && e.code === 'KeyC') { e.preventDefault(); return copyDesign() }
+    if ((e.metaKey || e.ctrlKey) && e.altKey && e.code === 'KeyV') { e.preventDefault(); return pasteDesign() }
     if (e.code === 'Space') { space = true; host.classList.add('hand'); e.preventDefault() }
     const mod = e.metaKey || e.ctrlKey
     if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? step(S.redo, S.undo) : step(S.undo, S.redo) }
@@ -3929,7 +4087,8 @@
     const n = selNode()
     if (n && S.sel.kind === 'node' && e.key.startsWith('Arrow')) { e.preventDefault(); const d = e.shiftKey ? 10 : 1; if (!n.orig) n.orig = { x: n.x, y: n.y, w: n.w, h: n.h }; setNode(S.sel.dev, S.sel.si, n, { x: n.x + (e.key === 'ArrowLeft' ? -d : e.key === 'ArrowRight' ? d : 0), y: n.y + (e.key === 'ArrowUp' ? -d : e.key === 'ArrowDown' ? d : 0) }) }
   })
-  addEventListener('keyup', (e) => { if (e.code === 'Space') { space = false; host.classList.toggle('hand', S.tool === 'hand') } })
+  addEventListener('keyup', (e) => { if (e.key === 'Alt') { S.alt = false; drawBoards() } if (e.code === 'Space') { space = false; host.classList.toggle('hand', S.tool === 'hand') } })
+  addEventListener('blur', () => { if (S.alt) { S.alt = false; drawBoards() } })
   addEventListener('resize', () => { fit(); drawBoards(); drawSettings() })
 
   fit(); render(); syncUndo()
