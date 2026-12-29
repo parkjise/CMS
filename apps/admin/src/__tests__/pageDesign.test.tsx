@@ -3171,7 +3171,7 @@ describe('디자인 판 (T-405b, 스튜디오 기획 16장)', () => {
     expect(frame.getAttribute('src')).toContain('&board=1')
     await user.click(screen.getByRole('radio', { name: '실제 화면' }))
     await waitFor(() => expect(screen.getByTitle('회사 소개 편집 화면').getAttribute('src')).not.toContain('board=1'))
-    const live = screen.getByTitle('회사 소개 편집 화면')
+    const live = screen.getByTitle('회사 소개 편집 화면') as HTMLIFrameElement
     fromCanvas(live, layoutMsg(5200))
     await new Promise((r) => setTimeout(r, 50))
     expect((live.parentElement as HTMLElement).style.height).toBe('900px')
