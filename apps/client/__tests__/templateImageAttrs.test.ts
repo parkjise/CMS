@@ -19,3 +19,19 @@ describe('템플릿 사진 — 캔버스 칸 표시 (T-270)', () => {
     expect(imageWidgetAttrs(section, { field: '' })).toEqual({})
   })
 })
+
+describe('덮개 아래 사진 찾기', () => {
+  it('누른 자리 아래 사진 칸을 찾는다 — 없으면 null', async () => {
+    const { imageAt } = await import('@/lib/designBridge')
+    document.body.innerHTML =
+      '<div id="cover"></div><img id="photo" data-editable="image" data-field="slides.0.image_url" data-section-id="s1" />'
+    const cover = document.getElementById('cover')!
+    const photo = document.getElementById('photo')!
+    const original = document.elementsFromPoint
+    document.elementsFromPoint = () => [cover, photo]
+    expect(imageAt(document, 10, 10)).toBe(photo)
+    document.elementsFromPoint = () => [cover]
+    expect(imageAt(document, 10, 10)).toBeNull()
+    document.elementsFromPoint = original
+  })
+})

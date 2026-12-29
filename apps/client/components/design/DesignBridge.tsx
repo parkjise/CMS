@@ -25,6 +25,7 @@ import {
   designKeyOf,
   designMessage,
   editKindOf,
+  imageAt,
   editedValue,
   designAdminOrigins,
   originOf,
@@ -258,7 +259,11 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
   useEffect(() => {
     if (!framed || !allowedKey || !editable || expired) return
     const onDouble = (e: MouseEvent) => {
-      const found = editKindOf(e.target as Element | null)
+      const under = () => {
+        const img = imageAt(document, e.clientX, e.clientY)
+        return img ? { kind: 'image' as const, widget: img } : null
+      }
+      const found = editKindOf(e.target as Element | null) ?? under()
       if (!found) return
       e.preventDefault()
       e.stopPropagation()

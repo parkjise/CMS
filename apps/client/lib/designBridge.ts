@@ -234,6 +234,19 @@ export function parentOrigin(): string | null {
 export type CanvasEditKind = 'text' | 'image' | 'link'
 
 /**
+ * 누른 자리 아래에 깔린 사진 칸 — 메인 슬라이드처럼 사진 위에 덮개 · 글이 얹혀 있어
+ * 두 번 눌러도 사진까지 닿지 않을 때 (글 칸을 누른 경우는 쓰지 않는다)
+ */
+export function imageAt(doc: Document, x: number, y: number): Element | null {
+  if (typeof doc.elementsFromPoint !== 'function') return null
+  return (
+    doc
+      .elementsFromPoint(x, y)
+      .find((el) => el.matches('[data-editable="image"][data-field][data-section-id]')) ?? null
+  )
+}
+
+/**
  * 두 번 눌렀을 때 고칠 것 (T-270) — 사진 칸은 사진 바꾸기, 버튼 · 링크 안은 링크 고치기,
  * 나머지 글자 칸은 그 자리에서 고치기. 위젯이 아니면 null.
  */
