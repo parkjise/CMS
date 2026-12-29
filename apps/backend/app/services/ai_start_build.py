@@ -56,7 +56,7 @@ VALUE_MAX = 400
 # 확인 필요 — 블록 전체 (칸을 특정할 수 없을 때)
 REVIEW_ALL = "*"
 
-MSG_USED_UP = "이번 달 처음 만들기 횟수를 다 썼어요."
+MSG_USED_UP = ai_start.MSG_USED_UP
 MSG_TEMPLATE = "고를 수 없는 템플릿이에요."
 MSG_PAGES = "구성안 페이지 · 블록이 템플릿과 맞지 않아요."
 MSG_SWITCH = (
@@ -82,6 +82,11 @@ _IMAGE_KEY = re.compile(r"(^|_)(image|img|photo|bg)(_url)?$|image_url$")
 
 def _job_key(tenant_id: uuid.UUID, request_id: uuid.UUID) -> str:
     return f"ai-start-job:{tenant_id}:{request_id}"
+
+
+def _current_key(tenant_id: uuid.UUID) -> str:
+    """사업체의 마지막 작업 번호 — 새로 고침해도 이어서 만들게 (T-397)"""
+    return f"ai-start-current:{tenant_id}"
 
 
 async def _load(tenant_id: uuid.UUID, request_id: uuid.UUID) -> dict | None:
@@ -137,7 +142,13 @@ def _checked_pages(request: BuildRequest, code: str) -> list[dict]:
         ):
             raise HTTPException(status.HTTP_400_BAD_REQUEST, detail=MSG_PAGES)
         seen.add(page.key)
-        review = [b.ref for b in known.blocks if b.review and b.ref in refs]
+        # 템플릿 규칙(지도 · 예약 · 가격 등) + 구성안에서 AI 가 확인 필요라 한 블록
+        asked = set(page.review) & set(refs)
+        review = [
+            b.ref
+            for b in known.blocks
+            if b.ref in refs and (b.review or b.ref in asked)
+        ]
         out.append(
             {
                 "key": page.key,
@@ -223,9 +234,25 @@ async def start(
             "pages": pages,
         }
         await _save(tenant_id, job)
+        await (await get_redis()).setex(
+            _current_key(tenant_id), JOB_TTL, str(request.request_id)
+        )
         return await _view(db, tenant_id, job)
     finally:
         await _unlock(lock)
+
+
+async def current(db: AsyncSession, tenant_id: uuid.UUID) -> BuildJob | None:
+    """마지막 [초안 만들기] 작업 — 없거나 기록이 지났으면 None"""
+    raw = await (await get_redis()).get(_current_key(tenant_id))
+    if not raw:
+        return None
+    try:
+        request_id = uuid.UUID(str(raw))
+    except ValueError:
+        return None
+    job = await _load(tenant_id, request_id)
+    return None if job is None else await _view(db, tenant_id, job)
 
 
 async def status_of(
@@ -255,7 +282,17 @@ def _text_fields(settings: dict[str, Any]) -> dict[str, str]:
 
 
 def _fact_keys(settings: dict[str, Any]) -> list[str]:
-    return sorted(k for k in settings if _FACT_KEY.search(k))
+    """사실 칸 — 칸 이름이 사실이거나, 목록(메뉴 · 요금표) 항목에 사실 칸이 있는 목록"""
+    out = []
+    for key, value in settings.items():
+        if _FACT_KEY.search(key):
+            out.append(key)
+        elif isinstance(value, list) and any(
+            isinstance(item, dict) and any(_FACT_KEY.search(k) for k in item)
+            for item in value
+        ):
+            out.append(key)
+    return sorted(out)
 
 
 def _sample_blocks(code: str, page: dict) -> list[dict]:
@@ -363,9 +400,10 @@ async def _replace_page(
         settings = dict(item.get("settings") or {})
         layout = settings.get("layout")
         section_id = uuid.uuid4()
-        marks = set(review.get(order, set()))
-        if block["ref"] in page["review"]:
-            marks |= set(_fact_keys(settings)) or {REVIEW_ALL}
+        # 사실 칸 · AI 가 모르겠다고 한 칸은 늘 확인 필요 (14.5) — 못 집으면 블록 전체
+        marks = set(review.get(order, set())) | set(_fact_keys(settings))
+        if block["ref"] in page["review"] and not marks:
+            marks = {REVIEW_ALL}
         db.add(
             Section(
                 id=section_id,
@@ -480,6 +518,7 @@ __all__ = [
     "BACKUP_MEMO",
     "REVIEW_ALL",
     "build_page",
+    "current",
     "parse_texts",
     "start",
     "status_of",

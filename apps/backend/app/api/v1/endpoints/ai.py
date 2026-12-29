@@ -167,6 +167,23 @@ async def start_build(
 
 
 @router.get(
+    "/start/build/current",
+    response_model=ApiResponse[BuildJob | None],
+    dependencies=_start_feature,
+)
+async def start_build_current(
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """마지막 [초안 만들기] 작업 (T-397) — 만드는 중에 새로 고침해도 이어서 만든다.
+
+    없으면 null. 횟수는 쓰지 않는다.
+    """
+    return ApiResponse.ok(await ai_start_build.current(db, tenant_id))
+
+
+@router.get(
     "/start/build/{request_id}",
     response_model=ApiResponse[BuildJob],
     dependencies=_start_feature,

@@ -111,6 +111,8 @@ export function useStartPlan() {
 export interface BuildPage {
   key: string
   refs: string[]
+  /** 구성안에서 확인 필요로 보인 블록 자리 — 만든 블록에도 표시 (T-397) */
+  review?: string[]
 }
 
 export interface BuildRequest {
@@ -150,6 +152,23 @@ export function useStartBuild() {
       return data.data
     },
     onSuccess: (job) => queryClient.setQueryData(START_USAGE_KEY, job.usage),
+  })
+}
+
+export const CURRENT_BUILD_KEY = ['ai-start', 'build', 'current'] as const
+
+/** 마지막 [초안 만들기] 작업 — 만드는 중 새로 고침해도 이어서 (T-397). 없으면 null */
+export function useCurrentBuild(enabled = true) {
+  return useQuery({
+    queryKey: CURRENT_BUILD_KEY,
+    queryFn: async (): Promise<BuildJob | null> => {
+      const { data } = await api.get('/v1/ai/start/build/current')
+      return data.data ?? null
+    },
+    enabled,
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
   })
 }
 

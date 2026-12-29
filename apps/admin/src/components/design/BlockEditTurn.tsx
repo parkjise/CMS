@@ -97,7 +97,9 @@ export function BlockEditTurn({
     <div className="rounded-xl border border-[#ece8ff] bg-white p-2.5 text-[13px]">
       <p className="mb-1.5 flex items-center gap-1 text-xs font-semibold text-[#5b45d6]">
         <Sparkles className="h-3.5 w-3.5" aria-hidden />
-        AI · 바꿀 것 {turn.status === 'pending' ? '' : `${rows.length}개`}
+        {turn.status === 'failed'
+          ? 'AI'
+          : `AI · 바꿀 것 ${turn.status === 'pending' ? '' : `${rows.length}개`}`}
       </p>
       {turn.status === 'pending' ? (
         <p className="text-xs text-slate-500" role="status">

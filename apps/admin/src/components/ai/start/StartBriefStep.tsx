@@ -15,6 +15,8 @@ interface StartBriefStepProps {
   /** 올린 가게 사진 주소 — 초안 사진 칸에 차례로 (T-395b) */
   photos: string[]
   onPhotos: (photos: string[]) => void
+  /** 이번 달 처음 만들기 횟수를 다 썼으면 — 질문 · 구성안도 막는다 (T-397) */
+  usedUp?: boolean
 }
 
 export const PHOTO_MAX = 10
@@ -47,6 +49,7 @@ export function StartBriefStep({
   failed,
   photos,
   onPhotos,
+  usedUp = false,
 }: StartBriefStepProps) {
   const text = brief.description.trim()
   const upload = useUploadImage()
@@ -193,7 +196,16 @@ export function StartBriefStep({
         </p>
       </fieldset>
 
-      {failed && (
+      {usedUp && (
+        <p role="alert" className="rounded-md bg-amber-50 p-3 text-sm text-amber-800">
+          이번 달 처음 만들기 횟수를 다 썼어요. 다음 달에 다시 만들거나{' '}
+          <Link to="/admin/billing" className="underline">
+            요금제
+          </Link>
+          를 올려 주세요. 지금 홈페이지는 스튜디오에서 직접 고칠 수 있어요.
+        </p>
+      )}
+      {failed && !usedUp && (
         <p role="alert" className="text-sm text-red-600">
           질문을 가져오지 못했어요. 잠시 뒤 다시 눌러 주세요.
         </p>
@@ -201,7 +213,7 @@ export function StartBriefStep({
       <div className="flex justify-end">
         <button
           type="button"
-          disabled={!text || busy}
+          disabled={!text || busy || usedUp}
           onClick={onNext}
           className="h-10 rounded-lg bg-blue-600 px-5 text-sm font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-slate-300"
         >

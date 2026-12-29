@@ -18,6 +18,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
+from fastapi import HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -148,6 +149,9 @@ _RULE_QUESTIONS: dict[str, list[dict[str, Any]]] = {
 }
 
 
+MSG_USED_UP = "이번 달 처음 만들기 횟수를 다 썼어요."
+
+
 def start_limit(plan_type: str | None) -> int:
     return START_LIMITS.get((plan_type or "").upper(), _DEFAULT_LIMIT)
 
@@ -184,6 +188,14 @@ async def start_usage(db: AsyncSession, tenant_id: uuid.UUID) -> StartUsage:
             "industry": kind if kind in _INDUSTRY_LABEL else None,
         }
     )
+
+
+async def _usable(db: AsyncSession, tenant_id: uuid.UUID) -> StartUsage:
+    """횟수가 남았을 때만 — 다 썼으면 질문 · 구성안도 AI 없이 막는다 (T-397)"""
+    usage = await start_usage(db, tenant_id)
+    if usage.remaining <= 0:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, detail=MSG_USED_UP)
+    return usage
 
 
 def _brief(brief: StartBrief, answers: list[StartAnswer] | None = None) -> str:
@@ -290,7 +302,7 @@ def rule_questions(industry: str) -> list[StartQuestion]:
 async def questions(
     db: AsyncSession, tenant_id: uuid.UUID, user: User, brief: StartBrief
 ) -> QuestionsResponse:
-    usage = await start_usage(db, tenant_id)
+    usage = await _usable(db, tenant_id)
     await ai_service.ensure_not_abusing(tenant_id)
     messages = build_start_question_messages(brief_json=_brief(brief))
     try:
@@ -489,7 +501,7 @@ def rule_plan(
 async def plan(
     db: AsyncSession, tenant_id: uuid.UUID, user: User, request: PlanRequest
 ) -> PlanResponse:
-    usage = await start_usage(db, tenant_id)
+    usage = await _usable(db, tenant_id)
     templates = await candidates(db, tenant_id)
     catalogs = {t.code or "": catalog(t.code or "") for t in templates}
     templates = [t for t in templates if catalogs[t.code or ""]]
@@ -533,6 +545,7 @@ async def plan(
 
 __all__ = [
     "ACTION_BUILD",
+    "MSG_USED_UP",
     "catalog",
     "parse_plan",
     "parse_questions",

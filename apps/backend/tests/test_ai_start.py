@@ -320,6 +320,37 @@ class TestUsage:
         resp = await client.get(USAGE, headers=auth_headers)
         usage = resp.json()["data"]
         assert (usage["used"], usage["limit"], usage["remaining"]) == (2, 1, 0)
+
+    async def test_used_up_blocks_questions_and_plan(
+        self, client, auth_headers, test_tenant, monkeypatch
+    ):
+        """T-397 — 다 썼으면 질문 · 구성안도 AI 를 부르지 않고 막는다"""
+        calls = []
+
+        async def model(messages, **_options):
+            calls.append(messages)
+            return "{}", 1
+
+        monkeypatch.setattr(ai_service, "_call_model", model)
+        await _sql(
+            "UPDATE tenants SET plan_type = 'FREE' WHERE id = :t",
+            {"t": test_tenant["id"]},
+        )
+        await _fill_usage(test_tenant["id"], 1, ai_start.ACTION_BUILD)
+        brief = {"industry": "RESTAURANT", "description": "성수동 식당이에요."}
+        for url, body in (
+            (QUESTIONS, brief),
+            (PLAN, {"brief": brief, "answers": []}),
+        ):
+            resp = await client.post(url, json=body, headers=auth_headers)
+            assert resp.status_code == 422, resp.text
+            assert resp.json()["error"]["message"] == ai_start.MSG_USED_UP
+        assert calls == []
+        rows = await _sql(
+            "SELECT count(*) AS n FROM ai_usage_log WHERE tenant_id = :t",
+            {"t": test_tenant["id"]},
+        )
+        assert rows[0]["n"] == 1
         assert [ai_start.start_limit(p) for p in ("BASIC", "PREMIUM", None)] == [
             2,
             10,

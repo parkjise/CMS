@@ -2396,6 +2396,8 @@ describe('왼쪽 메뉴 · 페이지 · AI (T-377, 스튜디오 기획 3장 · �
     await user.type(box, '또{Enter}')
     expect(await within(panel).findByText('AI 가 답을 만들지 못했어요. 다시 요청해 주세요.')).toBeInTheDocument()
     expect(useDesignSessionStore.getState().past).toHaveLength(before)
+    // 실패한 답에는 '바꿀 것 0개'를 쓰지 않는다 (T-397)
+    expect(within(panel).queryByText(/바꿀 것 0개/)).not.toBeInTheDocument()
   })
 
   it('[미디어] — 이 페이지 사진 목록, 사진 칸을 고르고 누르면 그 사진으로', async () => {
