@@ -332,6 +332,18 @@ export function CanvasFrame({ pageId, pageKey, pageTitle, sections }: CanvasFram
   }, [previewing, zoomBy, requestFit, setTool])
 
   const zoomPct = Math.round(camera.zoom * 100)
+  // 위 막대 [57% ▾] (T-405c) — 지금 배율을 알리고, 펼침에서 고른 것을 따른다
+  const setCanvasZoom = useDesignStore((s) => s.setCanvasZoom)
+  useEffect(() => setCanvasZoom(camera.zoom), [camera.zoom, setCanvasZoom])
+  const zoomRequest = useDesignStore((s) => s.zoomRequest)
+  const seenZoom = useRef(zoomRequest?.seq ?? 0)
+  useEffect(() => {
+    if (!zoomRequest || zoomRequest.seq === seenZoom.current) return
+    seenZoom.current = zoomRequest.seq
+    if (zoomRequest.kind === 'in') zoomBy(ZOOM_STEP)
+    else if (zoomRequest.kind === 'out') zoomBy(1 / ZOOM_STEP)
+    else zoomBy(zoomRequest.kind / cameraRef.current.zoom)
+  }, [zoomRequest, zoomBy])
   const many = devices.length > 1
 
   return (

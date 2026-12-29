@@ -24,6 +24,7 @@ import {
   ArrowUpRight,
   List,
   ListTree,
+  Settings,
 } from 'lucide-react'
 import { toast } from '@cms/ui'
 import { useCanEdit } from '@/hooks/useCanEdit'
@@ -46,6 +47,7 @@ import {
   updateNode,
 } from '@/lib/menuTree'
 import { designPagePath, pagePath } from '@/lib/pageKey'
+import { useDesignStore } from '@/stores/designStore'
 
 const ROW =
   'group flex h-8 min-w-0 items-center gap-1.5 rounded-md pr-1 text-[13px] text-slate-700 hover:bg-[#f2f3f7]'
@@ -193,16 +195,21 @@ export function PagesPanel({ currentKey }: { currentKey: string }) {
       </div>
       <ul role="tree" aria-label="페이지와 메뉴" className="space-y-px">
         {home && (
-          <li role="treeitem" aria-selected={currentKey === HOME_PAGE}>
+          <li
+            role="treeitem"
+            aria-selected={currentKey === HOME_PAGE}
+            className={`${ROW} pl-2 ${currentKey === HOME_PAGE ? 'bg-[#e5f4ff] font-medium text-[#005fb0]' : ''}`}
+          >
             <button
               type="button"
               onClick={() => open(HOME_PAGE)}
-              className={`${ROW} w-full pl-2 ${currentKey === HOME_PAGE ? 'bg-[#e5f4ff] font-medium text-[#005fb0]' : ''}`}
+              className="flex min-w-0 flex-1 items-center gap-1.5 text-left"
             >
               <Home className="h-4 w-4 shrink-0" aria-hidden />
               <span className="flex-1 truncate text-left">{home.title}</span>
               <span className="shrink-0 text-[11px] text-slate-400">/</span>
             </button>
+            <SettingsButton page={home} current={currentKey === HOME_PAGE} />
           </li>
         )}
         <DndContext
@@ -269,6 +276,7 @@ export function PagesPanel({ currentKey }: { currentKey: string }) {
                     <EyeOff className="h-3.5 w-3.5" aria-hidden />
                   </button>
                 )}
+                <SettingsButton page={page} current={page.page_key === currentKey} />
               </li>
             ))}
           </ul>
@@ -329,6 +337,32 @@ interface MenuRowProps {
   onRename: (label: string) => void
   onRenameCancel: () => void
   onMenu: (x: number, y: number) => void
+}
+
+/**
+ * ⚙ 페이지 설정 (T-405c — 오른쪽 [페이지] 탭에서 옮김) — 줄에 마우스를 올리거나 고른 줄에서 보인다.
+ * 누르면 왼쪽 패널 옆에 그 페이지 설정 창이 뜬다.
+ */
+function SettingsButton({ page, current }: { page: Page; current: boolean }) {
+  const openFor = useDesignStore((s) => s.setPageSettingsFor)
+  const on = useDesignStore((s) => s.pageSettingsFor === page.page_key)
+  return (
+    <button
+      type="button"
+      className={`${ICON_BUTTON} ${on || current ? '' : 'opacity-0 group-hover:opacity-100 focus:opacity-100'} ${
+        on ? 'bg-white text-[#0d99ff]' : 'text-slate-500'
+      }`}
+      aria-label={`${page.title} 페이지 설정`}
+      aria-pressed={on}
+      title="페이지 설정"
+      onClick={(e) => {
+        e.stopPropagation()
+        openFor(on ? null : page.page_key)
+      }}
+    >
+      <Settings className="h-3.5 w-3.5" aria-hidden />
+    </button>
+  )
 }
 
 const TYPE_META: Record<string, string> = { board: '게시판', url: '외부 링크', group: '묶음' }
@@ -441,6 +475,8 @@ function MenuRow({
           </button>
         </>
       )}
+      {/* ⚙ 는 맨 오른쪽 (목업) */}
+      {page && !renaming && <SettingsButton page={page} current={current} />}
     </li>
   )
 }

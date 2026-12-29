@@ -45,6 +45,8 @@ export interface PendingMove {
   selectedFrame?: DesignDevice | null
   tab?: InspectorTab
   rightView?: RightView
+  /** 페이지 설정 창 닫기 · 다른 페이지로 (T-405c) */
+  pageSettingsFor?: string | null
 }
 
 interface DesignState {
@@ -63,6 +65,15 @@ interface DesignState {
   surface: CanvasSurface
   /** 맞춤 요청 — 숫자가 바뀌면 캔버스가 화면에 맞춘다 */
   fitVersion: number
+  /** 지금 캔버스 확대 비율 (T-405c) — 위 막대 [57% ▾] 가 보여 준다. 캔버스가 정한다 */
+  canvasZoom: number
+  setCanvasZoom: (zoom: number) => void
+  /** 위 막대 확대 펼침에서 고른 것 — seq 가 바뀌면 캔버스가 따른다 (in · out · 숫자 = 그 배율) */
+  zoomRequest: { kind: 'in' | 'out' | number; seq: number } | null
+  requestZoom: (kind: 'in' | 'out' | number) => void
+  /** 왼쪽 [페이지] ⚙ 로 연 페이지 설정 창 (T-405c) — 그 페이지 주소 키, 닫으면 null */
+  pageSettingsFor: string | null
+  setPageSettingsFor: (pageKey: string | null) => void
   /** 미리보기 중인 기기 — null 이면 편집 중 (T-376) */
   previewing: DesignDevice | null
   rightView: RightView
@@ -138,6 +149,14 @@ interface DesignState {
    * 다른 섹션 · 탭으로 가면 사라진다. 그동안 이동은 pendingMove 로 멈추고 물어본다
    */
   formDirty: boolean
+  /**
+   * 페이지 설정 창(T-405c)에만 고친 글이 있는지 — 섹션 폼과 창이 함께 열려 있을 수 있어 따로 센다.
+   * formDirty 는 둘 중 하나라도 (이동 막기 · 저장 상태 · 나가기 확인이 이것만 본다)
+   */
+  settingsDirty: boolean
+  /** 오른쪽 섹션 폼에만 고친 글이 있는지 */
+  contentDirty: boolean
+  setSettingsDirty: (dirty: boolean) => void
   setFormDirty: (dirty: boolean) => void
   pendingMove: PendingMove | null
   /** 기다리던 이동을 한다 — 입력은 버린다 */
@@ -179,6 +198,18 @@ export const useDesignStore = create<DesignState>()((set) => ({
   view: startView(),
   tool: 'select',
   surface: 'board',
+  canvasZoom: 1,
+  setCanvasZoom: (canvasZoom) => set({ canvasZoom }),
+  zoomRequest: null,
+  requestZoom: (kind) => set((s) => ({ zoomRequest: { kind, seq: (s.zoomRequest?.seq ?? 0) + 1 } })),
+  pageSettingsFor: null,
+  // 창을 닫거나 다른 페이지 설정으로 — 저장 안 한 글이 있으면 먼저 묻는다
+  setPageSettingsFor: (pageSettingsFor) =>
+    set((s) =>
+      s.settingsDirty && s.pageSettingsFor && s.pageSettingsFor !== pageSettingsFor
+        ? { pendingMove: { pageSettingsFor } }
+        : { pageSettingsFor },
+    ),
   fitVersion: 0,
   previewing: null,
   rightView: 'page',
@@ -221,7 +252,7 @@ export const useDesignStore = create<DesignState>()((set) => ({
   exactField: null,
   select: (selection, from = 'tree', frame = null, exactField) =>
     set((s) =>
-      s.formDirty && s.selection.sectionId !== selection.sectionId
+      s.contentDirty && s.selection.sectionId !== selection.sectionId
         ? { pendingMove: { selection, selectedFrom: from, selectedFrame: frame } }
         : {
             selection,
@@ -249,7 +280,7 @@ export const useDesignStore = create<DesignState>()((set) => ({
   // 탭을 바꾸면 그쪽 입력칸(섹션 폼 · 페이지 설정)이 닫힌다 — 저장 안 한 글이 있으면 먼저 묻는다
   setRightView: (rightView) =>
     set((s) =>
-      s.formDirty && s.rightView !== rightView ? { pendingMove: { rightView } } : { rightView },
+      s.contentDirty && s.rightView !== rightView ? { pendingMove: { rightView } } : { rightView },
     ),
   requestAdd: (after) =>
     set((s) => ({
@@ -257,17 +288,30 @@ export const useDesignStore = create<DesignState>()((set) => ({
       addAfter: typeof after === 'string' || after === null ? after : undefined,
     })),
   setTab: (tab) =>
-    set((s) => (s.formDirty && s.tab === 'content' && tab !== 'content' ? { pendingMove: { tab } } : { tab })),
+    set((s) => (s.contentDirty && s.tab === 'content' && tab !== 'content' ? { pendingMove: { tab } } : { tab })),
   formDirty: false,
-  setFormDirty: (formDirty) => set({ formDirty }),
+  // 섹션 폼 — 페이지 설정 창이 고친 채면 계속 고친 상태
+  setFormDirty: (contentDirty) => set((s) => ({ contentDirty, formDirty: contentDirty || s.settingsDirty })),
+  settingsDirty: false,
+  contentDirty: false,
+  setSettingsDirty: (settingsDirty) =>
+    set((s) => ({ settingsDirty, formDirty: settingsDirty || s.contentDirty })),
   pendingMove: null,
+  // 창 닫기면 페이지 설정 입력만, 그 밖은 섹션 폼 입력만 버린다
   confirmMove: () =>
-    set((s) => ({
-      ...(s.pendingMove ?? {}),
-      ...(s.pendingMove?.selection ? viewFor(s.pendingMove.selection) : {}),
-      pendingMove: null,
-      formDirty: false,
-    })),
+    set((s) => {
+      const settings = Boolean(s.pendingMove && 'pageSettingsFor' in s.pendingMove)
+      const settingsDirty = settings ? false : s.settingsDirty
+      const contentDirty = settings ? s.contentDirty : false
+      return {
+        ...(s.pendingMove ?? {}),
+        ...(s.pendingMove?.selection ? viewFor(s.pendingMove.selection) : {}),
+        pendingMove: null,
+        settingsDirty,
+        contentDirty,
+        formDirty: settingsDirty || contentDirty,
+      }
+    }),
   cancelMove: () => set({ pendingMove: null }),
   reloadCanvas: () => set((s) => ({ canvasRefresh: s.canvasRefresh + 1 })),
   remountCanvas: () => set((s) => ({ canvasVersion: s.canvasVersion + 1 })),
@@ -290,7 +334,10 @@ export const useDesignStore = create<DesignState>()((set) => ({
       dialog: null,
       deleteRequest: null,
       formDirty: false,
+      settingsDirty: false,
+      contentDirty: false,
       pendingMove: null,
+      // 페이지 설정 창은 그대로 — 지금 페이지 주소를 바꿔 새 주소로 옮겨 와도 창이 이어진다 (T-405c)
       libraryOpen: false,
       libraryPreview: null,
       lookPreview: null,
