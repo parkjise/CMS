@@ -1,6 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { freezeCanvas, revealSlide } from '@/lib/canvasFreeze'
 import { FieldMoveDrag } from '@/components/design/FieldMoveDrag'
 import { PlacedDrag } from '@/components/design/PlacedDrag'
 import { livePlaceCss } from '@/lib/placeBox'
@@ -13,6 +15,7 @@ import {
   insertSlots,
   type InsertSlot,
   LOCKED_LABEL,
+  LOCKED_NAME,
   type LockedArea,
   lockedAreaOf,
   nearestSlot,
@@ -34,6 +37,8 @@ import {
   parseDesignMessage,
   resolveTarget,
   reviewIdsOf,
+  safeCanvasPath,
+  targetKindLabel,
   sameTarget,
   targetElements,
   unionBox,
@@ -77,6 +82,12 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
   const [review, setReview] = useState<string[]>([])
 
   const [editable, setEditable] = useState(false)
+  const router = useRouter()
+  const routerRef = useRef(router)
+  routerRef.current = router
+  // 고른 고정 영역(상단 메뉴 · 하단 정보) — 목업처럼 잠김 표시
+  const [lockedPick, setLockedPick] = useState<{ kind: LockedArea; el: Element } | null>(null)
+  const [lockedBox, setLockedBox] = useState<Box | null>(null)
   // 블록 사이 ＋ (T-378a) — 고칠 수 있을 때만, 마우스 가까운 자리 하나
   const [slot, setSlot] = useState<InsertSlot | null>(null)
   // 고정 영역(머리글 · 바닥글)에 마우스 — 🔒 와 이유
@@ -111,6 +122,8 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
     useDesignCanvas.getState().setActive(true)
     post(designMessage(expired ? 'expired' : 'ready'))
     if (expired) return
+    // 캔버스는 고치는 곳 — 슬라이드 · 애니메이션 · 영상을 멈춘다 (미리보기는 그대로)
+    const unfreeze = freezeCanvas(document)
     // 글자색 견본 — 이 템플릿 색 (T-378b)
     post(designMessage('palette', null, null, { value: JSON.stringify(templatePalette(document)) }))
 
@@ -135,11 +148,13 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
       const area = lockedAreaOf(e.target as Element | null)
       if (area) {
         setSelected(null)
+        setLockedPick(area)
         post(designMessage('select'))
         post(designMessage('locked', null, null, { value: area.kind }))
         return
       }
       const target = resolveTarget(e.target as Element | null)
+      setLockedPick(null)
       setSelected(target)
       post(designMessage('select', target?.sectionId ?? null, target?.field ?? null))
     }
@@ -186,13 +201,20 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
       if (msg?.type === 'review') setReview(reviewIdsOf(msg.value))
       if (msg?.type === 'flash' && msg.sectionId) {
         const id = msg.sectionId
-        targetElements(document, { sectionId: id, field: null })[0]?.scrollIntoView({
-          block: 'center',
-          behavior: 'smooth',
-        })
-        setFlash(id)
+        // 새로 넣은 블록은 캔버스가 안에서 바뀐 뒤에 생긴다 — 보일 때까지 잠깐 기다린다
+        let tries = 0
+        const show = () => {
+          const el = targetElements(document, { sectionId: id, field: null })[0]
+          if (!el && tries++ < 30) {
+            flashTimer.current = window.setTimeout(show, 100)
+            return
+          }
+          el?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+          setFlash(id)
+          flashTimer.current = window.setTimeout(() => setFlash(null), 1600)
+        }
         window.clearTimeout(flashTimer.current)
-        flashTimer.current = window.setTimeout(() => setFlash(null), 1600)
+        show()
       }
       // AI 제안 글 미리 보기 (T-393a) — 글자만 바꾼다(서식은 빼고). 거두면 관리자가 캔버스를 다시 그린다
       if (msg?.type === 'text' && msg.sectionId && msg.field) {
@@ -215,11 +237,22 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
             livePlaceCss(document, msg.sectionId, style),
         )
       }
+      // 저장한 값으로 — 다시 불러오지 않고 이 화면 안에서 (보던 자리 · 고른 칸 그대로)
+      if (msg?.type === 'refresh') {
+        const path = safeCanvasPath(msg.value)
+        if (path) routerRef.current.replace(path, { scroll: false })
+        else routerRef.current.refresh()
+        return
+      }
       if (msg?.type !== 'select') return
       const target = msg.sectionId ? { sectionId: msg.sectionId, field: msg.field } : null
+      setLockedPick(null)
       setSelected(target)
       if (target) {
-        targetElements(document, target)[0]?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+        const el = targetElements(document, target)[0]
+        // 안 보이는 슬라이드 안 칸이면 그 슬라이드로 먼저
+        revealSlide(el ?? null)
+        el?.scrollIntoView({ block: 'center', behavior: 'smooth' })
       }
     }
 
@@ -242,6 +275,7 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
     document.documentElement.addEventListener('mouseleave', onLeave)
     window.addEventListener('message', onMessage)
     return () => {
+      unfreeze()
       document.removeEventListener('mousemove', onMove)
       window.removeEventListener('scroll', onScroll)
       window.clearTimeout(flashTimer.current)
@@ -302,11 +336,16 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
           ? prev
           : next
       })
+      setLockedBox((prev) => {
+        const r = lockedPick?.el.isConnected ? lockedPick.el.getBoundingClientRect() : null
+        const next = r ? { top: r.top, left: r.left, width: r.width, height: r.height } : null
+        return sameBox(prev, next) ? prev : next
+      })
       frame = window.requestAnimationFrame(tick)
     }
     tick()
     return () => window.cancelAnimationFrame(frame)
-  }, [framed, hover, selected, flash, review])
+  }, [framed, hover, selected, flash, review, lockedPick])
 
   if (!framed) return null
   return (
@@ -315,7 +354,14 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
         <ReviewOutline key={i} box={box} />
       ))}
       {boxes.hover && <Outline box={boxes.hover} kind="hover" />}
-      {boxes.selected && <Outline box={boxes.selected} kind="selected" />}
+      {boxes.selected && selected && (
+        <Outline
+          box={boxes.selected}
+          kind="selected"
+          label={targetKindLabel(targetElements(document, selected)[0] ?? null, selected.field)}
+        />
+      )}
+      {lockedPick && lockedBox && <Outline box={lockedBox} kind="selected" label={LOCKED_NAME[lockedPick.kind]} locked />}
       {flash && boxes.flash && <Flash sectionId={flash} box={boxes.flash} />}
       {locked && <Locked area={locked.kind} box={locked.box} />}
       {editable && slot && <InsertLine slot={slot} />}
@@ -359,17 +405,50 @@ function ReviewOutline({ box }: { box: Box }) {
   )
 }
 
-function Outline({ box, kind }: { box: Box; kind: 'hover' | 'selected' }) {
+const CORNERS = ['left-0 top-0', 'right-0 top-0', 'bottom-0 right-0', 'bottom-0 left-0'] as const
+
+/**
+ * 테두리 — 목업(스튜디오 기획 4장)처럼 마우스를 올리면 얇은 파란 선,
+ * 고르면 파란 선 · 네 모서리 손잡이 · 위에 '텍스트 320 × 48' 이름표 (잠긴 곳은 손잡이 없이)
+ */
+function Outline({ box, kind, label, locked = false }: { box: Box; kind: 'hover' | 'selected'; label?: string; locked?: boolean }) {
+  const selected = kind === 'selected'
+  // 화면 맨 위에 붙은 요소는 이름표를 안쪽으로
+  const labelInside = box.top < 22
   return (
     <div
       aria-hidden
       data-design-outline={kind}
-      className={`pointer-events-none fixed z-[2147483646] rounded-sm ${
-        kind === 'selected' ? 'outline outline-2 outline-blue-600' : 'outline-dashed outline-1 outline-blue-400'
+      className={`pointer-events-none fixed z-[2147483646] ${
+        selected ? 'outline outline-[1.5px] outline-[#049cff]' : 'outline outline-[1.5px] outline-[#79c4ff]'
       }`}
       // 위치는 요소마다 달라 계산한 값 그대로 (Tailwind 로 표현할 수 없는 값)
       style={{ top: box.top, left: box.left, width: box.width, height: box.height }}
-    />
+    >
+      {selected && label && (
+        <span
+          data-design-outline-label=""
+          className={`absolute left-0 whitespace-nowrap rounded bg-[#078bf3] px-1.5 py-0.5 text-[11px] font-medium leading-4 text-white ${
+            labelInside ? 'top-1' : '-top-[22px]'
+          }`}
+        >
+          {label}
+          <span className="ml-1.5 opacity-80">
+            {Math.round(box.width)} × {Math.round(box.height)}
+          </span>
+        </span>
+      )}
+      {selected &&
+        !locked &&
+        CORNERS.map((at) => (
+          <i
+            key={at}
+            className={`absolute h-2 w-2 border-[1.5px] border-[#049cff] bg-white ${at} ${
+              at.includes('right') ? 'translate-x-1/2' : '-translate-x-1/2'
+            } ${at.includes('bottom') ? 'translate-y-1/2' : '-translate-y-1/2'}`}
+          />
+        ))}
+    </div>
   )
 }
 

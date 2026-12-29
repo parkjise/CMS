@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useDesignCanvas } from '@/lib/designCanvas'
 import { useEditStore, selectEditingUi } from '@/lib/editStore'
 
 /**
@@ -9,7 +10,9 @@ import { useEditStore, selectEditingUi } from '@/lib/editStore'
  */
 export function CtaReveal({ sectionId, labelledBy, children }: { sectionId: string; labelledBy: string; children: ReactNode }) {
   const ref = useRef<HTMLElement>(null)
-  const editing = useEditStore(selectEditingUi)
+  // 스튜디오 캔버스에서도 처음부터 보인다 (고치는 곳)
+  const inCanvas = useDesignCanvas((s) => s.active)
+  const editing = useEditStore(selectEditingUi) || inCanvas
   const [state, setState] = useState<'idle' | 'waiting' | 'active'>('idle')
   useEffect(() => {
     const el = ref.current

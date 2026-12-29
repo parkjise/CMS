@@ -46,6 +46,8 @@ export type DesignMessageType =
   | 'text'
   // 관리자 → 캔버스: 확인 필요 블록 노란 테두리 (value = 섹션 id 목록 JSON, T-396b)
   | 'review'
+  // 관리자 → 캔버스: 다시 불러오지 않고 저장된 값으로 바꾸기 (value 가 있으면 그 경로로 조용히 옮긴다 — 새 열쇠 · 모양 미리 보기)
+  | 'refresh'
 
 export interface DesignMessage {
   source: typeof DESIGN_SOURCE
@@ -81,6 +83,7 @@ const TYPES: ReadonlySet<string> = new Set([
   'place',
   'text',
   'review',
+  'refresh',
 ])
 
 /** 고친 글자 최대 길이 — 서버 목록 칸 한도(20000)와 같게, 넘으면 받지 않는다 */
@@ -377,6 +380,32 @@ export function lockedAreaOf(el: Element | null): { kind: LockedArea; el: Elemen
   if (!area) return null
   if (area.closest('[data-section-id], [data-section-wrapper], [data-section-root]')) return null
   return { kind: area.tagName === 'FOOTER' ? 'footer' : 'header', el: area }
+}
+
+/** 캔버스에서 고른 고정 영역 이름표 (목업의 '잠김') */
+export const LOCKED_NAME: Record<LockedArea, string> = {
+  header: '상단 메뉴(GNB) · 잠김',
+  footer: '하단 정보 · 잠김',
+}
+
+/**
+ * 조용히 옮길 경로 — 같은 홈페이지 안 경로만 (/slug?draft=… ). 다른 사이트 주소 · // 로 시작하는 주소는 받지 않는다
+ */
+export function safeCanvasPath(value: string | null | undefined): string | null {
+  if (!value || value.length > 2000) return null
+  if (!value.startsWith('/') || value.startsWith('//') || value.includes('\\')) return null
+  return value
+}
+
+/** 고른 요소 이름표 — 목업처럼 '텍스트 · 이미지 · 버튼 · 섹션' */
+export function targetKindLabel(el: Element | null, field: string | null): string {
+  if (!field) return '섹션'
+  if (!el) return '요소'
+  if (el.matches('[data-editable="image"], img')) return '이미지'
+  if (el.matches('[data-editable="link"], a, button') || el.closest('a, button')) return '버튼'
+  if (el.getAttribute('data-field') !== field) return '목록'
+  if (/^H[1-6]$/.test(el.tagName)) return '제목'
+  return '텍스트'
 }
 
 export const LOCKED_LABEL: Record<LockedArea, string> = {
