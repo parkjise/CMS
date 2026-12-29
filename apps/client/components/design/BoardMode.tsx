@@ -101,6 +101,22 @@ export function BoardMode({ viewport, adminUrl = process.env.NEXT_PUBLIC_ADMIN_U
     }
     window.addEventListener('message', onMessage)
 
+    // 판 안은 스크롤이 없다 — 휠은 관리자에게 넘겨 판을 옮기거나(⌘ · Ctrl 이면) 확대한다 (T-405b)
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault()
+      const scale = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? window.innerHeight : 1
+      const value = JSON.stringify({
+        dx: Math.round(e.deltaX * scale * 10) / 10,
+        dy: Math.round(e.deltaY * scale * 10) / 10,
+        x: Math.round(e.clientX),
+        y: Math.round(e.clientY + window.scrollY),
+        zoom: e.ctrlKey || e.metaKey,
+      })
+      const msg = designMessage('wheel', null, null, { value })
+      for (const origin of allowed) window.parent.postMessage(msg, origin)
+    }
+    window.addEventListener('wheel', onWheel, { passive: false })
+
     return () => {
       window.clearTimeout(timer)
       for (const t of early) window.clearTimeout(t)
@@ -108,6 +124,7 @@ export function BoardMode({ viewport, adminUrl = process.env.NEXT_PUBLIC_ADMIN_U
       mutation?.disconnect()
       document.removeEventListener('load', onLoad, true)
       window.removeEventListener('message', onMessage)
+      window.removeEventListener('wheel', onWheel)
       style.remove()
       root.removeAttribute('data-board-mode')
     }

@@ -54,6 +54,8 @@ export type DesignMessageType =
   | 'layout'
   // 관리자 → 캔버스: 판에서 슬라이드 장 바꾸기 (sectionId, value = 0부터 장 번호, T-405a)
   | 'slide'
+  // 캔버스 → 관리자: 디자인 판 안에서 굴린 휠 (value = {dx, dy, x, y, zoom} JSON, T-405b) — 판 안은 스크롤이 없어 관리자가 판을 옮긴다
+  | 'wheel'
 
 export interface DesignMessage {
   source: typeof DESIGN_SOURCE
@@ -93,6 +95,7 @@ const TYPES: ReadonlySet<string> = new Set([
   'zoom',
   'layout',
   'slide',
+  'wheel',
 ])
 
 /** 고친 글자 최대 길이 — 서버 목록 칸 한도(20000)와 같게, 넘으면 받지 않는다 */

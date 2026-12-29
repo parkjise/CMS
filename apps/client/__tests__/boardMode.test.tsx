@@ -273,6 +273,18 @@ describe('판 모드 부품', () => {
     expect(count()).toBeGreaterThan(first)
   })
 
+  it('판 안 휠은 막고 관리자에게 넘긴다 — ⌘ 이면 확대 표시', () => {
+    const parent = framed()
+    document.body.innerHTML = '<section data-section-root="s1"></section>'
+    render(<BoardMode adminUrl={ADMIN} />)
+    const e = new WheelEvent('wheel', { deltaX: 3, deltaY: 40, clientX: 100, clientY: 200, metaKey: true, cancelable: true })
+    window.dispatchEvent(e)
+    expect(e.defaultPrevented).toBe(true)
+    const sent = parent.postMessage.mock.calls.find(([m]) => m.type === 'wheel')
+    expect(sent?.[1]).toBe(ADMIN)
+    expect(JSON.parse(sent?.[0].value)).toEqual({ dx: 3, dy: 40, x: 100, y: 200, zoom: true })
+  })
+
   it('허락한 관리자 주소의 슬라이드 요청만 따른다', () => {
     framed()
     document.body.innerHTML =

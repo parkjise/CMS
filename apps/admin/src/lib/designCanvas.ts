@@ -32,8 +32,20 @@ export interface FrameLayout {
   height: number
 }
 
-/** 화면들을 가로로 늘어놓은 크기 — 위쪽을 맞춘다 */
-export function layoutFrames(devices: DesignDevice[]): FrameLayout {
+/** 디자인 판 최대 높이 (T-405b) — 아주 긴 페이지는 여기서 자른다 */
+export const BOARD_MAX_HEIGHT = 30000
+
+/** 판 높이 — 홈페이지가 알려 준 페이지 높이, 모르면 화면 한 칸. 최대 BOARD_MAX_HEIGHT */
+export function boardHeight(device: DesignDevice, pageHeight: number | null | undefined): number {
+  if (!pageHeight || !Number.isFinite(pageHeight) || pageHeight <= 0) return CANVAS_HEIGHT[device]
+  return Math.min(BOARD_MAX_HEIGHT, Math.max(CANVAS_HEIGHT[device], Math.ceil(pageHeight)))
+}
+
+/** 화면들을 가로로 늘어놓은 크기 — 위쪽을 맞춘다. heights 가 있으면 그 높이(디자인 판) */
+export function layoutFrames(
+  devices: DesignDevice[],
+  heights?: Partial<Record<DesignDevice, number>>,
+): FrameLayout {
   const x: FrameLayout['x'] = {}
   let left = 0
   for (const d of devices) {
@@ -43,7 +55,7 @@ export function layoutFrames(devices: DesignDevice[]): FrameLayout {
   return {
     x,
     width: Math.max(0, left - FRAME_GAP),
-    height: Math.max(0, ...devices.map((d) => CANVAS_HEIGHT[d])),
+    height: Math.max(0, ...devices.map((d) => heights?.[d] ?? CANVAS_HEIGHT[d])),
   }
 }
 
@@ -104,4 +116,19 @@ export function previewBox(device: DesignDevice, areaWidth: number, areaHeight: 
   const scale =
     areaWidth > 0 && areaHeight > 0 ? Math.min(1, areaWidth / width, areaHeight / height) : 1
   return { width, height, scale }
+}
+
+/**
+ * 디자인 판 맞춤 (T-405b) — 판은 길어서 폭에 맞추고 맨 위부터 보여 준다. 100% 보다 키우지 않는다.
+ * 높이는 보지 않는다 — 페이지 높이가 늦게 와도 시점이 튀지 않게
+ */
+export function fitBoardCamera(areaWidth: number, layout: Pick<FrameLayout, 'width'>): Camera {
+  if (areaWidth <= 0 || layout.width <= 0) return { zoom: 1, x: 0, y: FIT_PAD_TOP }
+  const zoom = clampZoom(Math.min((areaWidth - FIT_PAD_X * 2) / layout.width, 1))
+  return { zoom, x: Math.round((areaWidth - layout.width * zoom) / 2), y: FIT_PAD_TOP }
+}
+
+/** 판 위 한 점(px)이 캔버스 자리 위쪽 근처에 오게 — 레이어에서 고른 섹션으로 옮길 때 */
+export function cameraToShow(camera: Camera, worldY: number, top = FIT_PAD_TOP): Camera {
+  return { ...camera, y: Math.round(top - worldY * camera.zoom) }
 }

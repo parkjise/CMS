@@ -42,8 +42,9 @@ export function buildSectionDraftUrl(
 }
 
 /** 디자인 편집기 캔버스 주소 (T-269, PM-03) — 저장 전 미리보기를 배너 없이 선택 연결과 함께 */
-export function buildDesignCanvasUrl(tenantSlug: string, token: string, pageKey: string): string {
-  return `${buildSectionDraftUrl(tenantSlug, token, pageKey)}&design=1`
+export function buildDesignCanvasUrl(tenantSlug: string, token: string, pageKey: string, board = false): string {
+  // 디자인 판 (T-405b) — 홈페이지가 판 모드로(멈춘 그림 · 칸 자리 보내기, T-405a)
+  return `${buildSectionDraftUrl(tenantSlug, token, pageKey)}&design=1${board ? '&board=1' : ''}`
 }
 
 /** 캔버스 메시지를 주고받을 홈페이지 origin — 다른 곳의 메시지는 받지 않는다 */

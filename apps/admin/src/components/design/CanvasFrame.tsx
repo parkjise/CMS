@@ -19,6 +19,9 @@ import {
   CANVAS_WIDTH,
   type Camera,
   ZOOM_STEP,
+  boardHeight,
+  cameraToShow,
+  fitBoardCamera,
   fitCamera,
   framesOf,
   layoutFrames,
@@ -33,6 +36,8 @@ import { useAuthStore } from '@/stores/authStore'
 import { type DesignDevice, type LookPreview, useDesignStore } from '@/stores/designStore'
 import { LOOK_PREVIEW_DELAY_MS, withLookParam } from '@/lib/looks'
 import { CanvasToolbar } from '@/components/design/CanvasToolbar'
+import { BoardOverlay } from '@/components/design/BoardOverlay'
+import { type BoardLayout, type BoardWheel, parseBoardLayout, parseBoardWheel } from '@/lib/boardLayout'
 
 interface CanvasFrameProps {
   pageId: string
@@ -105,8 +110,18 @@ export function CanvasFrame({ pageId, pageKey, pageTitle, sections }: CanvasFram
   const canvasVersion = useDesignStore((s) => s.canvasVersion)
   const { mutateAsync: requestPreview } = usePreviewPage()
 
+  // 가운데 화면 (T-405b) — 디자인 판(페이지 전체 · 멈춘 그림) 또는 예전 실제 화면
+  const surface = useDesignStore((s) => s.surface)
+  const setSurface = useDesignStore((s) => s.setSurface)
+  const board = surface === 'board'
+  // 판 모드 홈페이지가 보낸 자리 — 기기마다
+  const [boardLayouts, setBoardLayouts] = useState<Partial<Record<DesignDevice, BoardLayout>>>({})
+  const selection = useDesignStore((s) => s.selection)
+  const selectedFrom = useDesignStore((s) => s.selectedFrom)
+
   const devices = framesOf(view)
-  const layout = layoutFrames(devices)
+  const frameHeight = (d: DesignDevice) => (board ? boardHeight(d, boardLayouts[d]?.height) : CANVAS_HEIGHT[d])
+  const layout = layoutFrames(devices, board ? Object.fromEntries(devices.map((d) => [d, frameHeight(d)])) : undefined)
 
   // 캔버스 자리 크기 — 맞춤에 쓴다
   const areaRef = useRef<HTMLDivElement>(null)
@@ -129,8 +144,10 @@ export function CanvasFrame({ pageId, pageKey, pageTitle, sections }: CanvasFram
     cameraRef.current = camera
   }, [camera])
   useLayoutEffect(() => {
-    setCamera(fitCamera(area.width, area.height, layoutFrames(framesOf(view))))
-  }, [area.width, area.height, view, fitVersion])
+    const frames = layoutFrames(framesOf(view))
+    // 판은 길어서 폭에 맞추고 맨 위부터 (페이지 높이가 늦게 와도 시점이 튀지 않게 높이는 안 본다)
+    setCamera(board ? fitBoardCamera(area.width, frames) : fitCamera(area.width, area.height, frames))
+  }, [area.width, area.height, view, fitVersion, board])
 
   const zoomBy = useCallback(
     (factor: number, cx?: number, cy?: number) => {
@@ -149,13 +166,14 @@ export function CanvasFrame({ pageId, pageKey, pageTitle, sections }: CanvasFram
   const request = useCallback(async () => {
     lastRequest.current = Date.now()
     const { token, page_key } = await requestPreview(pageId)
-    return buildDesignCanvasUrl(tenantSlug, token, page_key)
-  }, [requestPreview, pageId, tenantSlug])
+    return buildDesignCanvasUrl(tenantSlug, token, page_key, board)
+  }, [requestPreview, pageId, tenantSlug, board])
 
   const load = useCallback(async () => {
     try {
       const url = await request()
       setFailed(false)
+      setBoardLayouts({})
       setSrc(url)
       setLatest(url)
     } catch {
@@ -232,6 +250,44 @@ export function CanvasFrame({ pageId, pageKey, pageTitle, sections }: CanvasFram
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
   }, [])
+
+  // 판 안에서 굴린 휠 (T-405b) — 판 위 자리를 캔버스 자리로 바꿔 옮기거나 확대
+  const onBoardWheel = useCallback(
+    (d: DesignDevice, w: BoardWheel) => {
+      if (w.zoom) {
+        const c = cameraRef.current
+        const cx = c.x + ((layout.x[d] ?? 0) + w.x) * c.zoom
+        const cy = c.y + w.y * c.zoom
+        setCamera((cam) => zoomAround(cam, Math.exp(-w.dy * 0.01), cx, cy))
+      } else {
+        setCamera((c) => ({ ...c, x: c.x - w.dx, y: c.y - w.dy }))
+      }
+    },
+    [layout.x],
+  )
+  const onBoardLayout = useCallback((d: DesignDevice, next: BoardLayout) => {
+    setBoardLayouts((all) => ({ ...all, [d]: next }))
+  }, [])
+
+  // 판의 슬라이드 단추 (T-405b) — 나란히 볼 때 두 판 모두 그 장으로
+  const [slideRequest, setSlideRequest] = useState<{ sectionId: string; index: number; seq: number } | null>(null)
+  const onSlide = useCallback((sectionId: string, index: number) => {
+    setSlideRequest((r) => ({ sectionId, index, seq: (r?.seq ?? 0) + 1 }))
+  }, [])
+
+  // 레이어에서 고른 섹션이 판 밖이면 그쪽으로 옮긴다 (판 안은 스크롤이 없다)
+  useEffect(() => {
+    if (!board || selectedFrom !== 'tree' || !selection.sectionId) return
+    const box = boardLayouts[device]?.sections.find((s) => s.id === selection.sectionId)?.box
+    if (!box) return
+    const c = cameraRef.current
+    const viewTop = -c.y / c.zoom
+    const viewBottom = (area.height - c.y) / c.zoom
+    if (box.top >= viewTop && box.top + Math.min(box.height, 200) <= viewBottom) return
+    setCamera((cam) => cameraToShow(cam, box.top))
+    // 자리가 새로 와도 다시 옮기지 않는다 — 고른 순간만
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [board, selection.sectionId, selectedFrom, device])
 
   // 캔버스 단축키 — V 고르기 · H 이동 · Space 누른 채 끌기 · ⌘+ ⌘− 확대 · ⌘0 · Shift+1 맞춤
   useEffect(() => {
@@ -325,7 +381,7 @@ export function CanvasFrame({ pageId, pageKey, pageTitle, sections }: CanvasFram
               <div
                 key={d}
                 className="absolute top-0"
-                style={{ left: layout.x[d], width: CANVAS_WIDTH[d], height: CANVAS_HEIGHT[d] }}
+                style={{ left: layout.x[d], width: CANVAS_WIDTH[d], height: frameHeight(d) }}
               >
                 {/* 화면 이름 — 줄여도 같은 크기로 보이게 배율을 거꾸로 */}
                 <button
@@ -341,7 +397,7 @@ export function CanvasFrame({ pageId, pageKey, pageTitle, sections }: CanvasFram
                     {DEVICE_NAME[d]} — {pageTitle}
                   </span>
                   <small className="text-slate-400">
-                    {CANVAS_WIDTH[d]} × {CANVAS_HEIGHT[d]}
+                    {CANVAS_WIDTH[d]} × {board ? (boardLayouts[d]?.height ?? '…') : CANVAS_HEIGHT[d]}
                   </small>
                 </button>
                 <DesignFrame
@@ -354,7 +410,22 @@ export function CanvasFrame({ pageId, pageKey, pageTitle, sections }: CanvasFram
                   current={many && device === d}
                   zoom={camera.zoom}
                   onExpired={onExpired}
+                  board={board}
+                  onLayout={onBoardLayout}
+                  onWheel={onBoardWheel}
+                  slideRequest={slideRequest}
                 />
+                {board && boardLayouts[d] && (
+                  <BoardOverlay
+                    layout={boardLayouts[d]}
+                    sections={sections}
+                    selectedId={selection.sectionId}
+                    zoom={camera.zoom}
+                    labels={!many || device === d}
+                    onSelect={(id) => useDesignStore.getState().select({ sectionId: id, field: null }, 'tree')}
+                    onSlide={onSlide}
+                  />
+                )}
               </div>
             ))}
           </div>
@@ -396,6 +467,34 @@ export function CanvasFrame({ pageId, pageKey, pageTitle, sections }: CanvasFram
         끌어서 이동 ·{' '}
         <kbd className="rounded border border-b-2 border-slate-300 bg-slate-50 px-1 font-sans text-slate-700">⌘</kbd>+휠 확대
       </p>
+
+      {/* 디자인 판 · 예전 실제 화면 고르기 (T-405b) — Phase 40 QA(T-416) 뒤 뺀다 */}
+      <div
+        role="radiogroup"
+        aria-label="가운데 화면"
+        className="absolute right-4 top-3 z-20 flex rounded-lg bg-white p-0.5 text-[11px] shadow-[0_0_0_1px_rgba(0,0,0,0.06),0_2px_8px_rgba(0,0,0,0.08)]"
+      >
+        {(
+          [
+            ['board', '디자인 판', '페이지 전체를 멈춘 그림으로 펼쳐 꾸며요'],
+            ['live', '실제 화면', '예전처럼 실제 홈페이지 화면에서 고쳐요'],
+          ] as const
+        ).map(([key, label, help]) => (
+          <button
+            key={key}
+            type="button"
+            role="radio"
+            aria-checked={surface === key}
+            title={help}
+            onClick={() => surface !== key && setSurface(key)}
+            className={`rounded-md px-2.5 py-1 font-medium ${
+              surface === key ? 'bg-[#e5f4ff] text-[#007be5]' : 'text-slate-600 hover:bg-slate-100'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
 
       <CanvasToolbar pageKey={pageKey} />
 
@@ -451,6 +550,12 @@ interface DesignFrameProps {
   /** 캔버스 확대 비율 — 홈페이지가 선택 이름표를 같은 크기로 그리게 알린다 */
   zoom: number
   onExpired: () => void
+  /** 디자인 판 (T-405b) — 홈페이지가 보낸 자리 · 휠을 받는다 */
+  board?: boolean
+  onLayout?: (device: DesignDevice, layout: BoardLayout) => void
+  onWheel?: (device: DesignDevice, wheel: BoardWheel) => void
+  /** 판의 슬라이드 단추 — seq 가 바뀌면 그 장으로 */
+  slideRequest?: { sectionId: string; index: number; seq: number } | null
 }
 
 /**
@@ -458,7 +563,21 @@ interface DesignFrameProps {
  * 고칠 수 있는 계정이면 캔버스에 알려 두 번 눌러 고치게 한다 (T-270) — 글자는 바로 저장,
  * 사진 · 버튼은 바꾸기 창. 저장에 실패하면 캔버스를 다시 그려 저장된 값으로 되돌린다.
  */
-function DesignFrame({ device, src, liveSrc, pageId, title, sections, current, zoom, onExpired }: DesignFrameProps) {
+function DesignFrame({
+  device,
+  src,
+  liveSrc,
+  pageId,
+  title,
+  sections,
+  current,
+  zoom,
+  onExpired,
+  board = false,
+  onLayout,
+  onWheel,
+  slideRequest,
+}: DesignFrameProps) {
   const selection = useDesignStore((s) => s.selection)
   const selectedFrom = useDesignStore((s) => s.selectedFrom)
   const selectedFrame = useDesignStore((s) => s.selectedFrame)
@@ -500,6 +619,14 @@ function DesignFrame({ device, src, liveSrc, pageId, title, sections, current, z
   // 새 주소면 다시 준비를 기다린다
   useEffect(() => setReady(false), [src])
 
+  // 판 자리 · 휠을 넘길 곳 — 바뀌어도 메시지 받기를 다시 달지 않게
+  const onLayoutRef = useRef(onLayout)
+  const onWheelRef = useRef(onWheel)
+  useEffect(() => {
+    onLayoutRef.current = onLayout
+    onWheelRef.current = onWheel
+  }, [onLayout, onWheel])
+
 
   const post = useCallback((msg: ReturnType<typeof designMessage>) => {
     const origin = clientOrigin()
@@ -529,6 +656,15 @@ function DesignFrame({ device, src, liveSrc, pageId, title, sections, current, z
       const msg = parseDesignMessage(e.data)
       if (!msg) return
       if (msg.type === 'ready') setReady(true)
+      // 디자인 판 (T-405b) — 자리 · 휠
+      if (board && msg.type === 'layout') {
+        const next = parseBoardLayout(msg.value)
+        if (next) onLayoutRef.current?.(device, next)
+      }
+      if (board && msg.type === 'wheel') {
+        const w = parseBoardWheel(msg.value)
+        if (w) onWheelRef.current?.(device, w)
+      }
       if (canEdit && msg.type === 'key') handleEdit('', '', msg)
       else if (canEdit && msg.sectionId && msg.field) handleEdit(msg.sectionId, msg.field, msg)
       if (msg.type === 'expired') onExpired()
@@ -657,7 +793,7 @@ function DesignFrame({ device, src, liveSrc, pageId, title, sections, current, z
     }
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
-  }, [select, setDevice, view, device, canEdit, openDialog, apply, reloadCanvas, remountCanvas, onExpired, changeFloating, changePopup])
+  }, [select, setDevice, view, device, canEdit, openDialog, apply, reloadCanvas, remountCanvas, onExpired, changeFloating, changePopup, board])
 
   // 디자인 탭 값은 저장 전에도 캔버스에 바로 (T-272) — 준비되면 전부, 그 뒤엔 바뀐 섹션만
   const postedStyles = useRef(new Map<string, string>())
@@ -699,6 +835,14 @@ function DesignFrame({ device, src, liveSrc, pageId, title, sections, current, z
     const { selection: now } = useDesignStore.getState()
     if (now.sectionId) post(designMessage('select', now.sectionId, now.field))
   }, [ready, canEdit, movable, post])
+
+  // 판의 슬라이드 단추 (T-405b) — 그 장으로, 다시 그린 뒤에는 보내지 않는다(처음 장부터)
+  const sentSlide = useRef(0)
+  useEffect(() => {
+    if (!ready || !slideRequest || slideRequest.seq === sentSlide.current) return
+    sentSlide.current = slideRequest.seq
+    post(designMessage('slide', slideRequest.sectionId, null, { value: String(slideRequest.index) }))
+  }, [ready, slideRequest, post])
 
   // 확인 필요 블록 노란 테두리 (T-396b) — 다시 그린 뒤에도, 표시가 풀리면 바로
   const reviewIds = JSON.stringify(sections.filter((s) => reviewMarks(s).length > 0).map((s) => s.id))
