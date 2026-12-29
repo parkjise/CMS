@@ -3081,6 +3081,86 @@
   @keyframes fg-s-rot { from { rotate: calc(-12deg * var(--amt, 1)) } to { rotate: calc(12deg * var(--amt, 1)) } }
   @keyframes fg-s-stick { 0%, 100% { translate: 0 0 } 40%, 60% { translate: 0 70px } }
   #anim .fx button:hover .mini i { animation-duration: 0.9s; animation-iteration-count: infinite; animation-timing-function: ease-out; }
+
+  /* ── 위 막대 — 피그마처럼 ── */
+  header.fgt { height: 48px; min-height: 48px; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; padding: 0 8px; background: #fff; border-bottom: 1px solid #e6e6e6; font-size: 12px; color: #1e1e1e; flex: none; }
+  .fgt-l, .fgt-r { display: flex; align-items: center; gap: 4px; min-width: 0; }
+  .fgt-r { justify-content: flex-end; }
+  .fgt-c { display: flex; align-items: center; gap: 8px; }
+  .fgt-div { width: 1px; height: 20px; background: #e6e6e6; margin: 0 4px; flex: none; }
+  .fgt-logo { height: 32px; display: inline-flex; align-items: center; gap: 2px; padding: 0 6px; border-radius: 6px; background: #0c2340; color: #fff; }
+  .fgt-logo .v, .fgt .v { font-size: 9px; opacity: 0.7; margin-left: 2px; }
+  .fgt-file { display: flex; align-items: center; gap: 4px; min-width: 0; }
+  .fgt-site { color: #8c8c8c; white-space: nowrap; }
+  .fgt-slash { color: #c4c4c4; }
+  .fgt-sel { height: 28px; max-width: 220px; border: 0; background: transparent; font: 600 12px Pretendard Variable, sans-serif; color: #1e1e1e; border-radius: 5px; padding: 0 4px; cursor: pointer; }
+  .fgt-sel:hover { background: #f5f5f5; }
+  .fgt-ib { height: 32px; min-width: 32px; display: inline-flex; align-items: center; justify-content: center; gap: 2px; border-radius: 6px; color: #1e1e1e; padding: 0 6px; }
+  .fgt-ib:hover, .fgt-zoom:hover { background: #f5f5f5; }
+  .fgt-ib:disabled { color: #c4c4c4; background: transparent; }
+  .fgt .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .fgt-seg { display: flex; gap: 2px; padding: 2px; background: #f5f5f5; }
+  .fgt-dev { width: 32px; height: 28px; display: grid; place-items: center; border-radius: 7px; color: #8c8c8c; }
+  .fgt-dev:hover { color: #1e1e1e; }
+  .fgt-dev.on { background: #fff; color: #1e1e1e; box-shadow: 0 0 0 1px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.08); }
+  .fgt-size { color: #8c8c8c; font-variant-numeric: tabular-nums; min-width: 64px; }
+  .fgt-save { display: inline-flex; align-items: center; gap: 4px; color: #8c8c8c; white-space: nowrap; }
+  .fgt-pub { padding: 1px 6px; border-radius: 4px; background: #e8f7ee; color: #147a3d; font-size: 11px; white-space: nowrap; }
+  .fgt-av { width: 26px; height: 26px; border-radius: 50%; background: #9747ff; color: #fff; display: grid; place-items: center; font-size: 11px; font-weight: 600; margin-left: 6px; box-shadow: 0 0 0 2px #fff; }
+  .fgt-zoom { height: 32px; display: inline-flex; align-items: center; padding: 0 8px; border-radius: 6px; font-variant-numeric: tabular-nums; }
+  .fgt-pubBtn { display: flex; }
+  .fgt-blue { height: 32px; background: #0d99ff; color: #fff; font-weight: 600; padding: 0 14px; border-radius: 6px 0 0 6px; }
+  .fgt-blue:hover { background: #0b88e6; }
+  .fgt-blue.fgt-more { padding: 0 8px; border-radius: 0 6px 6px 0; border-left: 1px solid rgba(255,255,255,0.35); font-size: 10px; }
+  .fgtPop { position: fixed; z-index: 130; min-width: 220px; background: #1e1e1e; color: #fff; border-radius: 8px; padding: 6px; box-shadow: 0 10px 30px rgba(0,0,0,0.3); font-size: 12px; }
+  .fgtPop button { width: 100%; display: flex; justify-content: space-between; gap: 16px; padding: 6px 10px; border-radius: 4px; text-align: left; }
+  .fgtPop button:hover { background: #0d99ff; }
+  .fgtPop kbd { color: #b3b3b3; font: inherit; }
+  .fgtPop i { display: block; height: 1px; background: #444; margin: 4px 0; }
+  /* ── 슬라이드 목록 ── */
+  .fg-slides { display: grid; gap: 4px; }
+  .fg-slide { display: grid; grid-template-columns: 12px 44px minmax(0, 1fr) 24px 24px; align-items: center; gap: 6px; padding: 4px; border-radius: 6px; cursor: pointer; }
+  .fg-slide:hover { background: #f5f5f5; }
+  .fg-slide.on { background: #e5f4ff; box-shadow: inset 0 0 0 1px #0d99ff; }
+  .fg-slide.off { opacity: 0.45; }
+  .fg-slide .grip { color: #b3b3b3; font-size: 10px; cursor: grab; }
+  .fg-slide img { width: 44px; height: 28px; object-fit: cover; border-radius: 3px; }
+  .fg-slide .t { min-width: 0; line-height: 1.3; }
+  .fg-slide .t b { font-weight: 500; display: block; }
+  .fg-slide .t small { display: block; color: #8c8c8c; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fg-tiles.t3 { grid-template-columns: 1fr 1fr 1fr; }
+  .fg-tiles.t3 button { padding: 6px; font-size: 11px; }
+  .fg-tiles .pic[class*="sfx-"] i { border-radius: 2px; background: #94a3b8; top: 5px; bottom: 5px; width: 40%; }
+  .sfx-slide i:first-child { left: -8%; } .sfx-slide i:last-child { left: 38%; background: #0d99ff !important; }
+  .sfx-fade i:first-child { left: 30%; opacity: .35; } .sfx-fade i:last-child { left: 30%; background: #0d99ff !important; opacity: .7; }
+  .sfx-zoom i:first-child { left: 30%; } .sfx-zoom i:last-child { left: 22%; width: 56% !important; top: 2px !important; bottom: 2px !important; background: #0d99ff !important; opacity: .6; }
+  .sfx-cover i:first-child { left: 30%; } .sfx-cover i:last-child { left: 30%; top: 12px !important; background: #0d99ff !important; }
+  .sfx-cube i:first-child { left: 14%; transform: perspective(40px) rotateY(40deg); } .sfx-cube i:last-child { left: 48%; transform: perspective(40px) rotateY(-40deg); background: #0d99ff !important; }
+  .sfx-ken i:first-child { display: none; } .sfx-ken i:last-child { left: 20%; width: 60% !important; background: #0d99ff !important; }
+  /* ── 스크롤 장면 편집기 ── */
+  #anim .win.scene { width: 920px; }
+  #anim .win.scene .bd { grid-template-columns: 360px minmax(0, 1fr); }
+  .scList { padding: 12px; border-right: 1px solid #e6e6e6; overflow: auto; }
+  .scRow { display: grid; grid-template-columns: 56px minmax(0, 1fr) 76px; gap: 8px; align-items: center; padding: 6px 2px; border-bottom: 1px solid #f0f0f0; }
+  .scRow img { width: 56px; height: 34px; object-fit: cover; object-position: top; border-radius: 4px; }
+  .scRow .t b { display: block; font-weight: 500; margin-bottom: 3px; }
+  .scView { padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 10px; background: #f5f5f5; overflow: auto; }
+  .scScreen { position: relative; overflow: hidden; background: #fff; border-radius: 8px; box-shadow: 0 0 0 1px rgba(0,0,0,.1), 0 6px 20px rgba(0,0,0,.12); flex: none; }
+  .scTrack { position: absolute; inset: 0; }
+  .scSec { position: absolute; left: 0; right: 0; overflow: hidden; transform-origin: 50% 0; box-shadow: 0 -6px 14px rgba(0,0,0,.18); }
+  .scSec img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+  .scFx { position: absolute; inset: 0; pointer-events: none; }
+  .scPin { position: absolute; left: 50%; top: 40%; transform: translateX(-50%); display: flex; gap: 6px; }
+  .scPin i { width: 28px; height: 28px; border-radius: 6px; background: rgba(255,255,255,.75); color: #0f172a; display: grid; place-items: center; font: 600 12px sans-serif; font-style: normal; transition: all .2s; }
+  .scPin i.on { background: #7c3aed; color: #fff; transform: scale(1.25); }
+  .scLines { position: absolute; left: 12%; top: 30%; width: 60%; display: grid; gap: 6px; }
+  .scLines i { height: 8px; border-radius: 3px; background: #7c3aed; display: block; }
+  .scCount { position: absolute; left: 50%; top: 35%; transform: translateX(-50%); font: 800 34px Archivo, sans-serif; color: #7c3aed; text-shadow: 0 2px 8px #fff; }
+  .scProg { position: absolute; left: 0; top: 0; height: 3px; z-index: 50; }
+  .scBar { position: absolute; right: 2px; top: 0; bottom: 0; width: 4px; z-index: 50; }
+  .scBar i { position: absolute; left: 0; width: 4px; height: 30px; border-radius: 2px; background: rgba(15,23,42,.45); }
+  .scCtl { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 420px; }
+  .scCtl input { flex: 1; accent-color: #0d99ff; }
   /* ── 미리보기 · 사진 · 알림 ── */
   #pv { position: fixed; inset: 0; z-index: 100; background: #f0f0f0; display: none; flex-direction: column; }
   #pv.on { display: flex; }
@@ -3237,6 +3317,25 @@
 
   // ── 실제 스튜디오 틀을 그대로 깐다 ─────────────────────
   $('#app').innerHTML = P.shell
+  {
+    const old = $('#app header'), sel = old.querySelector('select').outerHTML.replace(/class="[^"]*"/, 'class="fgt-sel"')
+    const ic = (p, c = '') => `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide h-4 w-4 ${c}" aria-hidden="true">${p}</svg>`
+    old.className = 'fgt'
+    old.innerHTML = `<div class="fgt-l"><button type="button" class="fgt-logo" data-fgt="menu" title="메뉴">${ic('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>')}<span class="v">▾</span></button>
+      <span class="fgt-div"></span>
+      <div class="fgt-file"><span class="fgt-site">스튜디오 확인</span><span class="fgt-slash">/</span>${sel}</div>
+      <span class="fgt-div"></span>
+      <button type="button" class="fgt-ib" title="되돌리기 (⌘Z)">${ic('<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>', 'lucide-undo2')}</button><button type="button" class="fgt-ib" title="다시 하기 (⌘⇧Z)">${ic('<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>', 'lucide-redo2')}</button></div>
+      <div class="fgt-c"><div class="fgt-seg rounded-[9px]"><button type="button" class="fgt-dev on" title="PC">${ic('<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>')}</button><button type="button" class="fgt-dev" title="태블릿">${ic('<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/>')}</button><button type="button" class="fgt-dev" title="휴대폰">${ic('<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 18h.01"/>')}</button><button type="button" class="fgt-dev" title="PC · 휴대폰 나란히">${ic('<rect x="2" y="5" width="13" height="11" rx="1.5"/><rect x="17" y="7" width="5" height="11" rx="1"/>')}</button></div><span class="fgt-size" id="fgtSize">1440</span></div>
+      <div class="fgt-r"><span class="fgt-save">${ic('<path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9Z"/>')}<span>저장됨</span></span><span class="fgt-pub">발행됨</span>
+      <span class="fgt-av" title="지금 보는 사람: 나">나</span>
+      <span class="fgt-div"></span>
+      <button type="button" class="fgt-ib" title="미리보기 — 실제 홈페이지로 보기 (⌘P)">${ic('<path d="M6 4l14 8-14 8z"/>')}<span class="sr">미리보기</span></button>
+      <button type="button" class="fgt-ib fgt-dd" data-fgt="history" title="기록 — 발행 이력 · 버전 · 예약 발행">${ic('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>')}<span class="v">▾</span></button>
+      <button type="button" class="fgt-zoom" data-fgt="zoom" title="확대 비율"><span id="fgtZoom">57%</span><span class="v">▾</span></button>
+      <span class="fgt-div"></span>
+      <div class="fgt-pubBtn"><button type="button" class="fgt-blue">발행</button><button type="button" class="fgt-blue fgt-more" data-fgt="publish" title="발행 더 보기">▾</button></div></div>`
+  }
   const header = $('#app header')
   const rail = $('#rail'), leftSec = $('#leftSec'), host = $('#canvasHost'), rightTabs = $('#rightTabs'), rightBody = $('#rightBody')
   const world = document.createElement('div'); world.id = 'world'; host.appendChild(world)
@@ -3429,6 +3528,8 @@
       const slides = [...new Set(s.nodes.filter((n) => n.slide != null).map((n) => n.slide))]
       if (slides.length > 1) { const cur = S.slide[s.id] ?? 0; h += `<div class="slideTabs" style="right:24px;top:${s.box.y + (dev === 'pc' ? 140 : 120)}px;transform:scale(${1 / S.cam.z})">${slides.map((i) => `<button data-slide="${i}" data-sid="${s.id}" class="${i === cur ? 'on' : ''}">슬라이드 ${i + 1}</button>`).join('')}<button data-slideadd="${s.id}" title="슬라이드 추가">＋</button></div>` }
       if (s.anim) h += badge(D.width - 16, s.box.y + 30, s.anim)
+      if (s.scene && s.scene.k !== 'none') { const sc0 = SCENES.find((x) => x[0] === s.scene.k); h += `<div class="carTag" style="left:16px;top:${s.box.y + 16}px;transform:scale(${1 / S.cam.z});transform-origin:0 0;background:#7c3aed">${sc0[2]} ${esc(sc0[1])}${['pin', 'horizontal', 'zoomout'].includes(s.scene.k) ? ` · 화면 ${s.scene.len}장` : ''}</div>` }
+      if (s.sl && slidesOf(s).length > 1) { const sl = { ...SLD(), ...s.sl }; h += `<div class="carTag" style="left:16px;top:${s.box.y + (s.scene && s.scene.k !== 'none' ? 50 : 16) / S.cam.z * S.cam.z + 34}px;transform:scale(${1 / S.cam.z});transform-origin:0 0">슬라이드 ${slidesOf(s).length}장 · ${sl.auto ? sl.sec + '초마다' : '손으로'} · ${{ slide: '옆으로 밀기', fade: '서서히', zoom: '커지며', cover: '위로 덮기', cube: '돌려 넘기기', ken: '천천히 다가가기' }[sl.fx]}</div>` }
     })
     return h
   }
@@ -3516,6 +3617,7 @@
     world.style.transform = `translate(${S.cam.x}px,${S.cam.y}px) scale(${S.cam.z})`
     world.innerHTML = devices().map((d) => { const sz = boardSize(d); const on = S.view === 'both' && S.device === d; return `<div class="boardWrap" style="left:${xs[d]}px;width:${sz.w}px"><div class="boardName ${on ? 'on' : ''}" style="transform:scale(${1 / S.cam.z})"><b>${d === 'pc' ? 'PC' : '휴대폰'} — ${esc(PAGE_NAME[S.page])}</b><small>${sz.w} × ${Math.round(sz.h)}</small></div><div class="board ${on ? 'on' : ''}" data-board="${d}" style="width:${sz.w}px;height:${sz.h}px">${boardHtml(d)}${overlay(d)}</div></div>` }).join('')
     if (zPct) zPct.textContent = Math.round(S.cam.z * 100) + '%'
+    { const hz = document.getElementById('fgtZoom'); if (hz) hz.textContent = Math.round(S.cam.z * 100) + '%'; const sz = document.getElementById('fgtSize'); if (sz) sz.textContent = S.view === 'both' ? '1440 · 390' : String(B(S.view === 'mobile' ? 'mobile' : 'pc').width) }
   }
   const render = () => { drawBoards(); renderRight(); renderLeft(); syncDevices() }
 
@@ -3553,11 +3655,32 @@
     + sec('줄 맞추기', `<div class="fg-row">${seg('malign', '', [['l', I.hl, '왼쪽'], ['c', I.hc, '가운데'], ['r', I.hr, '오른쪽']])}${seg('malign', '', [['t', I.vt, '위'], ['m', I.vm, '가운데'], ['b', I.vb, '아래']])}</div>`)
     + sec('같은 간격으로 놓기', `<div class="fg-row">${seg('mdir', S.mdir || 'v', [['v', `${I.stack}<span>세로로</span>`], ['h', `${I.row}<span>가로로</span>`]])}${numIn('mgap', S.mgap ?? 24, { ic: I.gapV, u: 'px', min: 0, title: '간격' })}</div><button type="button" class="fg-btn" data-act="mspace">${I.gapV}<span>지금 한 번 맞추기</span></button>`)
     + sec('자동 간격으로 묶기<span class="newTag">새로</span>', `<button type="button" class="fg-btn blue" data-act="mgroup">묶기</button><p class="fg-note" style="margin-top:6px">묶으면 하나를 숨기거나 글이 길어져도 나머지가 저절로 같은 간격을 지켜요.</p>`) }
+  const slidesOf = (sc) => [...new Set(sc.nodes.filter((n) => n.slide != null).map((n) => n.slide))].sort((a, b) => a - b)
+  const SLD = () => ({ auto: true, sec: 5, fx: 'slide', speed: 800, pause: true, drag: true, loop: true, arrows: 'side', ind: 'count', play: true, height: 'full', hpx: 720, hidden: {} })
+  const slideSec = (dev, sc) => {
+    const sl = { ...SLD(), ...(sc.sl || {}) }, ids = slidesOf(sc), cur = S.slide[sc.id] ?? 0
+    const thumb = (i) => sc.nodes.find((n) => n.slide === i && n.type === 'image')?.local || sc.snap
+    const title = (i) => String(sc.nodes.find((n) => n.slide === i && (n.type === 'title' || n.type === 'text'))?.text || '').split('\n')[0]
+    const tile = (k, t) => `<button type="button" data-seg="sl.fx" data-v="${k}" class="${sl.fx === k ? 'on' : ''}"><div class="pic sfx-${k}"><i></i><i></i></div>${t}</button>`
+    return sec(`슬라이드 ${ids.length}장<span class="newTag">새로</span>`, `<div class="fg-slides">${ids.map((i) => `<div class="fg-slide ${i === cur ? 'on' : ''} ${sl.hidden[i] ? 'off' : ''}" data-act="sl.go:${i}"><span class="grip">⋮⋮</span><img src="${esc(thumb(i))}" alt=""><span class="t"><b>슬라이드 ${i + 1}${i === cur ? ' · 보는 중' : ''}</b><small>${esc(title(i) || '글 없음')}</small></span><button type="button" class="fg-iconbtn" data-act="sl.dup:${i}" title="복제">${I.copy}</button><button type="button" class="fg-iconbtn" data-act="sl.hide:${i}" title="${sl.hidden[i] ? '보이기' : '숨기기'}">${sl.hidden[i] ? I.eyeOff : I.eye}</button></div>`).join('')}</div><button type="button" class="fg-btn" data-act="sl.add" style="margin-top:6px">${I.plus}<span>슬라이드 추가</span></button>`)
+      + sec('넘기기', `${tog('sl.auto', sl.auto, '저절로 넘기기')}${sl.auto ? `<div class="fg-range"><input type="range" min="2" max="15" data-set="sl.sec" data-num="1" value="${sl.sec}"><label class="fg-in"><input type="number" data-set="sl.sec" data-num="1" value="${sl.sec}"><span class="u">초마다</span></label></div>` : ''}<div class="fg-lb">넘기는 효과</div><div class="fg-tiles t3">${tile('slide', '옆으로 밀기')}${tile('fade', '서서히 바뀌기')}${tile('zoom', '커지며 바뀌기')}${tile('cover', '위로 덮기')}${tile('cube', '돌려 넘기기')}${tile('ken', '천천히 다가가기')}</div><div class="fg-lb" style="margin-top:8px">넘기는 속도</div><div class="fg-range"><input type="range" min="200" max="2000" step="100" data-set="sl.speed" data-num="1" value="${sl.speed}"><label class="fg-in"><input type="number" data-set="sl.speed" data-num="1" value="${sl.speed}"><span class="u">ms</span></label></div>${tog('sl.pause', sl.pause, '마우스 올리면 멈추기')}${tog('sl.drag', sl.drag, '손으로 끌어 넘기기')}${tog('sl.loop', sl.loop, '끝나면 처음으로')}`)
+      + sec('표시', `<div class="fg-lb">화살표</div><div class="fg-row one">${seg('sl.arrows', sl.arrows, [['none', '없음'], ['side', '양옆'], ['bottom', '아래 모아서']])}</div><div class="fg-lb" style="margin-top:6px">몇 번째인지</div><div class="fg-row one">${seg('sl.ind', sl.ind, [['none', '없음'], ['dots', '점'], ['count', '숫자 1 / 3'], ['bar', '진행 막대']])}</div><div style="margin-top:8px">${tog('sl.play', sl.play, '재생 · 멈춤 단추')}</div>`)
+      + sec('높이', `<div class="fg-row one">${seg('sl.height', sl.height, [['full', '화면 가득'], ['fixed', '정한 높이']])}</div>${sl.height === 'fixed' ? `<div class="fg-row" style="margin-top:8px">${numIn('sl.hpx', sl.hpx, { ic: 'H', u: 'px', min: 200, max: 1200 })}<span></span></div>` : ''}`)
+      + sec('슬라이드 글 나타나기', `<button type="button" class="fg-btn anim" data-act="animSlides">${I.spark}<span>바뀔 때 글 애니메이션</span><span class="r">${sl.anim ? esc(fxName(sl.anim)) : '없음'} ›</span></button><p class="fg-note" style="margin-top:6px">슬라이드가 바뀔 때마다 제목 · 설명 · 단추가 차례로 나타나요.</p>`)
+      + `<div class="fg-sec"><p class="fg-note">캔버스는 넘어가지 않아요. 위 목록이나 캔버스 오른쪽 위 단추로 슬라이드를 바꿔 보고, 실제 넘김은 [미리보기]에서 봐요.</p></div>`
+  }
+  const setSec = (dev, si, fn) => { begin(); const id = B(dev).sections[si].id; for (const d of ['pc', 'mobile']) { const x = BOARD[pageKey()][d].sections.find((y) => y.id === id); if (x) fn(x) } commit(); render() }
+  // ── 3. 스크롤 장면 (섹션) · 페이지 전체 움직임
+  const SCENES = [['none', '없음', ''], ['pin', '화면에 고정하고 안의 것 차례로', '📌'], ['horizontal', '가로로 흘러가기', '⇆'], ['zoomout', '커지며 다음 섹션으로', '⤢'], ['bgchange', '배경색 바뀌기', '◐'], ['reveal', '글이 한 줄씩', '☰'], ['count', '숫자가 올라가기', '#']]
+  const PAGEFX = {}
+  const pfx = () => (PAGEFX[pageKey()] ||= { smooth: false, smoothAmt: 60, snap: false, progress: false, pcolor: '#0064ff', trans: 'none', cursor: false })
+  const sceneSec = (dev, sc) => { const sn = sc.scene || { k: 'none', len: 2, to: '#0f172a' }; return sec('스크롤 장면<span class="newTag">새로</span>', `<div class="fg-row one">${selIn('scene', sn.k, SCENES.map(([k, t]) => [k, t]))}</div>${['pin', 'horizontal', 'zoomout'].includes(sn.k) ? `<div class="fg-lb" style="margin-top:6px">얼마나 머물까요</div><div class="fg-range"><input type="range" min="1" max="5" data-set="scene.len" data-num="1" value="${sn.len}"><label class="fg-in"><input type="number" data-set="scene.len" data-num="1" value="${sn.len}"><span class="u">화면</span></label></div>` : ''}${sn.k === 'bgchange' ? `<div class="fg-lb">바뀔 색</div>${fill('scene.to', sn.to, null, null)}` : ''}<p class="fg-note" style="margin-top:6px">${{ none: '스크롤해도 그냥 지나가요.', pin: '섹션이 화면에 멈춰 있는 동안 안의 글 · 카드가 하나씩 바뀌어요.', horizontal: '아래로 스크롤하면 카드 · 사진이 옆으로 흘러가요.', zoomout: '섹션이 커지며 사라지고 다음 섹션이 나와요.', bgchange: '이 섹션에 들어오면 배경색이 부드럽게 바뀌어요.', reveal: '글이 아래에서 한 줄씩 올라와요.', count: '숫자가 0 에서 목표까지 올라가요.' }[sn.k]}</p><button type="button" class="fg-btn" data-act="sceneOpen" style="margin-top:6px">${I.play}<span>페이지 전체 장면 보기</span></button>`) }
+  const pageMotionSec = () => { const f = pfx(); return sec('페이지 전체 움직임<span class="newTag">새로</span>', `${tog('pf.smooth', f.smooth, '부드러운 스크롤')}${f.smooth ? `<div class="fg-range"><input type="range" min="10" max="100" data-set="pf.smoothAmt" data-num="1" value="${f.smoothAmt}"><label class="fg-in"><input type="number" data-set="pf.smoothAmt" data-num="1" value="${f.smoothAmt}"><span class="u">%</span></label></div>` : ''}${tog('pf.snap', f.snap, '한 화면씩 넘기기 (섹션마다 멈춤)')}${tog('pf.progress', f.progress, '위에 스크롤 진행 막대')}${f.progress ? fill('pf.pcolor', f.pcolor, null, null, { pal: false }) : ''}<div class="fg-lb" style="margin-top:6px">섹션 사이 넘어가기</div><div class="fg-row one">${seg('pf.trans', f.trans, [['none', '그냥'], ['fade', '서서히'], ['stack', '겹쳐 올라오기'], ['scale', '작아지며']])}</div><button type="button" class="fg-btn blue" data-act="sceneOpen" style="margin-top:10px">${I.play}<span>스크롤 장면 편집기 열기</span></button><p class="fg-note" style="margin-top:6px">섹션마다 스크롤 장면을 정하고, 페이지 전체가 스크롤에 맞춰 어떻게 움직이는지 한 번에 봐요.</p>`) }
   const renderRight = () => {
     const s = S.sel
     const put = (h) => { const keep = rightBody.querySelector('.fg-scroll')?.scrollTop || 0; const same = renderRight.lastKey === JSON.stringify(s); rightBody.innerHTML = `<div class="fg-scroll fg min-h-0 flex-1 overflow-y-auto">${h}</div>`; if (same) rightBody.querySelector('.fg-scroll').scrollTop = keep; renderRight.lastKey = JSON.stringify(s) }
     if (S.page === 'common') return put(commonPanel(s))
-    if (!s) return put(topBar(ICON.layers, PAGE_NAME[S.page], '고른 것이 없어요') + `<div class="fg-sec"><p class="fg-note">캔버스나 왼쪽 레이어에서 글 · 사진 · 버튼 · 카드 · 섹션을 누르면 여기에서 꾸며요.</p><p class="fg-note" style="margin-top:6px">페이지 이름 · 주소 · 검색 설정은 왼쪽 <b>[페이지]</b> 목록의 ⚙ 에서 바꿔요.<span class="newTag">바뀜</span></p></div>` + sec('헤더 · 푸터', `<p class="fg-note" style="margin-bottom:8px">모든 페이지가 같이 쓰는 칸은 <b>공통 영역</b>에서 따로 꾸며요.<span class="newTag">새로</span></p><button type="button" class="fg-btn blue" data-act="goCommon">공통 영역 열기</button>`) + stylesSec())
+    if (!s) return put(topBar(ICON.layers, PAGE_NAME[S.page], '고른 것이 없어요') + `<div class="fg-sec"><p class="fg-note">캔버스나 왼쪽 레이어에서 글 · 사진 · 버튼 · 카드 · 섹션을 누르면 여기에서 꾸며요.</p><p class="fg-note" style="margin-top:6px">페이지 이름 · 주소 · 검색 설정은 왼쪽 <b>[페이지]</b> 목록의 ⚙ 에서 바꿔요.<span class="newTag">바뀜</span></p></div>` + sec('헤더 · 푸터', `<p class="fg-note" style="margin-bottom:8px">모든 페이지가 같이 쓰는 칸은 <b>공통 영역</b>에서 따로 꾸며요.<span class="newTag">새로</span></p><button type="button" class="fg-btn blue" data-act="goCommon">공통 영역 열기</button>`) + pageMotionSec() + stylesSec())
     if (s.kind === 'multi') return put(multiPanel(s))
     if (s.kind === 'chrome' || s.kind === 'floating') return put(topBar(s.kind === 'floating' ? I.float : s.which === 'header' ? I.head : I.foot, s.kind === 'floating' ? '떠 있는 버튼' : s.which === 'header' ? '헤더' : '푸터', '모든 페이지가 같이 써요') + `<div class="fg-sec"><p class="fg-note" style="margin-bottom:8px">헤더 · 푸터 · 떠 있는 버튼은 한 곳에서 고치면 모든 페이지가 같이 바뀌어요. 그래서 페이지 캔버스에서는 잠겨 있어요.</p><button type="button" class="fg-btn blue" data-act="goCommon">공통 영역에서 고치기</button></div>` + (s.kind === 'chrome' && s.which === 'header' ? sec('이 페이지만', `${seg('except', COMMON.header.except[S.page] || 'same', [['same', '같은 헤더'], ['hide', '헤더 숨기기']])}<p class="fg-note" style="margin-top:6px">이 페이지만 헤더를 숨길 수 있어요 (예: 이벤트 랜딩).</p>`) : ''))
     const sc = B(s.dev).sections[s.si]
@@ -3568,6 +3691,7 @@
       return put(topBar(I.sec, sc.label, '섹션', `<button type="button" class="fg-iconbtn" data-act="secHide" title="${devName(s.dev)}에서 숨기기">${sc.hidden?.[s.dev] ? I.eyeOff : I.eye}</button>`) + tabs
         + sec('배경', fill('secbg', sc.tint || sc.bg.color, null, null, { def: 'secbg0' }) + `<p class="fg-note" style="margin-top:6px">배경 사진은 사진을 눌러 바꿔요.</p>`)
         + sec('크기', `<div class="fg-row">${numIn('_w', B(s.dev).width, { ic: 'W' })}${numIn('_h', sc.box.h, { ic: 'H' })}</div><p class="fg-note">섹션 높이는 안 내용에 맞춰 저절로 정해져요.</p>`)
+        + (slidesOf(sc).length > 1 ? slideSec(s.dev, sc) : '') + sceneSec(s.dev, sc)
         + animBtn(sc.anim)
         + sec('안에 든 것', `<p class="fg-note">글 ${sc.nodes.filter((n) => n.type === 'text' || n.type === 'title').length}개 · 사진 ${sc.nodes.filter((n) => n.type === 'image').length}개${sc.cards?.length ? ` · 카드 ${sc.cards.length}개` : ''} — 캔버스에서 하나씩 눌러 꾸며요.</p>`))
     }
@@ -3640,6 +3764,7 @@
     if (S.page === 'common') { const part = s?.kind === 'floating' ? 'floating' : s?.which || 'header'; return { name: { header: '헤더', footer: '푸터', floating: '떠 있는 버튼' }[part], get: () => COMMON[part].anim, set: (a) => setCommon(part, { anim: a }), many: false, sample: part === 'header' ? '헤더' : part === 'footer' ? '푸터' : '버튼' } }
     if (!s) return null
     const sc = B(s.dev).sections[s.si]
+    if (s.kind === 'section' && S.animFor === 'slides') return { name: `슬라이드 글 · ${sc.label}`, get: () => sc.sl?.anim, set: (a) => setSec(s.dev, s.si, (x) => { x.sl = { ...(x.sl || {}), anim: a } }), many: true }
     if (s.kind === 'section') return { name: `섹션 · ${sc.label}`, get: () => sc.anim, set: (a) => { begin(); for (const d of ['pc', 'mobile']) { const x = BOARD[pageKey()][d].sections.find((y) => y.id === sc.id); if (x) x.anim = a } commit(); render() }, many: false, sample: sc.label }
     if (s.kind === 'cards') return { name: `카드 묶음 · ${sc.cards.length}개`, get: () => sc.cl.anim, set: (a) => setCards(s.dev, s.si, { anim: a }), many: true }
     const n = selNode(); if (!n) return null
@@ -3707,7 +3832,77 @@
     // 효과에 마우스를 올리면 큰 미리보기가 바로 그 효과로 움직인다
     el.onmouseover = (e) => { const b = e.target.closest('[data-fx], [data-sfx]'); if (!b || b === el.hovFx) return; el.hovFx = b; play(b.dataset.fx || b.dataset.sfx) }
     el.onmouseout = (e) => { const b = e.target.closest('[data-fx], [data-sfx]'); if (!b || (e.relatedTarget && b.contains(e.relatedTarget))) return; el.hovFx = null; play() }
-    const close = () => { el.className = ''; el.innerHTML = '' }
+    const close = () => { el.className = ''; el.innerHTML = ''; S.animFor = null }
+  }
+
+  // ── 스크롤 장면 편집기 — 페이지 전체가 스크롤에 맞춰 어떻게 움직이는지 미리 보기
+  const openScene = () => {
+    if (S.page === 'common') return toast('스크롤 장면은 페이지에서 정해요')
+    const el = $('#anim'), dev = 'pc', D = B(dev), W = 300, k = W / D.width, VH = Math.round(900 * k)
+    let t = 0, playing = true, last = performance.now(), raf
+    const secs = () => D.sections.map((sc) => ({ sc, h: sc.box.h * k, e: ['pin', 'horizontal', 'zoomout'].includes(sc.scene?.k) ? sc.scene.len * VH : 0 }))
+    const rows = () => D.sections.map((sc, i) => { const sn = sc.scene || { k: 'none', len: 2 }; return `<div class="scRow"><img src="${esc(sc.snap)}" alt=""><span class="t"><b>${esc(sc.label)}</b>${selIn('scsel:' + i, sn.k, SCENES.map(([kk, tt]) => [kk, tt])).replace(/data-set=/, 'data-sc=')}</span>${['pin', 'horizontal', 'zoomout'].includes(sn.k) ? `<label class="fg-in" title="머무는 길이"><input type="number" data-sclen="${i}" value="${sn.len}" min="1" max="5"><span class="u">화면</span></label>` : '<span></span>'}</div>` }).join('')
+    const f = pfx()
+    el.innerHTML = `<div class="win scene" role="dialog" aria-label="스크롤 장면"><div class="hd">${I.play}<span>스크롤 장면</span><small>${esc(PAGE_NAME[S.page])} · PC</small><span style="flex:1"></span><button type="button" class="fg-iconbtn" data-a="close" title="닫기">✕</button></div>
+      <div class="bd"><div class="scList"><div class="fg-lb" style="padding:0 2px">섹션마다 스크롤 장면 고르기</div><div id="scRows">${rows()}</div>
+        <div class="fg-sec" style="padding:10px 2px 0;border:0"><div class="fg-lb">페이지 전체</div>${tog('pf.smooth', f.smooth, '부드러운 스크롤')}${tog('pf.snap', f.snap, '한 화면씩 넘기기')}${tog('pf.progress', f.progress, '스크롤 진행 막대')}<div class="fg-row one" style="margin-top:6px">${seg('pf.trans', f.trans, [['none', '그냥'], ['fade', '서서히'], ['stack', '겹쳐 올라오기'], ['scale', '작아지며']])}</div></div></div>
+      <div class="scView"><div class="scScreen" style="width:${W}px;height:${VH}px"><div class="scTrack" id="scTrack"></div><div class="scProg" id="scProg"></div><div class="scBar"><i id="scThumb"></i></div></div>
+        <div class="scCtl"><button type="button" class="fg-btn" data-a="pp" style="width:auto" id="scPP">❚❚ 멈춤</button><input type="range" min="0" max="1000" value="0" id="scT"><span class="fg-note" id="scPct">0%</span></div>
+        <p class="fg-note">스크롤을 저절로 내려 보여 줘요. 막대를 끌면 원하는 곳에서 멈춰 봐요. 실제 홈페이지에서는 움직임 도구(GSAP 스크롤 트리거)로 만들어요.</p></div></div>
+      <div class="ft"><button type="button" class="fg-btn blue" data-a="close" style="width:auto;padding:0 16px">다 됐어요</button></div></div>`
+    el.className = 'on'
+    const track = $('#scTrack', el)
+    const build = () => { track.innerHTML = D.sections.map((sc, i) => `<div class="scSec" data-i="${i}" style="height:${sc.box.h * k}px;z-index:${i + 1}"><img src="${esc(sc.snap)}" alt=""><div class="scFx"></div></div>`).join('') }
+    build()
+    const frame = (now) => {
+      if (!el.classList.contains('on') || !$('#scThumb', el)) return
+      const dt = Math.min(60, now - last); last = now
+      const L = secs(); const total = L.reduce((a, x) => a + x.h + x.e, 0) - VH
+      if (playing) { t += dt / (11000 + total * 4); if (t > 1.08) t = -0.05 }
+      let tt = Math.max(0, Math.min(1, t))
+      if (pfx().snap && playing) { const stops = []; let y = 0; for (const x of L) { stops.push(y); y += x.h + x.e } const sy = tt * total; const i = stops.findIndex((v, j) => sy < (stops[j + 1] ?? Infinity)); const a = stops[i] || 0, b = Math.min(total, stops[i + 1] ?? total); const loc = b > a ? (sy - a) / (b - a) : 0; const eased = loc < 0.55 ? 0 : (loc - 0.55) / 0.45; tt = (a + (b - a) * (eased < 0.5 ? 2 * eased * eased : 1 - Math.pow(-2 * eased + 2, 2) / 2)) / total }
+      const sy = tt * total; let Y = 0
+      const secEls = track.children
+      L.forEach((x, i) => {
+        const el2 = secEls[i]; if (!el2) return
+        const pinned = Math.max(0, Math.min(sy - Y, x.e)); let top = Y - sy + pinned; const p = x.e ? pinned / x.e : 0
+        const tr = pfx().trans; let tf = '', op = 1
+        if (tr === 'stack' && top < 0 && i < L.length - 1) top = Math.min(0, Math.max(top, -(x.h - VH)))
+        if (tr === 'fade' && top < 0) op = Math.max(0.25, 1 + top / x.h)
+        if (tr === 'scale' && top < 0) tf += `scale(${Math.max(0.85, 1 + top / x.h * 0.15)})`
+        el2.style.top = top + 'px'; el2.style.opacity = op
+        const img = el2.querySelector('img'), fx = el2.querySelector('.scFx'); const sn = x.sc.scene?.k || 'none'
+        const vis = Math.max(0, Math.min(1, (VH - top) / VH))
+        img.style.transform = ''; img.style.opacity = 1; fx.innerHTML = ''; fx.style.background = ''
+        if (sn === 'horizontal') img.style.transform = `translateX(${-p * W * 0.7}px) scale(1.7)`, img.style.transformOrigin = '0 50%'
+        if (sn === 'zoomout') { img.style.transform = `scale(${1 + p * 0.8})`; img.style.opacity = 1 - p * 0.85 }
+        if (sn === 'pin') { const n = 3, cur = Math.min(n - 1, Math.floor(p * n)); fx.innerHTML = `<div class="scPin">${Array.from({ length: n }, (_, j) => `<i class="${j === cur ? 'on' : ''}">${j + 1}</i>`).join('')}</div>` }
+        if (sn === 'bgchange') fx.style.background = rgba(x.sc.scene.to || '#0f172a', Math.round(vis * 70))
+        if (sn === 'reveal') fx.innerHTML = `<div class="scLines">${[0, 1, 2].map((j) => `<i style="transform:translateY(${Math.max(0, 1 - vis * 2 + j * 0.25) * 18}px);opacity:${Math.min(1, vis * 2 - j * 0.25)}"></i>`).join('')}</div>`
+        if (sn === 'count') fx.innerHTML = `<div class="scCount">${Math.round(Math.min(1, vis * 1.4) * 150)}+</div>`
+        el2.style.transform = tf
+        Y += x.h + x.e
+      })
+      $('#scThumb', el).style.top = (tt * (VH - 30)) + 'px'
+      const pr = $('#scProg', el); pr.style.display = pfx().progress ? 'block' : 'none'; pr.style.width = tt * 100 + '%'; pr.style.background = pfx().pcolor
+      if (playing) $('#scT', el).value = Math.round(tt * 1000); $('#scPct', el).textContent = Math.round(tt * 100) + '%'
+      raf = requestAnimationFrame(frame)
+    }
+    raf = requestAnimationFrame(frame)
+    const close = () => { cancelAnimationFrame(raf); el.className = ''; el.innerHTML = ''; el.onclick = el.oninput = el.onchange = null; render() }
+    el.onclick = (e) => {
+      const a = e.target.closest('[data-a]')?.dataset.a
+      if (a === 'close' || e.target === el) return close()
+      if (a === 'pp') { playing = !playing; $('#scPP', el).textContent = playing ? '❚❚ 멈춤' : '▶ 재생'; return }
+      const tg = e.target.closest('[data-tog]'); if (tg) { const kk = tg.dataset.tog.slice(3); pfx()[kk] = !pfx()[kk]; tg.classList.toggle('on', pfx()[kk]); return }
+      const sg = e.target.closest('[data-seg]'); if (sg) { pfx().trans = sg.dataset.v; for (const b of el.querySelectorAll('[data-seg="pf.trans"]')) b.classList.toggle('on', b === sg) }
+    }
+    el.oninput = (e) => { if (e.target.id === 'scT') { playing = false; $('#scPP', el).textContent = '▶ 재생'; t = Number(e.target.value) / 1000 } }
+    el.onchange = (e) => {
+      const t2 = e.target
+      if (t2.dataset.sc) { const i = Number(t2.dataset.sc.split(':')[1]); const id = D.sections[i].id; for (const d of ['pc', 'mobile']) { const x = BOARD[pageKey()][d].sections.find((y) => y.id === id); if (x) x.scene = { len: 2, to: '#0f172a', ...(x.scene || {}), k: t2.value } } $('#scRows', el).innerHTML = rows(); saving() }
+      if (t2.dataset.sclen) { const i = Number(t2.dataset.sclen); const id = D.sections[i].id; for (const d of ['pc', 'mobile']) { const x = BOARD[pageKey()][d].sections.find((y) => y.id === id); if (x?.scene) x.scene.len = Math.max(1, Math.min(5, Number(t2.value) || 1)) } saving() }
+    }
   }
 
   // ── 왼쪽 — 실제 탭 그대로, 레이어는 요소 하나씩 · 페이지는 ⚙ 설정 ───
@@ -3925,6 +4120,14 @@
     }
     if (k.startsWith('csv:') || k.startsWith('csn:') || k.startsWith('tss:')) { const id = k.slice(4); begin(); if (k[2] === 'v') STYLES.color.find((c) => c.id === id).v = v; else if (k[2] === 'n') STYLES.color.find((c) => c.id === id).name = v; else STYLES.text.find((t) => t.id === id).size = v; if (!live) commit(); drawBoards(); return }
     if (k === 'mgap') { S.mgap = v; return }
+    if (k.startsWith('pf.')) { begin(); pfx()[k.slice(3)] = v; if (!live) { commit(); renderRight() } return }
+    if (s && (k.startsWith('sl.') || k.startsWith('scene'))) {
+      const id = B(s.dev).sections[s.si].id; begin()
+      for (const d of ['pc', 'mobile']) { const x = BOARD[pageKey()][d].sections.find((y) => y.id === id); if (!x) continue
+        if (k.startsWith('sl.')) x.sl = { ...SLD(), ...(x.sl || {}), [k.slice(3)]: v }
+        else if (k === 'scene') x.scene = { len: 2, to: '#0f172a', ...(x.scene || {}), k: v }
+        else x.scene = { k: 'none', len: 2, to: '#0f172a', ...(x.scene || {}), [k.slice(6)]: v } }
+      if (!live) commit(); drawBoards(); if (!live || k === 'scene') renderRight(); return }
     if (!s) return
     const sc = B(s.dev).sections[s.si]
     if (k.startsWith('hv.')) { const o = hovObj(); if (!o) return; begin(); o.hov = { ...o.hov, [k.slice(3)]: v }; if (!live) commit(); drawBoards(); return }
@@ -3975,6 +4178,12 @@
     const a = e.target.closest('[data-act]')?.dataset.act; if (!a) return
     if (a === 'anim') return openAnim()
     if (a === 'dcopy') return copyDesign()
+    if (a === 'sceneOpen') return openScene()
+    if (a === 'animSlides') { S.animFor = 'slides'; return openAnim() }
+    if (a.startsWith('sl.') && s) { const [op, i] = a.slice(3).split(':'); const sc = B(s.dev).sections[s.si]
+      if (op === 'go') { S.slide[sc.id] = Number(i); return render() }
+      if (op === 'hide') return setSec(s.dev, s.si, (x) => { const sl = { ...SLD(), ...(x.sl || {}) }; sl.hidden = { ...sl.hidden, [i]: !sl.hidden[i] }; x.sl = sl })
+      if (op === 'dup' || op === 'add') return toast(op === 'dup' ? `슬라이드 ${Number(i) + 1}을 복제해 바로 뒤에 넣어요 (목업)` : '빈 슬라이드를 맨 뒤에 넣어요 — 사진 · 글은 [내용]에서 채워요 (목업)') }
     if (a === 'dpaste') return pasteDesign()
     if (a === 'csSave') { const n = selNode(); if (!n) return; begin(); const id = 'c' + Date.now(); STYLES.color.push({ id, name: `내 색 ${STYLES.color.length + 1}`, v: hex(effN(n, s.dev).color) }); n.cstyle = id; for (const t of twins(s.dev, s.si, n)) t.cstyle = id; commit(); render(); return toast('색을 저장했어요 — 이름은 아무것도 안 고른 상태의 [저장한 스타일]에서 바꿔요') }
     if (a.startsWith('cs:')) { const [, id] = a.split(':'); const n = selNode(); if (!n) return; return setNode(s.dev, s.si, n, { cstyle: id }) }
@@ -4008,6 +4217,7 @@
     const s = S.sel
     if (k === 'tab') { S.tab = v; return renderRight() }
     if (k === 'hvview') { S.hovView = v === 'on'; return render() }
+    if (k.startsWith('pf.') || k.startsWith('sl.') || k.startsWith('scene.')) return applySet(k, v, false)
     if (k === 'mdir') { S.mdir = v; return renderRight() }
     if (k === 'gdir' && s) { const g = groupOf(s.dev, s.si, s.uid); if (!g) return; begin(); g.dir = v; if (v === 'h') g.y = Math.min(...g.uids.map((u) => B(s.dev).sections[s.si].nodes.find((m) => m.uid === u)?.y ?? g.y)); commit(); return render() }
     if (k === 'malign' && s?.kind === 'multi') { const sc = B(s.dev).sections[s.si]; const ns = s.uids.map((u) => sc.nodes.find((m) => m.uid === u)).filter(Boolean); const L = Math.min(...ns.map((n) => n.x)), Rr = Math.max(...ns.map((n) => n.x + n.w)), T = Math.min(...ns.map((n) => n.y)), Bb = Math.max(...ns.map((n) => n.y + n.h)); begin(); for (const n of ns) { if (!n.orig) n.orig = { x: n.x, y: n.y, w: n.w, h: n.h }; if (v === 'l') n.x = L; if (v === 'r') n.x = Rr - n.w; if (v === 'c') n.x = Math.round((L + Rr) / 2 - n.w / 2); if (v === 't') n.y = T; if (v === 'b') n.y = Bb - n.h; if (v === 'm') n.y = Math.round((T + Bb) / 2 - n.h / 2) } commit(); return render() }
@@ -4038,6 +4248,8 @@
   const onTog = (k) => {
     const s = S.sel
     if (k === 'linkM' || k === 'linkP') { S[k] = !S[k]; return renderRight() }
+    if (k.startsWith('pf.')) return applySet(k, !pfx()[k.slice(3)], false)
+    if (k.startsWith('sl.') && s) return applySet(k, !({ ...SLD(), ...(B(s.dev).sections[s.si].sl || {}) })[k.slice(3)], false)
     if (k === 'hv.shadow') { const o = hovObj(); if (!o?.hov) return; begin(); o.hov = { ...o.hov, shadow: !o.hov.shadow }; commit(); return render() }
     if (S.page === 'common') {
       const H = COMMON.header, F = COMMON.footer
@@ -4091,6 +4303,14 @@
   addEventListener('blur', () => { if (S.alt) { S.alt = false; drawBoards() } })
   addEventListener('resize', () => { fit(); drawBoards(); drawSettings() })
 
+  // 위 막대 펼침 메뉴
+  const popMenu = (btn, items) => { $('#fgtPop')?.remove(); const r = btn.getBoundingClientRect(); const m = document.createElement('div'); m.id = 'fgtPop'; m.className = 'fgtPop'; m.style.cssText = `top:${r.bottom + 6}px;${r.left > innerWidth / 2 ? `right:${innerWidth - r.right}px` : `left:${r.left}px`}`; m.innerHTML = items.map((it) => it === '-' ? '<i></i>' : `<button type="button" data-i="${esc(it[0])}"><span>${esc(it[1])}</span>${it[2] ? `<kbd>${esc(it[2])}</kbd>` : ''}</button>`).join(''); document.body.appendChild(m); m.onclick = (e) => { const b = e.target.closest('[data-i]'); if (!b) return; m.remove(); const k = b.dataset.i; if (k === 'zin') zoomBy(1.2); else if (k === 'zout') zoomBy(1 / 1.2); else if (k === 'zfit') { fit(); drawBoards() } else if (k.startsWith('z')) { const z = Number(k.slice(1)) / 100; const hr = host.getBoundingClientRect(); S.cam.x = hr.width / 2 - ((hr.width / 2 - S.cam.x) * z) / S.cam.z; S.cam.z = z; drawBoards() } else if (k === 'preview') openPreview(); else if (k === 'common') goPage('common'); else toast(`[${b.textContent.replace(/⌘.*$/, '').trim()}]는 지금 스튜디오와 같아요 (목업)`) } }
+  document.addEventListener('mousedown', (e) => { if (!e.target.closest('#fgtPop, [data-fgt]')) $('#fgtPop')?.remove() })
+  header.addEventListener('click', (e) => { const b = e.target.closest('[data-fgt]'); if (!b) return; if ($('#fgtPop')) { $('#fgtPop').remove(); return } const k = b.dataset.fgt
+    if (k === 'zoom') popMenu(b, [['zin', '확대', '⌘ +'], ['zout', '축소', '⌘ −'], ['zfit', '화면에 맞추기', '⇧ 1'], '-', ['z50', '50%'], ['z100', '100%'], ['z200', '200%']])
+    if (k === 'history') popMenu(b, [['h1', '발행 이력'], ['h2', '버전 — 저장해 둔 모습으로 돌아가기'], ['h3', '변경 기록 보기']])
+    if (k === 'publish') popMenu(b, [['p1', '예약 발행 — 날짜 · 시간 정하기'], ['p2', '발행 취소 — 바로 전 발행으로'], ['preview', '발행 전에 미리보기', '⌘P']])
+    if (k === 'menu') popMenu(b, [['m1', '관리자 화면으로 돌아가기'], ['common', '공통 영역 (헤더 · 푸터)'], ['m3', '단축키 모음', '⌘ /'], ['m4', '도움말']]) })
   fit(); render(); syncUndo()
 }
 
