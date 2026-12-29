@@ -1169,7 +1169,7 @@ describe('디자인 편집기 ③ 자동저장 · 상태 줄 · 되돌리기 · 
     await user.click(await screen.findByRole('button', { name: '저장하고 나가기' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin/pages/about'))
     expect(batches()).toEqual([[{ section_id: 'hero', field: 'main_title', value: '새 제목' }]])
-  })
+  }, 15000) // 위 막대 펼침을 여러 번 — CI 에서 5초를 넘기기도 한다
 
   it('저장 안 된 변경이 있으면 창 닫기 · 새로고침도 경고', async () => {
     const { frame } = await ready()
@@ -1500,7 +1500,7 @@ describe('발행 · 발행 취소 · 발행 이력 (T-275, PM-06)', () => {
     fromCanvas(await canvas(), designMessage('ready'))
     await pickMenu(userEvent.setup(), '기록', /^버전/)
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin/pages/about/versions'))
-  })
+  }, 15000) // 위 막대 펼침을 여러 번 — CI 에서 5초를 넘기기도 한다
 
   it('보기 전용은 [발행]이 없고 이력만 본다', async () => {
     useAuthStore.setState({ user: { role: 'TENANT_VIEWER' }, tenantSlug: 'hana' } as never)
@@ -2005,7 +2005,7 @@ describe('왼쪽 메뉴 · 페이지 · AI (T-377, 스튜디오 기획 3장 · �
     await user.click(await screen.findByRole('button', { name: '저장하지 않고 이동' }))
     await waitFor(() => expect(screen.queryByRole('dialog', { name: '회사 소개 페이지 설정' })).toBeNull())
     expect(useDesignStore.getState().formDirty).toBe(false)
-  })
+  }, 15000) // 위 막대 펼침을 여러 번 — CI 에서 5초를 넘기기도 한다
 
   it('⚙ 는 다른 페이지 설정도 연다 — 스튜디오는 지금 페이지 그대로, 블록 수 없음 (T-405c)', async () => {
     const { router } = await open()
@@ -3248,7 +3248,7 @@ describe('위 막대 · 왼쪽 패널 피그마식 (T-405c, 스튜디오 기획 
     const fit = useDesignStore.getState().fitVersion
     await pickMenu(user, '확대 비율', /화면에 맞추기/)
     expect(useDesignStore.getState().fitVersion).toBe(fit + 1)
-  })
+  }, 15000) // 위 막대 펼침을 여러 번 — CI 에서 5초를 넘기기도 한다
 
   it('[기록 ▾] — 이번에 고친 것을 누르면 그 전으로 되돌린다', async () => {
     const user = userEvent.setup()
@@ -3272,7 +3272,7 @@ describe('위 막대 · 왼쪽 패널 피그마식 (T-405c, 스튜디오 기획 
     await waitFor(() => expect(screen.queryByRole('dialog', { name: '예약 발행' })).toBeNull())
     await pickMenu(user, '발행 더 보기', /발행 전에 미리보기/)
     expect(useDesignStore.getState().previewing).toBe('pc')
-  })
+  }, 15000) // 위 막대 펼침을 여러 번 — CI 에서 5초를 넘기기도 한다
 
   it('⌘P 는 미리보기, 펼침은 Esc 로 닫힌다', async () => {
     const user = userEvent.setup()
@@ -3293,5 +3293,5 @@ describe('위 막대 · 왼쪽 패널 피그마식 (T-405c, 스튜디오 기획 
     expect(screen.getByRole('menuitem', { name: '사이트 설정' })).toBeInTheDocument()
     await user.click(screen.getByRole('menuitem', { name: '관리자 화면으로 돌아가기' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin/pages/about'))
-  })
+  }, 15000) // 위 막대 펼침을 여러 번 — CI 에서 5초를 넘기기도 한다
 })
