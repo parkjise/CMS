@@ -1,0 +1,1 @@
+const i=r=>r.endsWith("image_url")||r==="thumb_url"||r==="icon_url";function u(r){const n=r.trim();if(!n.startsWith("["))return null;try{const t=JSON.parse(n);return Array.isArray(t)&&(t.every(e=>typeof e=="string")||t.every(e=>e!==null&&typeof e=="object"&&!Array.isArray(e)))?t:null}catch{return null}}export{i,u as p};
