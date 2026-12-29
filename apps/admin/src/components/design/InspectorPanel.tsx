@@ -279,10 +279,8 @@ function SectionContent({ section, field, pageId }: SectionContentProps) {
     }
     if (!target) return
     target.scrollIntoView?.({ block: 'center' })
-    const input = target.matches('input, textarea, select')
-      ? target
-      : target.querySelector<HTMLElement>('input, textarea, select, [contenteditable="true"]')
-    input?.focus({ preventScroll: true })
+    // 입력칸으로 커서를 옮기지 않는다 — 캔버스에서 두 번 눌러 고치거나 끄는 중에
+    // 키보드가 오른쪽 칸으로 빠지면 친 글자가 엉뚱한 칸에 들어간다
     // 어느 칸인지 잠깐 표시
     target.classList.add('ring-2', 'ring-blue-400', 'rounded-md')
     const timer = window.setTimeout(
