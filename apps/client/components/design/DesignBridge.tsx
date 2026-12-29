@@ -88,6 +88,8 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
   // 고른 고정 영역(상단 메뉴 · 하단 정보) — 목업처럼 잠김 표시
   const [lockedPick, setLockedPick] = useState<{ kind: LockedArea; el: Element } | null>(null)
   const [lockedBox, setLockedBox] = useState<Box | null>(null)
+  // 스튜디오 확대 비율 — 1 보다 작으면 이름표 · 손잡이를 그만큼 키워 화면에서 같은 크기로
+  const [zoom, setZoom] = useState(1)
   // 블록 사이 ＋ (T-378a) — 고칠 수 있을 때만, 마우스 가까운 자리 하나
   const [slot, setSlot] = useState<InsertSlot | null>(null)
   // 고정 영역(머리글 · 바닥글)에 마우스 — 🔒 와 이유
@@ -197,6 +199,10 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
       setAdminOrigin(e.origin)
       const msg = parseDesignMessage(e.data)
       if (msg?.type === 'mode') setEditable(msg.value === 'edit')
+      if (msg?.type === 'zoom') {
+        const value = Number(msg.value)
+        if (Number.isFinite(value) && value >= 0.05 && value <= 8) setZoom(value)
+      }
       if (msg?.type === 'popup') useDesignCanvas.getState().showPopup(msg.field ?? null)
       if (msg?.type === 'review') setReview(reviewIdsOf(msg.value))
       if (msg?.type === 'flash' && msg.sectionId) {
@@ -353,15 +359,16 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
       {boxes.review.map((box, i) => (
         <ReviewOutline key={i} box={box} />
       ))}
-      {boxes.hover && <Outline box={boxes.hover} kind="hover" />}
+      {boxes.hover && <Outline box={boxes.hover} kind="hover" zoom={zoom} />}
       {boxes.selected && selected && (
         <Outline
           box={boxes.selected}
           kind="selected"
+          zoom={zoom}
           label={targetKindLabel(targetElements(document, selected)[0] ?? null, selected.field)}
         />
       )}
-      {lockedPick && lockedBox && <Outline box={lockedBox} kind="selected" label={LOCKED_NAME[lockedPick.kind]} locked />}
+      {lockedPick && lockedBox && <Outline box={lockedBox} kind="selected" zoom={zoom} label={LOCKED_NAME[lockedPick.kind]} locked />}
       {flash && boxes.flash && <Flash sectionId={flash} box={boxes.flash} />}
       {locked && <Locked area={locked.kind} box={locked.box} />}
       {editable && slot && <InsertLine slot={slot} />}
@@ -405,32 +412,61 @@ function ReviewOutline({ box }: { box: Box }) {
   )
 }
 
-const CORNERS = ['left-0 top-0', 'right-0 top-0', 'bottom-0 right-0', 'bottom-0 left-0'] as const
+const CORNERS = [
+  { x: 'left', y: 'top' },
+  { x: 'right', y: 'top' },
+  { x: 'right', y: 'bottom' },
+  { x: 'left', y: 'bottom' },
+] as const
 
 /**
  * 테두리 — 목업(스튜디오 기획 4장)처럼 마우스를 올리면 얇은 파란 선,
- * 고르면 파란 선 · 네 모서리 손잡이 · 위에 '텍스트 320 × 48' 이름표 (잠긴 곳은 손잡이 없이)
+ * 고르면 파란 선 · 네 모서리 손잡이 · 위에 '텍스트 320 × 48' 이름표 (잠긴 곳은 손잡이 없이).
+ * 스튜디오가 줄여 보여 줘도(zoom) 선 · 이름표 · 손잡이는 화면에서 같은 크기다.
  */
-function Outline({ box, kind, label, locked = false }: { box: Box; kind: 'hover' | 'selected'; label?: string; locked?: boolean }) {
+function Outline({
+  box,
+  kind,
+  label,
+  zoom = 1,
+  locked = false,
+}: {
+  box: Box
+  kind: 'hover' | 'selected'
+  label?: string
+  zoom?: number
+  locked?: boolean
+}) {
   const selected = kind === 'selected'
+  const k = 1 / zoom
+  const handle = 8 * k
   // 화면 맨 위에 붙은 요소는 이름표를 안쪽으로
-  const labelInside = box.top < 22
+  const labelInside = box.top < 24 * k
   return (
     <div
       aria-hidden
       data-design-outline={kind}
-      className={`pointer-events-none fixed z-[2147483646] ${
-        selected ? 'outline outline-[1.5px] outline-[#049cff]' : 'outline outline-[1.5px] outline-[#79c4ff]'
-      }`}
-      // 위치는 요소마다 달라 계산한 값 그대로 (Tailwind 로 표현할 수 없는 값)
-      style={{ top: box.top, left: box.left, width: box.width, height: box.height }}
+      className="pointer-events-none fixed z-[2147483646]"
+      // 위치 · 선 굵기는 요소 · 확대 비율마다 계산한 값 그대로 (Tailwind 로 표현할 수 없는 값)
+      style={{
+        top: box.top,
+        left: box.left,
+        width: box.width,
+        height: box.height,
+        outline: `${1.5 * k}px solid ${selected ? '#049cff' : '#79c4ff'}`,
+      }}
     >
       {selected && label && (
         <span
           data-design-outline-label=""
-          className={`absolute left-0 whitespace-nowrap rounded bg-[#078bf3] px-1.5 py-0.5 text-[11px] font-medium leading-4 text-white ${
-            labelInside ? 'top-1' : '-top-[22px]'
-          }`}
+          className="absolute left-0 whitespace-nowrap rounded bg-[#078bf3] px-1.5 py-0.5 text-[11px] font-medium leading-4 text-white"
+          style={{
+            top: labelInside ? 4 * k : undefined,
+            bottom: labelInside ? undefined : '100%',
+            marginBottom: labelInside ? undefined : 4 * k,
+            transform: `scale(${k})`,
+            transformOrigin: labelInside ? 'top left' : 'bottom left',
+          }}
         >
           {label}
           <span className="ml-1.5 opacity-80">
@@ -440,12 +476,17 @@ function Outline({ box, kind, label, locked = false }: { box: Box; kind: 'hover'
       )}
       {selected &&
         !locked &&
-        CORNERS.map((at) => (
+        CORNERS.map((c) => (
           <i
-            key={at}
-            className={`absolute h-2 w-2 border-[1.5px] border-[#049cff] bg-white ${at} ${
-              at.includes('right') ? 'translate-x-1/2' : '-translate-x-1/2'
-            } ${at.includes('bottom') ? 'translate-y-1/2' : '-translate-y-1/2'}`}
+            key={`${c.x}-${c.y}`}
+            className="absolute bg-white"
+            style={{
+              width: handle,
+              height: handle,
+              border: `${1.5 * k}px solid #049cff`,
+              [c.x]: -handle / 2,
+              [c.y]: -handle / 2,
+            }}
           />
         ))}
     </div>

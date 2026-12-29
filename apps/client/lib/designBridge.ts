@@ -48,6 +48,8 @@ export type DesignMessageType =
   | 'review'
   // 관리자 → 캔버스: 다시 불러오지 않고 저장된 값으로 바꾸기 (value 가 있으면 그 경로로 조용히 옮긴다 — 새 열쇠 · 모양 미리 보기)
   | 'refresh'
+  // 관리자 → 캔버스: 지금 확대 비율 (value = 0.34 같은 수) — 선택 이름표 · 손잡이를 화면에서 같은 크기로
+  | 'zoom'
 
 export interface DesignMessage {
   source: typeof DESIGN_SOURCE
@@ -84,6 +86,7 @@ const TYPES: ReadonlySet<string> = new Set([
   'text',
   'review',
   'refresh',
+  'zoom',
 ])
 
 /** 고친 글자 최대 길이 — 서버 목록 칸 한도(20000)와 같게, 넘으면 받지 않는다 */

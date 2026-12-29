@@ -352,6 +352,7 @@ export function CanvasFrame({ pageId, pageKey, pageTitle, sections }: CanvasFram
                   title={`${pageTitle} 편집 화면${many ? ` (${DEVICE_NAME[d]})` : ''}`}
                   sections={sections}
                   current={many && device === d}
+                  zoom={camera.zoom}
                   onExpired={onExpired}
                 />
               </div>
@@ -447,6 +448,8 @@ interface DesignFrameProps {
   sections: DraftSection[]
   /** 나란히 볼 때 지금 고치는 화면 */
   current: boolean
+  /** 캔버스 확대 비율 — 홈페이지가 선택 이름표를 같은 크기로 그리게 알린다 */
+  zoom: number
   onExpired: () => void
 }
 
@@ -455,7 +458,7 @@ interface DesignFrameProps {
  * 고칠 수 있는 계정이면 캔버스에 알려 두 번 눌러 고치게 한다 (T-270) — 글자는 바로 저장,
  * 사진 · 버튼은 바꾸기 창. 저장에 실패하면 캔버스를 다시 그려 저장된 값으로 되돌린다.
  */
-function DesignFrame({ device, src, liveSrc, pageId, title, sections, current, onExpired }: DesignFrameProps) {
+function DesignFrame({ device, src, liveSrc, pageId, title, sections, current, zoom, onExpired }: DesignFrameProps) {
   const selection = useDesignStore((s) => s.selection)
   const selectedFrom = useDesignStore((s) => s.selectedFrom)
   const selectedFrame = useDesignStore((s) => s.selectedFrame)
@@ -502,6 +505,11 @@ function DesignFrame({ device, src, liveSrc, pageId, title, sections, current, o
     const origin = clientOrigin()
     if (origin) frameRef.current?.contentWindow?.postMessage(msg, origin)
   }, [])
+
+  // 확대 비율 — 선택 이름표 · 손잡이가 줄여 봐도 같은 크기로 (목업)
+  useEffect(() => {
+    if (ready) post(designMessage('zoom', null, null, { value: String(Math.round(zoom * 1000) / 1000) }))
+  }, [ready, zoom, post])
 
   // 새 열쇠 · 모양 미리 보기 — 캔버스를 다시 불러오지 않고 안에서 그 주소로 옮긴다
   // (보던 자리 · 고른 칸 · 열어 둔 슬라이드가 그대로)
