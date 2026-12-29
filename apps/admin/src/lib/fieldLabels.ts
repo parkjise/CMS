@@ -323,4 +323,21 @@ const LABELS: Record<string, string> = {
   consent_label: '개인정보 동의 글',
 }
 
-export const fieldLabel = (key: string): string => LABELS[key] ?? key
+// 이름표가 없는 칸 — 영어 칸 이름(background_image_url) 대신 비슷한 우리말로
+const GUESS: [RegExp, string][] = [
+  [/background.*(image|img)/, '배경 사진'],
+  [/(image|img|photo|thumbnail|logo|icon)/, '사진'],
+  [/video/, '영상'],
+  [/(url|link|href)$/, '링크 주소'],
+  [/(button|cta)/, '버튼 글'],
+  [/(sub_?title|subtitle|eyebrow|kicker)/, '작은 제목'],
+  [/(title|heading|headline)/, '제목'],
+  [/(desc|description|body|text|copy|content)/, '설명'],
+  [/(label|caption)/, '이름'],
+]
+
+export const fieldLabel = (key: string): string => {
+  if (LABELS[key]) return LABELS[key]
+  if (!/^[a-z0-9_]+$/i.test(key)) return key
+  return GUESS.find(([re]) => re.test(key.toLowerCase()))?.[1] ?? key
+}

@@ -317,7 +317,16 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
       {/* 기본 블록 손잡이 (T-378c) — 고칠 수 있을 때, 고른 블록이 버튼 · 이미지면 */}
       <FloatingDrag editable={editable} post={post} />
       {/* 템플릿 안 글 · 버튼 끌어 옮기기 (T-384a) — 관리자가 켠 템플릿에서, 고른 글만 */}
-      <FieldMoveDrag editable={editable} selected={selected} adminOrigin={adminOrigin} post={post} />
+      <FieldMoveDrag
+        editable={editable}
+        selected={selected}
+        adminOrigin={adminOrigin}
+        post={post}
+        onSelect={(target) => {
+          setSelected(target)
+          post(designMessage('select', target.sectionId, target.field))
+        }}
+      />
       <PlacedDrag editable={editable} selected={selected} adminOrigin={adminOrigin} post={post} />
       {editable && selected && <BasicHandles key={selected.sectionId} sectionId={selected.sectionId} post={post} />}
     </>

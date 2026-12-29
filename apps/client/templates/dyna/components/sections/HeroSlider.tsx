@@ -1,6 +1,7 @@
 'use client'
 
 import { memo, useEffect, useRef, useState } from 'react'
+import { useDesignCanvas } from '@/lib/designCanvas'
 import Swiper from 'swiper'
 import { A11y, Autoplay, Navigation, Pagination } from 'swiper/modules'
 import { gsap } from 'gsap'
@@ -137,7 +138,9 @@ export function HeroSlider({ section, editable }: CodeSectionProps) {
   }, [slides.length])
 
   // 편집 모드에서는 저절로 넘어가거나 끌려 넘어가지 않게 — 글자를 고치는 도중 슬라이드가 바뀌지 않도록 (T-125-E)
-  const isEditing = useEditStore(selectEditingUi) && editable
+  // 스튜디오 캔버스 안에서도 — 고르려던 글이 다음 장으로 바뀌거나 글을 끌 때 슬라이드가 넘어가지 않게
+  const inCanvas = useDesignCanvas((s) => s.active)
+  const isEditing = (useEditStore(selectEditingUi) && editable) || inCanvas
   useEffect(() => {
     const swiper = swiperRef.current
     if (!swiper) return

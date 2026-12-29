@@ -1,6 +1,7 @@
 'use client'
 
 import { memo, useEffect, useRef } from 'react'
+import { useDesignCanvas } from '@/lib/designCanvas'
 import Swiper from 'swiper'
 import { A11y, Autoplay } from 'swiper/modules'
 import { gsap } from 'gsap'
@@ -38,6 +39,11 @@ interface GalleryProps {
 
 const Gallery = memo(function Gallery({ section, editable, images }: GalleryProps) {
   const viewportRef = useRef<HTMLDivElement>(null)
+  const swiperRef = useRef<Swiper | null>(null)
+  // 스튜디오 캔버스 안에서는 저절로 돌거나 끌려 넘어가지 않게 (사진을 고르거나 끌 때)
+  const inCanvas = useDesignCanvas((s) => s.active)
+  const inCanvasRef = useRef(inCanvas)
+  inCanvasRef.current = inCanvas
 
   useEffect(() => {
     if (!viewportRef.current || images.length === 0) return
@@ -75,8 +81,24 @@ const Gallery = memo(function Gallery({ section, editable, images }: GalleryProp
         },
       },
     })
-    return () => swiper.destroy(true, true)
+    swiperRef.current = swiper
+    if (inCanvasRef.current) {
+      swiper.autoplay.stop()
+      swiper.allowTouchMove = false
+    }
+    return () => {
+      swiper.destroy(true, true)
+      swiperRef.current = null
+    }
   }, [images.length])
+
+  useEffect(() => {
+    const swiper = swiperRef.current
+    if (!swiper) return
+    swiper.allowTouchMove = !inCanvas
+    if (inCanvas) swiper.autoplay.stop()
+    else swiper.autoplay.start()
+  }, [inCanvas])
 
   const repeated = Array.from({ length: REPEAT }, () => images).flat()
 

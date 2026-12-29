@@ -6,6 +6,11 @@ export type DesignDevice = 'pc' | 'tablet' | 'mobile'
 export type InspectorTab = 'content' | 'design' | 'data'
 /** 상단 화면 전환 (T-376) — 나란히는 PC · 모바일을 같이 띄운다 */
 export type DesignView = DesignDevice | 'both'
+
+/** 넓은 화면(1440px 이상)이면 목업처럼 PC · 휴대폰을 나란히, 좁으면 PC 만 (T-375 목업) */
+export const WIDE_START = 1440
+export const startView = (): DesignView =>
+  typeof window !== 'undefined' && window.innerWidth >= WIDE_START ? 'both' : 'pc'
 /** 아래 도구 막대 — 고르기 · 화면 이동 */
 export type CanvasTool = 'select' | 'hand'
 /** 오른쪽 [페이지] [디자인] (T-376) */
@@ -162,7 +167,7 @@ export const useDesignStore = create<DesignState>()((set) => ({
   selectedFrom: 'tree',
   selectedFrame: null,
   device: 'pc',
-  view: 'pc',
+  view: startView(),
   tool: 'select',
   fitVersion: 0,
   previewing: null,
@@ -261,7 +266,7 @@ export const useDesignStore = create<DesignState>()((set) => ({
       selectedFrom: 'tree',
       selectedFrame: null,
       device: 'pc',
-      view: 'pc',
+      view: startView(),
       tool: 'select',
       fitVersion: s.fitVersion + 1,
       previewing: null,
