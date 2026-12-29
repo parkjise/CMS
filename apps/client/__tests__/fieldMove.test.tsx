@@ -140,6 +140,7 @@ const rect = (left: number, top: number, width: number, height: number) =>
 
 function setup({ on = true, editable = true, field = 'main_title' }: { on?: boolean; editable?: boolean; field?: string } = {}) {
   const post = vi.fn()
+  const onSelect = vi.fn()
   render(
     <section data-section-root={SID} data-testid="section">
       <h2 data-section-id={SID} data-field="main_title">
@@ -149,7 +150,13 @@ function setup({ on = true, editable = true, field = 'main_title' }: { on?: bool
       <p data-section-id={SID} data-field="sub_copy">
         부제
       </p>
-      <FieldMoveDrag editable={editable} selected={{ sectionId: SID, field }} adminOrigin={ADMIN} post={post} />
+      <FieldMoveDrag
+        editable={editable}
+        selected={{ sectionId: SID, field }}
+        adminOrigin={ADMIN}
+        post={post}
+        onSelect={onSelect}
+      />
     </section>,
   )
   const title = screen.getByText('제목')
@@ -165,7 +172,7 @@ function setup({ on = true, editable = true, field = 'main_title' }: { on?: bool
       )
     })
   if (on) send('on')
-  return { post, title, send, moveTo: (r: DOMRect) => (current = r) }
+  return { post, onSelect, title, send, moveTo: (r: DOMRect) => (current = r) }
 }
 
 describe('FieldMoveDrag', () => {
@@ -246,8 +253,26 @@ describe('FieldMoveDrag', () => {
     expect(JSON.parse(post.mock.calls.at(-1)?.[0].value)).toEqual({ x: 10, y: 0, device: 'mobile' })
   })
 
-  it('켜지 않은 템플릿 · 보기 전용 · 고르지 않은 글 · 사진은 끌지 않는다', () => {
-    for (const opts of [{ on: false }, { editable: false }, { field: 'sub_copy' }, { field: 'hero_image_url' }]) {
+  it('고르지 않은 글도 바로 잡아 끈다 — 끈 글을 고르고, 손 뗀 뒤 click 은 아래를 고르지 않는다', () => {
+    const { post, onSelect, title } = setup({ field: 'sub_copy' })
+    fireEvent.pointerDown(title, { button: 0, clientX: 150, clientY: 120 })
+    act(() => {
+      fireEvent.pointerMove(document, { clientX: 200, clientY: 120 })
+    })
+    fireEvent.pointerUp(document)
+    expect(onSelect).toHaveBeenCalledWith({ sectionId: SID, field: 'main_title' })
+    expect(post).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'move', sectionId: SID, field: 'main_title' }),
+    )
+    const below = vi.fn()
+    document.addEventListener('click', below)
+    fireEvent.click(screen.getByTestId('section'))
+    expect(below).not.toHaveBeenCalled()
+    document.removeEventListener('click', below)
+  })
+
+  it('켜지 않은 템플릿 · 보기 전용 · 사진은 끌지 않는다', () => {
+    for (const opts of [{ on: false }, { editable: false }, { field: 'hero_image_url' }]) {
       const { post, title } = setup(opts)
       const el = opts.field === 'hero_image_url' ? screen.getByLabelText('사진') : title
       fireEvent.pointerDown(el, { button: 0, clientX: 150, clientY: 120 })
@@ -255,8 +280,7 @@ describe('FieldMoveDrag', () => {
         fireEvent.pointerMove(document, { clientX: 200, clientY: 120 })
       })
       fireEvent.pointerUp(document)
-      // 고른 글이 부제면 화살표는 부제를 옮긴다 — 나머지는 화살표도 안 된다
-      if (opts.field !== 'sub_copy') fireEvent.keyDown(document, { key: 'ArrowRight' })
+      fireEvent.keyDown(document, { key: 'ArrowRight' })
       expect(post).not.toHaveBeenCalled()
       cleanup()
     }

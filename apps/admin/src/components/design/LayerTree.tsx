@@ -21,6 +21,9 @@ import {
   Type,
   Blocks,
   Lock,
+  Image as ImageIcon,
+  List,
+  Link2,
 } from 'lucide-react'
 import { toast } from '@cms/ui'
 import { useCanEdit } from '@/hooks/useCanEdit'
@@ -372,12 +375,35 @@ function WidgetItem({ node, depth, selection, onSelect }: WidgetItemProps) {
   const selected = isSelected(selection, own)
   return (
     <li role="treeitem" aria-selected={selected} className={`flex ${indentClass(depth)}`}>
-      <button type="button" onClick={() => onSelect(own)} className={rowClass(selected)}>
-        <Type className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden />
-        <span className="truncate">{node.label}</span>
+      <button
+        type="button"
+        onClick={() => onSelect(own)}
+        className={rowClass(selected)}
+        aria-label={node.label}
+      >
+        <WidgetIcon type={node.type} />
+        {/* 목업처럼 실제 내용을 앞에, 칸 이름은 오른쪽에 작게 — 내용이 비면 칸 이름만 */}
+        {/* 목록은 이름 · 개수, 나머지는 실제 내용 · 칸 이름 */}
+        {(() => {
+          const main = node.type === 'list' || !node.preview ? node.label : node.preview
+          const side = node.type === 'list' ? node.preview : node.preview ? node.label : ''
+          return (
+            <>
+              <span className="min-w-0 flex-1 truncate text-left" title={main}>
+                {main}
+              </span>
+              {side && <span className="ml-2 shrink-0 text-[11px] text-slate-400">{side}</span>}
+            </>
+          )
+        })()}
       </button>
     </li>
   )
+}
+
+const WidgetIcon = ({ type }: { type: WidgetNode['type'] }) => {
+  const Icon = { text: Type, image: ImageIcon, list: List, link: Link2 }[type]
+  return <Icon className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden />
 }
 
 type MenuAction = 'up' | 'down' | 'indent' | 'outdent' | 'duplicate' | 'delete'

@@ -44,6 +44,18 @@ interface CanvasFrameProps {
 // 미리보기 주소가 지났다는 알림이 이어져도 새 주소는 이 간격보다 자주 받지 않는다
 const RETRY_GAP_MS = 5000
 
+/** 캔버스 안에서 옮길 주소 — 같은 홈페이지 안 경로만 보낸다 */
+export const canvasPath = (url: string): string => {
+  try {
+    const u = new URL(url)
+    return `${u.pathname}${u.search}`
+  } catch {
+    return ''
+  }
+}
+/** 미리보기 열쇠(10분)가 끝나기 전에 새로 받는 간격 */
+const PREVIEW_RENEW_MS = 8 * 60 * 1000
+
 const DEVICE_NAME: Record<DesignDevice, string> = { pc: 'PC', tablet: '태블릿', mobile: '모바일' }
 
 /** 글자를 치는 곳 — 캔버스 단축키(V · H · Space · 확대)를 쓰지 않는다 */
@@ -127,25 +139,62 @@ export function CanvasFrame({ pageId, pageKey, pageTitle, sections }: CanvasFram
     [area.width, area.height],
   )
 
+  // src 는 iframe 을 처음 연 주소 — 바뀌면 캔버스를 처음부터 다시 불러온다.
+  // latest 는 지금 쓸 주소(새 미리보기 열쇠) — iframe 은 그대로 두고 안에서 조용히 옮긴다
   const [src, setSrc] = useState<string | null>(null)
+  const [latest, setLatest] = useState<string | null>(null)
   const [failed, setFailed] = useState(false)
   const lastRequest = useRef(0)
 
-  const load = useCallback(async () => {
+  const request = useCallback(async () => {
     lastRequest.current = Date.now()
+    const { token, page_key } = await requestPreview(pageId)
+    return buildDesignCanvasUrl(tenantSlug, token, page_key)
+  }, [requestPreview, pageId, tenantSlug])
+
+  const load = useCallback(async () => {
     try {
-      const { token, page_key } = await requestPreview(pageId)
+      const url = await request()
       setFailed(false)
-      setSrc(buildDesignCanvasUrl(tenantSlug, token, page_key))
+      setSrc(url)
+      setLatest(url)
     } catch {
       setFailed(true)
     }
-  }, [requestPreview, pageId, tenantSlug])
+  }, [request])
 
-  // 처음 · 저장한 뒤마다 새 주소로 다시 그린다
+  // 처음 · 페이지를 바꿨을 때 · 저장에 실패했을 때만 처음부터 다시 그린다
   useEffect(() => {
     void load()
   }, [load, canvasVersion])
+
+  // 새 열쇠로 조용히 — 미리보기 열쇠에는 그때의 초안이 담겨 있어 저장한 뒤에도 새로 받는다.
+  // 잇달아 저장하면 마지막에 받은 것만 쓴다
+  const renewSeq = useRef(0)
+  const renew = useCallback(() => {
+    const seq = ++renewSeq.current
+    request()
+      .then((url) => {
+        if (seq === renewSeq.current) setLatest(url)
+      })
+      .catch(() => undefined)
+  }, [request])
+
+  // 저장한 뒤 — 캔버스를 다시 불러오지 않고 안에서 저장된 값으로 (보던 자리 · 고른 칸 그대로)
+  const canvasRefresh = useDesignStore((s) => s.canvasRefresh)
+  const seenRefresh = useRef(canvasRefresh)
+  useEffect(() => {
+    if (canvasRefresh === seenRefresh.current) return
+    seenRefresh.current = canvasRefresh
+    if (src) renew()
+  }, [canvasRefresh, src, renew])
+
+  // 미리보기 열쇠는 10분이면 끝난다 — 끝나기 전에 새 열쇠로 조용히 바꾼다
+  useEffect(() => {
+    if (!src) return
+    const timer = window.setInterval(renew, PREVIEW_RENEW_MS)
+    return () => window.clearInterval(timer)
+  }, [src, renew])
 
   // 모양 카드에 마우스를 올린 동안 그 모양으로 (T-388b) — 잠깐 멈췄을 때만 다시 그린다
   const lookPreview = useDesignStore((s) => s.lookPreview)
@@ -155,7 +204,7 @@ export function CanvasFrame({ pageId, pageKey, pageTitle, sections }: CanvasFram
     const timer = window.setTimeout(() => setShownPreview(lookPreview), LOOK_PREVIEW_DELAY_MS)
     return () => window.clearTimeout(timer)
   }, [lookPreview])
-  const frameSrc = src && shownPreview ? withLookParam(src, shownPreview) : src
+  const frameSrc = latest && shownPreview ? withLookParam(latest, shownPreview) : latest
 
   const onExpired = useCallback(() => {
     if (Date.now() - lastRequest.current > RETRY_GAP_MS) void load()
@@ -297,11 +346,13 @@ export function CanvasFrame({ pageId, pageKey, pageTitle, sections }: CanvasFram
                 </button>
                 <DesignFrame
                   device={d}
-                  src={frameSrc ?? src}
+                  src={src}
+                  liveSrc={frameSrc ?? src}
                   pageId={pageId}
                   title={`${pageTitle} 편집 화면${many ? ` (${DEVICE_NAME[d]})` : ''}`}
                   sections={sections}
                   current={many && device === d}
+                  zoom={camera.zoom}
                   onExpired={onExpired}
                 />
               </div>
@@ -388,12 +439,17 @@ export function CanvasFrame({ pageId, pageKey, pageTitle, sections }: CanvasFram
 
 interface DesignFrameProps {
   device: DesignDevice
+  /** iframe 을 연 주소 — 바뀌면 처음부터 다시 불러온다 */
   src: string
+  /** 지금 보여 줄 주소(새 열쇠 · 모양 미리 보기) — 다르면 iframe 안에서 조용히 옮긴다 */
+  liveSrc: string
   pageId: string
   title: string
   sections: DraftSection[]
   /** 나란히 볼 때 지금 고치는 화면 */
   current: boolean
+  /** 캔버스 확대 비율 — 홈페이지가 선택 이름표를 같은 크기로 그리게 알린다 */
+  zoom: number
   onExpired: () => void
 }
 
@@ -402,7 +458,7 @@ interface DesignFrameProps {
  * 고칠 수 있는 계정이면 캔버스에 알려 두 번 눌러 고치게 한다 (T-270) — 글자는 바로 저장,
  * 사진 · 버튼은 바꾸기 창. 저장에 실패하면 캔버스를 다시 그려 저장된 값으로 되돌린다.
  */
-function DesignFrame({ device, src, pageId, title, sections, current, onExpired }: DesignFrameProps) {
+function DesignFrame({ device, src, liveSrc, pageId, title, sections, current, zoom, onExpired }: DesignFrameProps) {
   const selection = useDesignStore((s) => s.selection)
   const selectedFrom = useDesignStore((s) => s.selectedFrom)
   const selectedFrame = useDesignStore((s) => s.selectedFrame)
@@ -410,6 +466,7 @@ function DesignFrame({ device, src, pageId, title, sections, current, onExpired 
   const setDevice = useDesignStore((s) => s.setDevice)
   const view = useDesignStore((s) => s.view)
   const reloadCanvas = useDesignStore((s) => s.reloadCanvas)
+  const remountCanvas = useDesignStore((s) => s.remountCanvas)
   const openDialog = useDesignStore((s) => s.openDialog)
   const canEdit = useCanEdit()
   const { apply } = useDesignSession(pageId)
@@ -425,7 +482,7 @@ function DesignFrame({ device, src, pageId, title, sections, current, onExpired 
     onSaved: reloadCanvas,
     onError: () => {
       toast.error('위치를 저장하지 못했어요. 다시 시도해 주세요.')
-      reloadCanvas()
+      remountCanvas()
     },
   })
   // 글 · 버튼 끌어 옮기기 (T-384a) — 켠 템플릿(올리바 먼저)에서, 고칠 수 있는 계정만
@@ -443,10 +500,28 @@ function DesignFrame({ device, src, pageId, title, sections, current, onExpired 
   // 새 주소면 다시 준비를 기다린다
   useEffect(() => setReady(false), [src])
 
+
   const post = useCallback((msg: ReturnType<typeof designMessage>) => {
     const origin = clientOrigin()
     if (origin) frameRef.current?.contentWindow?.postMessage(msg, origin)
   }, [])
+
+  // 확대 비율 — 선택 이름표 · 손잡이가 줄여 봐도 같은 크기로 (목업)
+  useEffect(() => {
+    if (ready) post(designMessage('zoom', null, null, { value: String(Math.round(zoom * 1000) / 1000) }))
+  }, [ready, zoom, post])
+
+  // 새 열쇠 · 모양 미리 보기 — 캔버스를 다시 불러오지 않고 안에서 그 주소로 옮긴다
+  // (보던 자리 · 고른 칸 · 열어 둔 슬라이드가 그대로)
+  const shownSrc = useRef(src)
+  useEffect(() => {
+    shownSrc.current = src
+  }, [src])
+  useEffect(() => {
+    if (!ready || liveSrc === shownSrc.current) return
+    shownSrc.current = liveSrc
+    post(designMessage('refresh', null, null, { value: canvasPath(liveSrc) }))
+  }, [ready, liveSrc, post])
 
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
@@ -507,7 +582,7 @@ function DesignFrame({ device, src, pageId, title, sections, current, onExpired 
         const moved = parseMove(msg.value)
         if (!movableRef.current || !section || !moved || !isMovableField(section, msg.field)) {
           toast.info('이 칸은 옮길 수 없어요. 연결한 콘텐츠 · 게시판 글은 제자리에 둬요.')
-          reloadCanvas()
+          remountCanvas()
         } else {
           if (view === 'both') setDevice(device)
           const before = section.style ?? {}
@@ -530,7 +605,7 @@ function DesignFrame({ device, src, pageId, title, sections, current, onExpired 
         const section = sectionsRef.current.find((s) => s.id === msg.sectionId)
         const placed = parsePlace(msg.value)
         if (!movableRef.current || !section || !placed || !isPlacedSection(section)) {
-          reloadCanvas()
+          remountCanvas()
         } else {
           if (view === 'both') setDevice(device)
           const before = section.style ?? {}
@@ -571,7 +646,7 @@ function DesignFrame({ device, src, pageId, title, sections, current, onExpired 
           : null
         if (!op) {
           toast.error('고친 칸을 찾지 못했어요. 화면을 새로 불러올게요.')
-          reloadCanvas()
+          remountCanvas()
           return
         }
         // 캔버스에 이미 보이는 글자 — 저장 뒤 다시 그리지 않는다 (자동저장, T-271)
@@ -582,7 +657,7 @@ function DesignFrame({ device, src, pageId, title, sections, current, onExpired 
     }
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
-  }, [select, setDevice, view, device, canEdit, openDialog, apply, reloadCanvas, onExpired, changeFloating, changePopup])
+  }, [select, setDevice, view, device, canEdit, openDialog, apply, reloadCanvas, remountCanvas, onExpired, changeFloating, changePopup])
 
   // 디자인 탭 값은 저장 전에도 캔버스에 바로 (T-272) — 준비되면 전부, 그 뒤엔 바뀐 섹션만
   const postedStyles = useRef(new Map<string, string>())

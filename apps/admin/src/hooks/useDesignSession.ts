@@ -61,8 +61,8 @@ async function flushOnce(queryClient: QueryClient, pageId: string): Promise<void
     session.saveFailed(
       error instanceof SaveError ? error.message : pickErrorMessage(error, '저장하지 못했어요.'),
     )
-    // 서버 값과 어긋났을 수 있다 — 캔버스는 저장된 값으로
-    useDesignStore.getState().reloadCanvas()
+    // 서버 값과 어긋났을 수 있다 — 캔버스에서 직접 고친 글자까지 저장된 값으로 (처음부터 다시)
+    useDesignStore.getState().remountCanvas()
     return
   }
   useDesignSessionStore.getState().saveSucceeded()

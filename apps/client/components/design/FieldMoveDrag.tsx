@@ -1,17 +1,19 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { type DesignMessage, type DesignTarget, designMessage, editKindOf, parseDesignMessage } from '@/lib/designBridge'
+import { type DesignMessage, type DesignTarget, designMessage, editKindOf, parseDesignMessage, sameTarget } from '@/lib/designBridge'
 import { DRAG_THRESHOLD, overlapsOther } from '@/lib/floatingDrag'
 import { type Guide, isMobileWidth, parseTranslate, placeMove, type Rect } from '@/lib/fieldMove'
 
 interface Props {
   /** 관리자가 고칠 수 있다고 알렸는지 (mode 'edit') */
   editable: boolean
-  /** 고른 글 — 고른 글만 끌린다 (누르기 · 두 번 눌러 고치기와 섞이지 않게) */
+  /** 고른 글 — 끌기는 조금 움직인 뒤에만 시작해 누르기 · 두 번 눌러 고치기와 섞이지 않는다 */
   selected: DesignTarget | null
   adminOrigin: string | null
   post: (msg: DesignMessage) => void
+  /** 고르지 않은 글을 끌었을 때 — 캔버스 선택을 그 글로 (관리자에게도 알린다) */
+  onSelect?: (target: DesignTarget) => void
 }
 
 interface Dragging {
@@ -72,7 +74,9 @@ const deviceNow = (): 'pc' | 'mobile' => (isMobileWidth(document.documentElement
  * 끄는 동안 옮긴 거리를 보여 주고, 놓으면 거리를 관리자에 보내 초안에 저장한다.
  * 화살표 1px · Shift 10px. 사진은 옮기지 않는다.
  */
-export function FieldMoveDrag({ editable, selected, adminOrigin, post }: Props) {
+export function FieldMoveDrag({ editable, selected, adminOrigin, post, onSelect }: Props) {
+  const onSelectRef = useRef(onSelect)
+  onSelectRef.current = onSelect
   const [on, setOn] = useState(false)
   const [view, setView] = useState<{ box: Rect; x: number; y: number; guides: Guide[]; overlap: boolean } | null>(null)
   const selectedRef = useRef(selected)
@@ -112,13 +116,16 @@ export function FieldMoveDrag({ editable, selected, adminOrigin, post }: Props) 
     }
 
     const onDown = (e: PointerEvent) => {
-      const target = selectedRef.current
-      if (e.button !== 0 || !target?.field) return
+      if (e.button !== 0) return
       const el = (e.target as Element | null)?.closest<HTMLElement>('[data-field][data-section-id]')
       // 섹션 위에 얹은 요소 안 글은 상자째 옮긴다 (PlacedDrag, T-384b)
       if (!el || el.closest('[data-design-editing], [data-placed]')) return
-      if (el.getAttribute('data-section-id') !== target.sectionId || el.getAttribute('data-field') !== target.field) return
       if (editKindOf(el)?.kind === 'image') return
+      // 먼저 고르지 않아도 바로 잡아 끈다 (목업 — 피그마처럼). 끌고 나면 그 글을 고른다
+      const sectionId = el.getAttribute('data-section-id')
+      const field = el.getAttribute('data-field')
+      if (!sectionId || !field) return
+      const target: DesignTarget = { sectionId, field }
       const ready = prepare(el, target)
       if (!ready) return
       drag = { el, target, px: e.clientX, py: e.clientY, ...ready, moved: false, last: ready.start }
@@ -150,7 +157,14 @@ export function FieldMoveDrag({ editable, selected, adminOrigin, post }: Props) 
       if (!done?.moved) return
       document.documentElement.style.removeProperty('user-select')
       setView(null)
-      // 끈 뒤 따라오는 click 은 고르기만 — 링크 · 버튼은 캔버스에서 원래 막혀 있다
+      // 손을 뗄 때 따라오는 click 이 아래쪽(섹션)을 고르지 않게 한 번 막고, 끈 글을 고른다
+      const swallow = (ev: MouseEvent) => {
+        ev.preventDefault()
+        ev.stopPropagation()
+      }
+      window.addEventListener('click', swallow, { capture: true, once: true })
+      window.setTimeout(() => window.removeEventListener('click', swallow, true), 300)
+      if (!sameTarget(selectedRef.current, done.target)) onSelectRef.current?.(done.target)
       send(done.target, done.last.x, done.last.y)
     }
 

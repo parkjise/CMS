@@ -30,7 +30,7 @@ import { ChromeLookPicker } from '@/components/design/ChromeLookPicker'
 import { SaveDesignButton } from '@/components/design/SaveDesignButton'
 import { BoundItemPanel } from '@/components/design/BoundItemPanel'
 import { BoardPostsNotice } from '@/components/design/BoardPostsNotice'
-import { fieldLabel } from '@/lib/fieldLabels'
+import { pathLabel } from '@/lib/fieldPath'
 import { PageSettingsPanel } from '@/components/design/PageSettingsPanel'
 import { type InspectorTab, type PendingMove, useDesignStore } from '@/stores/designStore'
 
@@ -55,6 +55,7 @@ const TABS: { key: InspectorTab; label: string }[] = [
 export function InspectorPanel({ page, sections }: InspectorPanelProps) {
   const tab = useDesignStore((s) => s.tab)
   const setTab = useDesignStore((s) => s.setTab)
+  const exactField = useDesignStore((s) => s.exactField)
   const rightView = useDesignStore((s) => s.rightView)
   const setRightView = useDesignStore((s) => s.setRightView)
   const selection = useDesignStore((s) => s.selection)
@@ -173,7 +174,12 @@ export function InspectorPanel({ page, sections }: InspectorPanelProps) {
                   <SectionContent
                     key={section.id}
                     section={section}
-                    field={selection.field}
+                    field={
+                      // 목록 안 칸까지 (slides.1.copy_primary) — 캔버스에서 고른 그 칸으로 찾아간다
+                      exactField && selection.field && exactField.startsWith(`${selection.field}.`)
+                        ? exactField
+                        : selection.field
+                    }
                     pageId={page.id}
                   />
                 )}
@@ -261,12 +267,27 @@ function SectionContent({ section, field, pageId }: SectionContentProps) {
   // 고른 위젯 칸으로 — 폼마다 칸 이름이 달라 찾을 수 있을 때만
   useEffect(() => {
     if (!field || !sectionQuery.data) return
-    const key = escapeCss(field)
-    const input = formRef.current?.querySelector<HTMLElement>(
-      `[name="${key}"], #${key}, [data-field="${key}"]`
+    // 목록 안 칸(slides.1.copy_primary)이면 그 칸 → 그 항목 → 목록 순서로 찾는다
+    const parts = field.split('.')
+    let target: HTMLElement | null = null
+    for (let n = parts.length; n > 0 && !target; n -= 1) {
+      const key = escapeCss(parts.slice(0, n).join('.'))
+      target =
+        formRef.current?.querySelector<HTMLElement>(
+          `[name="${key}"], #${key}, [data-field="${key}"]`
+        ) ?? null
+    }
+    if (!target) return
+    target.scrollIntoView?.({ block: 'center' })
+    // 입력칸으로 커서를 옮기지 않는다 — 캔버스에서 두 번 눌러 고치거나 끄는 중에
+    // 키보드가 오른쪽 칸으로 빠지면 친 글자가 엉뚱한 칸에 들어간다
+    // 어느 칸인지 잠깐 표시
+    target.classList.add('ring-2', 'ring-blue-400', 'rounded-md')
+    const timer = window.setTimeout(
+      () => target?.classList.remove('ring-2', 'ring-blue-400', 'rounded-md'),
+      1600
     )
-    input?.scrollIntoView?.({ block: 'center' })
-    input?.focus({ preventScroll: true })
+    return () => window.clearTimeout(timer)
   }, [field, sectionQuery.data])
 
   const handleSubmit = async (settings: SettingUpdate[]) => {
@@ -341,7 +362,7 @@ function SectionContent({ section, field, pageId }: SectionContentProps) {
         <p className="text-xs text-slate-500">{sectionTypeLabel(section.section_type)}</p>
         {field && (
           <p className="mt-2 inline-block rounded bg-blue-50 px-2 py-0.5 text-xs text-blue-700">
-            선택한 요소: {fieldLabel(field)}
+            선택한 요소: {pathLabel(field)}
           </p>
         )}
       </div>

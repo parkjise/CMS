@@ -46,6 +46,10 @@ export type DesignMessageType =
   | 'text'
   // 관리자 → 캔버스: 확인 필요 블록 노란 테두리 (value = 섹션 id 목록 JSON, T-396b)
   | 'review'
+  // 관리자 → 캔버스: 다시 불러오지 않고 저장된 값으로 바꾸기 (value 가 있으면 그 경로로 조용히 옮긴다 — 새 열쇠 · 모양 미리 보기)
+  | 'refresh'
+  // 관리자 → 캔버스: 지금 확대 비율 (value = 0.34 같은 수) — 선택 이름표 · 손잡이를 화면에서 같은 크기로
+  | 'zoom'
 
 export interface DesignMessage {
   source: typeof DESIGN_SOURCE
@@ -81,6 +85,8 @@ const TYPES: ReadonlySet<string> = new Set([
   'place',
   'text',
   'review',
+  'refresh',
+  'zoom',
 ])
 
 /** 고친 글자 최대 길이 — 서버 목록 칸 한도(20000)와 같게, 넘으면 받지 않는다 */
@@ -194,12 +200,57 @@ export const sameTarget = (a: DesignTarget | null, b: DesignTarget | null): bool
  * 캔버스를 품을 수 있는 곳 (CSP frame-ancestors) — 자기 자신과 관리자 주소만.
  * next.config 의 미리보기 `design=1` 응답 헤더에 쓴다.
  */
-export function designFrameAncestors(adminUrl = process.env.NEXT_PUBLIC_ADMIN_URL): string {
-  const admin = originOf(adminUrl)
-  return `frame-ancestors 'self'${admin ? ` ${admin}` : ''}`
+export function designFrameAncestors(
+  adminUrl = process.env.NEXT_PUBLIC_ADMIN_URL,
+  extra = process.env.NEXT_PUBLIC_DESIGN_ADMIN_ORIGINS,
+): string {
+  const admins = designAdminOrigins(adminUrl, extra)
+  return `frame-ancestors 'self'${admins.map((a) => ` ${a}`).join('')}`
+}
+
+/**
+ * 캔버스와 신호를 주고받아도 되는 관리자 주소들 — 기본 관리자 주소 + 쉼표로 적은 추가 주소.
+ * 내 컴퓨터 관리자와 배포한 관리자(깃허브 페이지)를 함께 쓸 때 둘 다 넣는다.
+ */
+export function designAdminOrigins(
+  adminUrl: string | undefined = process.env.NEXT_PUBLIC_ADMIN_URL,
+  extra: string | undefined = process.env.NEXT_PUBLIC_DESIGN_ADMIN_ORIGINS,
+): string[] {
+  const all = [adminUrl, ...(extra ?? '').split(',')].map((u) => originOf(u?.trim()))
+  return [...new Set(all.filter((o): o is string => o !== null))]
+}
+
+/**
+ * 이 캔버스를 품은 관리자 주소 — 허용 목록에 있을 때만 그 주소, 아니면 기본 관리자 주소.
+ * 목록 밖 주소로는 신호를 보내지도 받지도 않는다.
+ */
+export function pickAdminOrigin(allowed: string[], parent: string | null): string | null {
+  if (parent && allowed.includes(parent)) return parent
+  return allowed[0] ?? null
+}
+
+/** 부모 창(관리자)의 주소 — 크롬 · 사파리는 ancestorOrigins, 그 밖은 referrer */
+export function parentOrigin(): string | null {
+  if (typeof window === 'undefined') return null
+  const ancestors = window.location.ancestorOrigins
+  if (ancestors && ancestors.length > 0) return ancestors[0]
+  return originOf(document.referrer)
 }
 
 export type CanvasEditKind = 'text' | 'image' | 'link'
+
+/**
+ * 누른 자리 아래에 깔린 사진 칸 — 메인 슬라이드처럼 사진 위에 덮개 · 글이 얹혀 있어
+ * 두 번 눌러도 사진까지 닿지 않을 때 (글 칸을 누른 경우는 쓰지 않는다)
+ */
+export function imageAt(doc: Document, x: number, y: number): Element | null {
+  if (typeof doc.elementsFromPoint !== 'function') return null
+  return (
+    doc
+      .elementsFromPoint(x, y)
+      .find((el) => el.matches('[data-editable="image"][data-field][data-section-id]')) ?? null
+  )
+}
 
 /**
  * 두 번 눌렀을 때 고칠 것 (T-270) — 사진 칸은 사진 바꾸기, 버튼 · 링크 안은 링크 고치기,
@@ -332,6 +383,32 @@ export function lockedAreaOf(el: Element | null): { kind: LockedArea; el: Elemen
   if (!area) return null
   if (area.closest('[data-section-id], [data-section-wrapper], [data-section-root]')) return null
   return { kind: area.tagName === 'FOOTER' ? 'footer' : 'header', el: area }
+}
+
+/** 캔버스에서 고른 고정 영역 이름표 (목업의 '잠김') */
+export const LOCKED_NAME: Record<LockedArea, string> = {
+  header: '상단 메뉴(GNB) · 잠김',
+  footer: '하단 정보 · 잠김',
+}
+
+/**
+ * 조용히 옮길 경로 — 같은 홈페이지 안 경로만 (/slug?draft=… ). 다른 사이트 주소 · // 로 시작하는 주소는 받지 않는다
+ */
+export function safeCanvasPath(value: string | null | undefined): string | null {
+  if (!value || value.length > 2000) return null
+  if (!value.startsWith('/') || value.startsWith('//') || value.includes('\\')) return null
+  return value
+}
+
+/** 고른 요소 이름표 — 목업처럼 '텍스트 · 이미지 · 버튼 · 섹션' */
+export function targetKindLabel(el: Element | null, field: string | null): string {
+  if (!field) return '섹션'
+  if (!el) return '요소'
+  if (el.matches('[data-editable="image"], img')) return '이미지'
+  if (el.matches('[data-editable="link"], a, button') || el.closest('a, button')) return '버튼'
+  if (el.getAttribute('data-field') !== field) return '목록'
+  if (/^H[1-6]$/.test(el.tagName)) return '제목'
+  return '텍스트'
 }
 
 export const LOCKED_LABEL: Record<LockedArea, string> = {

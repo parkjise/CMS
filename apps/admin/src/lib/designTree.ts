@@ -1,6 +1,7 @@
 import type { DraftSection } from '@/hooks/usePageDraft'
 import { BASIC_SHAPE_KEYS } from '@/lib/basicBlock'
 import { fieldLabel } from '@/lib/fieldLabels'
+import { isImageKey } from '@/components/content/forms/listValue'
 
 /**
  * 디자인 편집기 계층 트리 (T-269, 페이지 기획서 PM-03) — 페이지 → 섹션 → 위젯.
@@ -20,7 +21,11 @@ export interface WidgetNode {
   kind: 'widget'
   sectionId: string
   field: string
+  /** 칸 이름 (제목 · 배경 사진) */
   label: string
+  /** 레이어에 보일 실제 내용 — 글 앞부분 · 사진 파일 이름 · 목록 개수 (목업처럼) */
+  preview: string
+  type: 'text' | 'image' | 'list' | 'link'
 }
 
 export interface SectionNode {
@@ -43,7 +48,54 @@ const widgetsOf = (section: DraftSection): WidgetNode[] =>
       sectionId: section.id,
       field: s.field_key,
       label: fieldLabel(s.field_key),
+      ...widgetPreview(s.field_key, s.field_value),
     }))
+
+const PREVIEW_MAX = 28
+const LINK_KEY = /(^|_)(url|link|href)$/
+
+/** 레이어 한 줄에 보일 내용 (T-375 목업) — 글은 앞부분, 사진은 파일 이름, 목록은 개수 */
+export function widgetPreview(
+  key: string,
+  value: string | null,
+): { preview: string; type: WidgetNode['type'] } {
+  const raw = (value ?? '').trim()
+  if (raw.startsWith('[')) {
+    try {
+      const list = JSON.parse(raw) as unknown
+      if (Array.isArray(list)) return { preview: `${list.length}개`, type: 'list' }
+    } catch {
+      // 목록이 아니면 글로
+    }
+  }
+  if (isImageKey(key)) {
+    const name = raw.split('?')[0].split('/').pop() ?? ''
+    return { preview: name, type: 'image' }
+  }
+  if (LINK_KEY.test(key)) return { preview: raw, type: 'link' }
+  // 노드 JSON(글 편집기) · 태그는 글자만
+  let text = raw
+  if (raw.startsWith('{')) {
+    const words: string[] = []
+    try {
+      const walk = (n: unknown) => {
+        if (!n || typeof n !== 'object') return
+        const node = n as { text?: unknown; content?: unknown }
+        if (typeof node.text === 'string') words.push(node.text)
+        if (Array.isArray(node.content)) node.content.forEach(walk)
+      }
+      walk(JSON.parse(raw))
+      text = words.join(' ')
+    } catch {
+      text = raw
+    }
+  }
+  text = text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
+  return {
+    preview: text.length > PREVIEW_MAX ? `${text.slice(0, PREVIEW_MAX)}…` : text,
+    type: 'text',
+  }
+}
 
 /** 섹션 목록 → 트리. 상위가 이 페이지에 없으면(지운 섹션 등) 맨 위로, 순서는 받은 순서(화면 순서) */
 export function buildDesignTree(sections: DraftSection[]): SectionNode[] {

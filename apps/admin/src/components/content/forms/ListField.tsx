@@ -14,7 +14,13 @@ type Scalar = string | number | boolean | null
 const LONG_TEXT = new Set(['description', 'text', 'body', 'message', 'answer', 'career'])
 
 const emptyLike = (v: unknown): unknown =>
-  typeof v === 'boolean' ? false : Array.isArray(v) ? [] : v !== null && typeof v === 'object' ? {} : ''
+  typeof v === 'boolean'
+    ? false
+    : Array.isArray(v)
+      ? []
+      : v !== null && typeof v === 'object'
+        ? {}
+        : ''
 
 interface ListFieldProps {
   field: string
@@ -63,13 +69,24 @@ export function ListField({ field, value, onChange, sectionId, extraKeys = [] }:
       </legend>
       <ol className="space-y-3">
         {list.map((item, i) => (
-          <li key={i} className="rounded-md border border-slate-100 bg-slate-50 p-3" aria-label={`${label} ${i + 1}`}>
+          <li
+            key={i}
+            className="rounded-md border border-slate-100 bg-slate-50 p-3"
+            aria-label={`${label} ${i + 1}`}
+            data-field={`${field}.${i}`}
+          >
             <div className="mb-2 flex items-center justify-between">
               <span className="text-xs font-semibold text-slate-600">
                 {label} {i + 1}
               </span>
               <div className="flex gap-1">
-                <Button type="button" variant="ghost" aria-label={`${label} ${i + 1} 위로`} disabled={i === 0} onClick={() => move(i, -1)}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  aria-label={`${label} ${i + 1} 위로`}
+                  disabled={i === 0}
+                  onClick={() => move(i, -1)}
+                >
                   <ArrowUp className="h-4 w-4" />
                 </Button>
                 <Button
@@ -81,7 +98,12 @@ export function ListField({ field, value, onChange, sectionId, extraKeys = [] }:
                 >
                   <ArrowDown className="h-4 w-4" />
                 </Button>
-                <Button type="button" variant="ghost" aria-label={`${label} ${i + 1} 삭제`} onClick={() => remove(i)}>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  aria-label={`${label} ${i + 1} 삭제`}
+                  onClick={() => remove(i)}
+                >
                   <Trash2 className="h-4 w-4 text-rose-500" />
                 </Button>
               </div>
@@ -90,21 +112,25 @@ export function ListField({ field, value, onChange, sectionId, extraKeys = [] }:
               <Input
                 aria-label={`${label} ${i + 1} 내용`}
                 value={item}
-                onChange={(e) => emit((list as string[]).map((v, j) => (j === i ? e.target.value : v)))}
+                onChange={(e) =>
+                  emit((list as string[]).map((v, j) => (j === i ? e.target.value : v)))
+                }
               />
             ) : (
               <div className="grid gap-3 md:grid-cols-2">
                 {keys.map((key) => (
-                  <ItemField
-                    key={key}
-                    name={key}
-                    value={(item as Item)[key]}
-                    sectionId={sectionId}
-                    prefix={`${label} ${i + 1}`}
-                    onChange={(v) =>
-                      emit((list as Item[]).map((it, j) => (j === i ? { ...it, [key]: v } : it)))
-                    }
-                  />
+                  // 캔버스에서 고른 칸(slides.1.title)으로 찾아가는 자리 (InspectorPanel)
+                  <div key={key} data-field={`${field}.${i}.${key}`} className="min-w-0">
+                    <ItemField
+                      name={key}
+                      value={(item as Item)[key]}
+                      sectionId={sectionId}
+                      prefix={`${label} ${i + 1}`}
+                      onChange={(v) =>
+                        emit((list as Item[]).map((it, j) => (j === i ? { ...it, [key]: v } : it)))
+                      }
+                    />
+                  </div>
                 ))}
               </div>
             )}
@@ -132,7 +158,12 @@ function ItemField({ name, value, sectionId, prefix, onChange }: ItemFieldProps)
   if (typeof value === 'boolean') {
     return (
       <label className="flex items-center gap-2 text-sm text-slate-700">
-        <input type="checkbox" checked={value} aria-label={aria} onChange={(e) => onChange(e.target.checked)} />
+        <input
+          type="checkbox"
+          checked={value}
+          aria-label={aria}
+          onChange={(e) => onChange(e.target.checked)}
+        />
         {label}
       </label>
     )
@@ -160,7 +191,13 @@ function ItemField({ name, value, sectionId, prefix, onChange }: ItemFieldProps)
   if (isImageKey(name)) {
     return (
       <div className="md:col-span-2">
-        <ImageUploadField label={`${prefix} ${label}`} context="gallery" sectionId={sectionId} value={text} onChange={onChange} />
+        <ImageUploadField
+          label={`${prefix} ${label}`}
+          context="gallery"
+          sectionId={sectionId}
+          value={text}
+          onChange={onChange}
+        />
       </div>
     )
   }
@@ -168,14 +205,25 @@ function ItemField({ name, value, sectionId, prefix, onChange }: ItemFieldProps)
     return (
       <div className="md:col-span-2">
         <FormField label={label}>
-          <Textarea aria-label={aria} rows={3} value={text} onChange={(e) => onChange(e.target.value)} />
+          <Textarea
+            aria-label={aria}
+            rows={3}
+            value={text}
+            onChange={(e) => onChange(e.target.value)}
+          />
         </FormField>
       </div>
     )
   }
   return (
     <FormField label={label}>
-      <Input aria-label={aria} value={text} onChange={(e) => onChange(typeof value === 'number' ? Number(e.target.value) : e.target.value)} />
+      <Input
+        aria-label={aria}
+        value={text}
+        onChange={(e) =>
+          onChange(typeof value === 'number' ? Number(e.target.value) : e.target.value)
+        }
+      />
     </FormField>
   )
 }

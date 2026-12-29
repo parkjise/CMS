@@ -2,7 +2,9 @@ import { act, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DesignBridge } from '@/components/design/DesignBridge'
 import {
+  designAdminOrigins,
   designFrameAncestors,
+  pickAdminOrigin,
   designKeyOf,
   designMessage,
   editKindOf,
@@ -90,6 +92,19 @@ describe('designBridge 도우미 (T-269)', () => {
     expect(designFrameAncestors(`${ADMIN}/x`)).toBe(`frame-ancestors 'self' ${ADMIN}`)
     expect(designFrameAncestors('')).toBe("frame-ancestors 'self'")
   })
+
+  it('관리자 주소 여러 개 — 내 컴퓨터 · 배포 관리자 둘 다 허용, 목록 밖은 기본 주소로', () => {
+    const extra = ' https://owner.github.io/CMS/admin/ , nope, http://admin.test:3001'
+    const all = designAdminOrigins(`${ADMIN}/x`, extra)
+    expect(all).toEqual([ADMIN, 'https://owner.github.io'])
+    expect(designFrameAncestors(`${ADMIN}/x`, extra)).toBe(
+      `frame-ancestors 'self' ${ADMIN} https://owner.github.io`,
+    )
+    expect(pickAdminOrigin(all, 'https://owner.github.io')).toBe('https://owner.github.io')
+    expect(pickAdminOrigin(all, 'https://evil.test')).toBe(ADMIN)
+    expect(pickAdminOrigin(all, null)).toBe(ADMIN)
+    expect(pickAdminOrigin([], 'https://owner.github.io')).toBeNull()
+  })
 })
 
 describe('DesignBridge 캔버스 (T-269)', () => {
@@ -120,6 +135,25 @@ describe('DesignBridge 캔버스 (T-269)', () => {
       document.querySelector('h2')!.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))
     })
     expect(postMessage).toHaveBeenLastCalledWith(designMessage('select', 's1', 'main_title'), ADMIN)
+  })
+
+  it('배포 관리자 주소도 — 허용한 주소마다 보내고, 목록 밖 주소의 신호는 무시한다', () => {
+    vi.stubEnv('NEXT_PUBLIC_DESIGN_ADMIN_ORIGINS', 'https://owner.github.io')
+    render(<DesignBridge adminUrl={`${ADMIN}/admin`} />)
+    expect(postMessage).toHaveBeenCalledWith(designMessage('ready'), ADMIN)
+    expect(postMessage).toHaveBeenCalledWith(designMessage('ready'), 'https://owner.github.io')
+
+    const scroll = vi.fn()
+    Element.prototype.scrollIntoView = scroll
+    const select = (origin: string) =>
+      act(() => {
+        window.dispatchEvent(new MessageEvent('message', { origin, data: designMessage('select', 's2') }))
+      })
+    select('https://evil.test')
+    expect(scroll).not.toHaveBeenCalled()
+    select('https://owner.github.io')
+    expect(scroll).toHaveBeenCalled()
+    vi.unstubAllEnvs()
   })
 
   it('폼 제출도 막는다', () => {

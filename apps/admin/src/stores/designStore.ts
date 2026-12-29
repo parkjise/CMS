@@ -6,6 +6,11 @@ export type DesignDevice = 'pc' | 'tablet' | 'mobile'
 export type InspectorTab = 'content' | 'design' | 'data'
 /** 상단 화면 전환 (T-376) — 나란히는 PC · 모바일을 같이 띄운다 */
 export type DesignView = DesignDevice | 'both'
+
+/** 넓은 화면(1440px 이상)이면 목업처럼 PC · 휴대폰을 나란히, 좁으면 PC 만 (T-375 목업) */
+export const WIDE_START = 1440
+export const startView = (): DesignView =>
+  typeof window !== 'undefined' && window.innerWidth >= WIDE_START ? 'both' : 'pc'
 /** 아래 도구 막대 — 고르기 · 화면 이동 */
 export type CanvasTool = 'select' | 'hand'
 /** 오른쪽 [페이지] [디자인] (T-376) */
@@ -94,6 +99,8 @@ interface DesignState {
   tab: InspectorTab
   /** 캔버스 다시 그리기 — 저장한 뒤 새 미리보기 주소로 */
   canvasVersion: number
+  /** 캔버스를 다시 불러오지 않고 저장된 값으로 조용히 바꾸기 — 늘 때마다 한 번 */
+  canvasRefresh: number
   dialog: CanvasDialog | null
   /** 편집기 단축키 처리 (T-271) — 캔버스 안에서 누른 키도 여기로 */
   keyHandler: ((command: string) => void) | null
@@ -132,7 +139,10 @@ interface DesignState {
   /** 기다리던 이동을 한다 — 입력은 버린다 */
   confirmMove: () => void
   cancelMove: () => void
+  /** 저장한 값으로 캔버스 맞추기 — 화면은 그대로 두고 내용만 바꾼다 (보던 자리 · 선택 유지) */
   reloadCanvas: () => void
+  /** 캔버스를 처음부터 다시 불러오기 — 저장 실패처럼 캔버스 글자가 서버와 어긋났을 때만 */
+  remountCanvas: () => void
   reset: () => void
 }
 
@@ -162,7 +172,7 @@ export const useDesignStore = create<DesignState>()((set) => ({
   selectedFrom: 'tree',
   selectedFrame: null,
   device: 'pc',
-  view: 'pc',
+  view: startView(),
   tool: 'select',
   fitVersion: 0,
   previewing: null,
@@ -196,6 +206,7 @@ export const useDesignStore = create<DesignState>()((set) => ({
   openLeftPanel: (leftPanel) => set({ leftPanel }),
   tab: 'content',
   canvasVersion: 0,
+  canvasRefresh: 0,
   dialog: null,
   keyHandler: null,
   setKeyHandler: (keyHandler) => set({ keyHandler }),
@@ -252,7 +263,8 @@ export const useDesignStore = create<DesignState>()((set) => ({
       formDirty: false,
     })),
   cancelMove: () => set({ pendingMove: null }),
-  reloadCanvas: () => set((s) => ({ canvasVersion: s.canvasVersion + 1 })),
+  reloadCanvas: () => set((s) => ({ canvasRefresh: s.canvasRefresh + 1 })),
+  remountCanvas: () => set((s) => ({ canvasVersion: s.canvasVersion + 1 })),
   reset: () =>
     set((s) => ({
       selection: PAGE_SELECTION,
@@ -261,13 +273,14 @@ export const useDesignStore = create<DesignState>()((set) => ({
       selectedFrom: 'tree',
       selectedFrame: null,
       device: 'pc',
-      view: 'pc',
+      view: startView(),
       tool: 'select',
       fitVersion: s.fitVersion + 1,
       previewing: null,
       rightView: 'page',
       tab: 'content',
       canvasVersion: 0,
+      canvasRefresh: 0,
       dialog: null,
       deleteRequest: null,
       formDirty: false,

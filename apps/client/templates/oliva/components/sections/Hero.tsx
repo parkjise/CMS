@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useDesignCanvas } from '@/lib/designCanvas'
 import { getJson } from '@/lib/sectionSettings'
 import { selectEditingUi, useEditStore } from '@/lib/editStore'
 import type { CodeSectionProps } from '../../../shared/contracts'
@@ -30,7 +31,9 @@ export function Hero({ section, editable }: CodeSectionProps) {
   const [current, setCurrent] = useState(0)
   const [paused, setPaused] = useState(false)
   const [popupOpen, setPopupOpen] = useState(false)
-  const isEditing = useEditStore(selectEditingUi)
+  // 스튜디오 캔버스 안에서는 저절로 넘기지 않는다 — 고르려던 글이 바뀌지 않게
+  const inCanvas = useDesignCanvas((s) => s.active)
+  const isEditing = useEditStore(selectEditingUi) || inCanvas
   const count = slides.length
   const index = count ? current % count : 0
 

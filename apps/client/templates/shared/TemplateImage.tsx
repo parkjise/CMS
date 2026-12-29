@@ -143,6 +143,20 @@ export function ImageEditButtons({
   )
 }
 
+/** 사진 칸 경로 — 한 칸이면 칸 이름, 목록 안이면 slides.1.image_url */
+export const imagePath = (t: Target): string =>
+  isList(t) ? (t.key ? `${t.field}.${t.index}.${t.key}` : '') : t.field
+
+/**
+ * 캔버스가 알아보는 사진 칸 표시 — 글 칸(TemplateText)처럼 늘 단다.
+ * editable 은 '사진 변경' 버튼을 어디 그릴지라(슬라이드는 아래 한 곳) 표시와는 따로다.
+ */
+export function imageWidgetAttrs(section: PublicSection, target: Target) {
+  const path = imagePath(target)
+  if (!path) return {}
+  return { 'data-section-id': section.id, 'data-field': path, 'data-editable': 'image' }
+}
+
 /**
  * 코드형 템플릿 사진 (T-125-B) — 방문자 화면은 ResponsiveImg 그대로(목업 마크업 · 최적화 유지),
  * 저장 전 바꾼 사진은 바로 보여 주고, 편집 모드에서는 '사진 변경' 버튼을 함께 그린다.
@@ -169,7 +183,15 @@ export function TemplateImage({
   return (
     <>
       {pc.url ? (
-        <ResponsiveImg src={pc.url} mobileSrc={mobileUrl || undefined} sizes={sizes} maxWidth={maxWidth} {...imgProps} />
+        <ResponsiveImg
+          src={pc.url}
+          mobileSrc={mobileUrl || undefined}
+          sizes={sizes}
+          maxWidth={maxWidth}
+          {...imgProps}
+          // 스튜디오 캔버스에서 누르면 이 사진을 고르고, 두 번 누르면 바꾸기 창 (T-270 — 글 칸과 같은 표시)
+          {...imageWidgetAttrs(section, targets.pc)}
+        />
       ) : (
         placeholder && (
           <span className={['tpl-image-empty', imgProps.className].filter(Boolean).join(' ')} role="img" aria-label="이미지 없음">
