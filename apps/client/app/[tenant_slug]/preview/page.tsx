@@ -15,6 +15,7 @@ import { Navbar } from '@/components/layout/Navbar'
 import { Footer } from '@/components/layout/Footer'
 import { PreviewBanner } from '@/components/preview/PreviewBanner'
 import { DesignBridge } from '@/components/design/DesignBridge'
+import { BoardMode } from '@/components/design/BoardMode'
 import { parseLookPreviews, withLookPreviews } from '@/lib/lookPreview'
 import { PreviewDeviceFrame, PreviewDeviceSwitch } from '@/components/preview/PreviewDevices'
 import { previewDevice } from '@/lib/previewDevice'
@@ -45,6 +46,10 @@ type PreviewQuery = {
   v?: string
   /** 모양 미리 보기 (T-388b) — 편집기 캔버스에서만, `블록 id:모양` · `header:모양` · `footer:모양` */
   look?: string
+  /** 디자인 판 모드 (T-405a) — design=1 과 함께일 때만, 멈춘 그림 · 칸 자리 보내기 */
+  board?: string
+  /** 판 화면 높이 (T-405a) — 화면 높이 단위를 이 값으로 고정, 없으면 PC 900 · 휴대폰 844 */
+  vh?: string
 }
 
 // 미리보기는 검색엔진 색인 대상이 아니다.
@@ -77,7 +82,7 @@ export default async function TemplatePreviewPage({ params, searchParams }: Prop
 }
 
 async function previewContent(tenant_slug: string, query: PreviewQuery) {
-  const { tpl, draft, content, page, id, q, p, c, design, plan, v, look } = query
+  const { tpl, draft, content, page, id, q, p, c, design, plan, v, look, board, vh } = query
   if (plan) {
     return (
       <TransitionPreview
@@ -101,6 +106,8 @@ async function previewContent(tenant_slug: string, query: PreviewQuery) {
         query={{ q, p, c }}
         design={design === '1'}
         look={design === '1' ? look : undefined}
+        board={design === '1' && board === '1'}
+        viewport={vh}
       />
   }
 
@@ -247,15 +254,35 @@ interface DraftProps {
   query: { q?: string; p?: string; c?: string }
   design?: boolean
   look?: string
+  board?: boolean
+  viewport?: string
 }
 
 /** 저장하지 않은 섹션 설정을 덮어 지금 템플릿으로 그린다 (T-206). 토큰은 10분 */
-async function SectionDraftPreview({ tenantSlug, token, pageKey, detailId, query, design, look }: DraftProps) {
+async function SectionDraftPreview({
+  tenantSlug,
+  token,
+  pageKey,
+  detailId,
+  query,
+  design,
+  look,
+  board,
+  viewport,
+}: DraftProps) {
   const fetched = await fetchSectionDraft(tenantSlug, token)
   // 스튜디오에서 모양 카드에 마우스를 올린 동안만 — 저장하지 않는다 (T-388b)
   const draftSite = fetched ? withLookPreviews(fetched, parseLookPreviews(look)) : fetched
   // 편집기 캔버스는 배너 대신 선택 연결 (T-269)
-  const banner = design ? <DesignBridge /> : <PreviewBanner draft />
+  // 디자인 판(T-405a)은 같은 연결에 판 모드를 더한다
+  const banner = design ? (
+    <>
+      <DesignBridge />
+      {board && <BoardMode viewport={viewport} />}
+    </>
+  ) : (
+    <PreviewBanner draft />
+  )
   if (!draftSite) {
     return (
       <>
@@ -288,7 +315,7 @@ async function SectionDraftPreview({ tenantSlug, token, pageKey, detailId, query
           pageKey={key}
           preview
           contentSource="tenant"
-          previewQuery={`draft=${encodeURIComponent(token)}${design ? '&design=1' : ''}`}
+          previewQuery={`draft=${encodeURIComponent(token)}${design ? '&design=1' : ''}${board ? '&board=1' : ''}`}
           draftToken={token}
           detailId={detailId}
           query={query}
