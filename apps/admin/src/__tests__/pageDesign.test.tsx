@@ -493,24 +493,39 @@ describe('디자인 편집기 화면 (T-269, PM-03)', () => {
     now.mockRestore()
   })
 
-  it('모양 카드에 마우스를 멈추면 그 모양으로 다시 그리고 띠, 떼면 원래대로 (T-388b)', async () => {
+  it('모양 카드에 마우스를 멈추면 그 모양으로 캔버스 안에서 바꾸고 띠, 떼면 원래대로 (T-388b)', async () => {
     renderAt('/admin/pages/about/design')
     const frame = await canvas()
-    const base = frame.getAttribute('src')
+    const base = frame.getAttribute('src')!
+    const post = vi.spyOn(frame.contentWindow!, 'postMessage')
+    fromCanvas(frame, designMessage('ready'))
+    const path = (url: string) => {
+      const u = new URL(url)
+      return `${u.pathname}${u.search}`
+    }
     act(() => useDesignStore.getState().setLookPreview({ target: 'hero', look: 'split', label: '글 · 사진' }))
+    // 캔버스는 다시 불러오지 않고(주소 그대로) 안에서 그 모양 주소로 옮긴다
     await waitFor(() =>
-      expect(screen.getByTitle('회사 소개 편집 화면')).toHaveAttribute('src', `${base}&look=hero%3Asplit`)
+      expect(post).toHaveBeenCalledWith(
+        designMessage('refresh', null, null, { value: path(`${base}&look=hero%3Asplit`) }),
+        CLIENT
+      )
     )
+    expect(screen.getByTitle('회사 소개 편집 화면')).toHaveAttribute('src', base)
     expect(screen.getByText(/미리 보는 중/)).toHaveTextContent('미리 보는 중: 글 · 사진 — 마우스를 떼면 원래대로 돌아가요')
     act(() => useDesignStore.getState().setLookPreview(null))
-    await waitFor(() => expect(screen.getByTitle('회사 소개 편집 화면')).toHaveAttribute('src', base))
+    await waitFor(() =>
+      expect(post).toHaveBeenLastCalledWith(designMessage('refresh', null, null, { value: path(base) }), CLIENT)
+    )
     expect(screen.queryByText(/미리 보는 중/)).toBeNull()
   })
 
-  it('콘텐츠를 저장하면 캔버스를 새 미리보기로 다시 그린다', async () => {
+  it('콘텐츠를 저장하면 캔버스를 다시 불러오지 않고 안에서 바꾼다', async () => {
     const user = userEvent.setup()
     renderAt('/admin/pages/about/design')
-    await canvas()
+    const frame = await canvas()
+    const post = vi.spyOn(frame.contentWindow!, 'postMessage')
+    fromCanvas(frame, designMessage('ready'))
     await user.click(within(screen.getByRole('tree')).getByRole('button', { name: /^메인 배너$/ }))
     await screen.findByDisplayValue('안녕하세요')
     await user.click(screen.getByRole('button', { name: /저장/ }))
@@ -520,9 +535,14 @@ describe('디자인 편집기 화면 (T-269, PM-03)', () => {
       )
     )
     expect(requests).toEqual([{ method: 'PATCH', url: '/v1/sections/hero' }])
+    // 다시 불러오지 않고 새 열쇠(저장된 값) 주소로 안에서 옮긴다 (보던 자리 그대로)
     await waitFor(() =>
-      expect(screen.getByTitle('회사 소개 편집 화면').getAttribute('src')).toContain('draft=tok2')
+      expect(post).toHaveBeenCalledWith(
+        designMessage('refresh', null, null, { value: '/hana/preview?draft=tok2&page=about&design=1' }),
+        CLIENT
+      )
     )
+    expect(screen.getByTitle('회사 소개 편집 화면').getAttribute('src')).toContain('draft=tok1')
   })
 
   it('숨긴 섹션은 안내, 디자인 · 데이터 연결 탭', async () => {
@@ -2477,6 +2497,7 @@ describe('블록 사이 ＋ · 잠긴 영역 · 깜빡임 (T-378a)', () => {
   it('캔버스 ＋ — 그 자리 안내로 창을 열고, 넣은 블록을 그 자리로 옮겨 고른 뒤 깜빡인다', async () => {
     const user = userEvent.setup()
     const frame = await ready()
+    const post = vi.spyOn(frame.contentWindow!, 'postMessage')
     fromCanvas(frame, designMessage('insert', 'hero'))
     const dialog = await screen.findByRole('dialog')
     expect(within(dialog).getByTestId('add-place')).toHaveTextContent('‘메인 배너’ 아래에 넣어요.')
@@ -2494,10 +2515,13 @@ describe('블록 사이 ＋ · 잠긴 영역 · 깜빡임 (T-378a)', () => {
     expect(useDesignSessionStore.getState().past).toHaveLength(0)
     expect(useDesignStore.getState().flashRequest?.id).toBe('fresh')
 
-    // 다시 그린 캔버스가 준비되면 깜빡임을 보낸다
-    const again = await canvas()
-    const post = vi.spyOn(again.contentWindow!, 'postMessage')
-    fromCanvas(again, designMessage('ready'))
+    // 캔버스는 다시 불러오지 않고 안에서 바꾼 뒤 그 블록으로 깜빡인다
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'refresh', value: expect.stringContaining('draft=tok2') }),
+        CLIENT
+      )
+    )
     await waitFor(() => expect(post).toHaveBeenCalledWith(designMessage('flash', 'fresh'), CLIENT))
   })
 

@@ -32,6 +32,8 @@ export type DesignMessageType =
   | 'text'
   // 관리자 → 캔버스: 확인 필요 블록 노란 테두리 (value = 섹션 id 목록 JSON, T-396b)
   | 'review'
+  // 관리자 → 캔버스: 다시 불러오지 않고 저장된 값으로 바꾸기 (value 가 있으면 그 경로로 조용히 옮긴다 — 새 열쇠 · 모양 미리 보기)
+  | 'refresh'
 
 export interface DesignMessage {
   source: typeof DESIGN_SOURCE
@@ -64,6 +66,7 @@ const TYPES: ReadonlySet<string> = new Set([
   'place',
   'text',
   'review',
+  'refresh',
 ])
 
 export const MAX_EDIT_VALUE = 20000
