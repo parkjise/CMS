@@ -3231,6 +3231,24 @@
   #app *, #anim *, #pgFly, #pgFly *, .fgtPop { scrollbar-width: thin; scrollbar-color: transparent transparent; }
   #app *:hover, #anim *:hover, #pgFly:hover, #pgFly *:hover { scrollbar-color: rgba(0, 0, 0, 0.22) transparent; }
   #app *:active, #anim *:active { scrollbar-color: rgba(0, 0, 0, 0.4) transparent; }
+
+  /* ── 링크 ── */
+  .linkBadge { position: absolute; z-index: 6; display: flex; align-items: center; gap: 4px; height: 20px; padding: 0 6px; border-radius: 10px; background: #fff; color: #0d99ff; font: 600 11px Pretendard Variable, sans-serif; box-shadow: 0 0 0 1px rgba(13,153,255,.35), 0 1px 3px rgba(0,0,0,.12); white-space: nowrap; pointer-events: auto; cursor: default; margin-left: -4px; }
+  .linkBadge span { display: none; color: #1e1e1e; font-weight: 500; }
+  .linkBadge:hover span { display: inline; }
+  .linkBadge.gone { color: #b45309; background: #fffbeb; box-shadow: 0 0 0 1px #f59e0b; }
+  .ilink { text-decoration: underline; text-decoration-color: #0d99ff; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  .ilink.gone { text-decoration-color: #f59e0b; }
+  .fg-warn { margin-top: 6px; padding: 6px 8px; border-radius: 5px; background: #fffbeb; color: #92400e; font-size: 11px; line-height: 1.45; }
+  .fg-linkTo { margin-top: 8px; padding: 6px 8px; border-radius: 5px; background: #f5f5f5; color: #5c5c5c; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #ilBar { position: fixed; z-index: 140; display: none; align-items: center; gap: 8px; padding: 4px; border-radius: 8px; background: #1e1e1e; color: #fff; font-size: 12px; box-shadow: 0 6px 20px rgba(0,0,0,.3); }
+  #ilBar.on { display: flex; }
+  #ilBar > button { height: 26px; padding: 0 10px; border-radius: 5px; background: #0d99ff; color: #fff; font-weight: 600; }
+  #ilBar > span { color: #b3b3b3; padding-right: 6px; }
+  #ilBar .ilf { display: grid; gap: 6px; padding: 6px; width: 260px; }
+  #ilBar .ilf select { height: 28px; border-radius: 5px; background: #2c2c2c; color: #fff; border: 1px solid #444; font-size: 12px; padding: 0 6px; }
+  #ilBar .ilf button { height: 26px; padding: 0 10px; border-radius: 5px; background: #383838; color: #fff; }
+  #ilBar .ilf button.ok { background: #0d99ff; font-weight: 600; }
   /* 페이지 설정 창 */
   #pgFly { border-radius: 8px !important; font-size: 12px; box-shadow: 0 0 0 1px rgba(0,0,0,.06), 0 10px 30px rgba(0,0,0,.18) !important; border: 0 !important; }
   #pgFly > div:first-child { height: 40px !important; }
@@ -3422,7 +3440,7 @@
 
   // ── 같은 칸 · 되돌리기 ─────────────────────────────
   const twins = (dev, si, n) => { const out = []; for (const d of ['pc', 'mobile']) { if (d === dev) continue; const s = BOARD[pageKey()][d].sections.find((x) => x.id === B(dev).sections[si].id); const t = s && n.field && s.nodes.find((m) => m.field === n.field && (m.slide ?? null) === (n.slide ?? null)); if (t) out.push(t) } return out }
-  const SHARED = new Set(['text', 'color', 'weight', 'italic', 'underline', 'family', 'align', 'local', 'hidden', 'bg', 'radius', 'fit', 'shade', 'changed', 'ls', 'mt', 'mr', 'mb', 'ml', 'pt', 'pr', 'pb', 'pl', 'opacity', 'anim', 'tbg', 'tbgOp', 'tradius', 'border', 'href', 'tstyle', 'cstyle', 'hov', 'ratio'])
+  const SHARED = new Set(['text', 'color', 'weight', 'italic', 'underline', 'family', 'align', 'local', 'hidden', 'bg', 'radius', 'fit', 'shade', 'changed', 'ls', 'mt', 'mr', 'mb', 'ml', 'pt', 'pr', 'pb', 'pl', 'opacity', 'anim', 'tbg', 'tbgOp', 'tradius', 'border', 'href', 'link', 'links', 'tstyle', 'cstyle', 'hov', 'ratio'])
   const snapshot = () => JSON.stringify({ b: BOARD[pageKey()], c: COMMON, st: STYLES })
   let pending = null
   const begin = () => { if (!pending) pending = snapshot() }
@@ -3567,6 +3585,8 @@
       const tb = n.tbg ? `background:${rgba(n.tbg, n.tbgOp ?? 100)};border-radius:${n.tradius || 0}px;` : ''
       h = `<div class="n ${n.type}" ${a} style="${st}${tb}${oneLine ? 'white-space:nowrap;' : ''}font:${font(n)};color:${n.color};text-align:${n.align === 'start' ? 'left' : n.align};letter-spacing:${n.ls};text-transform:${n.transform || 'none'};${n.underline ? 'text-decoration:underline;' : ''}">${esc(n.text)}</div>`
     }
+    for (const x of n.links || []) { const e1 = esc(x.text); h = h.replace(new RegExp(`(>[^<]*?)${e1.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`), `$1<span class="ilink${isGone(x.link) ? ' gone' : ''}">${e1}</span>`) }
+    const lk = linkOf(n); if ((lk || n.fixedLink) && !n.bgPhoto) h += `<div class="linkBadge${isGone(lk) ? ' gone' : ''}" style="left:${p.x - 2}px;top:${p.y - 2}px;transform:translate(-100%,0) scale(${1 / S.cam.z});transform-origin:100% 0">${isGone(lk) ? '⚠' : n.fixedLink ? '🔒' : '🔗'}<span>${esc(n.fixedLink || linkText(lk))}</span></div>`
     return h + badge(p.x + p.w, p.y - 2, n.anim) + (n.hov ? `<div class="animBadge" style="left:${p.x + p.w}px;top:${p.y + p.h + 2}px;transform:translate(-100%,0) scale(${1 / S.cam.z});transform-origin:100% 0;background:#0d99ff">↖ 올리면 바뀜</div>` : '')
   }
   const cardHtml = (dev, si, s) => {
@@ -3750,6 +3770,63 @@
   const pfx = () => (PAGEFX[pageKey()] ||= { smooth: false, smoothAmt: 60, snap: false, progress: false, pcolor: '#0064ff', trans: 'none', cursor: false })
   const sceneSec = (dev, sc) => { const sn = sc.scene || { k: 'none', len: 2, to: '#0f172a' }; return sec('스크롤 장면<span class="newTag">새로</span>', `<div class="fg-row one">${selIn('scene', sn.k, SCENES.map(([k, t]) => [k, t]))}</div>${['pin', 'horizontal', 'zoomout'].includes(sn.k) ? `<div class="fg-lb" style="margin-top:6px">얼마나 머물까요</div><div class="fg-range"><input type="range" min="1" max="5" data-set="scene.len" data-num="1" value="${sn.len}"><label class="fg-in"><input type="number" data-set="scene.len" data-num="1" value="${sn.len}"><span class="u">화면</span></label></div>` : ''}${sn.k === 'bgchange' ? `<div class="fg-lb">바뀔 색</div>${fill('scene.to', sn.to, null, null)}` : ''}<p class="fg-note" style="margin-top:6px">${{ none: '스크롤해도 그냥 지나가요.', pin: '섹션이 화면에 멈춰 있는 동안 안의 글 · 카드가 하나씩 바뀌어요.', horizontal: '아래로 스크롤하면 카드 · 사진이 옆으로 흘러가요.', zoomout: '섹션이 커지며 사라지고 다음 섹션이 나와요.', bgchange: '이 섹션에 들어오면 배경색이 부드럽게 바뀌어요.', reveal: '글이 아래에서 한 줄씩 올라와요.', count: '숫자가 0 에서 목표까지 올라가요.' }[sn.k]}</p><button type="button" class="fg-btn" data-act="sceneOpen" style="margin-top:6px">${I.play}<span>페이지 전체 장면 보기</span></button>`) }
   const pageMotionSec = () => { const f = pfx(); return sec('페이지 전체 움직임<span class="newTag">새로</span>', `${tog('pf.smooth', f.smooth, '부드러운 스크롤')}${f.smooth ? `<div class="fg-range"><input type="range" min="10" max="100" data-set="pf.smoothAmt" data-num="1" value="${f.smoothAmt}"><label class="fg-in"><input type="number" data-set="pf.smoothAmt" data-num="1" value="${f.smoothAmt}"><span class="u">%</span></label></div>` : ''}${tog('pf.snap', f.snap, '한 화면씩 넘기기 (섹션마다 멈춤)')}${tog('pf.progress', f.progress, '위에 스크롤 진행 막대')}${f.progress ? fill('pf.pcolor', f.pcolor, null, null, { pal: false }) : ''}<div class="fg-lb" style="margin-top:6px">섹션 사이 넘어가기</div><div class="fg-row one">${seg('pf.trans', f.trans, [['none', '그냥'], ['fade', '서서히'], ['stack', '겹쳐 올라오기'], ['scale', '작아지며']])}</div><button type="button" class="fg-btn blue" data-act="sceneOpen" style="margin-top:10px">${I.play}<span>스크롤 장면 편집기 열기</span></button><p class="fg-note" style="margin-top:6px">섹션마다 스크롤 장면을 정하고, 페이지 전체가 스크롤에 맞춰 어떻게 움직이는지 한 번에 봐요.</p>`) }
+  // ── 링크 ─────────────────────────────────────────
+  const SITE_PAGES = (() => { const d = document.createElement('div'); d.innerHTML = P.left[pageKey()]?.pages || P.left.home.pages || ''; const out = []; for (const li of d.querySelectorAll('li')) { const sp = [...li.querySelectorAll('span')].map((x) => x.textContent.trim()); const path = sp.find((t) => t.startsWith('/')); const name = sp.find((t) => t && !t.startsWith('/')); if (path && name && !out.some((o) => o.path === path)) out.push({ name, path, sub: !!li.closest('ul ul') }) } if (!out.some((o) => o.path === '/inquiry')) out.push({ name: '문의하기', path: '/inquiry' }); return out })()
+  const GONE_PAGES = [{ name: '2025 이벤트', path: '/event-2025' }]
+  const FILES = ['회사소개서.pdf', '제품 카탈로그.pdf', '인증서 모음.zip']
+  const POSTS = ['공지 · 2027년 설 연휴 휴무 안내', '공지 · 신규 공장 준공 소식', '뉴스 · 정밀 부품 인증 획득']
+  const LK = [['page', '내 홈페이지 페이지', '📄'], ['section', '이 페이지 섹션으로', '↓'], ['url', '다른 사이트 주소', '🌐'], ['tel', '전화 걸기', '📞'], ['mail', '이메일 보내기', '✉'], ['inquiry', '문의 창 열기', '💬'], ['file', '파일 내려받기', '📎'], ['post', '게시판 글', '📝']]
+  const linkOf = (n) => n.link || (n.type === 'button' ? { kind: 'page', page: n.href || '/inquiry' } : null)
+  const pageName = (path) => (SITE_PAGES.find((x) => x.path === path) || GONE_PAGES.find((x) => x.path === path))?.name || path
+  const isGone = (l) => l && l.kind === 'page' && !SITE_PAGES.some((x) => x.path === l.page)
+  const linkText = (l) => { if (!l) return ''; const k = LK.find((x) => x[0] === l.kind); const to = { page: `${pageName(l.page)} ${l.page}`, section: `↓ ${l.sec || '섹션'}`, url: l.url || 'https://', tel: l.tel || '전화번호', mail: l.mail || '이메일', inquiry: '문의 창', file: l.file || '파일', post: l.post || '글' }[l.kind]; return `${k ? k[2] : '🔗'} ${to}${(l.kind === 'url' || l.kind === 'file') && l.newTab ? ' · 새 탭' : ''}` }
+  const linkFields = (l, pre) => {
+    const k = l.kind
+    if (k === 'page') return `<div class="fg-row one">${selIn(pre + 'page', l.page, SITE_PAGES.map((x) => [x.path, `${x.sub ? '　└ ' : ''}${x.name}  ${x.path}`]).concat(isGone(l) ? [[l.page, `⚠ 지운 페이지 — ${pageName(l.page)}`]] : []))}</div>`
+    if (k === 'section') return `<div class="fg-row one">${selIn(pre + 'sec', l.sec || '', [['', '섹션 고르기']].concat(B('pc').sections.map((x) => [x.label, x.label])))}</div><p class="fg-note">누르면 이 페이지의 그 섹션으로 부드럽게 내려가요.</p>`
+    if (k === 'url') return `<div class="fg-row one">${txtIn(pre + 'url', l.url || 'https://', I.link)}</div>${tog(pre + 'newTab', !!l.newTab, '새 탭으로 열기')}`
+    if (k === 'tel') return `<div class="fg-row one">${txtIn(pre + 'tel', l.tel || '02-1234-5678', '📞')}</div><p class="fg-note">휴대폰에서 누르면 바로 전화가 걸려요. 비우면 사이트 정보의 대표 번호를 써요.</p>`
+    if (k === 'mail') return `<div class="fg-row one">${txtIn(pre + 'mail', l.mail || 'hello@example.com', '✉')}</div>`
+    if (k === 'inquiry') return `<p class="fg-note">페이지를 떠나지 않고 문의 창이 떠요. 받은 문의는 관리자 [문의]에 쌓여요.</p>`
+    if (k === 'file') return `<div class="fg-row one">${selIn(pre + 'file', l.file || FILES[0], FILES.map((f) => [f, f]))}</div>${tog(pre + 'newTab', !!l.newTab, '새 탭으로 열기')}<p class="fg-note">파일은 미디어에 올린 것에서 골라요.</p>`
+    if (k === 'post') return `<div class="fg-row one">${selIn(pre + 'post', l.post || POSTS[0], POSTS.map((f) => [f, f]))}</div>`
+    return ''
+  }
+  const linkSec = (n) => {
+    if (n.fixedLink) return sec('링크', `<p class="fg-note">🔒 템플릿이 정한 링크예요 — ${esc(n.fixedLink)}. 여기서는 바꿀 수 없어요.</p><button type="button" class="fg-btn" data-act="toMenu" style="margin-top:6px">${I.link}<span>메뉴 관리에서 바꾸기</span><span class="r">↗</span></button>`)
+    const l = linkOf(n)
+    const inl = (n.links || []).map((x, i) => `<div class="fg-styleRow"><span class="t">“${esc(x.text)}”</span><small style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#8c8c8c">${esc(linkText(x.link))}</small><button type="button" class="fg-iconbtn" data-act="ilinkDel:${i}" title="이 링크 빼기">${I.minus}</button></div>`).join('')
+    const inlBox = n.type === 'button' || n.type === 'image' ? '' : `<div class="fg-lb" style="margin-top:10px">글 안 링크${n.links?.length ? ` ${n.links.length}개` : ''}</div>${inl || '<p class="fg-note">글을 두 번 눌러 고칠 때 몇 글자를 고르면 [🔗 링크] 단추가 나와요.</p>'}`
+    if (!l) return sec('링크<span class="newTag">새로</span>', `<p class="fg-note">${n.type === 'image' ? '사진' : '글'} 전체에 링크가 없어요 — ＋ 로 걸어요.</p>${inlBox}`, `<button type="button" data-act="linkOn" title="링크 걸기">${I.plus}</button>`)
+    return sec('링크<span class="newTag">새로</span>', `<div class="fg-lb">누르면 어디로 갈까요</div><div class="fg-row one">${selIn('lk.kind', l.kind, LK.map(([k, t, ic]) => [k, `${ic}  ${t}`]))}</div>${linkFields(l, 'lk.')}${isGone(l) ? `<p class="fg-warn">⚠ 이 페이지는 지웠어요. 다른 페이지로 바꿔 주세요 — 그대로 두면 발행 전 검사에서 막혀요.</p>` : ''}<div class="fg-linkTo">${esc(linkText(l))}</div>${inlBox}`, n.type === 'button' ? '' : `<button type="button" data-act="linkOff" title="링크 빼기">${I.minus}</button>`)
+  }
+  const allLinks = () => { const out = []; for (const pk of Object.keys(BOARD)) { const D = BOARD[pk]?.pc; if (!D?.sections) continue; for (const [si, sc] of D.sections.entries()) for (const n of sc.nodes) { const l = linkOf(n); if (l) out.push({ pk, si, sc, n, l }); for (const x of n.links || []) out.push({ pk, si, sc, n, l: x.link, inner: x.text }) } } return out }
+  const checkPublish = () => {
+    const bad = allLinks().filter((x) => isGone(x.l))
+    if (!bad.length) return toast('발행 전 검사 — 링크 문제 없음 · 발행했어요 (목업)')
+    $('#dlgBox').innerHTML = `<h2 class="text-base font-semibold text-slate-900">발행 전에 고칠 링크 ${bad.length}개</h2><p class="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">지운 페이지로 가는 링크가 있어요. 방문자가 누르면 '없는 페이지'가 떠요.</p><ul class="space-y-1.5">${bad.map((x, i) => `<li class="flex items-center gap-2 rounded-lg border border-[#e6e6e6] px-3 py-2 text-[13px]"><span class="flex-1"><b>${esc(PAGE_NAME[x.pk] || x.pk)} · ${esc(x.sc.label)}</b><small class="block text-xs text-slate-500">“${esc(x.inner || String(x.n.text).split('\n')[0].slice(0, 24))}” → ${esc(pageName(x.l.page))} ${esc(x.l.page)}</small></span><button class="inline-flex h-7 items-center rounded-md bg-[#0d99ff] px-3 text-xs font-semibold text-white" data-fixlink="${i}">고치기</button></li>`).join('')}</ul><div class="flex justify-end gap-2"><button class="inline-flex h-8 items-center rounded-md border border-[#e6e6e6] px-3 text-sm" data-close="1">닫기</button></div>`
+    const dlg = $('#dlg'); dlg.classList.add('on')
+    dlg.onclick = (e) => { const f = e.target.closest('[data-fixlink]'); if (f) { const x = bad[Number(f.dataset.fixlink)]; dlg.classList.remove('on'); if (x.pk !== S.page) goPage(x.pk); S.device = 'pc'; S.sel = { kind: 'node', dev: 'pc', si: x.si, uid: x.n.uid }; S.tab = 'design'; render(); setTimeout(() => rightBody.querySelector('.fg-warn')?.scrollIntoView({ block: 'center' }), 50); return } if (e.target === dlg || e.target.closest('[data-close]')) dlg.classList.remove('on') }
+  }
+  // 글 일부 링크 — 고치는 중 몇 글자 고르면 작은 막대
+  const ilBar = document.createElement('div'); ilBar.id = 'ilBar'; document.body.appendChild(ilBar)
+  let ilSel = null
+  document.addEventListener('selectionchange', () => {
+    if (!S.editing || ilBar.classList.contains('form')) return
+    const sl = getSelection(); const txt = sl.toString().trim()
+    if (!txt || !sl.rangeCount || !S.editing.el.contains(sl.anchorNode) || txt.length === S.editing.el.innerText.trim().length) { ilBar.className = ''; return }
+    const r = sl.getRangeAt(0).getBoundingClientRect(); ilSel = txt
+    ilBar.innerHTML = `<button type="button" data-il="open">🔗 링크</button><span>“${esc(txt.slice(0, 16))}${txt.length > 16 ? '…' : ''}”</span>`
+    ilBar.className = 'on'; ilBar.style.left = Math.max(8, r.left) + 'px'; ilBar.style.top = Math.max(8, r.top - 40) + 'px'
+  })
+  ilBar.addEventListener('mousedown', (e) => { if (!e.target.closest('select, input')) e.preventDefault() })
+  ilBar.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-il]'); if (!b) return
+    if (b.dataset.il === 'open') { ilBar.classList.add('form'); ilBar.innerHTML = `<div class="ilf"><b>“${esc(ilSel)}” 에 링크</b><select id="ilKind">${LK.map(([k, t, ic]) => `<option value="${k}">${ic}  ${t}</option>`).join('')}</select><select id="ilPage">${SITE_PAGES.map((x) => `<option value="${esc(x.path)}">${esc(x.name)}  ${esc(x.path)}</option>`).join('')}</select><div style="display:flex;gap:6px;justify-content:flex-end"><button type="button" data-il="cancel">취소</button><button type="button" data-il="ok" class="ok">넣기</button></div></div>`; return }
+    if (b.dataset.il === 'cancel') { ilBar.className = ''; return }
+    if (b.dataset.il === 'ok') { const kind = $('#ilKind').value; const link = kind === 'page' ? { kind, page: $('#ilPage').value } : { kind }; const ed = S.editing; ilBar.className = ''; if (!ed) return; const text = ed.el.innerText.replace(/\n$/, ''); S.editing = null; ed.el.removeEventListener('keydown', onEditKey); ed.el.contentEditable = 'false'; ed.el.blur(); setNode(ed.dev, ed.si, ed.n, { text, links: [...(ed.n.links || []).filter((x) => x.text !== ilSel), { text: ilSel, link }] }); toast(`“${ilSel}” 에 링크를 걸었어요`) }
+  })
+  ilBar.addEventListener('change', (e) => { if (e.target.id === 'ilKind') $('#ilPage').style.display = e.target.value === 'page' ? '' : 'none' })
   const renderRight = () => {
     const s = S.sel
     const put = (h) => { const keep = rightBody.querySelector('.fg-scroll')?.scrollTop || 0; const same = renderRight.lastKey === JSON.stringify(s); rightBody.innerHTML = `<div class="fg-scroll fg min-h-0 flex-1 overflow-y-auto">${h}</div>`; if (same) rightBody.querySelector('.fg-scroll').scrollTop = keep; renderRight.lastKey = JSON.stringify(s) }
@@ -3786,12 +3863,12 @@
       const realName = n.changed ? String(n.local).split('/').pop() : decodeURIComponent((String(n.src).match(/url=([^&]+)/) || [, n.src])[1]).split('/').pop()
       const photo = sec('사진', `<img class="fg-thumb" src="${esc(n.local)}" alt=""><div class="fg-row"><button type="button" class="fg-btn" data-act="replace">${I.img}<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(realName)}</span><span class="r">바꾸기</span></button></div><div class="fg-row one">${seg('fit', n.fit || 'cover', [['cover', '꽉 채우기'], ['contain', '다 보이기']])}</div>`)
       if (n.bgPhoto) return put(top + sc2 + photo + sec('어둡게 덮기', `<div class="fg-range"><input type="range" min="0" max="90" data-set="shade" data-num="1" value="${n.shade ?? 45}"><label class="fg-in"><input type="number" data-set="shade" data-num="1" value="${n.shade ?? 45}"><span class="u">%</span></label></div><p class="fg-note">사진 위 글이 잘 읽히게 어둡게 덮어요.</p>`) + animBtn(n.anim))
-      return put(top + sc2 + layoutSec(n, s.dev) + photo + sec('모서리 · 테두리', `<div class="fg-row">${numIn('radiusPx', pxn(n.radius), { ic: I.rad, u: 'px', min: 0 })}${seg('iborder', n.border ? '1' : '0', [['0', '없음'], ['1', '테두리']])}</div>`) + effects(n) + spacing(n) + groupSec(s.dev, s.si, n) + hovSec(n.hov) + animBtn(n.anim))
+      return put(top + sc2 + layoutSec(n, s.dev) + photo + sec('모서리 · 테두리', `<div class="fg-row">${numIn('radiusPx', pxn(n.radius), { ic: I.rad, u: 'px', min: 0 })}${seg('iborder', n.border ? '1' : '0', [['0', '없음'], ['1', '테두리']])}</div>`) + effects(n) + linkSec(n) + spacing(n) + groupSec(s.dev, s.si, n) + hovSec(n.hov) + animBtn(n.anim))
     }
     if (n.type === 'button') {
-      return put(top + sc2 + content(n, '버튼 글') + sec('누르면 가는 곳', `<div class="fg-row one">${txtIn('href', n.href || '/inquiry', I.link)}</div>`) + layoutSec(n, s.dev) + typeSec(n, s.dev) + sec('채우기', `<div class="fg-lb">버튼 색</div>${fill('bg', n.bg, null, null, { pal: true })}<div class="fg-lb" style="margin-top:10px">글자색</div>${fill('color', effN(n, s.dev).color, null, null, { pal: false, def: 'color0' })}${savedColors('color', n)}`) + sec('모서리', `<div class="fg-row">${numIn('radiusPx', pxn(n.radius), { ic: I.rad, u: 'px', min: 0 })}<span></span></div>`) + spacing(n) + groupSec(s.dev, s.si, n) + hovSec(n.hov) + animBtn(n.anim))
+      return put(top + sc2 + content(n, '버튼 글') + linkSec(n) + layoutSec(n, s.dev) + typeSec(n, s.dev) + sec('채우기', `<div class="fg-lb">버튼 색</div>${fill('bg', n.bg, null, null, { pal: true })}<div class="fg-lb" style="margin-top:10px">글자색</div>${fill('color', effN(n, s.dev).color, null, null, { pal: false, def: 'color0' })}${savedColors('color', n)}`) + sec('모서리', `<div class="fg-row">${numIn('radiusPx', pxn(n.radius), { ic: I.rad, u: 'px', min: 0 })}<span></span></div>`) + spacing(n) + groupSec(s.dev, s.si, n) + hovSec(n.hov) + animBtn(n.anim))
     }
-    return put(top + sc2 + content(n, '내용') + layoutSec(n, s.dev) + typeSec(n, s.dev)
+    return put(top + sc2 + content(n, '내용') + linkSec(n) + layoutSec(n, s.dev) + typeSec(n, s.dev)
       + sec('채우기', `<div class="fg-lb">글자색</div>${fill('color', effN(n, s.dev).color, 'opacity', n.opacity ?? 100, { def: 'color0' })}${savedColors('color', n)}`)
       + sec('글 뒤 배경', n.tbg ? `${fill('tbg', n.tbg, 'tbgOp', n.tbgOp ?? 100, { pal: true })}<div class="fg-row" style="margin-top:8px">${numIn('tradius', n.tradius || 0, { ic: I.rad, u: 'px', min: 0, title: '모서리' })}<span></span></div><p class="fg-note">안쪽 여백을 주면 배경이 글 둘레로 넓어져요.</p>` : '<p class="fg-note">없음 — ＋ 를 누르면 글 뒤에 색을 깔아요 (안쪽 여백과 같이 쓰면 라벨처럼 보여요).</p>', n.tbg ? `<button type="button" data-act="tbgOff" title="배경 빼기">${I.minus}</button>` : `<button type="button" data-act="tbgOn" title="배경 넣기">${I.plus}</button>`)
       + spacing(n) + groupSec(s.dev, s.si, n) + animBtn(n.anim))
@@ -4149,7 +4226,7 @@
     if (drag.kind === 'resize') { const o = drag.o, c = drag.c; let { x, y, w, h } = o; if (c.includes('e')) w = Math.max(20, o.w + dx); if (c.includes('s')) h = Math.max(10, o.h + dy); if (c.includes('w')) { w = Math.max(20, o.w - dx); x = o.x + o.w - w } if (c.includes('n')) { h = Math.max(10, o.h - dy); y = o.y + o.h - h } if (drag.n.type === 'image' && drag.n.ratio !== false) { h = Math.round(w * o.h / o.w); if (c.includes('n')) y = o.y + o.h - h } Object.assign(drag.n, { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) }); drawBoards() }
   })
   addEventListener('mouseup', () => { if (!drag) return; if (drag.kind === 'pan') host.classList.remove('panning'); if (drag.kind === 'scrub') { document.body.style.cursor = ''; commit(); renderRight(); drag = null; return } if (drag.kind === 'move' && !drag.moved) pending = null; else if (drag.kind !== 'pan') commit(); S.guide = null; const wasMove = drag.kind !== 'pan'; drag = null; wasMove ? render() : drawBoards() })
-  host.addEventListener('mouseleave', () => { if (S.hover) { S.hover = null; drawBoards() } })
+  host.addEventListener('mouseleave', () => { if (S.hover && !S.editing) { S.hover = null; drawBoards() } })
   host.addEventListener('wheel', (e) => { e.preventDefault(); const r = host.getBoundingClientRect(); if (e.metaKey || e.ctrlKey) { const z = Math.min(2, Math.max(0.1, S.cam.z * Math.exp(-e.deltaY * 0.01))); const mx = e.clientX - r.left, my = e.clientY - r.top; S.cam.x = mx - ((mx - S.cam.x) * z) / S.cam.z; S.cam.y = my - ((my - S.cam.y) * z) / S.cam.z; S.cam.z = z; drawBoards() } else { S.cam.x -= e.deltaX; S.cam.y -= e.deltaY; world.style.transform = `translate(${S.cam.x}px,${S.cam.y}px) scale(${S.cam.z})` } }, { passive: false })
   document.addEventListener('click', (e) => {
     const t = e.target.closest('[data-slide]'); if (t && !t.closest('#leftSec')) { S.slide[t.dataset.sid] = Number(t.dataset.slide); S.sel = null; render(); return }
@@ -4195,6 +4272,7 @@
     if (k.startsWith('csv:') || k.startsWith('csn:') || k.startsWith('tss:')) { const id = k.slice(4); begin(); if (k[2] === 'v') STYLES.color.find((c) => c.id === id).v = v; else if (k[2] === 'n') STYLES.color.find((c) => c.id === id).name = v; else STYLES.text.find((t) => t.id === id).size = v; if (!live) commit(); drawBoards(); return }
     if (k === 'mgap') { S.mgap = v; return }
     if (k.startsWith('pf.')) { begin(); pfx()[k.slice(3)] = v; if (!live) { commit(); renderRight() } return }
+    if (k.startsWith('lk.')) { const n = selNode(); if (!n) return; const l = { ...linkOf(n) }; const f = k.slice(3); l[f] = v; if (f === 'kind') { for (const z of ['page', 'sec', 'url', 'tel', 'mail', 'file', 'post']) if (z !== 'page') delete l[z]; if (v === 'page' && !l.page) l.page = SITE_PAGES[0].path } setNode(s.dev, s.si, n, { link: l, href: l.kind === 'page' ? l.page : n.href }, { live: live && f !== 'kind', quiet: true }); if (!live || f === 'kind' || f === 'page') renderRight(); else { const to = rightBody.querySelector('.fg-linkTo'); if (to) to.textContent = linkText(l) } return }
     if (s && (k.startsWith('sl.') || k.startsWith('scene'))) {
       const id = B(s.dev).sections[s.si].id; begin()
       for (const d of ['pc', 'mobile']) { const x = BOARD[pageKey()][d].sections.find((y) => y.id === id); if (!x) continue
@@ -4240,7 +4318,7 @@
     }
   })
   rightBody.addEventListener('focusin', (e) => { const t = e.target; if ((t.tagName === 'TEXTAREA' || t.tagName === 'INPUT') && t.dataset.was == null) t.dataset.was = t.value })
-  rightBody.addEventListener('change', (e) => { const t = e.target; if (t.tagName === 'SELECT' && t.dataset.set) { applySet(t.dataset.set, t.value, false, t); return } commit(); drawBoards(); renderLeft() })
+  rightBody.addEventListener('change', (e) => { const t = e.target; if ((t.tagName === 'SELECT' || String(t.dataset.set || '').startsWith('lk.')) && t.dataset.set) { applySet(t.dataset.set, t.value, false, t); return } commit(); drawBoards(); renderLeft() })
   // 아이콘을 좌우로 끌면 숫자가 바뀐다 (피그마처럼)
   rightBody.addEventListener('mousedown', (e) => { const ic = e.target.closest('[data-scrub]'); if (!ic) return; const input = ic.parentElement.querySelector('input'); if (!input) return; e.preventDefault(); drag = { kind: 'scrub', input, sx: e.clientX, v: Number(input.value) || 0, k: input.step && Number(input.step) < 1 ? 0.1 : 1 }; document.body.style.cursor = 'ew-resize' })
   rightBody.addEventListener('click', (e) => {
@@ -4253,6 +4331,10 @@
     if (a === 'anim') return openAnim()
     if (a === 'dcopy') return copyDesign()
     if (a === 'sceneOpen') return openScene()
+    if (a === 'linkOn') { const n = selNode(); setNode(s.dev, s.si, n, { link: { kind: 'page', page: SITE_PAGES[0].path } }); return renderRight() }
+    if (a === 'linkOff') { const n = selNode(); setNode(s.dev, s.si, n, { link: null }); return renderRight() }
+    if (a.startsWith('ilinkDel:')) { const n = selNode(); const i = Number(a.split(':')[1]); setNode(s.dev, s.si, n, { links: (n.links || []).filter((_, j) => j !== i) }); return renderRight() }
+    if (a === 'toMenu') return toast('관리자 [메뉴 관리]가 새 탭으로 열려요 (목업)')
     if (a === 'animSlides') { S.animFor = 'slides'; return openAnim() }
     if (a.startsWith('sl.') && s) { const [op, i] = a.slice(3).split(':'); const sc = B(s.dev).sections[s.si]
       if (op === 'go') { S.slide[sc.id] = Number(i); return render() }
@@ -4323,6 +4405,7 @@
     const s = S.sel
     if (k === 'linkM' || k === 'linkP') { S[k] = !S[k]; return renderRight() }
     if (k.startsWith('pf.')) return applySet(k, !pfx()[k.slice(3)], false)
+    if (k === 'lk.newTab') { const n = selNode(); return applySet(k, !linkOf(n)?.newTab, false) }
     if (k.startsWith('sl.') && s) return applySet(k, !({ ...SLD(), ...(B(s.dev).sections[s.si].sl || {}) })[k.slice(3)], false)
     if (k === 'hv.shadow') { const o = hovObj(); if (!o?.hov) return; begin(); o.hov = { ...o.hov, shadow: !o.hov.shadow }; commit(); return render() }
     if (S.page === 'common') {
@@ -4385,6 +4468,10 @@
     if (k === 'history') popMenu(b, [['h1', '발행 이력'], ['h2', '버전 — 저장해 둔 모습으로 돌아가기'], ['h3', '변경 기록 보기']])
     if (k === 'publish') popMenu(b, [['p1', '예약 발행 — 날짜 · 시간 정하기'], ['p2', '발행 취소 — 바로 전 발행으로'], ['preview', '발행 전에 미리보기', '⌘P']])
     if (k === 'menu') popMenu(b, [['m1', '관리자 화면으로 돌아가기'], ['common', '공통 영역 (헤더 · 푸터)'], ['m3', '단축키 모음', '⌘ /'], ['m4', '도움말']]) })
+  header.querySelector('.fgt-blue:not(.fgt-more)')?.addEventListener('click', (e) => { e.stopPropagation(); checkPublish() }, true)
+  { const sig = BOARD.home?.pc?.sections.find((x) => x.label === '브랜드 소개')?.nodes.find((n) => n.field === 'signature_desc'); if (sig) for (const d of ['pc', 'mobile']) { const t = BOARD.home[d].sections.find((x) => x.label === '브랜드 소개')?.nodes.find((n) => n.field === 'signature_desc'); if (t) t.link = { kind: 'page', page: '/event-2025' } }
+    const ttl = BOARD.home?.pc?.sections.find((x) => x.label === '사업 분야')?.nodes.find((n) => n.field === 'description'); if (ttl) { const w = String(ttl.text).split(/[ ,]/).find((z) => z.length >= 4); if (w) for (const d of ['pc', 'mobile']) { const t = BOARD.home[d].sections.find((x) => x.label === '사업 분야')?.nodes.find((n) => n.field === 'description'); if (t) t.links = [{ text: w, link: { kind: 'page', page: '/business' } }] } }
+    for (const d of ['pc', 'mobile']) for (const n of BOARD.home?.[d]?.sections.find((x) => x.label === '공지')?.nodes || []) if (!n.field && /VIEW MORE/i.test(n.text)) n.fixedLink = '게시판 목록 /notice' }
   fit(); render(); syncUndo()
 }
 
