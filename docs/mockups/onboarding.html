@@ -31,8 +31,8 @@
   .hero { display: grid; grid-template-columns: 1.1fr 1fr; gap: 28px; padding: 44px 28px; align-items: center; }
   .hero h2 { font-size: 32px; line-height: 1.3; margin: 0 0 12px; }
   .hero p { color: var(--sub); margin: 0 0 20px; }
-  .shot { border: 1px solid var(--line); border-radius: 10px; background: linear-gradient(160deg, #e8dcc8, #c8b28c); height: 230px; position: relative; }
-  .shot .phone { position: absolute; right: -10px; bottom: -14px; width: 92px; height: 170px; border: 6px solid #24292f; border-radius: 16px; background: linear-gradient(160deg, #e8dcc8, #b89c70); }
+  .shot { border: 1px solid var(--line); border-radius: 10px; background: #f3efe6 url(onboarding-img/oliva-pc.jpg) top center / cover; height: 230px; position: relative; }
+  .shot .phone { position: absolute; right: -10px; bottom: -14px; width: 92px; height: 170px; border: 6px solid #24292f; border-radius: 16px; background: #f3efe6 url(onboarding-img/oliva-mobile.jpg) top center / cover; }
   .shot span { position: absolute; left: 14px; top: 12px; font-size: 12px; background: #fff; border-radius: 4px; padding: 1px 6px; }
   .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding: 0 28px 28px; }
   .way { border: 1px solid var(--line); border-radius: 10px; padding: 16px; background: #fff; cursor: pointer; }
@@ -60,9 +60,13 @@
   .pbar input { border: 0; border-radius: 5px; padding: 3px 8px; font: inherit; font-size: 13px; width: 150px; }
   .pbar .seg button { font: inherit; font-size: 12px; border: 1px solid #57606a; background: transparent; color: #fff; padding: 2px 10px; cursor: pointer; }
   .pbar .seg button.on { background: #fff; color: var(--ink); }
-  .demo { height: 300px; background: linear-gradient(160deg, #efe4d2, #c9ad82); display: flex; align-items: center; justify-content: center; flex-direction: column; color: #3b2b17; }
+  .demo { position: relative; background: #2b2f33; display: flex; justify-content: center; padding: 18px 0; }
+  .demo .screenImg { position: relative; width: 100%; max-width: 1000px; aspect-ratio: 1440 / 900; background: url(onboarding-img/oliva-pc.jpg) top center / cover; border-radius: 4px; overflow: hidden; }
+  .demo.mobile .screenImg { max-width: 300px; aspect-ratio: 390 / 844; background-image: url(onboarding-img/oliva-mobile.jpg); border-radius: 22px; border: 8px solid #111; }
+  .demo .brand { position: absolute; left: 4.2%; top: 6.4%; padding: 2px 10px 6px 4px; background: #f3efe6; color: #2f3a2c; font: 500 clamp(14px, 2.3vw, 30px) 'Noto Serif KR', Georgia, serif; letter-spacing: 1px; }
+  .demo.mobile .brand { left: 5%; top: 2.6%; font-size: 18px; }
   .demo h4 { font-size: 30px; margin: 0; font-family: Georgia, serif; }
-  .demo .warn { margin-top: 14px; font-size: 12.5px; background: var(--yellow-soft); border-radius: 5px; padding: 2px 10px; color: #7d4e00; }
+  .demo .warn { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); white-space: nowrap; margin-top: 14px; font-size: 12.5px; background: var(--yellow-soft); border-radius: 5px; padding: 2px 10px; color: #7d4e00; }
   .form { max-width: 440px; margin: 28px auto; padding: 0 20px 28px; }
   .picked { background: var(--brand-soft); border-radius: 8px; padding: 10px 14px; font-size: 14px; display: flex; justify-content: space-between; margin-bottom: 16px; }
   .field { margin-bottom: 12px; font-size: 14px; }
@@ -121,7 +125,7 @@
         <div class="shot"><span>올리바 디자인 · 견본</span><div class="phone"></div></div>
       </div>
       <div class="three">
-        <div class="way"><div class="pic" style="background:linear-gradient(160deg,#e8dcc8,#c8b28c)"></div><h3>완성 디자인으로</h3><p>마음에 드는 디자인을 고르고 상호 · 사진만 바꿔요.</p></div>
+        <div class="way"><div class="pic" style="background:#eee url(onboarding-img/oliva-pc.jpg) top center / cover"></div><h3>완성 디자인으로</h3><p>마음에 드는 디자인을 고르고 상호 · 사진만 바꿔요.</p></div>
         <div class="way"><div class="pic" style="background:linear-gradient(160deg,#ece6ff,#b9a6ff)"></div><h3>AI 로 만들기</h3><p>"성수동 이탈리안 식당이에요" 한 줄이면 구성안과 문구 초안을 만들어요.</p></div>
         <div class="way"><div class="pic" style="background:repeating-linear-gradient(45deg,#f6f8fa,#f6f8fa 8px,#eaeef2 8px,#eaeef2 16px)"></div><h3>빈 화면에서 직접</h3><p>블록을 하나씩 쌓아 원하는 대로 꾸며요. 필요하면 AI 도 불러요.</p></div>
       </div>
@@ -146,7 +150,7 @@
       <div class="url">mycms.uk/start</div>
       <div style="padding:26px 28px 6px"><h2 style="margin:0">어떻게 시작할까요?</h2><p class="note" style="margin-top:4px">언제든 다른 방법으로 바꿀 수 있어요. 만든 뒤에는 모두 같은 스튜디오에서 고쳐요.</p></div>
       <div class="three">
-        <div class="way" data-go="s3"><div class="pic" style="background:linear-gradient(160deg,#e8dcc8,#c8b28c)"></div><h3>완성 디자인으로</h3><p>다이나 · 올리바 · 루마 중에서 골라요 →</p></div>
+        <div class="way" data-go="s3"><div class="pic" style="background:#eee url(onboarding-img/oliva-pc.jpg) top center / cover"></div><h3>완성 디자인으로</h3><p>다이나 · 올리바 · 루마 중에서 골라요 →</p></div>
         <div class="way rec"><span class="tag">추천</span><div class="pic" style="background:linear-gradient(160deg,#ece6ff,#b9a6ff)"></div><h3>AI 로 만들기</h3>
           <div class="field" style="margin:8px 0 6px"><label>업종</label><input value="식당 · 카페"></div>
           <div class="field" style="margin:0 0 8px"><label>한 줄 소개</label><input value="성수동 작은 이탈리안 식당이에요. 메뉴와 오시는 길을 보여주고 싶어요."></div>
@@ -169,18 +173,18 @@
       <div class="url">mycms.uk/designs</div>
       <div class="chips"><button class="on">전체</button><button>식당 · 카페</button><button>병원</button><button>기업 · 사무실</button><button>숙박</button></div>
       <div class="gallery">
-        <div class="tpl"><div class="pic" style="background:linear-gradient(160deg,#dfe7f5,#7d95c4)"></div><div class="body"><h3>다이나</h3>모든 업종 · 깔끔함<br><span class="note">홈 · 소개 · 서비스 · 소식 · 문의</span><br><a class="btn sm" href="#">미리보기</a></div></div>
-        <div class="tpl"><div class="pic" style="background:linear-gradient(160deg,#e8dcc8,#c8b28c)"></div><div class="body"><h3>올리바</h3>식당 · 카페 · 따뜻함<br><span class="note">홈 · 이야기 · 메뉴 · 공간 · 오시는 길 · 예약</span><br><a class="btn sm main" href="#">미리보기</a></div></div>
-        <div class="tpl"><div class="pic" style="background:linear-gradient(160deg,#e3f3ef,#7fbfb0)"></div><div class="body"><h3>루마</h3>병원 · 깔끔함<br><span class="note">홈 · 진료 · 의료진 · 둘러보기 · 오시는 길</span><br><a class="btn sm" href="#">미리보기</a></div></div>
+        <div class="tpl"><div class="pic" style="background:#eee url(onboarding-img/dyna-pc.jpg) top center / cover"></div><div class="body"><h3>다이나</h3>모든 업종 · 깔끔함<br><span class="note">홈 · 소개 · 서비스 · 소식 · 문의</span><br><a class="btn sm" href="#">미리보기</a></div></div>
+        <div class="tpl"><div class="pic" style="background:#eee url(onboarding-img/oliva-pc.jpg) top center / cover"></div><div class="body"><h3>올리바</h3>식당 · 카페 · 따뜻함<br><span class="note">홈 · 이야기 · 메뉴 · 공간 · 오시는 길 · 예약</span><br><a class="btn sm main" href="#">미리보기</a></div></div>
+        <div class="tpl"><div class="pic" style="background:#eee url(onboarding-img/luma-pc.jpg) top center / cover"></div><div class="body"><h3>루마</h3>병원 · 깔끔함<br><span class="note">홈 · 진료 · 의료진 · 둘러보기 · 오시는 길</span><br><a class="btn sm" href="#">미리보기</a></div></div>
       </div>
       <div class="pbar">
         <a class="btn sm" href="#">← 목록으로</a>
-        <span class="seg"><button class="on">PC</button><button>휴대폰</button></span>
-        <span>상호 바꿔 보기</span><input value="올리브 키친">
+        <span class="seg" id="demoDev"><button class="on" data-dev="pc">PC</button><button data-dev="mobile">휴대폰</button></span>
+        <span>상호 바꿔 보기</span><input id="demoName" value="올리브 키친">
         <span class="sp"></span>
         <a class="btn sm main" href="#" data-go="s4" style="background:#2da44e;border-color:#2da44e">이 디자인으로 시작</a>
       </div>
-      <div class="demo"><h4>올리브 키친</h4><div>좋은 날은, 작은 식탁에서.</div><div class="warn">견본 화면이에요 — 예약 · 문의는 실제로 접수되지 않아요</div></div>
+      <div class="demo" id="demo"><div class="screenImg"><div class="brand" id="demoBrand">올리브 키친</div></div><div class="warn">견본 화면이에요 — 예약 · 문의는 실제로 접수되지 않아요</div></div>
     </div>
   </section>
 
@@ -285,6 +289,10 @@
   document.querySelectorAll('[data-go]').forEach((el) =>
     el.addEventListener('click', (e) => { e.preventDefault(); show(el.dataset.go) }),
   )
+  document.getElementById('demoName').addEventListener('input', (e) => { document.getElementById('demoBrand').textContent = e.target.value || '내 가게' })
+  document.getElementById('demoDev').addEventListener('click', (e) => { const b = e.target.closest('[data-dev]'); if (!b) return; for (const x of b.parentNode.children) x.classList.toggle('on', x === b); document.getElementById('demo').classList.toggle('mobile', b.dataset.dev === 'mobile') })
+  document.querySelectorAll('.tpl').forEach((t, i) => t.querySelector('.btn')?.addEventListener('click', (e) => { e.preventDefault(); const n = ['dyna', 'oliva', 'luma'][i]; const d = document.getElementById('demo'); d.querySelector('.screenImg').style.backgroundImage = `url(onboarding-img/${n}-${d.classList.contains('mobile') ? 'mobile' : 'pc'}.jpg)`; d.dataset.tpl = n; document.querySelectorAll('.tpl .btn').forEach((x, j) => x.classList.toggle('main', j === i)); document.getElementById('demoBrand').style.display = n === 'oliva' ? '' : 'none' }))
+  document.getElementById('demoDev').addEventListener('click', () => { const d = document.getElementById('demo'); const n = d.dataset.tpl || 'oliva'; d.querySelector('.screenImg').style.backgroundImage = `url(onboarding-img/${n}-${d.classList.contains('mobile') ? 'mobile' : 'pc'}.jpg)` })
 </script>
 </body>
 </html>
