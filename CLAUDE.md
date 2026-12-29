@@ -1229,6 +1229,7 @@ TASK.md에서 T-XXX를 [x]로 체크하고 완료 선언해줘.
 | 필요한 정보 | 파일 경로 |
 |---|---|
 | 게시판 작업 인수인계 (2026-11-06, Codex) | `docs/04-report/codex-board-handoff.md` |
+| 가입 흐름 Phase 39 작업 안내 (2026-12-29, Codex 담당) | `docs/04-report/codex-signup-handoff.md` |
 | 전체 기획·API 스펙 | `docs/CMS_Admin_Specification_v1.5.md` |
 | 게시판 관리 모듈 기획 | `docs/CMS_Board_Module_Spec_v1.1.md` |
 | 페이지 · 콘텐츠 관리 기획 (원본 v3.0 전체) | `docs/CMS_Page_Content_Plan_v2.0.md` — 사용자 원본 `docs/source/` · TASK.md Phase 24 |
