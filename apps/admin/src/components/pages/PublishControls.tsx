@@ -169,7 +169,7 @@ const when = (iso: string) =>
     minute: '2-digit',
   })
 
-function PublishHistory({ page, onClose }: { page: Page; onClose: () => void }) {
+export function PublishHistory({ page, onClose }: { page: Page; onClose: () => void }) {
   const canEdit = useCanEdit()
   const { canPublish } = usePermissions()
   const history = usePublications(page.id)

@@ -58,10 +58,13 @@ export function PageDesignPage() {
     reset()
     resetSession()
   }, [reset, resetSession, page?.id])
+  // 스튜디오를 나가면 페이지 설정 창도 닫는다 (페이지끼리 옮길 때는 그대로, T-405c)
+  useEffect(() => () => useDesignStore.setState({ pageSettingsFor: null }), [])
 
   const notFound = (pages.data && !page) || draft.isError
   return (
-    <div className="fixed inset-0 z-40 flex flex-col bg-white text-slate-900">
+    // studio-root: 스크롤 막대를 얇게, 마우스를 올린 곳만 (T-405c, studioPanels.css)
+    <div className="studio-root fixed inset-0 z-40 flex flex-col bg-white text-slate-900">
       {notFound ? (
         <div className="m-auto max-w-sm space-y-3 text-center text-sm text-slate-600">
           <p>페이지를 찾을 수 없어요. 지웠거나 주소가 바뀌었을 수 있어요.</p>

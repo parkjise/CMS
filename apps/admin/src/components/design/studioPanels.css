@@ -1,0 +1,81 @@
+/*
+ * 스튜디오 왼쪽 막대 · 왼쪽 패널 · 페이지 설정 창 · 스크롤 막대 — 피그마식 (T-405c).
+ * 디자인 판 목업(docs/mockups/design-board)의 모양을 그대로 옮겼다. 목업은 실제 스튜디오 화면 틀에
+ * 이 규칙을 덮어 만들었으므로, 같은 부품 이름에 맞춘다. 패널 안 내용 · 동작은 바꾸지 않고 모양만.
+ * Tailwind 유틸리티보다 앞서야 해서 !important 를 쓴다 — 이 파일 밖으로 새지 않게 모두 .studio-* 안.
+ */
+/* ── 왼쪽 막대 · 왼쪽 패널 — 피그마처럼 (내용은 그대로) ── */
+.studio-rail { gap: 2px !important; }
+@media (min-width: 1024px) { .studio-rail { width: 52px !important; padding: 8px 0 !important; } }
+.studio-rail > button { width: 44px !important; padding: 7px 0 5px !important; gap: 3px !important; font-size: 10px !important; font-weight: 500 !important; border-radius: 6px !important; color: #5c5c5c !important; letter-spacing: -0.2px; }
+.studio-rail > button:hover { background: #f5f5f5 !important; color: #1e1e1e !important; }
+.studio-rail > button svg { width: 18px !important; height: 18px !important; stroke-width: 1.7; }
+.studio-rail > button[class*="e5f4ff"] { background: #e5f4ff !important; color: #0d99ff !important; }
+.studio-left-sec { font-size: 12px; color: #1e1e1e; }
+.studio-left-sec > div:first-child { height: 40px; padding: 0 8px 0 16px !important; border-bottom: 1px solid #e6e6e6; }
+.studio-left-sec h2 { font-size: 12px !important; font-weight: 600 !important; letter-spacing: 0 !important; color: #1e1e1e !important; }
+.studio-left-sec > div:first-child button { width: 24px !important; height: 24px !important; border-radius: 5px !important; color: #8c8c8c !important; }
+.studio-left-sec > div:first-child button svg { width: 14px; height: 14px; }
+.studio-left-sec h3, .studio-left-sec .text-xs.font-semibold { font-size: 11px !important; font-weight: 600 !important; color: #1e1e1e !important; letter-spacing: 0; }
+.studio-left-sec p.text-xs, .studio-left-sec small, .studio-left-sec .text-slate-500 { color: #8c8c8c !important; }
+.studio-left-sec p.rounded-lg { background: #f5f5f5 !important; border-radius: 6px !important; font-size: 11px !important; color: #5c5c5c !important; }
+/* 줄 */
+.studio-left-sec [role="tree"] { gap: 0 !important; }
+.studio-left-sec [role="tree"] .space-y-0\.5 > * + *, .studio-left-sec [role="tree"] .space-y-px > * + * { margin-top: 0 !important; }
+.studio-left-sec [role="tree"] button.flex-1, .studio-left-sec [role="tree"] li > button.flex, .studio-left-sec [role="tree"] li.group, .studio-left-sec [role="tree"] button.group { min-height: 28px; height: 28px; padding-top: 0 !important; padding-bottom: 0 !important; font-size: 12px !important; font-weight: 400 !important; color: #1e1e1e !important; border-radius: 5px !important; }
+.studio-left-sec [role="tree"] button.flex-1:hover, .studio-left-sec [role="tree"] li.group:hover, .studio-left-sec [role="tree"] button.group:hover { background: #f5f5f5 !important; }
+.studio-left-sec [role="tree"] svg { width: 14px !important; height: 14px !important; color: #8c8c8c; stroke-width: 1.7; flex: none; }
+.studio-left-sec [role="tree"] .bg-blue-50, .studio-left-sec [role="tree"] [class*="bg-[#e5f4ff]"] { background: #e5f4ff !important; color: #1e1e1e !important; font-weight: 500 !important; }
+.studio-left-sec [role="tree"] .bg-blue-50 svg, .studio-left-sec [role="tree"] [class*="bg-[#e5f4ff]"] svg { color: #0d99ff; }
+.studio-left-sec [role="tree"] li:has(> div .bg-blue-50) > ul { background: #f2f9ff; border-radius: 0 0 5px 5px; }
+.studio-left-sec [role="tree"] .text-\[11px\] { font-size: 11px !important; color: #b3b3b3 !important; }
+/* 끌기 · 눈 · 더보기 — 마우스 올리면 보이기 */
+.studio-left-sec [role="tree"] .group > button.inline-flex { width: 22px !important; height: 22px !important; opacity: 0; color: #8c8c8c !important; border-radius: 4px !important; transition: opacity .08s; }
+.studio-left-sec [role="tree"] .group:hover > button.inline-flex, .studio-left-sec [role="tree"] .group:has(.bg-blue-50) > button.inline-flex, .studio-left-sec [role="tree"] .group > button.inline-flex:focus-visible { opacity: 1; }
+.studio-left-sec [role="tree"] .group > button.inline-flex:hover { background: #e6e6e6 !important; color: #1e1e1e !important; }
+.studio-left-sec [role="tree"] .group > button[title*="잠"], .studio-left-sec [role="tree"] .group > button[aria-label*="잠"], .studio-left-sec [role="tree"] .group > button[aria-label*="보이기"] { opacity: 1; }
+/* 카드 · 단추 · 입력 */
+.studio-left-sec .rounded-lg.border, .studio-left-sec a.rounded-lg { border-radius: 6px !important; border-color: #e6e6e6 !important; }
+.studio-left-sec ul.grid button.rounded-lg, .studio-left-sec a.rounded-lg { font-size: 12px !important; font-weight: 500 !important; padding-top: 7px !important; padding-bottom: 7px !important; }
+.studio-left-sec ul.grid button.rounded-lg:hover, .studio-left-sec a.rounded-lg:hover { background: #f5f5f5 !important; }
+.studio-left-sec ul.grid button svg, .studio-left-sec a svg { width: 14px; height: 14px; color: #5c5c5c; }
+.studio-left-sec a b, .studio-left-sec .text-\[13px\] { font-size: 12px !important; }
+.studio-left-sec input[type="search"], .studio-left-sec input[type="text"], .studio-left-sec select { height: 28px !important; font-size: 12px !important; background-color: #f5f5f5 !important; border-color: transparent !important; border-radius: 5px !important; }
+.studio-left-sec input:hover, .studio-left-sec select:hover { border-color: #e6e6e6 !important; }
+.studio-left-sec input:focus, .studio-left-sec select:focus { border-color: #0d99ff !important; background-color: #fff !important; }
+.studio-left-sec [role="group"].rounded-lg { background: #f5f5f5 !important; border-radius: 6px !important; }
+.studio-left-sec [role="group"] button { height: 24px !important; font-size: 11px !important; border-radius: 5px !important; }
+.studio-left-sec button.h-9 { height: 32px !important; border-radius: 6px !important; font-size: 12px !important; font-weight: 500 !important; }
+.studio-left-sec ul.grid img { border-radius: 4px; }
+.studio-left-sec [class*="border-dashed"] { border: 0 !important; border-top: 1px solid #e6e6e6 !important; border-radius: 0 !important; height: 40px !important; justify-content: flex-start !important; padding-left: 16px !important; font-size: 12px !important; color: #1e1e1e !important; }
+.studio-left-sec [class*="border-dashed"]:hover { background: #f5f5f5 !important; }
+.studio-left-sec button[data-go-common] { border-radius: 6px !important; padding: 6px 8px !important; font-size: 12px !important; }
+
+.studio-left-sec > div:nth-child(2) > div, .studio-left-sec > div:nth-child(2) > nav > div { padding-top: 10px !important; }
+.studio-left-sec label.relative svg { width: 14px !important; height: 14px !important; color: #8c8c8c; }
+.studio-left-sec input[type="search"] { padding-left: 26px !important; }
+.studio-left-sec .rounded-lg.border b, .studio-left-sec .rounded-lg.border .font-semibold, .studio-left-sec .rounded-lg.border .text-sm { font-size: 12px !important; font-weight: 500 !important; }
+.studio-left-sec .rounded-lg.border .text-xs, .studio-left-sec .rounded-lg.border small { font-size: 11px !important; }
+.studio-left-sec .rounded-lg.border.bg-blue-50, .studio-left-sec .rounded-lg.border[class*="bg-[#e5f4ff]"] { border-color: #0d99ff !important; background: #e5f4ff !important; }
+/* 페이지 줄 — 메뉴에 없는 페이지까지 */
+.studio-left-sec ul li.group, .studio-left-sec ul button.group { min-height: 28px; height: 28px !important; font-size: 12px !important; font-weight: 400 !important; color: #1e1e1e !important; border-radius: 5px !important; }
+.studio-left-sec ul li.group:hover, .studio-left-sec ul button.group:hover { background: #f5f5f5 !important; }
+.studio-left-sec ul li.group svg, .studio-left-sec ul button.group svg { width: 14px !important; height: 14px !important; color: #8c8c8c; stroke-width: 1.7; }
+.studio-left-sec ul [class*="bg-[#e5f4ff]"] svg { color: #0d99ff !important; }
+/* 주소는 마우스 올렸을 때 · 고른 줄만 — 이름이 잘리지 않게 */
+.studio-left-sec ul .text-\[11px\].text-slate-400 { font-size: 10px !important; color: #b3b3b3 !important; display: none; }
+.studio-left-sec ul li.group:hover .text-\[11px\].text-slate-400, .studio-left-sec ul button.group:hover .text-\[11px\].text-slate-400, .studio-left-sec ul [class*="bg-[#e5f4ff]"] .text-\[11px\].text-slate-400 { display: inline; }
+.studio-left-sec ul li.group > button.inline-flex, .studio-left-sec ul li.group button[title="페이지 설정"] { width: 22px !important; height: 22px !important; opacity: 0; }
+.studio-left-sec ul li.group:hover > button.inline-flex, .studio-left-sec ul li.group:hover button[title="페이지 설정"], .studio-left-sec ul button.group:hover button[title="페이지 설정"], .studio-left-sec ul li.bg-blue-50 button[title="페이지 설정"] { opacity: 1; }
+.studio-left-sec ul li.group button[aria-label*="보이기"], .studio-left-sec ul li.group button[title*="보이기"] { opacity: 1; }
+
+/* ── 스크롤 막대 — 피그마처럼 얇게, 마우스 올렸을 때만 ── */
+.studio-root *, .studio-page-flyout, .studio-page-flyout *, .studio-thin-scroll { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+.studio-root *:hover, .studio-page-flyout:hover, .studio-page-flyout *:hover { scrollbar-color: rgba(0, 0, 0, 0.22) transparent; }
+.studio-root *:active { scrollbar-color: rgba(0, 0, 0, 0.4) transparent; }
+
+/* 페이지 설정 창 */
+.studio-page-flyout { border-radius: 8px !important; font-size: 12px; box-shadow: 0 0 0 1px rgba(0,0,0,.06), 0 10px 30px rgba(0,0,0,.18) !important; border: 0 !important; }
+.studio-page-flyout > div:first-child { height: 40px !important; }
+.studio-page-flyout b.text-sm { font-size: 12px !important; font-weight: 600; }
+.studio-thin-scroll:hover { scrollbar-color: rgba(255, 255, 255, 0.3) transparent; }

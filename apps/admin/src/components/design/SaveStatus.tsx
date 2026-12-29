@@ -73,11 +73,11 @@ export function SaveStatus({ pageId, version, publishStatus }: SaveStatusProps) 
             />
           )}
           {formDirty && status === 'saved' && (
-            <span className="text-amber-700" title="입력칸에 저장하지 않은 내용이 있어요 — 오른쪽 [저장]을 눌러 주세요">
+            <span className="text-amber-700" title="입력칸에 저장하지 않은 내용이 있어요 — 그 칸의 [저장]을 눌러 주세요">
               입력칸 저장 안 됨
             </span>
           )}
-          {!formDirty && status === 'saved' && <span className="text-[#007be5]">저장됨</span>}
+          {!formDirty && status === 'saved' && <span className="text-[#8c8c8c]">저장됨</span>}
           {status === 'pending' && <span className="text-amber-700">저장 기다리는 중 ({waiting})</span>}
           {status === 'saving' && <span>저장 중…</span>}
           {status === 'error' && (
@@ -99,8 +99,8 @@ export function SaveStatus({ pageId, version, publishStatus }: SaveStatusProps) 
       {/* 발행 상태 (T-275) — 저장과 따로, 늘 보이게 */}
       {publishStatus && (
         <span
-          className={`hidden whitespace-nowrap rounded px-1.5 py-0.5 text-[11px] font-medium 2xl:inline ${
-            needsPublish(publishStatus) ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700'
+          className={`hidden whitespace-nowrap rounded px-1.5 py-px text-[11px] font-medium 2xl:inline ${
+            needsPublish(publishStatus) ? 'bg-amber-50 text-amber-700' : 'bg-[#e8f7ee] text-[#147a3d]'
           }`}
         >
           {PUBLISH_LABEL[publishStatus]}

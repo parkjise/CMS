@@ -5,7 +5,7 @@ import { FloatingInspector } from '@/components/design/FloatingInspector'
 import { PopupInspector } from '@/components/design/PopupInspector'
 import { popupIdOf } from '@/lib/floatingStudio'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { EyeOff, FileText, SlidersHorizontal } from 'lucide-react'
+import { EyeOff, Layers, SlidersHorizontal } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from '@cms/ui'
 import { getFormForType } from '@/components/content/forms'
@@ -31,7 +31,6 @@ import { SaveDesignButton } from '@/components/design/SaveDesignButton'
 import { BoundItemPanel } from '@/components/design/BoundItemPanel'
 import { BoardPostsNotice } from '@/components/design/BoardPostsNotice'
 import { pathLabel } from '@/lib/fieldPath'
-import { PageSettingsPanel } from '@/components/design/PageSettingsPanel'
 import { type InspectorTab, type PendingMove, useDesignStore } from '@/stores/designStore'
 
 interface InspectorPanelProps {
@@ -56,8 +55,6 @@ export function InspectorPanel({ page, sections }: InspectorPanelProps) {
   const tab = useDesignStore((s) => s.tab)
   const setTab = useDesignStore((s) => s.setTab)
   const exactField = useDesignStore((s) => s.exactField)
-  const rightView = useDesignStore((s) => s.rightView)
-  const setRightView = useDesignStore((s) => s.setRightView)
   const selection = useDesignStore((s) => s.selection)
   const section = sections.find((s) => s.id === selection.sectionId)
   const templates = useTemplates()
@@ -65,7 +62,7 @@ export function InspectorPanel({ page, sections }: InspectorPanelProps) {
     (t) => t.id === templates.data?.current_template_id
   )
   const isCodeTemplate = current?.renderer === 'code'
-  const pageView = !section || rightView === 'page'
+  const pageView = !section
   const floatingTarget = useDesignStore((s) => s.floatingTarget)
 
   // 떠 있는 요소를 골랐으면 그 설정 (T-380c)
@@ -83,58 +80,38 @@ export function InspectorPanel({ page, sections }: InspectorPanelProps) {
 
   return (
     <aside aria-label="속성" className="flex h-full flex-col bg-white">
-      <div
-        role="tablist"
-        aria-label="오른쪽 패널"
-        className="flex h-11 shrink-0 items-center gap-0.5 border-b border-[#e6e6e6] px-3"
-      >
-        <button
-          type="button"
-          role="tab"
-          id="right-tab-page"
-          aria-selected={pageView}
-          aria-controls="right-panel"
-          title={`${page.title} 페이지 설정`}
-          onClick={() => setRightView('page')}
-          className={`inline-flex h-[30px] items-center gap-1.5 rounded-[7px] px-2.5 text-[13px] font-semibold ${
-            pageView ? 'bg-[#f0f1f4] text-slate-900' : 'text-[#616673] hover:bg-[#f6f7f9]'
-          }`}
-        >
-          <FileText className="h-4 w-4" aria-hidden />
-          페이지
-        </button>
-        <button
-          type="button"
-          role="tab"
-          id="right-tab-design"
-          aria-selected={!pageView}
-          aria-controls="right-panel"
-          aria-disabled={!section}
-          title={section ? `${section.label} 디자인` : '캔버스나 레이어에서 블록을 고르면 열려요'}
-          onClick={() => section && setRightView('design')}
-          className={`inline-flex h-[30px] items-center gap-1.5 rounded-[7px] px-2.5 text-[13px] font-semibold ${
-            !pageView ? 'bg-[#f0f1f4] text-slate-900' : 'text-[#616673] hover:bg-[#f6f7f9]'
-          } ${section ? '' : 'cursor-not-allowed opacity-40 hover:bg-transparent'}`}
-        >
+      {/* 오른쪽은 디자인만 (T-405c, 목업) — 페이지 설정은 왼쪽 [페이지] ⚙ 창으로 옮겼다 */}
+      <div className="flex h-11 shrink-0 items-center border-b border-[#e6e6e6] px-3">
+        <h2 className="inline-flex h-[30px] items-center gap-1.5 rounded-[7px] bg-[#f0f1f4] px-2.5 text-[13px] font-semibold text-slate-900">
           <SlidersHorizontal className="h-4 w-4" aria-hidden />
           디자인
-        </button>
+        </h2>
       </div>
-      <div
-        role="tabpanel"
-        id="right-panel"
-        aria-labelledby={pageView ? 'right-tab-page' : 'right-tab-design'}
-        className="flex min-h-0 flex-1 flex-col"
-      >
+      <div id="right-panel" className="flex min-h-0 flex-1 flex-col">
         {pageView ? (
-          <div className="min-h-0 flex-1 overflow-y-auto p-4">
-            {section && (
-              <p className="mb-3 rounded-lg bg-[#e5f4ff] px-3 py-2 text-xs leading-relaxed text-[#005fb0]">
-                고르던 <b>{section.label}</b>은 그대로예요. 위 <b>디자인</b>을 누르면 돌아가요.
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <div className="flex items-center gap-2.5 border-b border-[#e6e6e6] px-4 py-3">
+              <span className="grid h-6 w-6 place-items-center rounded-md bg-[#f5f5f5] text-[#8c8c8c]">
+                <Layers className="h-3.5 w-3.5" aria-hidden />
+              </span>
+              <span className="min-w-0">
+                <b className="block truncate text-xs font-semibold text-[#1e1e1e]">{page.title}</b>
+                <small className="block text-[11px] text-[#8c8c8c]">고른 것이 없어요</small>
+              </span>
+            </div>
+            <div className="space-y-1.5 border-b border-[#e6e6e6] px-4 py-3 text-[11px] leading-relaxed text-[#8c8c8c]">
+              <p>판이나 왼쪽 레이어에서 섹션을 고르면 여기에 그 섹션의 디자인이 나와요.</p>
+              <p>
+                페이지 이름 · 주소 · 검색 결과 모습 · 접근 권한은 왼쪽 <b className="text-[#5c5c5c]">[페이지]</b>{' '}
+                목록의 ⚙ 에서 바꿔요.
               </p>
+            </div>
+            {isCodeTemplate && (
+              // 헤더 · 푸터 고르기 자체의 위 여백 · 선은 빼고 이 칸에 맞춘다
+              <div className="p-4 [&>section]:mt-0 [&>section]:border-t-0 [&>section]:pt-0">
+                <ChromeLookPicker />
+              </div>
             )}
-            <PageSettingsPanel key={page.id} page={page} count={sections.length} />
-            {isCodeTemplate && <ChromeLookPicker />}
           </div>
         ) : (
           section && (
@@ -239,6 +216,7 @@ function SectionContent({ section, field, pageId }: SectionContentProps) {
   const pendingMove = useDesignStore((s) => s.pendingMove)
   const confirmMove = useDesignStore((s) => s.confirmMove)
   const cancelMove = useDesignStore((s) => s.cancelMove)
+  const forSettings = Boolean(pendingMove && 'pageSettingsFor' in pendingMove)
   const moveAfterSave = useRef<PendingMove | null>(null)
   const submitting = useRef(false)
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -340,7 +318,7 @@ function SectionContent({ section, field, pageId }: SectionContentProps) {
       // [저장하고 이동]으로 저장했으면 기다리던 곳으로
       const next = moveAfterSave.current
       moveAfterSave.current = null
-      if (next) useDesignStore.setState({ ...next, formDirty: false })
+      if (next) useDesignStore.setState((s) => ({ ...next, contentDirty: false, formDirty: s.settingsDirty }))
     } catch {
       toast.error('저장에 실패했습니다. 잠시 후 다시 시도해주세요.')
     }
@@ -407,7 +385,8 @@ function SectionContent({ section, field, pageId }: SectionContentProps) {
         </ReadOnlyFieldset>
       </div>
       <UnsavedFormDialog
-        open={Boolean(pendingMove)}
+        // 페이지 설정 창만 고친 채면 그 창이 묻는다 (T-405c)
+        open={Boolean(pendingMove) && !forSettings}
         target={pendingMove?.tab ? '다른 탭으로' : '다른 섹션으로'}
         onStay={cancelMove}
         onDiscard={confirmMove}

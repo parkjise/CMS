@@ -1,4 +1,5 @@
-import type { ComponentType } from 'react'
+import { type ComponentType, useRef } from 'react'
+import '@/components/design/studioPanels.css'
 import { FloatingElements } from '@/components/design/FloatingElements'
 import { PlaceElements } from '@/components/design/PlaceElements'
 import { Link } from 'react-router'
@@ -19,6 +20,7 @@ import { DesignLibraryPanel } from '@/components/design/DesignLibrary'
 import { LayerTree } from '@/components/design/LayerTree'
 import { MediaPanel } from '@/components/design/MediaPanel'
 import { PagesPanel } from '@/components/design/PagesPanel'
+import { PageSettingsFlyout } from '@/components/design/PageSettingsFlyout'
 import type { Page } from '@/hooks/usePages'
 import type { DraftSection } from '@/hooks/usePageDraft'
 import { type LeftPanel, useDesignStore } from '@/stores/designStore'
@@ -54,12 +56,14 @@ export function StudioLeft({ page, sections }: StudioLeftProps) {
   const toggle = useDesignStore((s) => s.toggleLeftPanel)
   const close = () => useDesignStore.getState().openLeftPanel(null)
   const current = RAIL.find((r) => r.key === leftPanel)
+  const root = useRef<HTMLDivElement>(null)
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-white lg:flex-row">
+    // 모양은 디자인 판 목업 그대로 — studioPanels.css (T-405c)
+    <div ref={root} className="flex h-full min-h-0 flex-col bg-white lg:flex-row">
       <nav
         aria-label="스튜디오 메뉴"
-        className="flex shrink-0 gap-1 overflow-x-auto border-b border-[#e6e6e6] px-2 py-1.5 lg:w-16 lg:flex-col lg:items-center lg:overflow-visible lg:border-b-0 lg:border-r lg:px-0 lg:py-3"
+        className="studio-rail flex shrink-0 gap-1 overflow-x-auto border-b border-[#e6e6e6] px-2 py-1.5 lg:w-16 lg:flex-col lg:items-center lg:overflow-visible lg:border-b-0 lg:border-r lg:px-0 lg:py-3"
       >
         {RAIL.map(({ key, label, icon: Icon }) => {
           const on = leftPanel === key
@@ -90,7 +94,7 @@ export function StudioLeft({ page, sections }: StudioLeftProps) {
       {current && (
         <section
           aria-label={current.title}
-          className="flex min-h-0 flex-1 flex-col lg:w-[260px] lg:flex-none lg:border-r lg:border-[#e6e6e6]"
+          className="studio-left-sec flex min-h-0 flex-1 flex-col lg:w-[260px] lg:flex-none lg:border-r lg:border-[#e6e6e6]"
         >
           <div className="flex shrink-0 items-center gap-1.5 pb-2 pl-4 pr-3 pt-4">
             <h2 className="flex-1 text-base font-semibold tracking-[-0.35px] text-slate-900">
@@ -119,6 +123,7 @@ export function StudioLeft({ page, sections }: StudioLeftProps) {
           </div>
         </section>
       )}
+      <PageSettingsFlyout page={page} count={sections.length} anchor={root} />
     </div>
   )
 }

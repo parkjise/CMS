@@ -132,7 +132,7 @@ beforeEach(() => {
   useAuthStore.setState({ user: { role: 'TENANT_ADMIN' }, tenantSlug: 'hana' } as never)
   useDesignStore.getState().reset()
   // 왼쪽 패널은 페이지를 옮겨도 그대로라 reset 이 건드리지 않는다 — 테스트마다 처음(레이어)으로
-  useDesignStore.setState({ leftPanel: 'layers' })
+  useDesignStore.setState({ leftPanel: 'layers', pageSettingsFor: null })
   useDesignSessionStore.getState().reset()
   requests = []
   previewCount = 0
@@ -290,12 +290,19 @@ beforeEach(() => {
 
 afterEach(() => cleanup())
 
+/** 위 막대 펼침 메뉴에서 한 줄 고르기 (T-405c) — 메뉴 · 기록 · 확대 비율 · 발행 더 보기 */
+const pickMenu = async (user: ReturnType<typeof userEvent.setup>, menu: string, item: string | RegExp) => {
+  await user.click(screen.getByRole('button', { name: menu }))
+  await user.click(await screen.findByRole('menuitem', { name: item }))
+}
+
 const renderAt = (path: string) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const router = createMemoryRouter(
     [
       { path: '/admin/pages/:pageKey/design', element: <PageDesignPage /> },
       { path: '/admin/pages/:pageKey', element: <PageDetailPage /> },
+      { path: '/admin/pages/:pageKey/versions', element: <p>버전 화면</p> },
     ],
     { initialEntries: [path] }
   )
@@ -371,38 +378,35 @@ describe('디자인 편집기 화면 (T-269, PM-03)', () => {
     expect(screen.getByRole('heading', { name: '회사 소개' })).toBeInTheDocument()
     // 다른 페이지 디자인으로 바로 옮기는 선택 칸 (T-338)
     expect(screen.getByRole('combobox', { name: '페이지 고르기' })).toHaveValue('about')
-    expect(screen.getByRole('link', { name: '관리자 화면으로 돌아가기' })).toHaveAttribute('href', '/admin/pages/about')
+    // 관리자로 돌아가기는 왼쪽 [▦ ▾] 메뉴 안 (T-405c)
+    expect(screen.getByRole('button', { name: '메뉴' })).toHaveAttribute('aria-haspopup', 'menu')
     expect(screen.getByRole('button', { name: '되돌리기' })).toBeDisabled()
     expect(screen.getByRole('button', { name: '다시 실행' })).toBeDisabled()
     // 발행 (T-275) — 켜져 있다
-    expect(screen.getByRole('button', { name: /^발행(?! 이력)/ })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /^발행(?! 이력| 더 보기)/ })).toBeEnabled()
     const tree = screen.getByRole('tree', { name: '페이지 구조' })
     expect(within(tree).getByRole('button', { name: /^메인 배너$/ })).toBeInTheDocument()
     expect(within(tree).getByRole('button', { name: /^소개\s*숨김$/ })).toBeInTheDocument()
-    // 오른쪽 [페이지][디자인] (T-376) — 아무것도 안 고르면 [페이지], [디자인]은 잠김
-    const right = screen.getByRole('tablist', { name: '오른쪽 패널' })
-    expect(within(right).getAllByRole('tab').map((t) => t.textContent)).toEqual(['페이지', '디자인'])
-    expect(within(right).getByRole('tab', { name: '페이지' })).toHaveAttribute('aria-selected', 'true')
-    expect(within(right).getByRole('tab', { name: '디자인' })).toHaveAttribute('aria-disabled', 'true')
+    // 오른쪽은 디자인만 (T-405c) — 아무것도 안 고르면 안내만
+    expect(screen.queryByRole('tablist', { name: '오른쪽 패널' })).toBeNull()
     expect(screen.queryByRole('tablist', { name: '속성' })).toBeNull()
-    expect(screen.getByText(/블록 2개/)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /고급 설정/ })).toHaveAttribute(
-      'href',
-      '/admin/pages/about?tab=settings',
-    )
+    expect(screen.getByText(/섹션을 고르면 여기에/)).toBeInTheDocument()
     // 블록을 고르면 [디자인] — 안에 [내용][모양][데이터 연결]
     const user = userEvent.setup()
     await user.click(within(tree).getByRole('button', { name: /^메인 배너$/ }))
-    expect(within(right).getByRole('tab', { name: '디자인' })).toHaveAttribute('aria-selected', 'true')
     expect(
       within(screen.getByRole('tablist', { name: '속성' }))
         .getAllByRole('tab')
         .map((t) => t.textContent),
     ).toEqual(['내용', '모양', '데이터 연결'])
-    // [페이지]로 가도 고르던 블록은 그대로
-    await user.click(within(right).getByRole('tab', { name: '페이지' }))
-    expect(screen.getByText(/은 그대로예요/)).toBeInTheDocument()
-    expect(screen.queryByRole('tablist', { name: '속성' })).toBeNull()
+    // 페이지 설정은 창으로 — 열어도 고르던 블록 · 디자인 패널은 그대로 (T-405c)
+    await pickMenu(user, '메뉴', '회사 소개 페이지 설정')
+    expect(await screen.findByRole('form', { name: '페이지 설정' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /고급 설정/ })).toHaveAttribute(
+      'href',
+      '/admin/pages/about?tab=settings',
+    )
+    expect(screen.getByRole('tablist', { name: '속성' })).toBeInTheDocument()
   }, 20000) // 첫 테스트는 편집기 화면을 처음 불러와 CI 에서 5초를 넘기기도 한다
 
   it('기기를 바꾸면 캔버스 폭이 그 기기 폭', async () => {
@@ -457,7 +461,7 @@ describe('디자인 편집기 화면 (T-269, PM-03)', () => {
 
     // 머리글 등 섹션 밖 → 페이지
     fromCanvas(frame, designMessage('select', null))
-    expect(await screen.findByText(/블록 2개/)).toBeInTheDocument()
+    expect(await screen.findByText(/섹션을 고르면 여기에/)).toBeInTheDocument()
   })
 
   it('다른 곳(origin · 창)에서 온 메시지는 무시한다', async () => {
@@ -474,7 +478,7 @@ describe('디자인 편집기 화면 (T-269, PM-03)', () => {
       )
     })
     expect(screen.queryByText('메인 배너', { selector: 'p' })).toBeNull()
-    expect(screen.getByText(/블록 2개/)).toBeInTheDocument()
+    expect(screen.getByText(/섹션을 고르면 여기에/)).toBeInTheDocument()
   })
 
   it('미리보기 시간이 지나면 새 주소로 다시 연다', async () => {
@@ -1157,15 +1161,15 @@ describe('디자인 편집기 ③ 자동저장 · 상태 줄 · 되돌리기 · 
     const user = userEvent.setup()
     const { frame, router } = await ready()
     fromCanvas(frame, designMessage('edit', 'hero', 'main_title', { value: '새 제목' }))
-    await user.click(screen.getByRole('link', { name: '관리자 화면으로 돌아가기' }))
+    await pickMenu(user, '메뉴', '관리자 화면으로 돌아가기')
     const dialog = await screen.findByRole('dialog', { name: '저장되지 않은 변경이 있어요' })
     await user.click(within(dialog).getByRole('button', { name: '머무르기' }))
     expect(router.state.location.pathname).toBe('/admin/pages/about/design')
-    await user.click(screen.getByRole('link', { name: '관리자 화면으로 돌아가기' }))
+    await pickMenu(user, '메뉴', '관리자 화면으로 돌아가기')
     await user.click(await screen.findByRole('button', { name: '저장하고 나가기' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin/pages/about'))
     expect(batches()).toEqual([[{ section_id: 'hero', field: 'main_title', value: '새 제목' }]])
-  })
+  }, 15000) // 위 막대 펼침을 여러 번 — CI 에서 5초를 넘기기도 한다
 
   it('저장 안 된 변경이 있으면 창 닫기 · 새로고침도 경고', async () => {
     const { frame } = await ready()
@@ -1370,7 +1374,7 @@ describe('발행 · 발행 취소 · 발행 이력 (T-275, PM-06)', () => {
     const user = userEvent.setup()
     const frame = await ready()
     fromCanvas(frame, designMessage('edit', 'hero', 'main_title', { value: '새 제목' }))
-    await user.click(screen.getByRole('button', { name: /^발행(?! 이력)/ }))
+    await user.click(screen.getByRole('button', { name: /^발행(?! 이력| 더 보기)/ }))
     await waitFor(() =>
       expect(toastSuccess).toHaveBeenCalledWith('발행했습니다. 홈페이지에 반영됐어요.')
     )
@@ -1385,7 +1389,7 @@ describe('발행 · 발행 취소 · 발행 이력 (T-275, PM-06)', () => {
     const user = userEvent.setup()
     PAGE.publish_status = 'published'
     await ready()
-    await user.click(screen.getByRole('button', { name: '발행 이력' }))
+    await pickMenu(user, '기록', '발행 이력')
     const dialog = await screen.findByRole('dialog', { name: '회사 소개 발행 이력' })
     expect(await within(dialog).findByText('버전 3 발행')).toBeInTheDocument()
     expect(within(dialog).getByText('a@b.c')).toBeInTheDocument()
@@ -1450,7 +1454,7 @@ describe('발행 · 발행 취소 · 발행 이력 (T-275, PM-06)', () => {
       ],
     }
     await ready()
-    await user.click(screen.getByRole('button', { name: /^발행(?! 이력)/ }))
+    await user.click(screen.getByRole('button', { name: /^발행(?! 이력| 더 보기)/ }))
     const dialog = await screen.findByRole('dialog', { name: '회사 소개 발행 전 검사' })
     expect(within(dialog).getByText('사진 대체 텍스트(설명)가 비었어요.')).toBeInTheDocument()
     // 스튜디오에서는 [고치기]가 다른 화면으로 가지 않고 그 블록을 고른다 (T-396b)
@@ -1483,7 +1487,7 @@ describe('발행 · 발행 취소 · 발행 이력 (T-275, PM-06)', () => {
       warnings: [],
     }
     await ready()
-    await user.click(screen.getByRole('button', { name: /^발행(?! 이력)/ }))
+    await user.click(screen.getByRole('button', { name: /^발행(?! 이력| 더 보기)/ }))
     const dialog = await screen.findByRole('dialog', { name: '회사 소개 발행 전 검사' })
     expect(within(dialog).getByText('고쳐야 발행할 수 있는 문제가 1개 있어요.')).toBeInTheDocument()
     expect(within(dialog).queryByRole('button', { name: '그래도 발행' })).toBeNull()
@@ -1491,19 +1495,20 @@ describe('발행 · 발행 취소 · 발행 이력 (T-275, PM-06)', () => {
     expect(requests.some((r) => r.url === '/v1/pages/publish')).toBe(false)
   })
 
-  it('[버전] 링크는 버전 비교 화면으로 (T-276)', async () => {
-    await ready()
-    expect(screen.getByRole('link', { name: '버전' })).toHaveAttribute(
-      'href',
-      '/admin/pages/about/versions'
-    )
-  })
+  it('[기록 ▾] 버전은 버전 비교 화면으로 (T-276 → T-405c)', async () => {
+    const router = renderAt('/admin/pages/about/design')
+    fromCanvas(await canvas(), designMessage('ready'))
+    await pickMenu(userEvent.setup(), '기록', /^버전/)
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/pages/about/versions'))
+  }, 15000) // 위 막대 펼침을 여러 번 — CI 에서 5초를 넘기기도 한다
 
   it('보기 전용은 [발행]이 없고 이력만 본다', async () => {
     useAuthStore.setState({ user: { role: 'TENANT_VIEWER' }, tenantSlug: 'hana' } as never)
     await ready()
     expect(screen.queryByRole('button', { name: /^발행$/ })).toBeNull()
-    expect(screen.getByRole('button', { name: '발행 이력' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '발행 더 보기' })).toBeNull()
+    await pickMenu(userEvent.setup(), '기록', '발행 이력')
+    expect(await screen.findByRole('dialog', { name: '회사 소개 발행 이력' })).toBeInTheDocument()
   })
 })
 
@@ -1674,18 +1679,18 @@ describe('스튜디오 틀 (T-376, 스튜디오 기획 3장)', () => {
     ).toBeInTheDocument()
   })
 
-  it('[페이지] 탭으로 갈 때 저장 안 한 입력이 있으면 먼저 묻는다', async () => {
+  it('오른쪽은 디자인만 — 섹션 폼을 고친 채 페이지 설정 창을 열어도 입력은 그대로 (T-405c)', async () => {
     const user = userEvent.setup()
     await ready()
+    expect(screen.queryByRole('tab', { name: '페이지' })).toBeNull()
     await user.click(within(screen.getByRole('tree')).getByRole('button', { name: /^메인 배너$/ }))
     const input = await screen.findByDisplayValue('안녕하세요')
     await user.clear(input)
     await user.type(input, '새 문구')
-    await user.click(screen.getByRole('tab', { name: '페이지' }))
-    expect(await screen.findByText('저장하지 않은 입력이 있어요')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: '머무르기' }))
+    await pickMenu(user, '메뉴', '회사 소개 페이지 설정')
+    expect(await screen.findByRole('dialog', { name: '회사 소개 페이지 설정' })).toBeInTheDocument()
+    expect(screen.queryByText('저장하지 않은 입력이 있어요')).toBeNull()
     expect(screen.getByDisplayValue('새 문구')).toBeInTheDocument()
-    expect(screen.getByRole('tab', { name: '디자인' })).toHaveAttribute('aria-selected', 'true')
   })
 })
 
@@ -1812,6 +1817,12 @@ describe('왼쪽 메뉴 · 페이지 · AI (T-377, 스튜디오 기획 3장 · �
     return user
   }
   const pagesTree = () => screen.findByRole('tree', { name: '페이지와 메뉴' })
+  /** 왼쪽 [페이지] 줄 ⚙ 로 페이지 설정 창 (T-405c — 예전 오른쪽 [페이지] 탭) */
+  const openSettings = async (title = '회사 소개') => {
+    const user = await openPanel('페이지')
+    await user.click(within(await pagesTree()).getByRole('button', { name: `${title} 페이지 설정` }))
+    return screen.findByRole('form', { name: '페이지 설정' })
+  }
 
   it('세로 메뉴 7개 — 처음은 레이어, 같은 메뉴를 다시 누르거나 ✕ 면 닫혀 캔버스가 넓어진다', async () => {
     await open()
@@ -1931,10 +1942,10 @@ describe('왼쪽 메뉴 · 페이지 · AI (T-377, 스튜디오 기획 3장 · �
     expect(screen.getByText(/보기 전용 계정은 메뉴를 바꿀 수 없어요/)).toBeInTheDocument()
   })
 
-  it('오른쪽 [페이지] — 이름 · 주소 · 검색 설명을 [저장]으로, 메뉴 보이기는 바로, 주소가 바뀌면 새 주소로', async () => {
+  it('페이지 설정 창 — 이름 · 주소 · 검색 설명을 [저장]으로, 메뉴 보이기는 바로, 주소가 바뀌면 새 주소로', async () => {
     const { router } = await open()
     const user = userEvent.setup()
-    const form = await screen.findByRole('form', { name: '페이지 설정' })
+    const form = await openSettings()
     expect(within(form).queryByRole('button', { name: '저장' })).toBeNull()
     await user.clear(within(form).getByRole('textbox', { name: '페이지 이름' }))
     await user.type(within(form).getByRole('textbox', { name: '페이지 이름' }), '하나 소개')
@@ -1958,12 +1969,14 @@ describe('왼쪽 메뉴 · 페이지 · AI (T-377, 스튜디오 기획 3장 · �
     await user.type(key, 'company')
     await user.click(within(form).getByRole('button', { name: '저장' }))
     await waitFor(() => expect(router.state.location.pathname).toBe('/admin/pages/company/design'))
+    // 창은 새 주소 페이지로 그대로 열려 있다
+    expect(useDesignStore.getState().pageSettingsFor).toBe('company')
   }, 20000)
 
-  it('페이지 직접 추가가 꺼진 사업체 — [페이지] 탭은 보기만, 메뉴 보이기는 바꿀 수 있다', async () => {
+  it('페이지 직접 추가가 꺼진 사업체 — 페이지 설정 창은 보기만, 메뉴 보이기는 바꿀 수 있다', async () => {
     customPages = false
     await open()
-    const form = await screen.findByRole('form', { name: '페이지 설정' })
+    const form = await openSettings()
     expect(screen.getByText(/볼 수만 있어요/)).toBeInTheDocument()
     expect(within(form).getByRole('textbox', { name: '페이지 이름' })).toBeDisabled()
     expect(within(form).getByRole('textbox', { name: '검색 제목' })).toBeDisabled()
@@ -1973,16 +1986,38 @@ describe('왼쪽 메뉴 · 페이지 · AI (T-377, 스튜디오 기획 3장 · �
     await waitFor(() => expect(puts).toHaveLength(1))
   })
 
-  it('[페이지] 탭에서 고친 채 블록을 고르면 먼저 묻는다', async () => {
+  it('페이지 설정 창에서 고친 채 닫으면 먼저 묻는다 — 블록 고르기는 막지 않는다 (T-405c)', async () => {
     await open()
     const user = userEvent.setup()
-    const form = await screen.findByRole('form', { name: '페이지 설정' })
+    const form = await openSettings()
     await user.type(within(form).getByRole('textbox', { name: '검색 제목' }), '제목')
-    await user.click(within(screen.getByRole('tree', { name: '페이지 구조' })).getByRole('button', { name: /^메인 배너$/ }))
+    // 창은 그대로 두고 판에서 블록을 고를 수 있다
+    useDesignStore.getState().select({ sectionId: 'hero', field: null }, 'canvas')
+    expect(useDesignStore.getState().selection.sectionId).toBe('hero')
+    expect(screen.queryByText('저장하지 않은 입력이 있어요')).toBeNull()
+    // 닫기 → 묻기 → 머무르기
+    await user.click(screen.getByRole('button', { name: '페이지 설정 닫기' }))
     expect(await screen.findByText('저장하지 않은 입력이 있어요')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: '머무르기' }))
-    expect(useDesignStore.getState().selection.sectionId).toBeNull()
     expect(within(form).getByRole('textbox', { name: '검색 제목' })).toHaveValue('제목')
+    // 닫기 → 버리기
+    await user.click(screen.getByRole('button', { name: '페이지 설정 닫기' }))
+    await user.click(await screen.findByRole('button', { name: '저장하지 않고 이동' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: '회사 소개 페이지 설정' })).toBeNull())
+    expect(useDesignStore.getState().formDirty).toBe(false)
+  }, 15000) // 위 막대 펼침을 여러 번 — CI 에서 5초를 넘기기도 한다
+
+  it('⚙ 는 다른 페이지 설정도 연다 — 스튜디오는 지금 페이지 그대로, 블록 수 없음 (T-405c)', async () => {
+    const { router } = await open()
+    const user = userEvent.setup()
+    const form = await openSettings('서비스')
+    expect(screen.getByRole('dialog', { name: '서비스 페이지 설정' })).toBeInTheDocument()
+    expect(within(form).getByRole('textbox', { name: '페이지 이름' })).toHaveValue('서비스')
+    expect(screen.queryByText(/블록 \d+개/)).toBeNull()
+    expect(router.state.location.pathname).toBe('/admin/pages/about/design')
+    // 같은 ⚙ 를 다시 누르면 닫힌다
+    await user.click(within(await pagesTree()).getByRole('button', { name: '서비스 페이지 설정' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: '서비스 페이지 설정' })).toBeNull())
   })
 
   it('[AI] — 블록을 고르고 빠른 요청을 누르면 제안 3개, [적용]은 초안에 넣고 ⌘Z 로 되돌린다', async () => {
@@ -3060,7 +3095,7 @@ describe('확인 필요 표시 · [보기] · [확인했어요] (T-396b, 스튜�
     const user = userEvent.setup()
     renderAt('/admin/pages/about/design')
     fromCanvas(await canvas(), designMessage('ready'))
-    await user.click(await screen.findByRole('button', { name: /^발행(?! 이력)/ }))
+    await user.click(await screen.findByRole('button', { name: /^발행(?! 이력| 더 보기)/ }))
     const dialog = await screen.findByRole('dialog', { name: '회사 소개 발행 전 검사' })
     await user.click(within(dialog).getByRole('button', { name: '고치기' }))
     expect(screen.queryByRole('dialog', { name: '회사 소개 발행 전 검사' })).toBeNull()
@@ -3178,4 +3213,85 @@ describe('디자인 판 (T-405b, 스튜디오 기획 16장)', () => {
     expect(screen.queryByTestId('board-overlay')).toBeNull()
     expect(screen.getByRole('radio', { name: '실제 화면' })).toHaveAttribute('aria-checked', 'true')
   })
+})
+
+describe('위 막대 · 왼쪽 패널 피그마식 (T-405c, 스튜디오 기획 16장)', () => {
+  const ready = async () => {
+    const router = renderAt('/admin/pages/about/design')
+    const frame = await canvas()
+    fromCanvas(frame, designMessage('ready'))
+    return { router, frame }
+  }
+
+  it('가운데 화면 너비 — 기기마다, 나란히는 두 너비', async () => {
+    const user = userEvent.setup()
+    await ready()
+    expect(screen.getByTestId('view-width')).toHaveTextContent('1440')
+    await user.click(screen.getByRole('radio', { name: '모바일' }))
+    expect(screen.getByTestId('view-width')).toHaveTextContent('390')
+    await user.click(screen.getByRole('radio', { name: 'PC · 모바일 나란히' }))
+    expect(screen.getByTestId('view-width')).toHaveTextContent('1440 · 390')
+  })
+
+  it('[확대 ▾] — 50 · 100 · 200% 와 확대 · 축소, 위 막대 숫자가 판 배율을 따른다', async () => {
+    const user = userEvent.setup()
+    await ready()
+    await pickMenu(user, '확대 비율', '100%')
+    await waitFor(() => expect(useDesignStore.getState().canvasZoom).toBeCloseTo(1, 2))
+    expect(screen.getByRole('button', { name: '확대 비율' })).toHaveTextContent('100%')
+    await pickMenu(user, '확대 비율', '200%')
+    await waitFor(() => expect(useDesignStore.getState().canvasZoom).toBeCloseTo(2, 2))
+    await pickMenu(user, '확대 비율', '50%')
+    await waitFor(() => expect(useDesignStore.getState().canvasZoom).toBeCloseTo(0.5, 2))
+    await pickMenu(user, '확대 비율', /^확대/)
+    await waitFor(() => expect(useDesignStore.getState().canvasZoom).toBeGreaterThan(0.5))
+    const fit = useDesignStore.getState().fitVersion
+    await pickMenu(user, '확대 비율', /화면에 맞추기/)
+    expect(useDesignStore.getState().fitVersion).toBe(fit + 1)
+  }, 15000) // 위 막대 펼침을 여러 번 — CI 에서 5초를 넘기기도 한다
+
+  it('[기록 ▾] — 이번에 고친 것을 누르면 그 전으로 되돌린다', async () => {
+    const user = userEvent.setup()
+    const { frame } = await ready()
+    fromCanvas(frame, designMessage('edit', 'hero', 'main_title', { value: '새 제목' }))
+    await waitFor(() => expect(useDesignSessionStore.getState().past).toHaveLength(1))
+    const label = useDesignSessionStore.getState().past[0].op.label
+    await pickMenu(user, '기록', label)
+    expect(useDesignSessionStore.getState().past).toHaveLength(0)
+    expect(useDesignSessionStore.getState().future).toHaveLength(1)
+  })
+
+  it('[발행 ▾] — 예약 발행 창 · 발행 안 한 페이지는 발행 취소가 꺼짐 · 미리보기', async () => {
+    const user = userEvent.setup()
+    await ready()
+    await user.click(screen.getByRole('button', { name: '발행 더 보기' }))
+    expect(screen.getByRole('menuitem', { name: /^발행 취소/ })).toBeDisabled()
+    await user.click(screen.getByRole('menuitem', { name: /^예약 발행/ }))
+    expect(await screen.findByRole('dialog', { name: '예약 발행' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '취소' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: '예약 발행' })).toBeNull())
+    await pickMenu(user, '발행 더 보기', /발행 전에 미리보기/)
+    expect(useDesignStore.getState().previewing).toBe('pc')
+  }, 15000) // 위 막대 펼침을 여러 번 — CI 에서 5초를 넘기기도 한다
+
+  it('⌘P 는 미리보기, 펼침은 Esc 로 닫힌다', async () => {
+    const user = userEvent.setup()
+    await ready()
+    await user.click(screen.getByRole('button', { name: '기록' }))
+    expect(screen.getByRole('menu', { name: '기록' })).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('menu', { name: '기록' })).toBeNull()
+    await user.keyboard('{Meta>}p{/Meta}')
+    expect(useDesignStore.getState().previewing).toBe('pc')
+  })
+
+  it('보는 사람 표시 · [메뉴] 에서 관리자 화면 · 사이트 설정으로', async () => {
+    const user = userEvent.setup()
+    const { router } = await ready()
+    expect(screen.getByRole('img', { name: /^지금 보는 사람/ })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '메뉴' }))
+    expect(screen.getByRole('menuitem', { name: '사이트 설정' })).toBeInTheDocument()
+    await user.click(screen.getByRole('menuitem', { name: '관리자 화면으로 돌아가기' }))
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/pages/about'))
+  }, 15000) // 위 막대 펼침을 여러 번 — CI 에서 5초를 넘기기도 한다
 })

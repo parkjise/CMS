@@ -26,22 +26,33 @@ export function ScheduleButton({
   kind,
   targetKey,
   size = 'sm',
+  dialogOpen,
+  onDialogClose,
 }: {
   kind: ReviewTarget
   targetKey: string
   size?: 'sm' | 'md'
+  /**
+   * 창만 쓸 때 (T-405c, 스튜디오 위 막대 [발행 ▾] 펼침) — 단추 · 예약 표시 없이 이 값대로 창을 연다.
+   * 줄 때는 onDialogClose 도 준다.
+   */
+  dialogOpen?: boolean
+  onDialogClose?: () => void
 }) {
   const list = useSchedules('scheduled', { kind, key: targetKey }).data
   const create = useCreateSchedule()
   const cancel = useCancelSchedule()
-  const [open, setOpen] = useState(false)
+  const [ownOpen, setOwnOpen] = useState(false)
+  const dialogOnly = dialogOpen !== undefined
+  const open = dialogOnly ? dialogOpen : ownOpen
+  const setOpen = (next: boolean) => (dialogOnly ? !next && onDialogClose?.() : setOwnOpen(next))
   const [when, setWhen] = useState(nextHour)
   const [timezone, setTimezone] = useState('Asia/Seoul')
   const current = list?.items?.[0]
   const zones =
     list?.timezones && Object.keys(list.timezones).length ? list.timezones : DEFAULT_TIMEZONES
 
-  if (current) {
+  if (current && !dialogOnly) {
     return (
       <span className="inline-flex items-center gap-2 rounded-lg bg-violet-50 px-3 py-1.5 text-sm text-violet-800">
         <CalendarClock className="h-4 w-4" aria-hidden />
@@ -65,10 +76,12 @@ export function ScheduleButton({
 
   return (
     <>
-      <Button type="button" size={size} variant="secondary" onClick={() => setOpen(true)}>
-        <CalendarClock className="mr-1 h-4 w-4" aria-hidden />
-        예약 발행
-      </Button>
+      {!dialogOnly && (
+        <Button type="button" size={size} variant="secondary" onClick={() => setOpen(true)}>
+          <CalendarClock className="mr-1 h-4 w-4" aria-hidden />
+          예약 발행
+        </Button>
+      )}
       <Modal open={open} onClose={() => setOpen(false)} title="예약 발행">
         <div className="space-y-4 text-sm">
           <p className="text-slate-600">

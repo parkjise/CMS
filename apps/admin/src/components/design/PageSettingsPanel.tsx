@@ -73,7 +73,19 @@ const SECTION = 'space-y-2.5 border-b border-[#e6e6e6] py-4 first:pt-0'
  * 이름 · 주소 · 공개 범위 · 검색 제목 · 설명은 [저장]으로, 메뉴 보이기는 누르면 바로(왼쪽 페이지 패널과 같은 메뉴).
  * 저장하지 않은 채 블록을 고르거나 다른 페이지로 가면 먼저 묻는다. 공유 이미지 · 검색 제외 · 대표 주소는 페이지 설정 화면.
  */
-export function PageSettingsPanel({ page, count }: { page: Page; count: number }) {
+/**
+ * 페이지 설정 (T-405c — 오른쪽 [페이지] 탭에서 왼쪽 [페이지] ⚙ 창으로 옮김).
+ * current: 스튜디오가 지금 연 페이지인지 — 아니면 주소를 바꾸거나 지워도 스튜디오는 그대로다.
+ */
+export function PageSettingsPanel({
+  page,
+  count,
+  current = true,
+}: {
+  page: Page
+  count?: number
+  current?: boolean
+}) {
   const navigate = useNavigate()
   const canEdit = useCanEdit()
   const pages = usePages()
@@ -83,10 +95,12 @@ export function PageSettingsPanel({ page, count }: { page: Page; count: number }
   const [values, setValues] = useState(() => valuesOf(page))
   const [serverError, setServerError] = useState<{ field?: string; message: string } | null>(null)
   const [deleting, setDeleting] = useState(false)
-  const setFormDirty = useDesignStore((s) => s.setFormDirty)
+  const setFormDirty = useDesignStore((s) => s.setSettingsDirty)
   const pendingMove = useDesignStore((s) => s.pendingMove)
   const confirmMove = useDesignStore((s) => s.confirmMove)
   const cancelMove = useDesignStore((s) => s.cancelMove)
+  const storeDirty = useDesignStore((s) => s.settingsDirty)
+  const setPageSettingsFor = useDesignStore((s) => s.setPageSettingsFor)
 
   useEffect(() => {
     setBase(page)
@@ -103,6 +117,12 @@ export function PageSettingsPanel({ page, count }: { page: Page; count: number }
   useEffect(() => setFormDirty(dirty), [dirty, setFormDirty])
   // 탭을 떠나면(이동 확정) 고친 표시도 지운다
   useEffect(() => () => setFormDirty(false), [setFormDirty])
+  // 창은 그대로인데 다른 블록으로 옮기며 [버리기]를 골랐으면 — 입력도 처음으로 (T-405c)
+  useEffect(() => {
+    if (!storeDirty) setValues((v) => (Object.keys(changedInput(base, v)).length ? valuesOf(base) : v))
+    // base 는 저장 · 새 페이지에서만 바뀌고, 그때는 values 도 같이 바뀐다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [storeDirty])
 
   const slugChanged = values.slug !== slugOf(page.page_key)
   const keyProblem = usePageKeyProblem(
@@ -144,9 +164,11 @@ export function PageSettingsPanel({ page, count }: { page: Page; count: number }
           ? '저장했어요. 이전 주소로 들어오면 새 주소로 이동하도록 기록했어요.'
           : '페이지 설정을 저장했어요.'
       )
-      // 주소가 바뀌면 스튜디오도 새 주소로
-      if (saved.page_key !== page.page_key)
-        navigate(designPagePath(saved.page_key), { replace: true })
+      // 주소가 바뀌면 스튜디오도 새 주소로 (다른 페이지 설정이면 창만 새 주소로)
+      if (saved.page_key !== page.page_key) {
+        setPageSettingsFor(saved.page_key)
+        if (current) navigate(designPagePath(saved.page_key), { replace: true })
+      }
       return true
     } catch (err) {
       const message = pickErrorMessage(err, '저장하지 못했어요.')
@@ -162,7 +184,7 @@ export function PageSettingsPanel({ page, count }: { page: Page; count: number }
   const saveThenMove = async () => {
     const target = pendingMove
     cancelMove()
-    if (await save()) useDesignStore.setState({ ...(target ?? {}), formDirty: false })
+    if (await save()) useDesignStore.setState({ ...(target ?? {}) })
   }
 
   // 메뉴 보이기 — 메뉴 트리에서 이 페이지 (왼쪽 페이지 패널 눈 아이콘과 같다)
@@ -189,7 +211,9 @@ export function PageSettingsPanel({ page, count }: { page: Page; count: number }
       <p className="mb-3 flex items-center gap-1.5 text-[13px] font-semibold text-slate-900">
         <span aria-hidden>▤</span>
         <span className="truncate">페이지 · {base.title}</span>
-        <span className="ml-auto shrink-0 text-xs font-normal text-slate-500">블록 {count}개</span>
+        {count !== undefined && (
+          <span className="ml-auto shrink-0 text-xs font-normal text-slate-500">블록 {count}개</span>
+        )}
       </p>
       <ReadOnlyFieldset className="min-w-0">
         {pages.data && !settable && (
@@ -354,18 +378,17 @@ export function PageSettingsPanel({ page, count }: { page: Page; count: number }
           </button>
         )}
       </div>
-      <p className="rounded-lg bg-[#e5f4ff] p-3 text-xs leading-relaxed text-[#005fb0]">
-        캔버스나 왼쪽 레이어에서 블록을 누르면 여기에 그 블록의 설정이 나와요.
-      </p>
       <DeletePageDialog
         page={deleting ? page : null}
         childCount={childCount}
         onClose={() => setDeleting(false)}
-        onDeleted={() => navigate(designPagePath(HOME_PAGE), { replace: true })}
+        onDeleted={() =>
+          current ? navigate(designPagePath(HOME_PAGE), { replace: true }) : setPageSettingsFor(null)
+        }
       />
       <UnsavedFormDialog
-        open={Boolean(pendingMove)}
-        target={pendingMove?.selection ? '다른 블록으로' : '다른 탭으로'}
+        open={Boolean(pendingMove && 'pageSettingsFor' in pendingMove)}
+        target="창을 닫고 다른 곳으로"
         onStay={cancelMove}
         onDiscard={confirmMove}
         onSave={() => void saveThenMove()}
