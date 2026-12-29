@@ -86,20 +86,26 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
   const editableRef = useRef(editable)
   editableRef.current = editable
   const framed = typeof window !== 'undefined' && window.parent !== window
-  // 내 컴퓨터 관리자 · 배포 관리자 둘 다 — 품은 쪽이 허용 목록에 있으면 그 주소로
-  const adminOrigin = framed
-    ? pickAdminOrigin(designAdminOrigins(adminUrl), parentOrigin())
-    : originOf(adminUrl)
+  // 내 컴퓨터 관리자 · 배포 관리자 둘 다 — 허용 목록 (쉼표 문자열로 두어 다시 그려도 같은 값)
+  const allowedKey = designAdminOrigins(adminUrl).join(',')
+  // 품은 관리자 주소 — 브라우저가 알려 주면 그 주소, 모르면 관리자가 처음 보낸 신호의 주소로 정한다
+  const [adminOrigin, setAdminOrigin] = useState<string | null>(() =>
+    framed ? pickAdminOrigin(designAdminOrigins(adminUrl), parentOrigin()) : originOf(adminUrl),
+  )
 
   const post = useCallback(
     (msg: DesignMessage) => {
-      if (framed && adminOrigin) window.parent.postMessage(msg, adminOrigin)
+      if (!framed || !allowedKey) return
+      // 허용한 주소마다 보낸다 — 브라우저는 실제 부모 주소와 같은 것만 전달하고 나머지는 버린다
+      // (부모 주소를 숨기는 브라우저에서도 신호가 닿게)
+      for (const origin of allowedKey.split(',')) window.parent.postMessage(msg, origin)
     },
-    [framed, adminOrigin],
+    [framed, allowedKey],
   )
 
   useEffect(() => {
-    if (!framed || !adminOrigin) return
+    if (!framed || !allowedKey) return
+    const allowed = allowedKey.split(',')
     // 팝업은 저절로 띄우지 않고 스튜디오에서 고른 것만 (T-381)
     useDesignCanvas.getState().setActive(true)
     post(designMessage(expired ? 'expired' : 'ready'))
@@ -171,7 +177,8 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
       setLocked(null)
     }
     const onMessage = (e: MessageEvent) => {
-      if (e.origin !== adminOrigin) return
+      if (!allowed.includes(e.origin)) return
+      setAdminOrigin(e.origin)
       const msg = parseDesignMessage(e.data)
       if (msg?.type === 'mode') setEditable(msg.value === 'edit')
       if (msg?.type === 'popup') useDesignCanvas.getState().showPopup(msg.field ?? null)
@@ -245,11 +252,11 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
       document.documentElement.removeEventListener('mouseleave', onLeave)
       window.removeEventListener('message', onMessage)
     }
-  }, [framed, adminOrigin, expired, post])
+  }, [framed, allowedKey, expired, post])
 
   // 두 번 눌러 고치기 (T-270) — 관리자가 고칠 수 있다고 알린 뒤에만
   useEffect(() => {
-    if (!framed || !adminOrigin || !editable || expired) return
+    if (!framed || !allowedKey || !editable || expired) return
     const onDouble = (e: MouseEvent) => {
       const found = editKindOf(e.target as Element | null)
       if (!found) return
@@ -268,7 +275,7 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
     }
     document.addEventListener('dblclick', onDouble, true)
     return () => document.removeEventListener('dblclick', onDouble, true)
-  }, [framed, adminOrigin, editable, expired, post])
+  }, [framed, allowedKey, editable, expired, post])
 
   // 테두리 위치 — 스크롤 · 크기 변경 · 이미지 로드에도 따라가게 매 프레임 확인
   useEffect(() => {
