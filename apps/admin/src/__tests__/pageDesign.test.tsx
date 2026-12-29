@@ -367,7 +367,7 @@ describe('디자인 편집기 화면 (T-269, PM-03)', () => {
   it('3단 — 툴바 · 트리 · 캔버스(편집 전용 미리보기) · 속성 탭', async () => {
     renderAt('/admin/pages/about/design')
     const frame = await canvas()
-    expect(frame).toHaveAttribute('src', `${CLIENT}/hana/preview?draft=tok1&page=about&design=1`)
+    expect(frame).toHaveAttribute('src', `${CLIENT}/hana/preview?draft=tok1&page=about&design=1&board=1`)
     expect(screen.getByRole('heading', { name: '회사 소개' })).toBeInTheDocument()
     // 다른 페이지 디자인으로 바로 옮기는 선택 칸 (T-338)
     expect(screen.getByRole('combobox', { name: '페이지 고르기' })).toHaveValue('about')
@@ -487,7 +487,7 @@ describe('디자인 편집기 화면 (T-269, PM-03)', () => {
     await waitFor(() =>
       expect(screen.getByTitle('회사 소개 편집 화면')).toHaveAttribute(
         'src',
-        `${CLIENT}/hana/preview?draft=tok2&page=about&design=1`
+        `${CLIENT}/hana/preview?draft=tok2&page=about&design=1&board=1`
       )
     )
     now.mockRestore()
@@ -538,7 +538,7 @@ describe('디자인 편집기 화면 (T-269, PM-03)', () => {
     // 다시 불러오지 않고 새 열쇠(저장된 값) 주소로 안에서 옮긴다 (보던 자리 그대로)
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith(
-        designMessage('refresh', null, null, { value: '/hana/preview?draft=tok2&page=about&design=1' }),
+        designMessage('refresh', null, null, { value: '/hana/preview?draft=tok2&page=about&design=1&board=1' }),
         CLIENT
       )
     )
@@ -3076,5 +3076,106 @@ describe('확인 필요 표시 · [보기] · [확인했어요] (T-396b, 스튜�
     act(() => useDesignStore.getState().select({ sectionId: 'menu', field: null }, 'tree'))
     expect(await screen.findByRole('region', { name: '확인 필요 칸' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /확인했어요$/ })).toBeNull()
+  })
+})
+
+describe('디자인 판 (T-405b, 스튜디오 기획 16장)', () => {
+  const layoutMsg = (height: number, slides = true) =>
+    designMessage('layout', null, null, {
+      value: JSON.stringify({
+        width: 1440,
+        height,
+        viewport: 900,
+        sections: [
+          { id: 'hero', type: 'HERO', box: { top: 0, left: 0, width: 1440, height: 900 }, ...(slides ? { slides: { count: 3, current: 0 } } : {}) },
+          { id: 'intro', type: 'INTRO', box: { top: 900, left: 0, width: 1440, height: 400 } },
+        ],
+        fields: [],
+        header: { top: 0, left: 0, width: 1440, height: 80 },
+        footer: null,
+        floating: [],
+      }),
+    })
+
+  beforeEach(() => {
+    act(() => {
+      useDesignStore.getState().setSurface('board')
+      useDesignStore.getState().setView('pc')
+    })
+  })
+
+  it('판 높이는 홈페이지가 알려 준 페이지 높이 — 모르면 화면 한 칸, 섹션 이름 · 크기를 그린다', async () => {
+    renderAt('/admin/pages/about/design')
+    const frame = await canvas()
+    const box = frame.parentElement as HTMLElement
+    expect(box.style.height).toBe('900px')
+    fromCanvas(frame, designMessage('ready'))
+    fromCanvas(frame, layoutMsg(5200))
+    await waitFor(() => expect(box.style.height).toBe('5200px'))
+    const overlay = screen.getByTestId('board-overlay')
+    expect(within(overlay).getByRole('button', { name: /^메인 배너/ })).toHaveTextContent('메인 배너1440 × 900')
+    expect(within(overlay).getByText('소개')).toBeInTheDocument()
+    expect(screen.getByText(/1440 × 5200/)).toBeInTheDocument()
+  })
+
+  it('이상한 자리 메시지 · 다른 주소에서 온 자리는 무시한다', async () => {
+    renderAt('/admin/pages/about/design')
+    const frame = await canvas()
+    fromCanvas(frame, designMessage('layout', null, null, { value: '{"width":"x"}' }))
+    fromCanvas(frame, layoutMsg(4000), 'https://evil.example')
+    await new Promise((r) => setTimeout(r, 50))
+    expect(screen.queryByTestId('board-overlay')).toBeNull()
+  })
+
+  it('이름표를 누르면 그 섹션을 고르고 파란 틀', async () => {
+    const user = userEvent.setup()
+    renderAt('/admin/pages/about/design')
+    const frame = await canvas()
+    fromCanvas(frame, layoutMsg(5200))
+    await user.click(within(await screen.findByTestId('board-overlay')).getByRole('button', { name: /^소개/ }))
+    expect(useDesignStore.getState().selection).toEqual({ sectionId: 'intro', field: null })
+    const sections = screen.getAllByTestId('board-section')
+    expect(sections.find((s) => s.dataset.section === 'intro')?.className).toContain('outline-[#0d99ff]')
+  })
+
+  it('슬라이드 단추를 누르면 판에 그 장으로 보낸다', async () => {
+    const user = userEvent.setup()
+    renderAt('/admin/pages/about/design')
+    const frame = await canvas()
+    const post = vi.spyOn(frame.contentWindow!, 'postMessage')
+    fromCanvas(frame, designMessage('ready'))
+    fromCanvas(frame, layoutMsg(5200))
+    const group = await screen.findByRole('group', { name: '메인 배너 슬라이드' })
+    expect(within(group).getByRole('button', { name: '슬라이드 1' })).toHaveAttribute('aria-pressed', 'true')
+    await user.click(within(group).getByRole('button', { name: '슬라이드 3' }))
+    expect(post).toHaveBeenCalledWith(designMessage('slide', 'hero', null, { value: '2' }), CLIENT)
+  })
+
+  it('판 안 휠은 판을 옮기고, ⌘ 휠은 확대한다', async () => {
+    renderAt('/admin/pages/about/design')
+    const frame = await canvas()
+    fromCanvas(frame, layoutMsg(5200))
+    const world = screen.getByTestId('canvas-world')
+    const before = world.style.transform
+    fromCanvas(frame, designMessage('wheel', null, null, { value: JSON.stringify({ dx: 0, dy: 300, x: 100, y: 100, zoom: false }) }))
+    await waitFor(() => expect(world.style.transform).not.toBe(before))
+    const zoom = Number(world.dataset.zoom)
+    fromCanvas(frame, designMessage('wheel', null, null, { value: JSON.stringify({ dx: 0, dy: -100, x: 100, y: 100, zoom: true }) }))
+    await waitFor(() => expect(Number(world.dataset.zoom)).toBeGreaterThan(zoom))
+  })
+
+  it('[실제 화면]을 고르면 예전 캔버스 — 판 표시 없이, 높이는 화면 한 칸', async () => {
+    const user = userEvent.setup()
+    renderAt('/admin/pages/about/design')
+    const frame = await canvas()
+    expect(frame.getAttribute('src')).toContain('&board=1')
+    await user.click(screen.getByRole('radio', { name: '실제 화면' }))
+    await waitFor(() => expect(screen.getByTitle('회사 소개 편집 화면').getAttribute('src')).not.toContain('board=1'))
+    const live = screen.getByTitle('회사 소개 편집 화면')
+    fromCanvas(live, layoutMsg(5200))
+    await new Promise((r) => setTimeout(r, 50))
+    expect((live.parentElement as HTMLElement).style.height).toBe('900px')
+    expect(screen.queryByTestId('board-overlay')).toBeNull()
+    expect(screen.getByRole('radio', { name: '실제 화면' })).toHaveAttribute('aria-checked', 'true')
   })
 })
