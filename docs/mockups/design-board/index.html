@@ -1,0 +1,824 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>스튜디오 디자인 판 목업</title>
+<meta name="claude:search" content="홈페이지 편집 스튜디오의 디자인 판 목업입니다. 가운데 판에서 글 · 사진 · 버튼 · 카드 · 섹션을 눌러 고르고, 끌어서 옮기고, 두 번 눌러 바로 고칩니다. 오른쪽은 고른 것의 디자인만, 왼쪽은 페이지 · 레이어 · 요소 · 미디어입니다. 피그마 같은 디자인 편집 화면입니다." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" />
+<style>
+  :root {
+    --a: #0d99ff;
+    --sel: #049cff;
+    --line: #e6e6ea;
+    --ink: #1e1e1e;
+    --mute: #7a7a80;
+    --soft: #f5f6f8;
+    --desk: #e9e9ec;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body { font: 13px/1.45 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif; color: var(--ink); background: #fff; user-select: none; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  input, select, textarea { font: inherit; color: inherit; min-width: 0; width: 100%; background: var(--soft); border: 0; border-radius: 7px; padding: 7px 9px; outline: none; }
+  input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 1px var(--a) inset; }
+  textarea { resize: vertical; user-select: text; min-height: 64px; }
+  input[type='color'] { padding: 0; width: 26px; height: 26px; flex: none; background: none; cursor: pointer; border-radius: 50%; overflow: hidden; }
+  input[type='color']::-webkit-color-swatch-wrapper { padding: 0; }
+  input[type='color']::-webkit-color-swatch { border: 1px solid #0002; border-radius: 50%; }
+  svg { width: 16px; height: 16px; flex: none; }
+
+  /* 상단 막대 */
+  #top { height: 48px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 8px; padding: 0 10px; }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; padding-right: 6px; }
+  .brand i { width: 26px; height: 26px; border-radius: 7px; background: #111; display: grid; place-items: center; color: #fff; font-style: normal; font-size: 13px; }
+  .chip { border: 1px solid var(--line); border-radius: 7px; padding: 4px 10px; display: flex; align-items: center; gap: 6px; height: 32px; }
+  .chip select { background: none; padding: 0 2px; width: auto; }
+  .seg { display: flex; background: var(--soft); padding: 2px; border-radius: 8px; }
+  .seg button { height: 28px; min-width: 32px; padding: 0 8px; border-radius: 6px; color: #555; display: flex; align-items: center; justify-content: center; gap: 4px; }
+  .seg button.on { background: #fff; color: var(--ink); box-shadow: 0 0 0 1px #0000000f, 0 1px 2px #0000001a; }
+  .icon { width: 32px; height: 32px; border-radius: 7px; display: grid; place-items: center; color: #555; }
+  .icon:hover { background: var(--soft); }
+  .icon:disabled { opacity: 0.3; cursor: default; }
+  .grow { flex: 1; }
+  .status { color: #2b7a4b; font-size: 12px; display: flex; align-items: center; gap: 4px; }
+  .status.busy { color: #b26a00; }
+  .btn { height: 32px; padding: 0 12px; border-radius: 7px; border: 1px solid var(--line); display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .btn:hover { background: var(--soft); }
+  .btn.primary { background: #0c2340; border-color: #0c2340; color: #fff; }
+  .btn.blue { background: var(--a); border-color: var(--a); color: #fff; }
+
+  main { display: flex; height: calc(100% - 48px); }
+  /* 왼쪽 */
+  #rail { width: 60px; border-right: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; padding-top: 8px; gap: 4px; }
+  #rail button { width: 48px; padding: 6px 0; border-radius: 8px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; color: #555; }
+  #rail button svg { width: 20px; height: 20px; }
+  #rail button.on { background: #eef6ff; color: var(--a); }
+  #left { width: 270px; border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+  #left.closed { display: none; }
+  .phead { height: 46px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font-weight: 700; font-size: 15px; }
+  .pbody { flex: 1; overflow: auto; padding: 0 8px 12px; }
+  .row { display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 8px; border-radius: 7px; cursor: pointer; white-space: nowrap; }
+  .row:hover { background: var(--soft); }
+  .row.on { background: #e8f3ff; color: #075ea8; }
+  .row .name { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+  .row .meta { color: #999; font-size: 11px; max-width: 110px; overflow: hidden; text-overflow: ellipsis; }
+  .row .tool { opacity: 0; width: 24px; height: 24px; border-radius: 6px; display: grid; place-items: center; color: #777; }
+  .row:hover .tool, .row .tool.keep { opacity: 1; }
+  .row .tool:hover { background: #fff; }
+  .row.dim .name { color: #aaa; text-decoration: line-through; }
+  .indent1 { padding-left: 24px; }
+  .indent2 { padding-left: 42px; }
+  .group { color: #888; font-size: 11px; font-weight: 600; padding: 12px 8px 4px; }
+  .pageSettings { margin: 4px 4px 10px 24px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; display: grid; gap: 9px; }
+  .pageSettings label { display: grid; gap: 4px; font-size: 12px; color: #555; }
+  .addGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 4px 6px; }
+  .addGrid button { border: 1px solid var(--line); border-radius: 10px; padding: 14px 6px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .addGrid button:hover { border-color: var(--a); color: var(--a); }
+  .media { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px; }
+  .media img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; cursor: pointer; background: #ddd; }
+  .media img:hover { outline: 2px solid var(--a); }
+
+  /* 가운데 */
+  #desk { flex: 1; position: relative; overflow: hidden; background: var(--desk); cursor: default; }
+  #desk.hand, #desk.hand * { cursor: grab !important; }
+  #desk.panning, #desk.panning * { cursor: grabbing !important; }
+  #world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  .boardWrap { position: absolute; top: 0; }
+  .boardName { position: absolute; bottom: 100%; left: 0; white-space: nowrap; font-size: 12px; color: #666; transform-origin: bottom left; padding-bottom: 6px; }
+  .boardName b { color: var(--ink); font-weight: 600; }
+  .boardName.on b { color: var(--a); }
+  .board { position: relative; background: #fff; box-shadow: 0 1px 4px #0002; overflow: hidden; }
+  .board.on { box-shadow: 0 0 0 2px var(--a), 0 2px 12px #0002; }
+  .snap { position: absolute; left: 0; display: block; pointer-events: none; }
+  .sect { position: absolute; left: 0; }
+  .sect.hiddenDev::after { content: '이 화면에서 숨김'; position: absolute; inset: 0; background: repeating-linear-gradient(45deg, #fff8, #fff8 10px, #eee8 10px, #eee8 20px); display: grid; place-items: center; font-size: 28px; color: #888; }
+  .tint { position: absolute; pointer-events: none; }
+  .n { position: absolute; }
+  .n.text, .n.title { white-space: pre-wrap; overflow-wrap: break-word; cursor: move; }
+  .n.image { cursor: move; overflow: hidden; }
+  .n.image img { width: 100%; height: 100%; display: block; pointer-events: none; }
+  .n.image.bg { cursor: default; }
+  .n.button { display: flex; align-items: center; justify-content: center; cursor: move; white-space: nowrap; }
+  .n.box { cursor: move; }
+  .n.line { cursor: move; }
+  .n.card { cursor: pointer; }
+  .n.editing { cursor: text; user-select: text; outline: none; }
+  .n.chrome, .n.floating { cursor: pointer; }
+  .n.chrome img, .n.floating img { width: 100%; height: 100%; display: block; pointer-events: none; }
+  .hover { position: absolute; pointer-events: none; z-index: 20; }
+  .also { position: absolute; pointer-events: none; z-index: 20; }
+  #frame { position: absolute; pointer-events: none; z-index: 30; }
+  #frame label { position: absolute; left: 0; bottom: 100%; background: #078bf3; color: #fff; font-size: 11px; line-height: 16px; padding: 2px 6px; border-radius: 4px; white-space: nowrap; transform-origin: bottom left; }
+  #frame label span { opacity: 0.8; margin-left: 6px; }
+  #frame i { position: absolute; background: #fff; pointer-events: auto; }
+  .guide { position: absolute; background: #f047aa; z-index: 25; pointer-events: none; }
+  .slideTabs { position: absolute; z-index: 15; display: flex; gap: 4px; background: #fff; border-radius: 999px; padding: 4px; box-shadow: 0 2px 8px #0003; transform-origin: top right; }
+  .slideTabs button { height: 28px; min-width: 28px; padding: 0 10px; border-radius: 999px; font-size: 13px; color: #333; }
+  .slideTabs button.on { background: var(--a); color: #fff; }
+  #tools { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); background: #fff; border-radius: 12px; box-shadow: 0 2px 10px #0002; display: flex; align-items: center; gap: 2px; padding: 5px; z-index: 50; }
+  #tools button { height: 34px; min-width: 36px; padding: 0 10px; border-radius: 8px; display: flex; align-items: center; gap: 6px; }
+  #tools button.on { background: var(--a); color: #fff; }
+  #tools .sep { width: 1px; height: 20px; background: var(--line); margin: 0 4px; }
+  #zoom { position: absolute; right: 16px; bottom: 16px; background: #fff; border-radius: 10px; box-shadow: 0 2px 10px #0002; display: flex; align-items: center; z-index: 50; }
+  #zoom button { width: 34px; height: 34px; }
+  #zoom span { width: 52px; text-align: center; font-size: 12px; }
+  #hint { position: absolute; left: 12px; top: 10px; background: #fffd; border-radius: 8px; padding: 4px 10px; font-size: 11px; color: #666; z-index: 50; box-shadow: 0 0 0 1px #0000000f; }
+  #hint kbd { border: 1px solid #ccc; border-radius: 4px; padding: 0 4px; font: inherit; background: #fff; }
+
+  /* 오른쪽 — 디자인만 */
+  #props { width: 300px; border-left: 1px solid var(--line); overflow: auto; }
+  .ptitle { padding: 14px 16px 10px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 8px; position: sticky; top: 0; background: #fff; z-index: 2; }
+  .ptitle b { flex: 1; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ptitle small { display: block; color: var(--mute); font-weight: 400; font-size: 11px; }
+  .block { padding: 14px 16px; border-bottom: 1px solid var(--line); display: grid; gap: 10px; }
+  .block h3 { font-size: 12px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+  .block h3 small { color: var(--mute); font-weight: 400; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .four { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .field { display: grid; gap: 4px; font-size: 11px; color: var(--mute); }
+  .num { position: relative; }
+  .num b { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); font-size: 10px; color: #999; font-weight: 600; }
+  .num input { padding-left: 22px; }
+  .sw { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .sw button { width: 24px; height: 24px; border-radius: 50%; box-shadow: 0 0 0 1px #0002 inset; }
+  .sw button.on { box-shadow: 0 0 0 2px #fff inset, 0 0 0 2px var(--a); }
+  .note { background: #eef6ff; color: #1d5d99; border-radius: 8px; padding: 8px 10px; font-size: 12px; }
+  .note.gray { background: var(--soft); color: #666; }
+  .toggle { display: flex; align-items: center; justify-content: space-between; }
+  .toggle button { width: 34px; height: 20px; border-radius: 999px; background: #ccc; position: relative; }
+  .toggle button::after { content: ''; position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left 0.15s; }
+  .toggle button.on { background: var(--a); }
+  .toggle button.on::after { left: 16px; }
+  .thumb { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 8px; background: #eee; }
+  .empty { padding: 40px 20px; text-align: center; color: var(--mute); }
+  .items { display: grid; gap: 8px; }
+  .items .it { display: grid; gap: 4px; }
+  .items .it span { font-size: 11px; color: var(--mute); display: flex; justify-content: space-between; }
+  .items .it span button { color: var(--a); font-size: 11px; }
+
+  /* 미리보기 · 창 · 알림 */
+  #preview { position: fixed; inset: 0; background: #2b2b30; z-index: 100; display: none; flex-direction: column; }
+  #preview.on { display: flex; }
+  #preview .bar { height: 48px; background: #1f1f23; color: #fff; display: flex; align-items: center; gap: 10px; padding: 0 14px; }
+  #preview .bar .seg { background: #333; }
+  #preview .bar .seg button { color: #ccc; }
+  #preview .bar .seg button.on { background: #555; color: #fff; box-shadow: none; }
+  #preview .stage { flex: 1; display: flex; justify-content: center; align-items: flex-start; padding: 16px; overflow: auto; }
+  #preview iframe { background: #fff; border: 0; width: 100%; height: 100%; border-radius: 6px; }
+  #preview.mobile iframe { width: 390px; height: 844px; border-radius: 28px; box-shadow: 0 0 0 10px #111; }
+  #dialog { position: fixed; inset: 0; background: #0006; z-index: 90; display: none; align-items: center; justify-content: center; }
+  #dialog.on { display: flex; }
+  #dialog .box { background: #fff; border-radius: 14px; width: 560px; max-height: 80vh; overflow: auto; padding: 18px; display: grid; gap: 12px; }
+  #dialog .box h2 { font-size: 16px; }
+  #dialog .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  #dialog .grid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; cursor: pointer; }
+  #dialog .grid img:hover { outline: 3px solid var(--a); }
+  #toast { position: fixed; left: 50%; top: 60px; transform: translateX(-50%); background: #222; color: #fff; padding: 8px 14px; border-radius: 8px; z-index: 120; display: none; font-size: 13px; }
+  #toast.on { display: block; }
+</style>
+</head>
+<body>
+<div id="top">
+  <div class="brand"><i>▦</i>Studio</div>
+  <div class="chip">스튜디오 확인</div>
+  <div class="chip">페이지 <select id="pageSelect"></select></div>
+  <button class="icon" id="undo" title="되돌리기 ⌘Z"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+  <button class="icon" id="redo" title="다시 실행 ⌘⇧Z"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
+  <div class="grow"></div>
+  <div class="seg" id="devSeg">
+    <button data-dev="pc" title="PC">PC</button>
+    <button data-dev="mobile" title="모바일">모바일</button>
+    <button data-dev="both" title="나란히">나란히</button>
+  </div>
+  <div class="grow"></div>
+  <span class="status" id="status">✓ 저장됨</span>
+  <button class="btn" id="previewBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>미리보기</button>
+  <button class="btn primary" id="publishBtn">발행</button>
+</div>
+<main>
+  <nav id="rail">
+    <button data-tab="pages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M8 13h8M8 17h5"/></svg>페이지</button>
+    <button data-tab="layers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg>레이어</button>
+    <button data-tab="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg>요소</button>
+    <button data-tab="media"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/></svg>미디어</button>
+  </nav>
+  <aside id="left"><div class="phead"><span id="leftTitle"></span><button class="icon" id="leftClose">✕</button></div><div class="pbody" id="leftBody"></div></aside>
+  <section id="desk">
+    <div id="hint"><kbd>Space</kbd> 끌어서 이동 · <kbd>⌘</kbd>+휠 확대 · 두 번 누르면 고치기</div>
+    <div id="world"></div>
+    <div id="tools">
+      <button data-tool="select" class="on" title="고르기 V"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 3l14 8-6 2-3 6z"/></svg></button>
+      <button data-tool="hand" title="화면 이동 H"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 11V6a1.5 1.5 0 0 1 3 0v4m0-5a1.5 1.5 0 0 1 3 0v5m0-4a1.5 1.5 0 0 1 3 0v5m0-2a1.5 1.5 0 0 1 3 0v4a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-3l-3-5a1.5 1.5 0 0 1 2.5-1.6L7 13"/></svg></button>
+      <span class="sep"></span>
+      <button id="addBtn">＋ 요소</button>
+      <button id="aiBtn">✦ AI</button>
+    </div>
+    <div id="zoom"><button id="zOut">−</button><span id="zPct">50%</span><button id="zIn">＋</button><button id="zFit" title="맞춤">⤢</button></div>
+  </section>
+  <aside id="props"></aside>
+</main>
+<div id="preview"><div class="bar"><b>미리보기</b><span style="opacity:.7">실제 홈페이지 — 슬라이드 · 링크 · 움직임이 여기서만 작동해요</span><div class="grow"></div><div class="seg" id="pvSeg"><button data-pv="pc" class="on">PC</button><button data-pv="mobile">모바일</button></div><a class="btn" style="color:#fff;border-color:#555;text-decoration:none" id="pvOpen" target="_blank" rel="noopener">새 창으로 열기 ↗</a><div class="grow"></div><button class="btn" style="color:#fff;border-color:#555" id="pvClose">편집으로 돌아가기 (Esc)</button></div><div class="stage"><iframe id="pvFrame" title="실제 홈페이지 미리보기"></iframe></div></div>
+<div id="dialog"><div class="box" id="dialogBox"></div></div>
+<div id="toast"></div>
+
+<script id="board-data" type="application/json">{"home": {"pc": {"width": 1440, "height": 7325, "header": {"box": {"x": 80, "y": 30, "w": 1280, "h": 80}, "bg": {"color": "rgb(255, 255, 255)", "image": null}, "items": [{"tag": "A", "text": "스튜디오 확인", "src": null, "x": 120, "y": 55, "w": 145, "h": 30, "size": 18, "family": "Archivo", "weight": "700", "color": "rgb(15, 23, 42)", "align": "start", "lh": "22.5px", "ls": "normal", "italic": false, "transform": "none"}, {"tag": "IMG", "text": "", "src": "/templates/dyna/1.0.0/logo.svg", "x": 120, "y": 55, "w": 26, "h": 30, "size": 18, "family": "Archivo", "weight": "700", "color": "rgb(15, 23, 42)", "align": "start", "lh": "22.5px", "ls": "normal", "italic": false, "transform": "none"}, {"tag": "A", "text": "회사소개", "src": null, "x": 520, "y": 56, "w": 62, "h": 29, "size": 18, "family": "Archivo", "weight": "500", "color": "rgb(71, 85, 105)", "align": "start", "lh": "28.8px", "ls": "normal", "italic": false, "transform": "none"}, {"tag": "A", "text": "사업분야", "src": null, "x": 614, "y": 56, "w": 62, "h": 29, "size": 18, "family": "Archivo", "weight": "500", "color": "rgb(71, 85, 105)", "align": "start", "lh": "28.8px", "ls": "normal", "italic": false, "transform": "none"}, {"tag": "A", "text": "포트폴리오", "src": null, "x": 708, "y": 56, "w": 78, "h": 29, "size": 18, "family": "Archivo", "weight": "500", "color": "rgb(71, 85, 105)", "align": "start", "lh": "28.8px", "ls": "normal", "italic": false, "transform": "none"}, {"tag": "A", "text": "홍보센터", "src": null, "x": 817, "y": 56, "w": 62, "h": 29, "size": 18, "family": "Archivo", "weight": "500", "color": "rgb(71, 85, 105)", "align": "start", "lh": "28.8px", "ls": "normal", "italic": false, "transform": "none"}, {"tag": "A", "text": "고객지원", "src": null, "x": 911, "y": 56, "w": 62, "h": 29, "size": 18, "family": "Archivo", "weight": "500", "color": "rgb(71, 85, 105)", "align": "start", "lh": "28.8px", "ls": "normal", "italic": false, "transform": "none"}, {"tag": "A", "text": "로그인", "src": null, "x": 1228, "y": 49, "w": 42, "h": 42, "size": 22, "family": "Archivo", "weight": "400", "color": "rgb(15, 23, 42)", "align": "start", "lh": "22px", "ls": "normal", "italic": false, "transform": "none"}, {"tag": "BUTTON", "text": "전체 메뉴 열기", "src": null, "x": 1278, "y": 49, "w": 42, "h": 42, "size": 22, "family": "Archivo", "weight": "400", "color": "rgb(15, 23, 42)", "align": "center", "lh": "22px", "ls": "normal", "italic": false, "transform": "none"}], "snap": "img/home-pc-header.png"}, "footer": {"box": {"x": 0, "y": 7160, "w": 1440, "h": 165}, "bg": {"color": "rgb(248, 250, 252)", "image": null}, "items": [{"tag": "A", "text": "이용약관", "src": null, "x": 40, "y": 7197, "w": 59, "h": 19, "size": 17, "family": "Archivo", "weight": "700", "color": "rgb(15, 23, 42)", "align": "start", "lh": "27.2px", "ls": "normal", "italic": false, "transform": "none"}, {"tag": "A", "text": "개인정보처리방침", "src": null, "x": 123, "y": 7197, "w": 118, "h": 19, "size": 17, "family": "Archivo", "weight": "700", "color": "rgb(15, 23, 42)", "align": "start", "lh": "27.2px", "ls": "normal", "italic": false, "transform": "none"}], "snap": "img/home-pc-footer.png"}, "sections": [{"id": "a0a7853a-ae5d-4a07-a125-e2f9218bde45", "label": "메인 비주얼", "type": "hero-slider", "box": {"x": 0, "y": 0, "w": 1440, "h": 900}, "bg": {"color": "rgb(240, 245, 250)", "image": null}, "nodes": [{"type": "image", "x": 0, "y": 0, "w": 1440, "h": 900, "slide": 0, "field": "slides.0.image_url", "src": "/_next/image?url=%2Ftemplates%2Fdyna%2F1.0.0%2Fhead_slide3.jpg&w=2048&q=75", "fit": "cover", "radius": "0px", "local": "img/a-290867739c.jpg", "bgPhoto": true}, {"type": "image", "x": 0, "y": 0, "w": 1440, "h": 900, "slide": 1, "field": "slides.1.image_url", "src": "/_next/image?url=%2Ftemplates%2Fdyna%2F1.0.0%2Fhead_slide2.jpg&w=2048&q=75", "fit": "cover", "radius": "0px", "local": "img/a-bb6fb83998.jpg", "bgPhoto": true}, {"type": "image", "x": 0, "y": 0, "w": 1440, "h": 900, "slide": 2, "field": "slides.2.image_url", "src": "/_next/image?url=%2Ftemplates%2Fdyna%2F1.0.0%2Fhead_slide1.jpg&w=2048&q=75", "fit": "cover", "radius": "0px", "local": "img/a-fe66271322.jpg", "bgPhoto": true}, {"type": "title", "x": 80, "y": 339, "w": 737, "h": 43, "slide": 0, "field": "slides.0.title", "text": "초정밀 기술로 미래 산업의 기준을 만듭니다", "size": 40, "family": "Archivo", "weight": "500", "color": "rgb(255, 255, 255)", "align": "left", "lh": "50px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 80, "y": 411, "w": 1165, "h": 130, "slide": 0, "field": "slides.0.copy_primary", "text": "Precision Engineering", "size": 120, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "left", "lh": "120px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 80, "y": 553, "w": 642, "h": 66, "slide": 0, "field": "slides.0.copy_secondary", "text": "Innovation for Tomorrow", "size": 60, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "left", "lh": "60px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "title", "x": 80, "y": 339, "w": 737, "h": 43, "slide": 1, "field": "slides.1.title", "text": "검증된 기술과 품질로 신뢰를 완성합니다", "size": 40, "family": "Archivo", "weight": "500", "color": "rgb(255, 255, 255)", "align": "left", "lh": "50px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "title", "x": 80, "y": 339, "w": 737, "h": 43, "slide": 2, "field": "slides.2.title", "text": "고객과 함께 더 넓은 가능성을 만듭니다", "size": 40, "family": "Archivo", "weight": "500", "color": "rgb(255, 255, 255)", "align": "left", "lh": "50px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 80, "y": 411, "w": 1165, "h": 130, "slide": 1, "field": "slides.1.copy_primary", "text": "Technology & Trust", "size": 120, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "left", "lh": "120px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 80, "y": 411, "w": 1165, "h": 130, "slide": 2, "field": "slides.2.copy_primary", "text": "Global Partnership", "size": 120, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "left", "lh": "120px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 80, "y": 553, "w": 642, "h": 66, "slide": 1, "field": "slides.1.copy_secondary", "text": "Quality in Every Detail", "size": 60, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "left", "lh": "60px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 80, "y": 553, "w": 642, "h": 66, "slide": 2, "field": "slides.2.copy_secondary", "text": "Growing Together", "size": 60, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "left", "lh": "60px", "ls": "normal", "italic": false, "transform": "none"}], "cards": [], "snap": "img/home-pc-s0.jpg"}, {"id": "e44d5340-b4e9-4cff-9371-12521a0dd920", "label": "브랜드 소개", "type": "brand-intro", "box": {"x": 0, "y": 900, "w": 1440, "h": 1505}, "bg": {"color": "rgb(24, 21, 30)", "image": null}, "nodes": [{"type": "title", "x": 40, "y": 1219, "w": 642, "h": 141, "slide": null, "field": "title", "text": "Precision in Every Detail\nInnovation for Tomorrow", "size": 60, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "start", "lh": "75px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 40, "y": 1385, "w": 594, "h": 43, "slide": null, "field": "description", "text": "작은 부품의 정밀함에서 산업의 큰 변화까지. 스튜디오 확인은 축적된 엔지니어링 기술과 끊임없는 연구개발로 고객의 아이디어를 실현합니다.", "size": 16, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "start", "lh": "25.6px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "image", "x": 750, "y": 1080, "w": 650, "h": 488, "slide": null, "field": "gallery.0.image_url", "src": "/_next/image?url=%2Ftemplates%2Fdyna%2F1.0.0%2Fproj1.jpg&w=1200&q=75", "fit": "cover", "radius": "0px", "local": "img/a-95a7b94722.jpg", "bgPhoto": false}, {"type": "title", "x": 510, "y": 1652, "w": 421, "h": 141, "slide": null, "field": "signature_title", "text": "스튜디오 확인\nTECHNOLOGY", "size": 60, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "center", "lh": "75px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 584, "y": 1802, "w": 271, "h": 17, "slide": null, "field": "signature_desc", "text": "설계부터 양산까지, 기술과 품질로 답합니다.", "size": 16, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "center", "lh": "25.6px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 82, "y": 1950, "w": 199, "h": 31, "slide": null, "field": "features.0.name", "text": "초정밀 엔지니어링", "size": 28, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "start", "lh": "44.8px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 82, "y": 1993, "w": 155, "h": 17, "slide": null, "field": "features.0.name_en", "text": "Precision Engineering", "size": 16, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "start", "lh": "25.6px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "image", "x": 274, "y": 2044, "w": 180, "h": 180, "slide": null, "field": "features.0.icon_url", "src": "/templates/dyna/1.0.0/icon-01.svg", "fit": "fill", "radius": "0px", "local": "img/a-1bb38d0135.svg", "bgPhoto": false}, {"type": "text", "x": 535, "y": 1950, "w": 205, "h": 31, "slide": null, "field": "features.1.name", "text": "스마트 제조 솔루션", "size": 28, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "start", "lh": "44.8px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 535, "y": 1993, "w": 149, "h": 17, "slide": null, "field": "features.1.name_en", "text": "Smart Manufacturing", "size": 16, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "start", "lh": "25.6px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "image", "x": 726, "y": 2044, "w": 180, "h": 180, "slide": null, "field": "features.1.icon_url", "src": "/templates/dyna/1.0.0/icon-02.svg", "fit": "fill", "radius": "0px", "local": "img/a-4f24a3d7c7.svg", "bgPhoto": false}, {"type": "text", "x": 987, "y": 1950, "w": 230, "h": 31, "slide": null, "field": "features.2.name", "text": "글로벌 기술 파트너십", "size": 28, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "start", "lh": "44.8px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 987, "y": 1993, "w": 132, "h": 17, "slide": null, "field": "features.2.name_en", "text": "Global Partnership", "size": 16, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "start", "lh": "25.6px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "image", "x": 1179, "y": 2044, "w": 180, "h": 180, "slide": null, "field": "features.2.icon_url", "src": "/templates/dyna/1.0.0/icon-03.svg", "fit": "fill", "radius": "0px", "local": "img/a-4845b3bae1.svg", "bgPhoto": false}], "cards": [], "snap": "img/home-pc-s1.jpg"}, {"id": "4324eef1-697d-4c8f-a747-03a3b0a59647", "label": "숫자로 보는 회사", "type": "data-sect", "box": {"x": 0, "y": 2405, "w": 1440, "h": 790}, "bg": {"color": "rgb(16, 19, 26)", "image": null}, "nodes": [{"type": "image", "x": 0, "y": 2405, "w": 1440, "h": 790, "slide": null, "field": "background_image_url", "src": "/_next/image?url=%2Ftemplates%2Fdyna%2F1.0.0%2Fhead_slide2.jpg&w=1920&q=75", "fit": "cover", "radius": "0px", "local": "img/a-bb6fb83998.jpg", "bgPhoto": true}, {"type": "text", "x": 652, "y": 2501, "w": 135, "h": 26, "slide": null, "field": "eyebrow", "text": "Data & Trust", "size": 24, "family": "Archivo", "weight": "600", "color": "rgb(255, 255, 255)", "align": "center", "lh": "38.4px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "title", "x": 188, "y": 2568, "w": 1063, "h": 66, "slide": null, "field": "title", "text": "데이터와 기술로 증명하는 혁신, 스튜디오 확인", "size": 60, "family": "Archivo", "weight": "600", "color": "rgb(255, 255, 255)", "align": "center", "lh": "75px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 442, "y": 2673, "w": 556, "h": 49, "slide": null, "field": "description", "text": "정밀한 측정, 철저한 검증, 끊임없는 연구개발.\n스튜디오 확인은 축적된 기술과 데이터로 고객이 신뢰할 수 있는 결과를 만듭니다.", "size": 18, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "center", "lh": "28.8px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 40, "y": 2829, "w": 125, "h": 58, "slide": null, "field": "stats.0.number", "text": "150+", "size": 54, "family": "Archivo", "weight": "700", "color": "rgb(255, 255, 255)", "align": "start", "lh": "54px", "ls": "-1.62px", "italic": false, "transform": "none"}, {"type": "title", "x": 40, "y": 2898, "w": 176, "h": 40, "slide": null, "field": "stats.0.label", "text": "기술과 신뢰로 연결된 국내외 고객사·파트너", "size": 16, "family": "Archivo", "weight": "600", "color": "rgb(255, 255, 255)", "align": "start", "lh": "23.2px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 387, "y": 2829, "w": 61, "h": 58, "slide": null, "field": "stats.1.number", "text": "28", "size": 54, "family": "Archivo", "weight": "700", "color": "rgb(255, 255, 255)", "align": "start", "lh": "54px", "ls": "-1.62px", "italic": false, "transform": "none"}, {"type": "title", "x": 387, "y": 2898, "w": 171, "h": 40, "slide": null, "field": "stats.1.label", "text": "1998년부터 축적해 온 정밀 엔지니어링 전문성", "size": 16, "family": "Archivo", "weight": "600", "color": "rgb(255, 255, 255)", "align": "start", "lh": "23.2px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 734, "y": 2829, "w": 125, "h": 58, "slide": null, "field": "stats.2.number", "text": "120+", "size": 54, "family": "Archivo", "weight": "700", "color": "rgb(255, 255, 255)", "align": "start", "lh": "54px", "ls": "-1.62px", "italic": false, "transform": "none"}, {"type": "title", "x": 734, "y": 2898, "w": 159, "h": 40, "slide": null, "field": "stats.2.label", "text": "기술 경쟁력을 뒷받침하는 글로벌 특허 및 인증", "size": 16, "family": "Archivo", "weight": "600", "color": "rgb(255, 255, 255)", "align": "start", "lh": "23.2px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 1081, "y": 2829, "w": 61, "h": 58, "slide": null, "field": "stats.3.number", "text": "35", "size": 54, "family": "Archivo", "weight": "700", "color": "rgb(255, 255, 255)", "align": "start", "lh": "54px", "ls": "-1.62px", "italic": false, "transform": "none"}, {"type": "title", "x": 1081, "y": 2898, "w": 179, "h": 40, "slide": null, "field": "stats.3.label", "text": "미래 산업을 함께 여는 글로벌 수출 네트워크", "size": 16, "family": "Archivo", "weight": "600", "color": "rgb(255, 255, 255)", "align": "start", "lh": "23.2px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 40, "y": 2993, "w": 158, "h": 58, "slide": null, "field": "stats.4.number", "text": "98.5%", "size": 54, "family": "Archivo", "weight": "700", "color": "rgb(255, 255, 255)", "align": "start", "lh": "54px", "ls": "-1.62px", "italic": false, "transform": "none"}, {"type": "title", "x": 40, "y": 3062, "w": 189, "h": 40, "slide": null, "field": "stats.4.label", "text": "스마트 제조 시스템으로 지키는 고객 납기 준수율", "size": 16, "family": "Archivo", "weight": "600", "color": "rgb(255, 255, 255)", "align": "start", "lh": "23.2px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 659, "y": 2605, "w": 122, "h": 48, "slide": null, "field": null, "key": 0, "text": "자세히 보기", "size": 16, "family": "Archivo", "weight": "600", "color": "rgb(255, 255, 255)", "align": "start", "lh": "25.6px", "ls": "normal", "italic": false, "transform": "none", "fixed": true}], "cards": [{"x": 40, "y": 2806, "w": 319, "h": 135, "radius": "0px", "bg": "rgba(0, 0, 0, 0)", "border": "1px solid rgba(255, 255, 255, 0.4)", "shadow": false}, {"x": 387, "y": 2806, "w": 319, "h": 135, "radius": "0px", "bg": "rgba(0, 0, 0, 0)", "border": "1px solid rgba(255, 255, 255, 0.4)", "shadow": false}, {"x": 734, "y": 2806, "w": 319, "h": 135, "radius": "0px", "bg": "rgba(0, 0, 0, 0)", "border": "1px solid rgba(255, 255, 255, 0.4)", "shadow": false}, {"x": 1081, "y": 2806, "w": 319, "h": 135, "radius": "0px", "bg": "rgba(0, 0, 0, 0)", "border": "1px solid rgba(255, 255, 255, 0.4)", "shadow": false}, {"x": 40, "y": 2970, "w": 319, "h": 135, "radius": "0px", "bg": "rgba(0, 0, 0, 0)", "border": "1px solid rgba(255, 255, 255, 0.4)", "shadow": false}], "snap": "img/home-pc-s2.jpg"}, {"id": "e27a61e0-4194-485c-8534-58ee0ecd9591", "label": "사업 분야", "type": "service-cards", "box": {"x": 0, "y": 3195, "w": 1440, "h": 2153}, "bg": {"color": "rgb(248, 250, 252)", "image": null}, "nodes": [{"type": "text", "x": 644, "y": 3291, "w": 151, "h": 26, "slide": null, "field": "eyebrow", "text": "Our Expertise", "size": 24, "family": "Archivo", "weight": "600", "color": "rgb(15, 23, 42)", "align": "center", "lh": "38.4px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "title", "x": 307, "y": 3358, "w": 826, "h": 141, "slide": null, "field": "title", "text": "핵심 부품에서 제조 혁신까지,\n미래 산업을 움직이는 스튜디오 확인", "size": 60, "family": "Archivo", "weight": "600", "color": "rgb(15, 23, 42)", "align": "center", "lh": "75px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 351, "y": 3538, "w": 738, "h": 20, "slide": null, "field": "description", "text": "친환경 모빌리티, 첨단 반도체, 스마트 자동화. 고객의 산업과 요구에 맞는 최적의 기술 솔루션을 제공합니다.", "size": 18, "family": "Archivo", "weight": "400", "color": "rgb(71, 85, 105)", "align": "center", "lh": "28.8px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "image", "x": 40, "y": 3642, "w": 666, "h": 520, "slide": null, "field": "cards.0.image_url", "src": "/_next/image?url=%2Ftemplates%2Fdyna%2F1.0.0%2Fcard1.avif&w=828&q=75", "fit": "cover", "radius": "0px", "local": "img/a-74071814ff.jpg", "bgPhoto": false}, {"type": "text", "x": 72, "y": 4010, "w": 92, "h": 17, "slide": null, "field": "cards.0.eyebrow", "text": "E-MOBILITY", "size": 16, "family": "Archivo", "weight": "600", "color": "rgb(255, 255, 255)", "align": "start", "lh": "25.6px", "ls": "normal", "italic": false, "transform": "uppercase"}, {"type": "title", "x": 72, "y": 4053, "w": 188, "h": 32, "slide": null, "field": "cards.0.title", "text": "친환경 모빌리티", "size": 30, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "start", "lh": "37.5px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 72, "y": 4109, "w": 252, "h": 20, "slide": null, "field": "cards.0.description", "text": "전동화 시대를 위한 정밀 열관리 부품", "size": 18, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "start", "lh": "21.6px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "image", "x": 734, "y": 3642, "w": 666, "h": 520, "slide": null, "field": "cards.1.image_url", "src": "/_next/image?url=%2Ftemplates%2Fdyna%2F1.0.0%2Fcard2.avif&w=828&q=75", "fit": "cover", "radius": "0px", "local": "img/a-34401e0479.jpg", "bgPhoto": false}, {"type": "text", "x": 766, "y": 4010, "w": 113, "h": 17, "slide": null, "field": "cards.1.eyebrow", "text": "ENGINEERING", "size": 16, "family": "Archivo", "weight": "600", "color": "rgb(255, 255, 255)", "align": "start", "lh": "25.6px", "ls": "normal", "italic": false, "transform": "uppercase"}, {"type": "title", "x": 766, "y": 4053, "w": 188, "h": 32, "slide": null, "field": "cards.1.title", "text": "맞춤 엔지니어링", "size": 30, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "start", "lh": "37.5px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 766, "y": 4109, "w": 252, "h": 20, "slide": null, "field": "cards.1.description", "text": "요구 사양에 맞춘 설계와 시제품 개발", "size": 18, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "start", "lh": "21.6px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "image", "x": 40, "y": 4190, "w": 666, "h": 520, "slide": null, "field": "cards.2.image_url", "src": "/_next/image?url=%2Ftemplates%2Fdyna%2F1.0.0%2Fcard3.avif&w=828&q=75", "fit": "cover", "radius": "0px", "local": "img/a-ca13d4bb6e.jpg", "bgPhoto": false}, {"type": "text", "x": 72, "y": 4558, "w": 143, "h": 17, "slide": null, "field": "cards.2.eyebrow", "text": "SEMICONDUCTOR", "size": 16, "family": "Archivo", "weight": "600", "color": "rgb(255, 255, 255)", "align": "start", "lh": "25.6px", "ls": "normal", "italic": false, "transform": "uppercase"}, {"type": "title", "x": 72, "y": 4601, "w": 194, "h": 32, "slide": null, "field": "cards.2.title", "text": "첨단 반도체 부품", "size": 30, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "start", "lh": "37.5px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 72, "y": 4657, "w": 248, "h": 20, "slide": null, "field": "cards.2.description", "text": "극한의 정밀도를 구현하는 핵심 부품", "size": 18, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "start", "lh": "21.6px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "image", "x": 734, "y": 4190, "w": 666, "h": 520, "slide": null, "field": "cards.3.image_url", "src": "/_next/image?url=%2Ftemplates%2Fdyna%2F1.0.0%2Fcard4.avif&w=828&q=75", "fit": "cover", "radius": "0px", "local": "img/a-078d20416a.jpg", "bgPhoto": false}, {"type": "text", "x": 766, "y": 4558, "w": 135, "h": 17, "slide": null, "field": "cards.3.eyebrow", "text": "SMART FACTORY", "size": 16, "family": "Archivo", "weight": "600", "color": "rgb(255, 255, 255)", "align": "start", "lh": "25.6px", "ls": "normal", "italic": false, "transform": "uppercase"}, {"type": "title", "x": 766, "y": 4601, "w": 136, "h": 32, "slide": null, "field": "cards.3.title", "text": "스마트 제조", "size": 30, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "start", "lh": "37.5px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 766, "y": 4657, "w": 248, "h": 20, "slide": null, "field": "cards.3.description", "text": "데이터로 연결되는 지능형 생산 공정", "size": 18, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "start", "lh": "21.6px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "image", "x": 40, "y": 4738, "w": 666, "h": 520, "slide": null, "field": "cards.4.image_url", "src": "/_next/image?url=%2Ftemplates%2Fdyna%2F1.0.0%2Fcard5.avif&w=828&q=75", "fit": "cover", "radius": "0px", "local": "img/a-42fc1e06ea.jpg", "bgPhoto": false}, {"type": "text", "x": 72, "y": 5106, "w": 69, "h": 17, "slide": null, "field": "cards.4.eyebrow", "text": "QUALITY", "size": 16, "family": "Archivo", "weight": "600", "color": "rgb(255, 255, 255)", "align": "start", "lh": "25.6px", "ls": "normal", "italic": false, "transform": "uppercase"}, {"type": "title", "x": 72, "y": 5149, "w": 198, "h": 32, "slide": null, "field": "cards.4.title", "text": "품질·신뢰성 검증", "size": 30, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "start", "lh": "37.5px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 72, "y": 5205, "w": 248, "h": 20, "slide": null, "field": "cards.4.description", "text": "정밀 측정과 시험으로 검증하는 품질", "size": 18, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "start", "lh": "21.6px", "ls": "normal", "italic": false, "transform": "none"}], "cards": [{"x": 40, "y": 3642, "w": 666, "h": 520, "radius": "0px", "bg": "rgba(0, 0, 0, 0)", "border": null, "shadow": false}, {"x": 734, "y": 3642, "w": 666, "h": 520, "radius": "0px", "bg": "rgba(0, 0, 0, 0)", "border": null, "shadow": false}, {"x": 40, "y": 4190, "w": 666, "h": 520, "radius": "0px", "bg": "rgba(0, 0, 0, 0)", "border": null, "shadow": false}, {"x": 734, "y": 4190, "w": 666, "h": 520, "radius": "0px", "bg": "rgba(0, 0, 0, 0)", "border": null, "shadow": false}, {"x": 40, "y": 4738, "w": 666, "h": 520, "radius": "0px", "bg": "rgba(0, 0, 0, 0)", "border": null, "shadow": false}], "snap": "img/home-pc-s3.jpg"}, {"id": "f0f9d878-5663-470d-9bbd-c8b6a327662a", "label": "영상", "type": "video-playlist", "box": {"x": 0, "y": 5348, "w": 1440, "h": 1075}, "bg": {"color": "rgb(255, 255, 255)", "image": null}, "nodes": [{"type": "text", "x": 613, "y": 5444, "w": 213, "h": 26, "slide": null, "field": "eyebrow", "text": "스튜디오 확인 Stories", "size": 24, "family": "Archivo", "weight": "600", "color": "rgb(15, 23, 42)", "align": "center", "lh": "38.4px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "title", "x": 382, "y": 5511, "w": 676, "h": 141, "slide": null, "field": "title", "text": "스튜디오 확인의 기술과 사람,\n혁신의 현장을 만나보세요", "size": 60, "family": "Archivo", "weight": "600", "color": "rgb(15, 23, 42)", "align": "center", "lh": "75px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 479, "y": 5691, "w": 483, "h": 20, "slide": null, "field": "description", "text": "연구개발부터 스마트 제조 현장까지, 스튜디오 확인이 만들어가는 내일", "size": 18, "family": "Archivo", "weight": "400", "color": "rgb(71, 85, 105)", "align": "center", "lh": "28.8px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "button", "x": 869, "y": 5796, "w": 531, "h": 106, "slide": null, "field": "videos.0.title", "text": "스튜디오 확인 브랜드 필름 — 정밀 기술로 여는 미래", "size": 16, "family": "Archivo", "weight": "600", "color": "rgb(0, 100, 255)", "align": "start", "lh": "25.6px", "ls": "normal", "italic": false, "transform": "none", "bg": "rgb(248, 250, 252)", "border": null, "radius": "24px"}, {"type": "text", "x": 1053, "y": 5958, "w": 281, "h": 17, "slide": null, "field": "videos.1.title", "text": "스마트팩토리 — 데이터로 연결되는 생산 현장", "size": 16, "family": "Archivo", "weight": "600", "color": "rgb(15, 23, 42)", "align": "start", "lh": "25.6px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 1053, "y": 6076, "w": 260, "h": 17, "slide": null, "field": "videos.2.title", "text": "R&D 스토리 — 한계를 넘어서는 연구개발", "size": 16, "family": "Archivo", "weight": "600", "color": "rgb(15, 23, 42)", "align": "start", "lh": "25.6px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 1053, "y": 6194, "w": 256, "h": 17, "slide": null, "field": "videos.3.title", "text": "품질 이야기 — 정밀 측정으로 지키는 약속", "size": 16, "family": "Archivo", "weight": "600", "color": "rgb(15, 23, 42)", "align": "start", "lh": "25.6px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "image", "x": 40, "y": 5796, "w": 789, "h": 444, "slide": null, "field": null, "src": "/_next/image?url=%2Ftemplates%2Fdyna%2F1.0.0%2Fphoto1.avif&w=1200&q=75", "fit": "cover", "radius": "0px", "fixed": true, "local": "img/a-00b9fadfa7.jpg", "bgPhoto": false}], "cards": [{"x": 869, "y": 5796, "w": 531, "h": 106, "radius": "0px", "bg": "rgba(0, 0, 0, 0)", "border": null, "shadow": false}, {"x": 869, "y": 5914, "w": 531, "h": 106, "radius": "0px", "bg": "rgba(0, 0, 0, 0)", "border": null, "shadow": false}, {"x": 869, "y": 6032, "w": 531, "h": 106, "radius": "0px", "bg": "rgba(0, 0, 0, 0)", "border": null, "shadow": false}, {"x": 869, "y": 6150, "w": 531, "h": 106, "radius": "0px", "bg": "rgba(0, 0, 0, 0)", "border": null, "shadow": false}], "snap": "img/home-pc-s4.jpg"}, {"id": "7e2a2755-c01f-49c0-a9a8-36b5897d652f", "label": "공지", "type": "notice", "box": {"x": 0, "y": 6424, "w": 1440, "h": 736}, "bg": {"color": "rgb(255, 255, 255)", "image": null}, "nodes": [{"type": "title", "x": 40, "y": 6548, "w": 227, "h": 66, "slide": null, "field": "title", "text": "NOTICE", "size": 60, "family": "Archivo", "weight": "400", "color": "rgb(15, 23, 42)", "align": "start", "lh": "75px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 40, "y": 6653, "w": 315, "h": 17, "slide": null, "field": "description", "text": "스튜디오 확인의 기술 혁신과 기업 소식을 전합니다.", "size": 16, "family": "Archivo", "weight": "400", "color": "rgb(71, 85, 105)", "align": "start", "lh": "25.6px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 65, "y": 6715, "w": 93, "h": 17, "slide": null, "field": null, "key": 0, "text": "VIEW MORE", "size": 16, "family": "Archivo", "weight": "600", "color": "rgb(15, 23, 42)", "align": "start", "lh": "25.6px", "ls": "normal", "italic": false, "transform": "none", "fixed": true}], "cards": [{"x": 40, "y": 6790, "w": 660, "h": 280, "radius": "14px", "bg": "rgb(0, 100, 255)", "border": null, "shadow": false}, {"x": 740, "y": 6790, "w": 660, "h": 93, "radius": "0px", "bg": "rgba(0, 0, 0, 0)", "border": "1px solid rgba(0, 0, 0, 0.15)", "shadow": false}, {"x": 740, "y": 6883, "w": 660, "h": 93, "radius": "0px", "bg": "rgba(0, 0, 0, 0)", "border": "1px solid rgba(0, 0, 0, 0.15)", "shadow": false}, {"x": 740, "y": 6976, "w": 660, "h": 94, "radius": "0px", "bg": "rgba(0, 0, 0, 0)", "border": "1px solid rgba(0, 0, 0, 0.15)", "shadow": false}], "snap": "img/home-pc-s5.jpg"}], "floating": {"x": 1312, "y": 563, "w": 88, "h": 292, "keys": ["quick_menu", "quick_menu"], "snap": "img/home-pc-floating.png"}}, "mobile": {"width": 390, "height": 7681, "header": {"box": {"x": 24, "y": 16, "w": 342, "h": 80}, "bg": {"color": "rgb(255, 255, 255)", "image": null}, "items": [{"tag": "A", "text": "스튜디오 확인", "src": null, "x": 48, "y": 43, "w": 130, "h": 26, "size": 18, "family": "Archivo", "weight": "700", "color": "rgb(15, 23, 42)", "align": "start", "lh": "22.5px", "ls": "normal", "italic": false, "transform": "none"}, {"tag": "IMG", "text": "", "src": "/templates/dyna/1.0.0/logo.svg", "x": 48, "y": 43, "w": 23, "h": 26, "size": 18, "family": "Archivo", "weight": "700", "color": "rgb(15, 23, 42)", "align": "start", "lh": "22.5px", "ls": "normal", "italic": false, "transform": "none"}, {"tag": "A", "text": "로그인", "src": null, "x": 252, "y": 35, "w": 42, "h": 42, "size": 22, "family": "Archivo", "weight": "400", "color": "rgb(15, 23, 42)", "align": "start", "lh": "22px", "ls": "normal", "italic": false, "transform": "none"}, {"tag": "BUTTON", "text": "전체 메뉴 열기", "src": null, "x": 300, "y": 35, "w": 42, "h": 42, "size": 22, "family": "Archivo", "weight": "400", "color": "rgb(15, 23, 42)", "align": "center", "lh": "22px", "ls": "normal", "italic": false, "transform": "none"}], "snap": "img/home-mobile-header.png"}, "footer": {"box": {"x": 0, "y": 7452, "w": 390, "h": 165}, "bg": {"color": "rgb(248, 250, 252)", "image": null}, "items": [{"tag": "A", "text": "이용약관", "src": null, "x": 24, "y": 7489, "w": 59, "h": 19, "size": 17, "family": "Archivo", "weight": "700", "color": "rgb(15, 23, 42)", "align": "start", "lh": "27.2px", "ls": "normal", "italic": false, "transform": "none"}, {"tag": "A", "text": "개인정보처리방침", "src": null, "x": 107, "y": 7489, "w": 118, "h": 19, "size": 17, "family": "Archivo", "weight": "700", "color": "rgb(15, 23, 42)", "align": "start", "lh": "27.2px", "ls": "normal", "italic": false, "transform": "none"}], "snap": "img/home-mobile-footer.png"}, "sections": [{"id": "a0a7853a-ae5d-4a07-a125-e2f9218bde45", "label": "메인 비주얼", "type": "hero-slider", "box": {"x": 0, "y": 0, "w": 390, "h": 844}, "bg": {"color": "rgb(240, 245, 250)", "image": null}, "nodes": [{"type": "image", "x": 0, "y": 0, "w": 390, "h": 844, "slide": 0, "field": "slides.0.image_url", "src": "/_next/image?url=%2Ftemplates%2Fdyna%2F1.0.0%2Fhead_slide3.jpg&w=2048&q=75", "fit": "cover", "radius": "0px", "local": "img/a-290867739c.jpg", "bgPhoto": true}, {"type": "image", "x": 0, "y": 0, "w": 390, "h": 844, "slide": 1, "field": "slides.1.image_url", "src": "/_next/image?url=%2Ftemplates%2Fdyna%2F1.0.0%2Fhead_slide2.jpg&w=2048&q=75", "fit": "cover", "radius": "0px", "local": "img/a-bb6fb83998.jpg", "bgPhoto": true}, {"type": "image", "x": 0, "y": 0, "w": 390, "h": 844, "slide": 2, "field": "slides.2.image_url", "src": "/_next/image?url=%2Ftemplates%2Fdyna%2F1.0.0%2Fhead_slide1.jpg&w=2048&q=75", "fit": "cover", "radius": "0px", "local": "img/a-fe66271322.jpg", "bgPhoto": true}, {"type": "title", "x": 24, "y": 343, "w": 332, "h": 60, "slide": 0, "field": "slides.0.title", "text": "초정밀 기술로 미래 산업의 기준을 만듭니다", "size": 22.5, "family": "Noto Serif KR", "weight": "500", "color": "rgb(255, 255, 255)", "align": "left", "lh": "28.125px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 24, "y": 428, "w": 268, "h": 105, "slide": 0, "field": "slides.0.copy_primary", "text": "Precision Engineering", "size": 50, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "left", "lh": "50px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 24, "y": 549, "w": 309, "h": 31, "slide": 0, "field": "slides.0.copy_secondary", "text": "Innovation for Tomorrow", "size": 28.8889, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "left", "lh": "28.8889px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "title", "x": 24, "y": 343, "w": 332, "h": 60, "slide": 1, "field": "slides.1.title", "text": "검증된 기술과 품질로 신뢰를 완성합니다", "size": 22.5, "family": "Noto Serif KR", "weight": "500", "color": "rgb(255, 255, 255)", "align": "left", "lh": "28.125px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "title", "x": 24, "y": 343, "w": 332, "h": 60, "slide": 2, "field": "slides.2.title", "text": "고객과 함께 더 넓은 가능성을 만듭니다", "size": 22.5, "family": "Noto Serif KR", "weight": "500", "color": "rgb(255, 255, 255)", "align": "left", "lh": "28.125px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 24, "y": 428, "w": 268, "h": 105, "slide": 1, "field": "slides.1.copy_primary", "text": "Technology & Trust", "size": 50, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "left", "lh": "50px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 24, "y": 428, "w": 268, "h": 105, "slide": 2, "field": "slides.2.copy_primary", "text": "Global Partnership", "size": 50, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "left", "lh": "50px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 24, "y": 549, "w": 309, "h": 31, "slide": 1, "field": "slides.1.copy_secondary", "text": "Quality in Every Detail", "size": 28.8889, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "left", "lh": "28.8889px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 24, "y": 549, "w": 309, "h": 31, "slide": 2, "field": "slides.2.copy_secondary", "text": "Growing Together", "size": 28.8889, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "left", "lh": "28.8889px", "ls": "normal", "italic": false, "transform": "none"}], "cards": [], "snap": "img/home-mobile-s0.jpg"}, {"id": "e44d5340-b4e9-4cff-9371-12521a0dd920", "label": "브랜드 소개", "type": "brand-intro", "box": {"x": 0, "y": 844, "w": 390, "h": 1406}, "bg": {"color": "rgb(24, 21, 30)", "image": null}, "nodes": [{"type": "title", "x": 24, "y": 946, "w": 290, "h": 177, "slide": null, "field": "title", "text": "Precision in Every Detail\nInnovation for Tomorrow", "size": 36.6667, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "start", "lh": "45.8333px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 24, "y": 1147, "w": 335, "h": 68, "slide": null, "field": "description", "text": "작은 부품의 정밀함에서 산업의 큰 변화까지. 스튜디오 확인은 축적된 엔지니어링 기술과 끊임없는 연구개발로 고객의 아이디어를 실현합니다.", "size": 16, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "start", "lh": "25.6px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "image", "x": 24, "y": 1260, "w": 342, "h": 257, "slide": null, "field": "gallery.0.image_url", "src": "/_next/image?url=%2Ftemplates%2Fdyna%2F1.0.0%2Fproj1.jpg&w=1200&q=75", "fit": "cover", "radius": "0px", "local": "img/a-95a7b94722.jpg", "bgPhoto": false}, {"type": "title", "x": 66, "y": 1599, "w": 257, "h": 86, "slide": null, "field": "signature_title", "text": "스튜디오 확인\nTECHNOLOGY", "size": 36.6667, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "center", "lh": "45.8333px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 59, "y": 1692, "w": 271, "h": 17, "slide": null, "field": "signature_desc", "text": "설계부터 양산까지, 기술과 품질로 답합니다.", "size": 16, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "center", "lh": "25.6px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 49, "y": 1801, "w": 158, "h": 24, "slide": null, "field": "features.0.name", "text": "초정밀 엔지니어링", "size": 22.1667, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "start", "lh": "35.4667px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 49, "y": 1836, "w": 155, "h": 17, "slide": null, "field": "features.0.name_en", "text": "Precision Engineering", "size": 16, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "start", "lh": "25.6px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "image", "x": 269, "y": 1791, "w": 72, "h": 72, "slide": null, "field": "features.0.icon_url", "src": "/templates/dyna/1.0.0/icon-01.svg", "fit": "fill", "radius": "0px", "local": "img/a-1bb38d0135.svg", "bgPhoto": false}, {"type": "text", "x": 49, "y": 1930, "w": 162, "h": 24, "slide": null, "field": "features.1.name", "text": "스마트 제조 솔루션", "size": 22.1667, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "start", "lh": "35.4667px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 49, "y": 1965, "w": 149, "h": 17, "slide": null, "field": "features.1.name_en", "text": "Smart Manufacturing", "size": 16, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "start", "lh": "25.6px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "image", "x": 269, "y": 1920, "w": 72, "h": 72, "slide": null, "field": "features.1.icon_url", "src": "/templates/dyna/1.0.0/icon-02.svg", "fit": "fill", "radius": "0px", "local": "img/a-4f24a3d7c7.svg", "bgPhoto": false}, {"type": "text", "x": 49, "y": 2059, "w": 182, "h": 24, "slide": null, "field": "features.2.name", "text": "글로벌 기술 파트너십", "size": 22.1667, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "start", "lh": "35.4667px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 49, "y": 2094, "w": 132, "h": 17, "slide": null, "field": "features.2.name_en", "text": "Global Partnership", "size": 16, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "start", "lh": "25.6px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "image", "x": 269, "y": 2049, "w": 72, "h": 72, "slide": null, "field": "features.2.icon_url", "src": "/templates/dyna/1.0.0/icon-03.svg", "fit": "fill", "radius": "0px", "local": "img/a-4845b3bae1.svg", "bgPhoto": false}], "cards": [], "snap": "img/home-mobile-s1.jpg"}, {"id": "4324eef1-697d-4c8f-a747-03a3b0a59647", "label": "숫자로 보는 회사", "type": "data-sect", "box": {"x": 0, "y": 2250, "w": 390, "h": 1021}, "bg": {"color": "rgb(16, 19, 26)", "image": null}, "nodes": [{"type": "image", "x": 0, "y": 2250, "w": 390, "h": 1021, "slide": null, "field": "background_image_url", "src": "/_next/image?url=%2Ftemplates%2Fdyna%2F1.0.0%2Fhead_slide2.jpg&w=1920&q=75", "fit": "cover", "radius": "0px", "local": "img/a-bb6fb83998.jpg", "bgPhoto": true}, {"type": "text", "x": 144, "y": 2314, "w": 102, "h": 20, "slide": null, "field": "eyebrow", "text": "Data & Trust", "size": 18.1667, "family": "Archivo", "weight": "600", "color": "rgb(255, 255, 255)", "align": "center", "lh": "29.0667px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "title", "x": 33, "y": 2357, "w": 325, "h": 77, "slide": null, "field": "title", "text": "데이터와 기술로 증명하는 혁신, 스튜디오 확인", "size": 32.7778, "family": "Archivo", "weight": "600", "color": "rgb(255, 255, 255)", "align": "center", "lh": "40.9722px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 25, "y": 2457, "w": 339, "h": 68, "slide": null, "field": "description", "text": "정밀한 측정, 철저한 검증, 끊임없는 연구개발.\n스튜디오 확인은 축적된 기술과 데이터로 고객이 신뢰할 수 있는 결과를 만듭니다.", "size": 16.0556, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "center", "lh": "25.6889px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 24, "y": 2601, "w": 74, "h": 35, "slide": null, "field": "stats.0.number", "text": "150+", "size": 32, "family": "Archivo", "weight": "700", "color": "rgb(255, 255, 255)", "align": "start", "lh": "32px", "ls": "-0.96px", "italic": false, "transform": "none"}, {"type": "title", "x": 24, "y": 2647, "w": 211, "h": 38, "slide": null, "field": "stats.0.label", "text": "기술과 신뢰로 연결된 국내외 고객사·파트너", "size": 15, "family": "Archivo", "weight": "600", "color": "rgb(255, 255, 255)", "align": "start", "lh": "21.75px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 24, "y": 2731, "w": 36, "h": 35, "slide": null, "field": "stats.1.number", "text": "28", "size": 32, "family": "Archivo", "weight": "700", "color": "rgb(255, 255, 255)", "align": "start", "lh": "32px", "ls": "-0.96px", "italic": false, "transform": "none"}, {"type": "title", "x": 24, "y": 2777, "w": 160, "h": 38, "slide": null, "field": "stats.1.label", "text": "1998년부터 축적해 온 정밀 엔지니어링 전문성", "size": 15, "family": "Archivo", "weight": "600", "color": "rgb(255, 255, 255)", "align": "start", "lh": "21.75px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 24, "y": 2862, "w": 74, "h": 35, "slide": null, "field": "stats.2.number", "text": "120+", "size": 32, "family": "Archivo", "weight": "700", "color": "rgb(255, 255, 255)", "align": "start", "lh": "32px", "ls": "-0.96px", "italic": false, "transform": "none"}, {"type": "title", "x": 24, "y": 2908, "w": 191, "h": 38, "slide": null, "field": "stats.2.label", "text": "기술 경쟁력을 뒷받침하는 글로벌 특허 및 인증", "size": 15, "family": "Archivo", "weight": "600", "color": "rgb(255, 255, 255)", "align": "start", "lh": "21.75px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 24, "y": 2992, "w": 36, "h": 35, "slide": null, "field": "stats.3.number", "text": "35", "size": 32, "family": "Archivo", "weight": "700", "color": "rgb(255, 255, 255)", "align": "start", "lh": "32px", "ls": "-0.96px", "italic": false, "transform": "none"}, {"type": "title", "x": 24, "y": 3038, "w": 197, "h": 38, "slide": null, "field": "stats.3.label", "text": "미래 산업을 함께 여는 글로벌 수출 네트워크", "size": 15, "family": "Archivo", "weight": "600", "color": "rgb(255, 255, 255)", "align": "start", "lh": "21.75px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 24, "y": 3123, "w": 94, "h": 35, "slide": null, "field": "stats.4.number", "text": "98.5%", "size": 32, "family": "Archivo", "weight": "700", "color": "rgb(255, 255, 255)", "align": "start", "lh": "32px", "ls": "-0.96px", "italic": false, "transform": "none"}, {"type": "title", "x": 24, "y": 3169, "w": 206, "h": 38, "slide": null, "field": "stats.4.label", "text": "스마트 제조 시스템으로 지키는 고객 납기 준수율", "size": 15, "family": "Archivo", "weight": "600", "color": "rgb(255, 255, 255)", "align": "start", "lh": "21.75px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 135, "y": 2304, "w": 240, "h": 48, "slide": null, "field": null, "key": 0, "text": "자세히 보기", "size": 16, "family": "Archivo", "weight": "600", "color": "rgb(255, 255, 255)", "align": "start", "lh": "25.6px", "ls": "normal", "italic": false, "transform": "none", "fixed": true}], "cards": [{"x": 24, "y": 2578, "w": 342, "h": 111, "radius": "0px", "bg": "rgba(0, 0, 0, 0)", "border": "1px solid rgba(255, 255, 255, 0.4)", "shadow": false}, {"x": 24, "y": 2708, "w": 342, "h": 111, "radius": "0px", "bg": "rgba(0, 0, 0, 0)", "border": "1px solid rgba(255, 255, 255, 0.4)", "shadow": false}, {"x": 24, "y": 2839, "w": 342, "h": 111, "radius": "0px", "bg": "rgba(0, 0, 0, 0)", "border": "1px solid rgba(255, 255, 255, 0.4)", "shadow": false}, {"x": 24, "y": 2969, "w": 342, "h": 111, "radius": "0px", "bg": "rgba(0, 0, 0, 0)", "border": "1px solid rgba(255, 255, 255, 0.4)", "shadow": false}, {"x": 24, "y": 3100, "w": 342, "h": 111, "radius": "0px", "bg": "rgba(0, 0, 0, 0)", "border": "1px solid rgba(255, 255, 255, 0.4)", "shadow": false}], "snap": "img/home-mobile-s2.jpg"}, {"id": "e27a61e0-4194-485c-8534-58ee0ecd9591", "label": "사업 분야", "type": "service-cards", "box": {"x": 0, "y": 3270, "w": 390, "h": 2324}, "bg": {"color": "rgb(248, 250, 252)", "image": null}, "nodes": [{"type": "text", "x": 138, "y": 3334, "w": 115, "h": 20, "slide": null, "field": "eyebrow", "text": "Our Expertise", "size": 18.1667, "family": "Archivo", "weight": "600", "color": "rgb(15, 23, 42)", "align": "center", "lh": "29.0667px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "title", "x": 61, "y": 3377, "w": 268, "h": 159, "slide": null, "field": "title", "text": "핵심 부품에서 제조 혁신까지,\n미래 산업을 움직이는 스튜디오 확인", "size": 32.7778, "family": "Archivo", "weight": "600", "color": "rgb(15, 23, 42)", "align": "center", "lh": "40.9722px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 30, "y": 3559, "w": 330, "h": 43, "slide": null, "field": "description", "text": "친환경 모빌리티, 첨단 반도체, 스마트 자동화. 고객의 산업과 요구에 맞는 최적의 기술 솔루션을 제공합니다.", "size": 16.0556, "family": "Archivo", "weight": "400", "color": "rgb(71, 85, 105)", "align": "center", "lh": "25.6889px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "image", "x": 24, "y": 3655, "w": 342, "h": 360, "slide": null, "field": "cards.0.image_url", "src": "/_next/image?url=%2Ftemplates%2Fdyna%2F1.0.0%2Fcard1.avif&w=828&q=75", "fit": "cover", "radius": "0px", "local": "img/a-74071814ff.jpg", "bgPhoto": false}, {"type": "text", "x": 56, "y": 3869, "w": 92, "h": 17, "slide": null, "field": "cards.0.eyebrow", "text": "E-MOBILITY", "size": 16, "family": "Archivo", "weight": "600", "color": "rgb(255, 255, 255)", "align": "start", "lh": "25.6px", "ls": "normal", "italic": false, "transform": "uppercase"}, {"type": "title", "x": 56, "y": 3913, "w": 151, "h": 26, "slide": null, "field": "cards.0.title", "text": "친환경 모빌리티", "size": 24.1667, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "start", "lh": "30.2083px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 56, "y": 3961, "w": 252, "h": 20, "slide": null, "field": "cards.0.description", "text": "전동화 시대를 위한 정밀 열관리 부품", "size": 18, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "start", "lh": "21.6px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "image", "x": 24, "y": 4035, "w": 342, "h": 360, "slide": null, "field": "cards.1.image_url", "src": "/_next/image?url=%2Ftemplates%2Fdyna%2F1.0.0%2Fcard2.avif&w=828&q=75", "fit": "cover", "radius": "0px", "local": "img/a-34401e0479.jpg", "bgPhoto": false}, {"type": "text", "x": 56, "y": 4249, "w": 113, "h": 17, "slide": null, "field": "cards.1.eyebrow", "text": "ENGINEERING", "size": 16, "family": "Archivo", "weight": "600", "color": "rgb(255, 255, 255)", "align": "start", "lh": "25.6px", "ls": "normal", "italic": false, "transform": "uppercase"}, {"type": "title", "x": 56, "y": 4293, "w": 151, "h": 26, "slide": null, "field": "cards.1.title", "text": "맞춤 엔지니어링", "size": 24.1667, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "start", "lh": "30.2083px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 56, "y": 4341, "w": 252, "h": 20, "slide": null, "field": "cards.1.description", "text": "요구 사양에 맞춘 설계와 시제품 개발", "size": 18, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "start", "lh": "21.6px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "image", "x": 24, "y": 4415, "w": 342, "h": 360, "slide": null, "field": "cards.2.image_url", "src": "/_next/image?url=%2Ftemplates%2Fdyna%2F1.0.0%2Fcard3.avif&w=828&q=75", "fit": "cover", "radius": "0px", "local": "img/a-ca13d4bb6e.jpg", "bgPhoto": false}, {"type": "text", "x": 56, "y": 4629, "w": 143, "h": 17, "slide": null, "field": "cards.2.eyebrow", "text": "SEMICONDUCTOR", "size": 16, "family": "Archivo", "weight": "600", "color": "rgb(255, 255, 255)", "align": "start", "lh": "25.6px", "ls": "normal", "italic": false, "transform": "uppercase"}, {"type": "title", "x": 56, "y": 4673, "w": 156, "h": 26, "slide": null, "field": "cards.2.title", "text": "첨단 반도체 부품", "size": 24.1667, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "start", "lh": "30.2083px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 56, "y": 4721, "w": 248, "h": 20, "slide": null, "field": "cards.2.description", "text": "극한의 정밀도를 구현하는 핵심 부품", "size": 18, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "start", "lh": "21.6px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "image", "x": 24, "y": 4795, "w": 342, "h": 360, "slide": null, "field": "cards.3.image_url", "src": "/_next/image?url=%2Ftemplates%2Fdyna%2F1.0.0%2Fcard4.avif&w=828&q=75", "fit": "cover", "radius": "0px", "local": "img/a-078d20416a.jpg", "bgPhoto": false}, {"type": "text", "x": 56, "y": 5009, "w": 135, "h": 17, "slide": null, "field": "cards.3.eyebrow", "text": "SMART FACTORY", "size": 16, "family": "Archivo", "weight": "600", "color": "rgb(255, 255, 255)", "align": "start", "lh": "25.6px", "ls": "normal", "italic": false, "transform": "uppercase"}, {"type": "title", "x": 56, "y": 5053, "w": 109, "h": 26, "slide": null, "field": "cards.3.title", "text": "스마트 제조", "size": 24.1667, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "start", "lh": "30.2083px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 56, "y": 5101, "w": 248, "h": 20, "slide": null, "field": "cards.3.description", "text": "데이터로 연결되는 지능형 생산 공정", "size": 18, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "start", "lh": "21.6px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "image", "x": 24, "y": 5175, "w": 342, "h": 360, "slide": null, "field": "cards.4.image_url", "src": "/_next/image?url=%2Ftemplates%2Fdyna%2F1.0.0%2Fcard5.avif&w=828&q=75", "fit": "cover", "radius": "0px", "local": "img/a-42fc1e06ea.jpg", "bgPhoto": false}, {"type": "text", "x": 56, "y": 5389, "w": 69, "h": 17, "slide": null, "field": "cards.4.eyebrow", "text": "QUALITY", "size": 16, "family": "Archivo", "weight": "600", "color": "rgb(255, 255, 255)", "align": "start", "lh": "25.6px", "ls": "normal", "italic": false, "transform": "uppercase"}, {"type": "title", "x": 56, "y": 5433, "w": 159, "h": 26, "slide": null, "field": "cards.4.title", "text": "품질·신뢰성 검증", "size": 24.1667, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "start", "lh": "30.2083px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 56, "y": 5481, "w": 248, "h": 20, "slide": null, "field": "cards.4.description", "text": "정밀 측정과 시험으로 검증하는 품질", "size": 18, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "start", "lh": "21.6px", "ls": "normal", "italic": false, "transform": "none"}], "cards": [{"x": 24, "y": 3655, "w": 342, "h": 360, "radius": "0px", "bg": "rgba(0, 0, 0, 0)", "border": null, "shadow": false}, {"x": 24, "y": 4035, "w": 342, "h": 360, "radius": "0px", "bg": "rgba(0, 0, 0, 0)", "border": null, "shadow": false}, {"x": 24, "y": 4415, "w": 342, "h": 360, "radius": "0px", "bg": "rgba(0, 0, 0, 0)", "border": null, "shadow": false}, {"x": 24, "y": 4795, "w": 342, "h": 360, "radius": "0px", "bg": "rgba(0, 0, 0, 0)", "border": null, "shadow": false}, {"x": 24, "y": 5175, "w": 342, "h": 360, "radius": "0px", "bg": "rgba(0, 0, 0, 0)", "border": null, "shadow": false}], "snap": "img/home-mobile-s3.jpg"}, {"id": "f0f9d878-5663-470d-9bbd-c8b6a327662a", "label": "영상", "type": "video-playlist", "box": {"x": 0, "y": 5595, "w": 390, "h": 1094}, "bg": {"color": "rgb(255, 255, 255)", "image": null}, "nodes": [{"type": "text", "x": 114, "y": 5659, "w": 161, "h": 20, "slide": null, "field": "eyebrow", "text": "스튜디오 확인 Stories", "size": 18.1667, "family": "Archivo", "weight": "600", "color": "rgb(15, 23, 42)", "align": "center", "lh": "29.0667px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "title", "x": 33, "y": 5702, "w": 325, "h": 118, "slide": null, "field": "title", "text": "스튜디오 확인의 기술과 사람,\n혁신의 현장을 만나보세요", "size": 32.7778, "family": "Archivo", "weight": "600", "color": "rgb(15, 23, 42)", "align": "center", "lh": "40.9722px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 32, "y": 5843, "w": 326, "h": 43, "slide": null, "field": "description", "text": "연구개발부터 스마트 제조 현장까지, 스튜디오 확인이 만들어가는 내일", "size": 16.0556, "family": "Archivo", "weight": "400", "color": "rgb(71, 85, 105)", "align": "center", "lh": "25.6889px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "button", "x": 24, "y": 6162, "w": 342, "h": 88, "slide": null, "field": "videos.0.title", "text": "스튜디오 확인 브랜드 필름 — 정밀 기술로 여는 미래", "size": 16, "family": "Archivo", "weight": "600", "color": "rgb(0, 100, 255)", "align": "start", "lh": "25.6px", "ls": "normal", "italic": false, "transform": "none", "bg": "rgb(248, 250, 252)", "border": null, "radius": "24px"}, {"type": "text", "x": 176, "y": 6285, "w": 178, "h": 43, "slide": null, "field": "videos.1.title", "text": "스마트팩토리 — 데이터로 연결되는 생산 현장", "size": 16, "family": "Archivo", "weight": "600", "color": "rgb(15, 23, 42)", "align": "start", "lh": "25.6px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 176, "y": 6385, "w": 174, "h": 43, "slide": null, "field": "videos.2.title", "text": "R&D 스토리 — 한계를 넘어서는 연구개발", "size": 16, "family": "Archivo", "weight": "600", "color": "rgb(15, 23, 42)", "align": "start", "lh": "25.6px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 176, "y": 6485, "w": 181, "h": 43, "slide": null, "field": "videos.3.title", "text": "품질 이야기 — 정밀 측정으로 지키는 약속", "size": 16, "family": "Archivo", "weight": "600", "color": "rgb(15, 23, 42)", "align": "start", "lh": "25.6px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "image", "x": 24, "y": 5938, "w": 342, "h": 192, "slide": null, "field": null, "src": "/_next/image?url=%2Ftemplates%2Fdyna%2F1.0.0%2Fphoto1.avif&w=1200&q=75", "fit": "cover", "radius": "0px", "fixed": true, "local": "img/a-00b9fadfa7.jpg", "bgPhoto": false}], "cards": [{"x": 24, "y": 6162, "w": 342, "h": 88, "radius": "0px", "bg": "rgba(0, 0, 0, 0)", "border": null, "shadow": false}, {"x": 24, "y": 6262, "w": 342, "h": 88, "radius": "0px", "bg": "rgba(0, 0, 0, 0)", "border": null, "shadow": false}, {"x": 24, "y": 6362, "w": 342, "h": 88, "radius": "0px", "bg": "rgba(0, 0, 0, 0)", "border": null, "shadow": false}, {"x": 24, "y": 6462, "w": 342, "h": 88, "radius": "0px", "bg": "rgba(0, 0, 0, 0)", "border": null, "shadow": false}], "snap": "img/home-mobile-s4.jpg"}, {"id": "7e2a2755-c01f-49c0-a9a8-36b5897d652f", "label": "공지", "type": "notice", "box": {"x": 0, "y": 6688, "w": 390, "h": 763}, "bg": {"color": "rgb(255, 255, 255)", "image": null}, "nodes": [{"type": "title", "x": 24, "y": 6766, "w": 124, "h": 36, "slide": null, "field": "title", "text": "NOTICE", "size": 32.7778, "family": "Archivo", "weight": "400", "color": "rgb(15, 23, 42)", "align": "start", "lh": "40.9722px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 24, "y": 6825, "w": 315, "h": 17, "slide": null, "field": "description", "text": "스튜디오 확인의 기술 혁신과 기업 소식을 전합니다.", "size": 16, "family": "Archivo", "weight": "400", "color": "rgb(71, 85, 105)", "align": "start", "lh": "25.6px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 49, "y": 6888, "w": 93, "h": 17, "slide": null, "field": null, "key": 0, "text": "VIEW MORE", "size": 16, "family": "Archivo", "weight": "600", "color": "rgb(15, 23, 42)", "align": "start", "lh": "25.6px", "ls": "normal", "italic": false, "transform": "none", "fixed": true}], "cards": [{"x": 24, "y": 6955, "w": 342, "h": 220, "radius": "14px", "bg": "rgb(0, 100, 255)", "border": null, "shadow": false}, {"x": 24, "y": 7191, "w": 342, "h": 67, "radius": "0px", "bg": "rgba(0, 0, 0, 0)", "border": "1px solid rgba(0, 0, 0, 0.15)", "shadow": false}, {"x": 24, "y": 7257, "w": 342, "h": 67, "radius": "0px", "bg": "rgba(0, 0, 0, 0)", "border": "1px solid rgba(0, 0, 0, 0.15)", "shadow": false}, {"x": 24, "y": 7324, "w": 342, "h": 68, "radius": "0px", "bg": "rgba(0, 0, 0, 0)", "border": "1px solid rgba(0, 0, 0, 0.15)", "shadow": false}], "snap": "img/home-mobile-s5.jpg"}], "floating": {"x": 0, "y": 780, "w": 390, "h": 64, "keys": ["quick_menu", "quick_menu"], "snap": "img/home-mobile-floating.png"}}}, "about-greeting": {"pc": {"width": 1440, "height": 2754, "header": {"box": {"x": 80, "y": 30, "w": 1280, "h": 80}, "bg": {"color": "rgb(255, 255, 255)", "image": null}, "items": [{"tag": "A", "text": "스튜디오 확인", "src": null, "x": 120, "y": 55, "w": 145, "h": 30, "size": 18, "family": "Archivo", "weight": "700", "color": "rgb(15, 23, 42)", "align": "start", "lh": "22.5px", "ls": "normal", "italic": false, "transform": "none"}, {"tag": "IMG", "text": "", "src": "/templates/dyna/1.0.0/logo.svg", "x": 120, "y": 55, "w": 26, "h": 30, "size": 18, "family": "Archivo", "weight": "700", "color": "rgb(15, 23, 42)", "align": "start", "lh": "22.5px", "ls": "normal", "italic": false, "transform": "none"}, {"tag": "A", "text": "회사소개", "src": null, "x": 520, "y": 56, "w": 62, "h": 29, "size": 18, "family": "Archivo", "weight": "500", "color": "rgb(71, 85, 105)", "align": "start", "lh": "28.8px", "ls": "normal", "italic": false, "transform": "none"}, {"tag": "A", "text": "사업분야", "src": null, "x": 614, "y": 56, "w": 62, "h": 29, "size": 18, "family": "Archivo", "weight": "500", "color": "rgb(71, 85, 105)", "align": "start", "lh": "28.8px", "ls": "normal", "italic": false, "transform": "none"}, {"tag": "A", "text": "포트폴리오", "src": null, "x": 708, "y": 56, "w": 78, "h": 29, "size": 18, "family": "Archivo", "weight": "500", "color": "rgb(71, 85, 105)", "align": "start", "lh": "28.8px", "ls": "normal", "italic": false, "transform": "none"}, {"tag": "A", "text": "홍보센터", "src": null, "x": 817, "y": 56, "w": 62, "h": 29, "size": 18, "family": "Archivo", "weight": "500", "color": "rgb(71, 85, 105)", "align": "start", "lh": "28.8px", "ls": "normal", "italic": false, "transform": "none"}, {"tag": "A", "text": "고객지원", "src": null, "x": 911, "y": 56, "w": 62, "h": 29, "size": 18, "family": "Archivo", "weight": "500", "color": "rgb(71, 85, 105)", "align": "start", "lh": "28.8px", "ls": "normal", "italic": false, "transform": "none"}, {"tag": "A", "text": "로그인", "src": null, "x": 1228, "y": 49, "w": 42, "h": 42, "size": 22, "family": "Archivo", "weight": "400", "color": "rgb(15, 23, 42)", "align": "start", "lh": "22px", "ls": "normal", "italic": false, "transform": "none"}, {"tag": "BUTTON", "text": "전체 메뉴 열기", "src": null, "x": 1278, "y": 49, "w": 42, "h": 42, "size": 22, "family": "Archivo", "weight": "400", "color": "rgb(15, 23, 42)", "align": "center", "lh": "22px", "ls": "normal", "italic": false, "transform": "none"}], "snap": "img/about-greeting-pc-header.png"}, "footer": {"box": {"x": 0, "y": 2589, "w": 1440, "h": 165}, "bg": {"color": "rgb(248, 250, 252)", "image": null}, "items": [{"tag": "A", "text": "이용약관", "src": null, "x": 40, "y": 2626, "w": 59, "h": 19, "size": 17, "family": "Archivo", "weight": "700", "color": "rgb(15, 23, 42)", "align": "start", "lh": "27.2px", "ls": "normal", "italic": false, "transform": "none"}, {"tag": "A", "text": "개인정보처리방침", "src": null, "x": 123, "y": 2626, "w": 118, "h": 19, "size": 17, "family": "Archivo", "weight": "700", "color": "rgb(15, 23, 42)", "align": "start", "lh": "27.2px", "ls": "normal", "italic": false, "transform": "none"}], "snap": "img/about-greeting-pc-footer.png"}, "sections": [{"id": "bd38636e-facd-42f8-8eb4-b333a3bb3474", "label": "상단 비주얼", "type": "sub-hero", "box": {"x": 0, "y": 0, "w": 1440, "h": 900}, "bg": {"color": "rgba(0, 0, 0, 0)", "image": null}, "nodes": [{"type": "image", "x": 0, "y": 0, "w": 1440, "h": 900, "slide": null, "field": "image_url", "src": "/_next/image?url=%2Ftemplates%2Fdyna%2F1.0.0%2Fhead_slide2.jpg&w=2048&q=75", "fit": "cover", "radius": "0px", "local": "img/a-bb6fb83998.jpg", "bgPhoto": true}, {"type": "text", "x": 654, "y": 330, "w": 131, "h": 22, "slide": null, "field": "eyebrow", "text": "CEO Message", "size": 20, "family": "Archivo", "weight": "600", "color": "rgb(255, 255, 255)", "align": "center", "lh": "32px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "title", "x": 556, "y": 374, "w": 328, "h": 72, "slide": null, "field": "title", "text": "CEO 인사말", "size": 66, "family": "Archivo", "weight": "600", "color": "rgb(255, 255, 255)", "align": "center", "lh": "82.5px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 656, "y": 480, "w": 59, "h": 19, "slide": null, "field": "category", "text": "회사소개", "size": 17, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "center", "lh": "27.2px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 739, "y": 476, "w": 84, "h": 27, "slide": null, "field": null, "key": 0, "text": "CEO 인사말", "size": 17, "family": "Archivo", "weight": "600", "color": "rgb(255, 255, 255)", "align": "center", "lh": "27.2px", "ls": "normal", "italic": false, "transform": "none", "fixed": true}], "cards": [], "snap": "img/about-greeting-pc-s0.jpg"}, {"id": "966fec8b-4711-4ac3-ae67-1b08fc9fd891", "label": "대표 인사말", "type": "corp-section", "box": {"x": 0, "y": 971, "w": 1440, "h": 907}, "bg": {"color": "rgb(255, 255, 255)", "image": null}, "nodes": [{"type": "image", "x": 41, "y": 1196, "w": 378, "h": 473, "slide": null, "field": "image_url", "src": "/_next/image?url=%2Ftemplates%2Fdyna%2F1.0.0%2Fcorp%2Fceo-portrait.webp&w=1200&q=75", "fit": "cover", "radius": "0px", "local": "img/a-a8b34110bc.jpg", "bgPhoto": false}, {"type": "text", "x": 506, "y": 1098, "w": 117, "h": 14, "slide": null, "field": "kicker", "text": "CEO GREETING", "size": 13, "family": "Archivo", "weight": "700", "color": "rgb(0, 100, 255)", "align": "start", "lh": "20.8px", "ls": "1.3px", "italic": false, "transform": "uppercase"}, {"type": "title", "x": 506, "y": 1132, "w": 640, "h": 92, "slide": null, "field": "title", "text": "한계를 뛰어넘는 기술 혁신으로\n고객과 함께 더 넓은 미래를 열어가겠습니다.", "size": 38, "family": "Archivo", "weight": "700", "color": "rgb(15, 23, 42)", "align": "start", "lh": "51.3px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 506, "y": 1260, "w": 894, "h": 409, "slide": null, "field": "body", "text": "안녕하십니까, 스튜디오 확인을 아껴주시고 격려해 주시는 고객 여러분과 주주, 협력사 가족 여러분께 진심으로 감사드립니다.\n\n1998년 작은 정밀가공 작업장에서 첫걸음을 뗀 스튜디오 확인은 ‘기술 독립과 최고 품질’이라는 단 하나의 신념으로 지난 28년간 전력 질주해 왔습니다. 수입에만 의존하던 고정밀 제어 부품의 완전 국산화를 시작으로, 이제는 글로벌 완성차와 첨단 반도체 라인에서 성능과 품질을 인정받는 대한민국 대표 엔지니어링 기업으로 성장하였습니다.\n\n우리가 마주한 글로벌 산업 생태계는 친환경 전동화, 자율주행, AI 기반 지능형 제조로의 대전환기를 맞이하고 있습니다. 스튜디오 확인은 미래 산업의 핵심인 전기차 열관리 모듈, 차세대 반도체 장비 부품, AI 비전 로보틱스 솔루션에 과감한 R&D 투자를 집중하여 시장의 변화를 앞서 주도하고 있습니다.\n\n‘타협 없는 품질, 고객과의 절대적 신뢰, 환경과 사회를 생각하는 ESG 지속가능 경영’을 경영의 최우선 원칙으로 삼아, 고객의 성공을 견인하는 가장 든든한 파트너가 될 것을 약속드립니다. 스튜디오 확인이 열어갈 눈부신 미래를 따뜻한 시선으로 지켜봐 주시기 바랍니다.", "size": 18, "family": "Archivo", "weight": "400", "color": "rgb(71, 85, 105)", "align": "start", "lh": "32.4px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 506, "y": 1723, "w": 118, "h": 14, "slide": null, "field": "company", "text": "주식회사 스튜디오 확인", "size": 13, "family": "Archivo", "weight": "400", "color": "rgb(100, 116, 139)", "align": "start", "lh": "20.8px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 506, "y": 1749, "w": 119, "h": 20, "slide": null, "field": "signer", "text": "대표이사 박 진 우", "size": 18, "family": "Archivo", "weight": "800", "color": "rgb(15, 23, 42)", "align": "start", "lh": "28.8px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 1187, "y": 1730, "w": 213, "h": 35, "slide": null, "field": "signature", "text": "Jin-Woo Park", "size": 32, "family": "Archivo", "weight": "400", "color": "rgb(0, 0, 0)", "align": "start", "lh": "51.2px", "ls": "2px", "italic": true, "transform": "none"}], "cards": [], "snap": "img/about-greeting-pc-s1.jpg"}, {"id": "9449f9a5-fffa-49bf-acc5-1c487b82025e", "label": "경영 원칙", "type": "corp-section", "box": {"x": 0, "y": 1878, "w": 1440, "h": 711}, "bg": {"color": "rgba(0, 0, 0, 0)", "image": null}, "nodes": [{"type": "text", "x": 551, "y": 1989, "w": 337, "h": 26, "slide": null, "field": "eyebrow", "text": "MANAGEMENT PHILOSOPHY", "size": 24, "family": "Archivo", "weight": "600", "color": "rgb(15, 23, 42)", "align": "center", "lh": "38.4px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "title", "x": 394, "y": 2055, "w": 653, "h": 66, "slide": null, "field": "title", "text": "스튜디오 확인 경영 3대 원칙", "size": 60, "family": "Archivo", "weight": "600", "color": "rgb(15, 23, 42)", "align": "center", "lh": "75px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 507, "y": 2160, "w": 425, "h": 20, "slide": null, "field": "description", "text": "정직과 기술, 사람을 귀하게 여기는 정도경영의 길을 걷습니다.", "size": 18, "family": "Archivo", "weight": "400", "color": "rgb(71, 85, 105)", "align": "center", "lh": "28.8px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "title", "x": 65, "y": 2370, "w": 303, "h": 21, "slide": null, "field": "values.0.title", "text": "01. 기술 제일주의 (Technology First)", "size": 19, "family": "Archivo", "weight": "700", "color": "rgb(15, 23, 42)", "align": "left", "lh": "30.4px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 65, "y": 2409, "w": 380, "h": 37, "slide": null, "field": "values.0.description", "text": "매출액의 8% 이상을 R&D에 지속 재투자하여 핵심 원천 기술을 확보하고, 글로벌 경쟁사와의 초격차를 유지합니다.", "size": 14, "family": "Archivo", "weight": "400", "color": "rgb(71, 85, 105)", "align": "left", "lh": "22.4px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "title", "x": 528, "y": 2370, "w": 278, "h": 21, "slide": null, "field": "values.1.title", "text": "02. 무결점 품질 신뢰 (Zero Defect)", "size": 19, "family": "Archivo", "weight": "700", "color": "rgb(15, 23, 42)", "align": "left", "lh": "30.4px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 528, "y": 2409, "w": 381, "h": 37, "slide": null, "field": "values.1.description", "text": "엄격한 전수 비전 검사와 국제 인증 시스템을 기반으로 불량률 0.1 PPM 이하의 완벽한 품질만을 고객에게 공급합니다.", "size": 14, "family": "Archivo", "weight": "400", "color": "rgb(71, 85, 105)", "align": "left", "lh": "22.4px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "title", "x": 990, "y": 2370, "w": 367, "h": 21, "slide": null, "field": "values.2.title", "text": "03. 지속가능 ESG 경영 (Sustainable Future)", "size": 19, "family": "Archivo", "weight": "700", "color": "rgb(15, 23, 42)", "align": "left", "lh": "30.4px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 990, "y": 2409, "w": 376, "h": 37, "slide": null, "field": "values.2.description", "text": "친환경 공정 혁신, 탄소 배출 저감, 안전한 일터 구축과 투명한 지배구조로 사회와 공존하는 100년 기업의 기틀을 다집니다.", "size": 14, "family": "Archivo", "weight": "400", "color": "rgb(71, 85, 105)", "align": "left", "lh": "22.4px", "ls": "normal", "italic": false, "transform": "none"}], "cards": [{"x": 40, "y": 2265, "w": 435, "h": 219, "radius": "8px", "bg": "rgb(248, 250, 252)", "border": "1px solid rgb(226, 232, 240)", "shadow": false}, {"x": 503, "y": 2265, "w": 435, "h": 219, "radius": "8px", "bg": "rgb(248, 250, 252)", "border": "1px solid rgb(226, 232, 240)", "shadow": false}, {"x": 965, "y": 2265, "w": 435, "h": 219, "radius": "8px", "bg": "rgb(248, 250, 252)", "border": "1px solid rgb(226, 232, 240)", "shadow": false}], "snap": "img/about-greeting-pc-s2.jpg"}], "floating": {"x": 1312, "y": 563, "w": 88, "h": 292, "keys": ["quick_menu", "quick_menu"], "snap": "img/about-greeting-pc-floating.png"}}, "mobile": {"width": 390, "height": 3374, "header": {"box": {"x": 24, "y": 16, "w": 342, "h": 80}, "bg": {"color": "rgb(255, 255, 255)", "image": null}, "items": [{"tag": "A", "text": "스튜디오 확인", "src": null, "x": 48, "y": 43, "w": 130, "h": 26, "size": 18, "family": "Archivo", "weight": "700", "color": "rgb(15, 23, 42)", "align": "start", "lh": "22.5px", "ls": "normal", "italic": false, "transform": "none"}, {"tag": "IMG", "text": "", "src": "/templates/dyna/1.0.0/logo.svg", "x": 48, "y": 43, "w": 23, "h": 26, "size": 18, "family": "Archivo", "weight": "700", "color": "rgb(15, 23, 42)", "align": "start", "lh": "22.5px", "ls": "normal", "italic": false, "transform": "none"}, {"tag": "A", "text": "로그인", "src": null, "x": 252, "y": 35, "w": 42, "h": 42, "size": 22, "family": "Archivo", "weight": "400", "color": "rgb(15, 23, 42)", "align": "start", "lh": "22px", "ls": "normal", "italic": false, "transform": "none"}, {"tag": "BUTTON", "text": "전체 메뉴 열기", "src": null, "x": 300, "y": 35, "w": 42, "h": 42, "size": 22, "family": "Archivo", "weight": "400", "color": "rgb(15, 23, 42)", "align": "center", "lh": "22px", "ls": "normal", "italic": false, "transform": "none"}], "snap": "img/about-greeting-mobile-header.png"}, "footer": {"box": {"x": 0, "y": 3145, "w": 390, "h": 165}, "bg": {"color": "rgb(248, 250, 252)", "image": null}, "items": [{"tag": "A", "text": "이용약관", "src": null, "x": 24, "y": 3182, "w": 59, "h": 19, "size": 17, "family": "Archivo", "weight": "700", "color": "rgb(15, 23, 42)", "align": "start", "lh": "27.2px", "ls": "normal", "italic": false, "transform": "none"}, {"tag": "A", "text": "개인정보처리방침", "src": null, "x": 107, "y": 3182, "w": 118, "h": 19, "size": 17, "family": "Archivo", "weight": "700", "color": "rgb(15, 23, 42)", "align": "start", "lh": "27.2px", "ls": "normal", "italic": false, "transform": "none"}], "snap": "img/about-greeting-mobile-footer.png"}, "sections": [{"id": "bd38636e-facd-42f8-8eb4-b333a3bb3474", "label": "상단 비주얼", "type": "sub-hero", "box": {"x": 0, "y": 0, "w": 390, "h": 360}, "bg": {"color": "rgba(0, 0, 0, 0)", "image": null}, "nodes": [{"type": "image", "x": 0, "y": 0, "w": 390, "h": 360, "slide": null, "field": "image_url", "src": "/_next/image?url=%2Ftemplates%2Fdyna%2F1.0.0%2Fhead_slide2.jpg&w=2048&q=75", "fit": "cover", "radius": "0px", "local": "img/a-bb6fb83998.jpg", "bgPhoto": true}, {"type": "text", "x": 142, "y": 100, "w": 106, "h": 17, "slide": null, "field": "eyebrow", "text": "CEO Message", "size": 16.1111, "family": "Archivo", "weight": "600", "color": "rgb(255, 255, 255)", "align": "center", "lh": "25.7778px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "title", "x": 108, "y": 131, "w": 173, "h": 38, "slide": null, "field": "title", "text": "CEO 인사말", "size": 34.8889, "family": "Archivo", "weight": "600", "color": "rgb(255, 255, 255)", "align": "center", "lh": "43.6111px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 131, "y": 193, "w": 59, "h": 19, "slide": null, "field": "category", "text": "회사소개", "size": 17, "family": "Archivo", "weight": "400", "color": "rgb(255, 255, 255)", "align": "center", "lh": "27.2px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 214, "y": 189, "w": 84, "h": 27, "slide": null, "field": null, "key": 0, "text": "CEO 인사말", "size": 17, "family": "Archivo", "weight": "600", "color": "rgb(255, 255, 255)", "align": "center", "lh": "27.2px", "ls": "normal", "italic": false, "transform": "none", "fixed": true}], "cards": [], "snap": "img/about-greeting-mobile-s0.jpg"}, {"id": "966fec8b-4711-4ac3-ae67-1b08fc9fd891", "label": "대표 인사말", "type": "corp-section", "box": {"x": 0, "y": 417, "w": 390, "h": 1559}, "bg": {"color": "rgb(255, 255, 255)", "image": null}, "nodes": [{"type": "image", "x": 25, "y": 482, "w": 340, "h": 425, "slide": null, "field": "image_url", "src": "/_next/image?url=%2Ftemplates%2Fdyna%2F1.0.0%2Fcorp%2Fceo-portrait.webp&w=1200&q=75", "fit": "cover", "radius": "0px", "local": "img/a-a8b34110bc.jpg", "bgPhoto": false}, {"type": "text", "x": 49, "y": 826, "w": 207, "h": 14, "slide": null, "field": "image_caption", "text": "스튜디오 확인 CEO & FOUNDER", "size": 13, "family": "Archivo", "weight": "600", "color": "rgb(56, 189, 248)", "align": "start", "lh": "20.8px", "ls": "1.3px", "italic": false, "transform": "none"}, {"type": "text", "x": 49, "y": 853, "w": 137, "h": 24, "slide": null, "field": "image_name", "text": "대표이사 박진우", "size": 22, "family": "Archivo", "weight": "800", "color": "rgb(255, 255, 255)", "align": "start", "lh": "35.2px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 24, "y": 947, "w": 117, "h": 14, "slide": null, "field": "kicker", "text": "CEO GREETING", "size": 13, "family": "Archivo", "weight": "700", "color": "rgb(0, 100, 255)", "align": "start", "lh": "20.8px", "ls": "1.3px", "italic": false, "transform": "uppercase"}, {"type": "title", "x": 24, "y": 980, "w": 342, "h": 107, "slide": null, "field": "title", "text": "한계를 뛰어넘는 기술 혁신으로\n고객과 함께 더 넓은 미래를 열어가겠습니다.", "size": 28, "family": "Archivo", "weight": "700", "color": "rgb(15, 23, 42)", "align": "start", "lh": "37.8px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 24, "y": 1119, "w": 341, "h": 679, "slide": null, "field": "body", "text": "안녕하십니까, 스튜디오 확인을 아껴주시고 격려해 주시는 고객 여러분과 주주, 협력사 가족 여러분께 진심으로 감사드립니다.\n\n1998년 작은 정밀가공 작업장에서 첫걸음을 뗀 스튜디오 확인은 ‘기술 독립과 최고 품질’이라는 단 하나의 신념으로 지난 28년간 전력 질주해 왔습니다. 수입에만 의존하던 고정밀 제어 부품의 완전 국산화를 시작으로, 이제는 글로벌 완성차와 첨단 반도체 라인에서 성능과 품질을 인정받는 대한민국 대표 엔지니어링 기업으로 성장하였습니다.\n\n우리가 마주한 글로벌 산업 생태계는 친환경 전동화, 자율주행, AI 기반 지능형 제조로의 대전환기를 맞이하고 있습니다. 스튜디오 확인은 미래 산업의 핵심인 전기차 열관리 모듈, 차세대 반도체 장비 부품, AI 비전 로보틱스 솔루션에 과감한 R&D 투자를 집중하여 시장의 변화를 앞서 주도하고 있습니다.\n\n‘타협 없는 품질, 고객과의 절대적 신뢰, 환경과 사회를 생각하는 ESG 지속가능 경영’을 경영의 최우선 원칙으로 삼아, 고객의 성공을 견인하는 가장 든든한 파트너가 될 것을 약속드립니다. 스튜디오 확인이 열어갈 눈부신 미래를 따뜻한 시선으로 지켜봐 주시기 바랍니다.", "size": 16, "family": "Archivo", "weight": "400", "color": "rgb(71, 85, 105)", "align": "start", "lh": "28.8px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 24, "y": 1853, "w": 118, "h": 14, "slide": null, "field": "company", "text": "주식회사 스튜디오 확인", "size": 13, "family": "Archivo", "weight": "400", "color": "rgb(100, 116, 139)", "align": "start", "lh": "20.8px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 24, "y": 1879, "w": 119, "h": 20, "slide": null, "field": "signer", "text": "대표이사 박 진 우", "size": 18, "family": "Archivo", "weight": "800", "color": "rgb(15, 23, 42)", "align": "start", "lh": "28.8px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 190, "y": 1859, "w": 176, "h": 39, "slide": null, "field": "signature", "text": "Jin-Woo Park", "size": 32, "family": "Brush Script MT", "weight": "400", "color": "rgb(0, 0, 0)", "align": "start", "lh": "51.2px", "ls": "2px", "italic": true, "transform": "none"}], "cards": [], "snap": "img/about-greeting-mobile-s1.jpg"}, {"id": "9449f9a5-fffa-49bf-acc5-1c487b82025e", "label": "경영 원칙", "type": "corp-section", "box": {"x": 0, "y": 1976, "w": 390, "h": 1169}, "bg": {"color": "rgba(0, 0, 0, 0)", "image": null}, "nodes": [{"type": "text", "x": 83, "y": 2053, "w": 223, "h": 17, "slide": null, "field": "eyebrow", "text": "MANAGEMENT PHILOSOPHY", "size": 16, "family": "Archivo", "weight": "400", "color": "rgb(15, 23, 42)", "align": "center", "lh": "25.6px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "title", "x": 43, "y": 2078, "w": 305, "h": 31, "slide": null, "field": "title", "text": "스튜디오 확인 경영 3대 원칙", "size": 28, "family": "Archivo", "weight": "700", "color": "rgb(15, 23, 42)", "align": "center", "lh": "37.8px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 38, "y": 2133, "w": 315, "h": 44, "slide": null, "field": "description", "text": "정직과 기술, 사람을 귀하게 여기는 정도경영의 길을 걷습니다.", "size": 16, "family": "Archivo", "weight": "400", "color": "rgb(71, 85, 105)", "align": "center", "lh": "27.2px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "title", "x": 49, "y": 2336, "w": 251, "h": 51, "slide": null, "field": "values.0.title", "text": "01. 기술 제일주의 (Technology First)", "size": 19, "family": "Archivo", "weight": "700", "color": "rgb(15, 23, 42)", "align": "left", "lh": "30.4px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 49, "y": 2405, "w": 290, "h": 60, "slide": null, "field": "values.0.description", "text": "매출액의 8% 이상을 R&D에 지속 재투자하여 핵심 원천 기술을 확보하고, 글로벌 경쟁사와의 초격차를 유지합니다.", "size": 14, "family": "Archivo", "weight": "400", "color": "rgb(71, 85, 105)", "align": "left", "lh": "22.4px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "title", "x": 49, "y": 2636, "w": 278, "h": 21, "slide": null, "field": "values.1.title", "text": "02. 무결점 품질 신뢰 (Zero Defect)", "size": 19, "family": "Archivo", "weight": "700", "color": "rgb(15, 23, 42)", "align": "left", "lh": "30.4px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 49, "y": 2675, "w": 288, "h": 60, "slide": null, "field": "values.1.description", "text": "엄격한 전수 비전 검사와 국제 인증 시스템을 기반으로 불량률 0.1 PPM 이하의 완벽한 품질만을 고객에게 공급합니다.", "size": 14, "family": "Archivo", "weight": "400", "color": "rgb(71, 85, 105)", "align": "left", "lh": "22.4px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "title", "x": 49, "y": 2905, "w": 185, "h": 51, "slide": null, "field": "values.2.title", "text": "03. 지속가능 ESG 경영 (Sustainable Future)", "size": 19, "family": "Archivo", "weight": "700", "color": "rgb(15, 23, 42)", "align": "left", "lh": "30.4px", "ls": "normal", "italic": false, "transform": "none"}, {"type": "text", "x": 49, "y": 2975, "w": 285, "h": 60, "slide": null, "field": "values.2.description", "text": "친환경 공정 혁신, 탄소 배출 저감, 안전한 일터 구축과 투명한 지배구조로 사회와 공존하는 100년 기업의 기틀을 다집니다.", "size": 14, "family": "Archivo", "weight": "400", "color": "rgb(71, 85, 105)", "align": "left", "lh": "22.4px", "ls": "normal", "italic": false, "transform": "none"}], "cards": [{"x": 24, "y": 2231, "w": 342, "h": 272, "radius": "8px", "bg": "rgb(248, 250, 252)", "border": "1px solid rgb(226, 232, 240)", "shadow": false}, {"x": 24, "y": 2531, "w": 342, "h": 242, "radius": "8px", "bg": "rgb(248, 250, 252)", "border": "1px solid rgb(226, 232, 240)", "shadow": false}, {"x": 24, "y": 2800, "w": 342, "h": 272, "radius": "8px", "bg": "rgb(248, 250, 252)", "border": "1px solid rgb(226, 232, 240)", "shadow": false}], "snap": "img/about-greeting-mobile-s2.jpg"}], "floating": {"x": 0, "y": 780, "w": 390, "h": 64, "keys": ["quick_menu", "quick_menu"], "snap": "img/about-greeting-mobile-floating.png"}}}}</script>
+<script>
+(() => {
+  const DATA = JSON.parse(document.getElementById('board-data').textContent)
+  const SITE = 'https://site.mycms.uk/qa-verify-9a44'
+  const PAGES = [
+    { key: 'home', name: '홈', path: '/', depth: 0 },
+    { key: 'about', name: '회사소개', path: '/about', depth: 0, group: true },
+    { key: 'about-greeting', name: 'CEO 인사말', path: '/about-greeting', depth: 1 },
+    { key: 'about-vision', name: '비전·핵심가치', path: '/about-vision', depth: 1 },
+    { key: 'about-history', name: '연혁', path: '/about-history', depth: 1 },
+    { key: 'business', name: '사업분야', path: '/business', depth: 0 },
+    { key: 'portfolio', name: '포트폴리오', path: '/portfolio', depth: 0 },
+    { key: 'news', name: '홍보센터', path: '/news', depth: 0 },
+    { key: 'inquiry', name: '고객지원', path: '/inquiry', depth: 0 },
+  ]
+  const TYPE_NAME = { title: '제목', text: '텍스트', button: '버튼', image: '이미지', box: '사각형', line: '구분선', card: '카드', chrome: '상단 메뉴(GNB)', footer: '하단 정보', floating: '떠 있는 버튼', section: '섹션' }
+  const FIELD_NAME = { eyebrow: '작은 제목', kicker: '작은 제목', title: '제목', description: '설명', body: '본문', copy_primary: '보조 문구 1', copy_secondary: '보조 문구 2', image_url: '사진', background_image_url: '배경 사진', number: '숫자', label: '설명', name: '이름', name_en: '영문 이름', company: '회사명', signer: '대표 이름', signature: '서명', category: '분류', signature_title: '큰 글', signature_desc: '큰 글 설명', icon_url: '아이콘' }
+  const LIST_NAME = { slides: '슬라이드', stats: '숫자', cards: '카드', features: '특징', values: '원칙', videos: '영상', gallery: '사진' }
+  const FONTS = [['', '디자인 기본'], ['Noto Sans KR', '고딕'], ['Noto Serif KR', '명조'], ['Georgia', '세리프(영문)'], ['ui-monospace', '고정폭']]
+
+  // ── 상태 ─────────────────────────────────────────────
+  const S = {
+    page: 'home', view: innerWidth >= 1500 ? 'both' : 'pc', device: 'pc', tool: 'select', left: 'layers',
+    sel: null, hover: null, slide: {}, cam: { x: 40, y: 70, z: 0.4 }, undo: [], redo: [], editing: null,
+    openSettings: null, open: {}, pv: 'pc',
+  }
+  // 고친 값 — 페이지마다 원본을 깊은 복사해 고친다
+  const BOARD = JSON.parse(JSON.stringify(DATA))
+  for (const p in BOARD) for (const d in BOARD[p]) BOARD[p][d].sections.forEach((s, i) => { s.nodes.forEach((n, k) => { n.uid = `${i}:${k}` }); (s.cards || []).forEach((c, k) => { c.uid = `c${i}:${k}` }) })
+
+  const $ = (id) => document.getElementById(id)
+  const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+  const devices = () => (S.view === 'both' ? ['pc', 'mobile'] : [S.view])
+  const B = (dev) => BOARD[S.page][dev]
+  const hex = (rgb) => { const m = String(rgb).match(/\d+(\.\d+)?/g); if (!m) return '#000000'; if (m.length > 3 && Number(m[3]) === 0) return '#ffffff'; return '#' + m.slice(0, 3).map((v) => Number(v).toString(16).padStart(2, '0')).join('') }
+  const fieldLabel = (f) => { if (!f) return ''; const p = f.split('.'); if (p.length === 3) return `${LIST_NAME[p[0]] ?? p[0]} ${Number(p[1]) + 1} · ${FIELD_NAME[p[2]] ?? p[2]}`; return FIELD_NAME[f] ?? f }
+  const toast = (t) => { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2200) }
+  const saving = () => { const el = $('status'); el.className = 'status busy'; el.textContent = '저장 중…'; clearTimeout(saving.t); saving.t = setTimeout(() => { el.className = 'status'; el.textContent = '✓ 저장됨' }, 700) }
+
+  // 같은 칸(섹션 id + 칸 이름)은 PC · 모바일 둘 다 — 글 내용 · 색 · 굵기는 함께, 위치 · 크기 · 글자 크기는 그 화면만
+  const twins = (dev, si, n) => {
+    const out = []
+    for (const d of ['pc', 'mobile']) {
+      if (d === dev) continue
+      const s = BOARD[S.page][d].sections.find((x) => x.id === B(dev).sections[si].id)
+      const t = s && s.nodes.find((m) => n.field && m.field === n.field && (m.slide ?? null) === (n.slide ?? null))
+      if (t) out.push(t)
+    }
+    return out
+  }
+  const SHARED = new Set(['text', 'color', 'weight', 'italic', 'family', 'align', 'local', 'hidden', 'bg', 'radius', 'border', 'fit', 'shade'])
+
+  // 되돌리기 기록 — 고친 칸 한 번 = 한 줄
+  const snapshot = () => JSON.stringify(BOARD[S.page])
+  let pending = null
+  const begin = () => { if (!pending) pending = snapshot() }
+  const commit = () => { if (pending && pending !== snapshot()) { S.undo.push({ page: S.page, before: pending }); S.redo = []; saving() } pending = null; syncUndo() }
+  const setNode = (dev, si, n, patch, { live = false } = {}) => {
+    begin()
+    Object.assign(n, patch)
+    const shared = Object.fromEntries(Object.entries(patch).filter(([k]) => SHARED.has(k)))
+    if (Object.keys(shared).length) for (const t of twins(dev, si, n)) Object.assign(t, shared)
+    if (!live) commit()
+    render()
+  }
+  const step = (from, to) => { const e = from.pop(); if (!e) return; to.push({ page: e.page, before: JSON.stringify(BOARD[e.page]) }); BOARD[e.page] = JSON.parse(e.before); S.page = e.page; saving(); render(); syncUndo() }
+  const syncUndo = () => { $('undo').disabled = !S.undo.length; $('redo').disabled = !S.redo.length }
+
+  // ── 고른 것 ─────────────────────────────────────────
+  // sel: { kind: 'node'|'card'|'section'|'chrome'|'floating', dev, si, uid, which }
+  const selNode = () => { const s = S.sel; if (!s || (s.kind !== 'node' && s.kind !== 'card')) return null; const sec = B(s.dev).sections[s.si]; if (!sec) return null; return s.kind === 'card' ? sec.cards.find((c) => c.uid === s.uid) : sec.nodes.find((n) => n.uid === s.uid) }
+  const select = (sel) => { if (S.editing) finishEdit(true); S.sel = sel; if (sel?.dev) S.device = sel.dev; render() }
+  // 칸 표시가 없는 글 · 사진(게시판 글 · 정해진 문구)은 배경 그림에 이미 있다 — 고를 수 없다
+  const visibleNodes = (dev, si) => { const s = B(dev).sections[si]; const cur = S.slide[s.id] ?? 0; return s.nodes.filter((n) => !n.hidden && !n.fixed && (n.slide == null || n.slide === cur)) }
+
+  // ── 그리기 ─────────────────────────────────────────
+  const font = (n) => `${n.italic ? 'italic ' : ''}${n.weight || 400} ${n.size}px/${n.lh && n.lh !== 'normal' ? n.lh : 1.3} ${n.family ? `'${n.family}', ` : ''}'Pretendard Variable', 'Noto Sans KR', sans-serif`
+  const nodeHtml = (dev, si, n) => {
+    const st = `left:${n.x}px;top:${n.y}px;width:${n.w + (n.type === 'text' || n.type === 'title' ? 2 : 0)}px;height:${n.h}px;`
+    const attrs = `data-dev="${dev}" data-si="${si}" data-uid="${n.uid}"`
+    if (n.type === 'image') {
+      // 배경 그림에는 첫 슬라이드 사진이 있다 — 다른 슬라이드 · 바꾼 사진만 위에 그린다
+      if (n.bgPhoto && !n.changed && !(n.slide > 0)) return `<div class="n image bg" ${attrs} style="${st}"></div>`
+      const shade = n.bgPhoto ? `<div style="position:absolute;inset:0;background:rgba(5,12,30,${(n.shade ?? 45) / 100})"></div>` : ''
+      return `<div class="n image ${n.bgPhoto ? 'bg' : ''}" ${attrs} style="${st}border-radius:${n.radius || 0};"><img src="${esc(n.local)}" style="object-fit:${n.fit || 'cover'}" alt="">${shade}</div>`
+    }
+    if (n.type === 'button') return `<div class="n button" ${attrs} style="${st}font:${font(n)};color:${n.color};background:${n.bg};border:${n.border || 0};border-radius:${n.radius};letter-spacing:${n.ls}">${esc(n.text)}</div>`
+    if (n.type === 'box') return `<div class="n box" ${attrs} style="${st}background:${n.bg};border-radius:${n.radius || 0}px"></div>`
+    if (n.type === 'line') return `<div class="n line" ${attrs} style="${st}"><div style="position:absolute;left:0;right:0;top:50%;border-top:2px solid ${n.color}"></div></div>`
+    const oneLine = !String(n.text).includes('\n') && n.h < (parseFloat(n.lh) || n.size * 1.3) * 1.6
+    return `<div class="n ${n.type}" ${attrs} style="${st}${oneLine ? 'white-space:nowrap;' : ''}font:${font(n)};color:${n.color};text-align:${n.align === 'start' ? 'left' : n.align};letter-spacing:${n.ls};text-transform:${n.transform || 'none'}">${esc(n.text)}</div>`
+  }
+  const cardHtml = (dev, si, c, s) => {
+    const changed = s.cardStyle
+    const st = `left:${c.x}px;top:${c.y}px;width:${c.w}px;height:${c.h}px;`
+    const look = changed ? `background:${changed.bg};border:${changed.border ? '1px solid #d6dbe3' : '0'};border-radius:${changed.radius}px;box-shadow:${changed.shadow ? '0 8px 24px #0f172a22' : 'none'};` : ''
+    return `<div class="n card" data-dev="${dev}" data-si="${si}" data-card="${c.uid}" style="${st}${look}"></div>`
+  }
+  const boardHtml = (dev) => {
+    const D = B(dev)
+    let h = ''
+    D.sections.forEach((s, si) => {
+      const hidden = s.hidden?.[dev]
+      h += `<img class="snap" src="${esc(s.snap)}" style="top:${s.box.y}px;width:${D.width}px;height:${s.box.h}px" alt="">`
+      if (s.tint) h += `<div class="tint" style="left:0;top:${s.box.y}px;width:${D.width}px;height:${s.box.h}px;background:${s.tint};opacity:.88"></div>`
+      h += `<div class="sect ${hidden ? 'hiddenDev' : ''}" data-dev="${dev}" data-si="${si}" style="top:${s.box.y}px;width:${D.width}px;height:${s.box.h}px"></div>`
+      // 순서: 배경 사진 → 카드 → 사진 → 글 · 버튼 (위에 있는 것을 먼저 누른다)
+      const nodes = visibleNodes(dev, si)
+      for (const n of nodes.filter((n) => n.type === 'image' && n.bgPhoto)) h += nodeHtml(dev, si, n)
+      for (const c of s.cards || []) h += cardHtml(dev, si, c, s)
+      for (const n of nodes.filter((n) => n.type === 'image' && !n.bgPhoto)) h += nodeHtml(dev, si, n)
+      for (const n of nodes.filter((n) => n.type !== 'image')) h += nodeHtml(dev, si, n)
+      const slides = [...new Set(s.nodes.filter((n) => n.slide != null).map((n) => n.slide))]
+      if (slides.length > 1) {
+        const cur = S.slide[s.id] ?? 0
+        const k = 1 / S.cam.z
+        h += `<div class="slideTabs" style="right:${24}px;top:${s.box.y + (dev === 'pc' ? 140 : 120)}px;transform:scale(${k})">${slides.map((i) => `<button data-slide="${i}" data-sid="${s.id}" class="${i === cur ? 'on' : ''}">슬라이드 ${i + 1}</button>`).join('')}<button data-slideadd="${s.id}" title="슬라이드 추가">＋</button></div>`
+      }
+    })
+    if (D.header) h += `<div class="n chrome" data-dev="${dev}" data-chrome="header" style="left:${D.header.box.x}px;top:${D.header.box.y}px;width:${D.header.box.w}px;height:${D.header.box.h}px"><img src="${esc(D.header.snap)}" alt=""></div>`
+    if (D.footer) h += `<div class="n chrome" data-dev="${dev}" data-chrome="footer" style="left:${D.footer.box.x}px;top:${D.footer.box.y}px;width:${D.footer.box.w}px;height:${D.footer.box.h}px"><img src="${esc(D.footer.snap)}" alt=""></div>`
+    if (D.floating && !D.floatingHidden) { const f = D.floating; h += `<div class="n floating" data-dev="${dev}" data-floating="1" style="left:${f.x}px;top:${f.y}px;width:${f.w}px;height:${f.h}px"><img src="${esc(f.snap)}" alt=""></div>` }
+    return h
+  }
+  const GAP = 160
+  const layout = () => { let x = 0; const out = {}; for (const d of devices()) { out[d] = x; x += B(d).width + GAP }; return out }
+
+  const render = () => {
+    const xs = layout()
+    const world = $('world')
+    world.style.transform = `translate(${S.cam.x}px,${S.cam.y}px) scale(${S.cam.z})`
+    let h = ''
+    for (const d of devices()) {
+      const D = B(d)
+      const on = S.view === 'both' && S.device === d
+      h += `<div class="boardWrap" style="left:${xs[d]}px;width:${D.width}px"><div class="boardName ${on ? 'on' : ''}" style="transform:scale(${1 / S.cam.z})"><b>${d === 'pc' ? 'PC' : '모바일'} — ${esc(PAGES.find((p) => p.key === S.page).name)}</b> &nbsp;${D.width} × ${D.height}</div><div class="board ${on ? 'on' : ''}" data-board="${d}" style="width:${D.width}px;height:${D.height}px">${boardHtml(d)}${overlay(d)}</div></div>`
+    }
+    world.innerHTML = h
+    $('zPct').textContent = Math.round(S.cam.z * 100) + '%'
+    renderProps()
+    renderLeft()
+    for (const b of document.querySelectorAll('#devSeg button')) b.classList.toggle('on', b.dataset.dev === S.view)
+  }
+  const boxOfSel = (dev) => {
+    const s = S.sel; if (!s) return null
+    const D = B(dev)
+    if (s.kind === 'chrome') { const c = D[s.which]; return c && { ...c.box, label: s.which === 'header' ? '상단 메뉴(GNB) · 잠김' : '하단 정보 · 잠김', locked: true } }
+    if (s.kind === 'floating') return D.floating && { ...D.floating, label: '떠 있는 버튼' }
+    if (s.kind === 'section') { const sec = D.sections.find((x) => x.id === B(s.dev).sections[s.si].id); return sec && { x: 0, y: sec.box.y, w: D.width, h: sec.box.h, label: `섹션 · ${sec.label}` } }
+    if (s.dev !== dev) {
+      // 다른 화면의 같은 칸 — 옅게 따라 보인다
+      const n = selNode(); if (!n) return null
+      const sec = D.sections.find((x) => x.id === B(s.dev).sections[s.si].id)
+      const t = sec && n.field && sec.nodes.find((m) => m.field === n.field && (m.slide ?? null) === (n.slide ?? null))
+      return t && !t.hidden ? { ...t, ghost: true } : null
+    }
+    const n = selNode(); if (!n) return null
+    return { ...n, label: s.kind === 'card' ? `카드 · ${B(dev).sections[s.si].cards.length}개 함께` : TYPE_NAME[n.type] }
+  }
+  const overlay = (dev) => {
+    const k = 1 / S.cam.z
+    let h = ''
+    // 마우스를 올린 것
+    if (S.hover && S.hover.dev === dev) { const b = S.hover.box; h += `<div class="hover" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;outline:${1.5 * k}px solid #79c4ff"></div>` }
+    // 카드를 고르면 같은 섹션 다른 카드도 옅게
+    if (S.sel?.kind === 'card' && S.sel.dev === dev) for (const c of B(dev).sections[S.sel.si].cards) if (c.uid !== S.sel.uid) h += `<div class="also" style="left:${c.x}px;top:${c.y}px;width:${c.w}px;height:${c.h}px;outline:${1.5 * k}px dashed #049cff"></div>`
+    const b = boxOfSel(dev)
+    if (b) {
+      if (b.ghost) return h + `<div class="also" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;outline:${1.5 * k}px dashed #049cff"></div>`
+      const handles = b.locked || S.sel.kind === 'section' || S.sel.kind === 'card' ? '' : ['nw', 'ne', 'se', 'sw'].map((c) => `<i data-handle="${c}" style="width:${8 * k}px;height:${8 * k}px;border:${1.5 * k}px solid #049cff;${c.includes('n') ? 'top' : 'bottom'}:${-4 * k}px;${c.includes('w') ? 'left' : 'right'}:${-4 * k}px;cursor:${c === 'nw' || c === 'se' ? 'nwse' : 'nesw'}-resize"></i>`).join('')
+      h += `<div id="frame" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;outline:${1.5 * k}px solid #049cff"><label style="transform:scale(${k});margin-bottom:${4 * k}px">${esc(b.label)}<span>${Math.round(b.w)} × ${Math.round(b.h)}</span></label>${handles}</div>`
+    }
+    if (S.guide && S.guide.dev === dev) h += `<div class="guide" style="left:${S.guide.x}px;top:${S.guide.y}px;width:${1.5 * k}px;height:${S.guide.h}px"></div>`
+    return h
+  }
+
+  // ── 오른쪽 — 고른 것을 꾸미는 디자인 패널만 ───────────────
+  const palette = () => { const set = new Set(); for (const d of ['pc']) for (const s of B(d).sections) for (const n of s.nodes) if (n.color) set.add(hex(n.color)); return ['#0064ff', '#0f172a', '#475569', '#ffffff', ...[...set]].filter((v, i, a) => a.indexOf(v) === i).slice(0, 10) }
+  const swatches = (cur, key) => `<div class="sw">${palette().map((c) => `<button data-set="${key}" data-val="${c}" class="${hex(cur) === c ? 'on' : ''}" style="background:${c}" title="${c}"></button>`).join('')}<input type="color" data-set="${key}" value="${hex(cur)}" title="직접 고르기"></div>`
+  const num = (label, key, val, step = 1) => `<label class="num"><b>${label}</b><input type="number" data-set="${key}" step="${step}" value="${Math.round(val * 10) / 10}" style="padding-left:${14 + label.length * 11}px"></label>`
+  const tog = (label, key, on) => `<div class="toggle"><span>${label}</span><button data-toggle="${key}" class="${on ? 'on' : ''}"></button></div>`
+  const title = (icon, name, sub, actions = '') => `<div class="ptitle"><span style="font-size:15px">${icon}</span><b>${esc(name)}<small>${esc(sub)}</small></b>${actions}</div>`
+  const nodeActions = `<button class="icon" data-act="dup" title="복제">⧉</button><button class="icon" data-act="hide" title="숨기기">👁</button><button class="icon" data-act="del" title="삭제">🗑</button>`
+  const devName = () => (S.device === 'pc' ? 'PC' : '모바일')
+
+  const renderProps = () => {
+    const el = $('props')
+    const s = S.sel
+    if (!s) {
+      el.innerHTML = title('◧', '사이트 디자인', '아무것도 고르지 않았어요') + `<div class="block"><h3>사이트 색</h3>${swatches('#0064ff', 'site')}<div class="note gray">버튼 · 강조 색이 모든 페이지에 같이 바뀌어요.</div></div><div class="block"><h3>글꼴</h3><select>${FONTS.map(([v, l]) => `<option>${l}</option>`).join('')}</select></div><div class="block"><h3>버튼 모양</h3><div class="seg"><button class="on">둥글게</button><button>살짝</button><button>각지게</button></div></div><div class="block"><div class="note">캔버스에서 글 · 사진 · 버튼 · 섹션을 누르면 여기서 꾸며요.<br>페이지 이름 · 주소 · 검색 설정은 왼쪽 <b>[페이지]</b>의 ⚙ 에서 바꿔요.</div></div>`
+      return
+    }
+    if (s.kind === 'chrome') {
+      const header = s.which === 'header'
+      el.innerHTML = title('🔒', header ? '상단 메뉴(GNB)' : '하단 정보', '모든 페이지에 같이 보여요 · 잠김') + `<div class="block"><div class="note gray">${header ? '메뉴 순서 · 이름은 왼쪽 [페이지]에서, 로고 · 전화번호는 사이트 설정에서 바꿔요.' : '회사 정보 · 연락처는 사이트 설정에서 바꿔요.'}</div><button class="btn" data-go="pages">${header ? '메뉴 고치기 → 왼쪽 [페이지]' : '사이트 설정 열기'}</button><button class="btn">${header ? '헤더' : '푸터'} 디자인 교체</button></div><div class="block"><h3>모양</h3>${header ? tog('스크롤해도 위에 붙어 있기', 'sticky', true) + tog('투명하게 시작', 'clear', false) : ''}<label class="field">배경색${swatches('#ffffff', 'chromebg')}</label></div>`
+      return
+    }
+    if (s.kind === 'floating') {
+      const D = B(s.dev)
+      el.innerHTML = title('◉', '떠 있는 버튼', `${devName()} 화면 · 끌어서 자리를 옮겨요`) + `<div class="block"><h3>버튼</h3>${tog('퀵메뉴', 'q1', true)}${tog('간편상담', 'q2', true)}${tog('맨 위로', 'q3', true)}</div><div class="block"><h3>보일 페이지</h3>${tog('모든 페이지', 'allp', true)}</div><div class="block"><button class="btn" data-act="hidefloat">이 화면에서 숨기기</button></div>`
+      return
+    }
+    if (s.kind === 'section') {
+      const sec = B(s.dev).sections[s.si]
+      const fields = sec.nodes.filter((n) => n.field && (n.type !== 'image'))
+      const images = sec.nodes.filter((n) => n.type === 'image' && n.field)
+      const byField = []; const seen = new Set(); for (const n of fields) { if (seen.has(n.field)) continue; seen.add(n.field); byField.push(n) }
+      el.innerHTML = title('▤', sec.label, `섹션 · ${devName()} 화면`, `<button class="icon" data-act="up" title="위로">↑</button><button class="icon" data-act="down" title="아래로">↓</button><button class="icon" data-act="secdup" title="복제">⧉</button>`) +
+        `<div class="block"><h3>배경</h3><label class="field">배경색${swatches(sec.tint || sec.bg.color, 'tint')}</label>${images.filter((n) => n.bgPhoto).map((n) => `<img class="thumb" src="${esc(n.local)}"><button class="btn" data-replace="${n.uid}">배경 사진 바꾸기</button>`).join('')}</div>` +
+        `<div class="block"><h3>배치 <small>${devName()}</small></h3><div class="two">${num('위', 'padTop', 90)}${num('아래', 'padBot', 90)}</div>${num('높이', 'secH', sec.box.h)}${tog(`${devName()}에서 숨기기`, 'sechide', !!sec.hidden?.[S.device])}</div>` +
+        (sec.cards?.length ? `<div class="block"><h3>카드 <small>${sec.cards.length}개</small></h3><div class="note gray">카드를 누르면 모서리 · 테두리 · 그림자를 바꿔요.</div></div>` : '') +
+        `<div class="block"><h3>이 섹션 내용 <small>${byField.length + images.length}개</small></h3><div class="items">${byField.map((n) => `<div class="it"><span>${esc(fieldLabel(n.field))}<button data-pick="${n.uid}">고르기</button></span>${n.text.length > 40 ? `<textarea data-content="${n.uid}">${esc(n.text)}</textarea>` : `<input data-content="${n.uid}" value="${esc(n.text)}">`}</div>`).join('')}${images.map((n) => `<div class="it"><span>${esc(fieldLabel(n.field))}<button data-pick="${n.uid}">고르기</button></span><img class="thumb" src="${esc(n.local)}" style="aspect-ratio:3/1"></div>`).join('')}</div></div>` +
+        `<div class="block"><div class="two"><button class="btn">디자인 교체</button><button class="btn">내 디자인 저장</button></div></div>`
+      return
+    }
+    const n = selNode(); if (!n) { el.innerHTML = ''; return }
+    const sec = B(s.dev).sections[s.si]
+    const where = `${sec.label}${n.field ? ' · ' + fieldLabel(n.field) : ''}`
+    const pos = `<div class="block"><h3>위치 · 크기 <small>${devName()} 화면만</small></h3><div class="two">${num('X', 'x', n.x)}${num('Y', 'y', n.y - sec.box.y)}${num('W', 'w', n.w)}${num('H', 'h', n.h)}</div>${n.orig ? '<button class="btn" data-act="reset">↺ 원래 자리로</button>' : ''}</div>`
+    if (s.kind === 'card') {
+      const cs = sec.cardStyle || { radius: parseFloat(n.radius) || 0, border: !!n.border, shadow: n.shadow, bg: hex(n.bg) }
+      el.innerHTML = title('▢', `카드 ${sec.cards.length}개`, `${sec.label} · 카드 모두 함께`) + `<div class="block"><h3>카드 모양</h3>${num('모서리', 'cradius', cs.radius)}${tog('테두리', 'cborder', cs.border)}${tog('그림자', 'cshadow', cs.shadow)}<label class="field">배경색${swatches(cs.bg, 'cbg')}</label><div class="note gray">이 섹션의 카드 ${sec.cards.length}개가 함께 바뀌어요. 카드 안 글 · 사진은 그것을 눌러 따로 꾸며요.</div></div>`
+      return
+    }
+    if (n.type === 'image') {
+      el.innerHTML = title('🖼', n.field ? fieldLabel(n.field) : '이미지', where, nodeActions) + `<div class="block"><h3>사진</h3><img class="thumb" src="${esc(n.local)}"><button class="btn blue" data-replace="${n.uid}">사진 바꾸기</button><div class="seg"><button data-fit="cover" class="${(n.fit || 'cover') === 'cover' ? 'on' : ''}">채우기</button><button data-fit="contain" class="${n.fit === 'contain' ? 'on' : ''}">맞추기</button></div>${num('모서리', 'radiusPx', parseFloat(n.radius) || 0)}${n.bgPhoto ? num('어둡게 %', 'shade', n.shade ?? 45) : ''}</div>` + (n.bgPhoto ? '' : pos)
+      return
+    }
+    if (n.type === 'button') {
+      el.innerHTML = title('▭', '버튼', where, nodeActions) + `<div class="block"><h3>글</h3><input data-content="${n.uid}" value="${esc(n.text)}"><label class="field">누르면<select><option>페이지 · 홍보센터</option><option>전화 걸기</option><option>카카오톡</option><option>주소 직접 넣기</option></select></label></div><div class="block"><h3>모양</h3><label class="field">배경색${swatches(n.bg, 'bg')}</label><label class="field">글자색${swatches(n.color, 'color')}</label>${num('모서리', 'radiusPx', parseFloat(n.radius) || 0)}</div>` + pos
+      return
+    }
+    // 글 — 이 글에만 적용
+    el.innerHTML = title(n.type === 'title' ? 'T' : '¶', n.field ? fieldLabel(n.field) : TYPE_NAME[n.type], where, nodeActions) +
+      `<div class="block"><h3>내용</h3><textarea data-content="${n.uid}">${esc(n.text)}</textarea><div class="note gray">캔버스에서 두 번 눌러 바로 고쳐도 돼요. PC · 모바일 둘 다 바뀌어요.</div></div>` +
+      `<div class="block"><h3>텍스트 <small>이 글에만</small></h3><select data-set="family">${FONTS.map(([v, l]) => `<option value="${v}" ${v === (n.family === 'Archivo' ? '' : n.family) ? 'selected' : ''}>${l}</option>`).join('')}</select><div class="two">${num('크기', 'size', n.size)}<div class="seg"><button data-flag="bold" class="${Number(n.weight) >= 600 ? 'on' : ''}" title="굵게 ⌘B"><b>B</b></button><button data-flag="italic" class="${n.italic ? 'on' : ''}" title="기울임 ⌘I"><i>I</i></button></div></div><label class="field">글자색${swatches(n.color, 'color')}</label><div class="seg">${['left', 'center', 'right'].map((a) => `<button data-align="${a}" class="${(n.align === 'start' ? 'left' : n.align) === a ? 'on' : ''}">${{ left: '왼쪽', center: '가운데', right: '오른쪽' }[a]}</button>`).join('')}</div><div class="two">${num('줄 간격', 'lhNum', parseFloat(n.lh) / n.size || 1.3, 0.1)}${num('자간', 'lsNum', parseFloat(n.ls) || 0, 0.1)}</div><div class="note">이 글에만 적용돼요. 같은 섹션의 다른 글은 그대로예요. 크기는 ${devName()} 화면만, 색 · 굵기 · 글꼴은 PC · 모바일 함께.</div></div>` + pos
+  }
+
+  // ── 왼쪽 ─────────────────────────────────────────────
+  const ICON = { title: 'T', text: '¶', button: '▭', image: '🖼', box: '▢', line: '—' }
+  const renderLeft = () => {
+    const tab = S.left
+    $('left').classList.toggle('closed', !tab)
+    for (const b of document.querySelectorAll('#rail button')) b.classList.toggle('on', b.dataset.tab === tab)
+    if (!tab) return
+    const body = $('leftBody')
+    if (tab === 'pages') {
+      $('leftTitle').textContent = '페이지'
+      body.innerHTML = `<div class="group">메뉴 순서대로 · 끌어서 순서 바꾸기</div>` + PAGES.map((p) => {
+        const on = p.key === S.page
+        const open = S.openSettings === p.key
+        return `<div class="row ${on ? 'on' : ''} ${p.depth ? 'indent1' : ''}" data-page="${p.key}"><span>${p.group ? '▾' : '📄'}</span><span class="name">${esc(p.name)}</span><span class="meta">${esc(p.path)}</span><button class="tool ${open ? 'keep' : ''}" data-settings="${p.key}" title="페이지 설정">⚙</button></div>` +
+          (open ? `<div class="pageSettings"><label>이름<input value="${esc(p.name)}"></label><label>주소<input value="${esc(p.path)}" ${p.key === 'home' ? 'disabled' : ''}></label>${tog('메뉴에 보이기', 'menu', true)}<label>접근 권한<select><option>누구나</option><option>회원만</option><option>비밀번호</option></select></label><label>검색 결과 제목<input value="${esc(p.name)} | 스튜디오 확인"></label><label>검색 결과 설명<textarea>${esc(p.name)} 페이지입니다.</textarea></label><div class="two"><button class="btn">복제</button><button class="btn">휴지통</button></div></div>` : '')
+      }).join('') + `<div style="padding:10px 6px"><button class="btn" style="width:100%">＋ 페이지 추가</button></div>`
+      return
+    }
+    if (tab === 'layers') {
+      $('leftTitle').textContent = '레이어'
+      const D = B(S.device)
+      let h = `<div class="row ${S.sel?.kind === 'chrome' && S.sel.which === 'header' ? 'on' : ''}" data-layer-chrome="header"><span>🔒</span><span class="name">상단 메뉴(GNB)</span><span class="meta">잠김</span></div>`
+      D.sections.forEach((s, si) => {
+        const on = S.sel?.kind === 'section' && S.sel.si === si
+        const open = S.open[s.id] ?? (S.sel && S.sel.si === si)
+        const nodes = s.nodes.filter((n) => (n.field || n.added) && !n.fixed)
+        h += `<div class="row ${on ? 'on' : ''} ${s.hidden?.[S.device] ? 'dim' : ''}" data-layer-sec="${si}"><span data-fold="${s.id}">${open ? '▾' : '▸'}</span><span class="name"># ${esc(s.label)}</span><span class="meta">${nodes.length}</span></div>`
+        if (!open) return
+        const slides = [...new Set(nodes.filter((n) => n.slide != null).map((n) => n.slide))]
+        const rowOf = (n, cls) => { const sel = S.sel?.uid === n.uid && S.sel.si === si; return `<div class="row ${cls} ${sel ? 'on' : ''} ${n.hidden ? 'dim' : ''}" data-layer-node="${si}:${n.uid}"><span>${ICON[n.type]}</span><span class="name">${esc(n.type === 'image' ? (n.field ? fieldLabel(n.field) : '이미지') : n.text.split('\n')[0])}</span><span class="meta">${esc(n.field ? fieldLabel(n.field).split(' · ').pop() : '')}</span><button class="tool" data-eye="${si}:${n.uid}">${n.hidden ? '◌' : '👁'}</button></div>` }
+        if (slides.length > 1) {
+          for (const i of slides) {
+            h += `<div class="row indent1" data-slide="${i}" data-sid="${s.id}"><span>▾</span><span class="name">슬라이드 ${i + 1}</span><span class="meta">${(S.slide[s.id] ?? 0) === i ? '보는 중' : ''}</span></div>`
+            for (const n of nodes.filter((n) => n.slide === i)) h += rowOf(n, 'indent2')
+          }
+          for (const n of nodes.filter((n) => n.slide == null)) h += rowOf(n, 'indent1')
+        } else {
+          if (s.cards?.length) h += `<div class="row indent1 ${S.sel?.kind === 'card' && S.sel.si === si ? 'on' : ''}" data-layer-card="${si}"><span>▢</span><span class="name">카드</span><span class="meta">${s.cards.length}개</span></div>`
+          for (const n of nodes) h += rowOf(n, 'indent1')
+        }
+      })
+      h += `<div class="row ${S.sel?.kind === 'floating' ? 'on' : ''}" data-layer-float="1"><span>◉</span><span class="name">떠 있는 버튼</span></div><div class="row ${S.sel?.kind === 'chrome' && S.sel.which === 'footer' ? 'on' : ''}" data-layer-chrome="footer"><span>🔒</span><span class="name">하단 정보</span><span class="meta">잠김</span></div>`
+      body.innerHTML = h
+      return
+    }
+    if (tab === 'add') {
+      $('leftTitle').textContent = '요소'
+      body.innerHTML = `<div class="note gray" style="margin:4px 6px 10px">고른 섹션 가운데에 넣어요. 넣은 뒤 끌어서 옮겨요.</div><div class="addGrid">${[['title', 'T', '제목'], ['text', '¶', '텍스트'], ['button', '▭', '버튼'], ['image', '🖼', '이미지'], ['box', '▢', '사각형'], ['line', '—', '구분선']].map(([t, i, l]) => `<button data-add="${t}"><span style="font-size:20px">${i}</span>${l}</button>`).join('')}</div>`
+      return
+    }
+    if (tab === 'media') {
+      $('leftTitle').textContent = '미디어'
+      body.innerHTML = `<div class="note gray" style="margin:4px 6px 10px">사진을 고른 채 누르면 바꿔요.</div><div class="media">${mediaList().map((src) => `<img src="${esc(src)}" data-media="${esc(src)}" alt="">`).join('')}</div>`
+    }
+  }
+  const mediaList = () => { const set = new Set(); for (const p in DATA) for (const d in DATA[p]) for (const s of DATA[p][d].sections) for (const n of s.nodes) if (n.local && !n.local.endsWith('.svg')) set.add(n.local); return [...set] }
+
+  // ── 캔버스 조작 ─────────────────────────────────────
+  const desk = $('desk')
+  const toBoard = (dev, e) => { const b = document.querySelector(`[data-board="${dev}"]`).getBoundingClientRect(); return { x: (e.clientX - b.left) / S.cam.z, y: (e.clientY - b.top) / S.cam.z } }
+  let drag = null
+  let space = false
+  desk.addEventListener('mousedown', (e) => {
+    if (S.editing && e.target.closest('.editing')) return
+    if (space || S.tool === 'hand' || e.button === 1) { drag = { kind: 'pan', sx: e.clientX, sy: e.clientY, cx: S.cam.x, cy: S.cam.y }; desk.classList.add('panning'); e.preventDefault(); return }
+    const handle = e.target.closest('[data-handle]')
+    if (handle && S.sel) { const n = selNode(); if (!n) return; begin(); drag = { kind: 'resize', c: handle.dataset.handle, n, dev: S.sel.dev, si: S.sel.si, start: toBoard(S.sel.dev, e), o: { x: n.x, y: n.y, w: n.w, h: n.h } }; if (!n.orig) n.orig = { x: n.x, y: n.y, w: n.w, h: n.h }; e.preventDefault(); return }
+    if (e.target.closest('.slideTabs, #tools, #zoom, #hint')) return
+    const tab = e.target.closest('[data-slide]'); if (tab) return
+    const el = e.target.closest('.n, .sect')
+    if (!el) { select(null); return }
+    const key = el.dataset.uid || el.dataset.card || el.dataset.chrome || el.dataset.si || ''
+    const now = Date.now()
+    if (now - lastDown.t < 450 && lastDown.key === key && el.classList.contains('n')) { lastDown = { t: 0, key: '' }; drag = null; pending = null; e.preventDefault(); onDouble(el); return }
+    lastDown = { t: now, key }
+    const dev = el.dataset.dev
+    if (el.dataset.chrome) { select({ kind: 'chrome', which: el.dataset.chrome, dev }); return }
+    if (el.dataset.floating) { select({ kind: 'floating', dev }); drag = { kind: 'float', dev, start: toBoard(dev, e), o: { ...B(dev).floating } }; begin(); return }
+    const si = Number(el.dataset.si)
+    if (el.classList.contains('sect') || (el.classList.contains('bg') && !e.detail)) { select({ kind: 'section', dev, si }); return }
+    if (el.dataset.card) { select({ kind: 'card', dev, si, uid: el.dataset.card }); return }
+    if (el.classList.contains('bg')) { select({ kind: 'section', dev, si }); return }
+    const uid = el.dataset.uid
+    select({ kind: 'node', dev, si, uid })
+    const n = selNode()
+    begin()
+    drag = { kind: 'move', n, dev, si, start: toBoard(dev, e), o: { x: n.x, y: n.y }, moved: false }
+    e.preventDefault()
+  })
+  addEventListener('mousemove', (e) => {
+    if (S.editing) return
+    if (!drag) {
+      const el = e.target.closest?.('.n, .sect')
+      const nb = el && !el.classList.contains('editing') ? hoverBox(el) : null
+      const prev = S.hover
+      if ((prev && nb && prev.box.x === nb.box.x && prev.box.y === nb.box.y && prev.box.w === nb.box.w) || (!prev && !nb)) return
+      S.hover = nb; render(); return
+    }
+    if (drag.kind === 'pan') { S.cam.x = drag.cx + e.clientX - drag.sx; S.cam.y = drag.cy + e.clientY - drag.sy; $('world').style.transform = `translate(${S.cam.x}px,${S.cam.y}px) scale(${S.cam.z})`; return }
+    const p = toBoard(drag.dev, e)
+    const dx = p.x - drag.start.x, dy = p.y - drag.start.y
+    if (drag.kind === 'float') { const f = B(drag.dev).floating; f.x = Math.round(drag.o.x + dx); f.y = Math.round(drag.o.y + dy); render(); return }
+    if (drag.kind === 'move') {
+      if (!drag.moved && Math.hypot(dx, dy) < 3 / S.cam.z) return
+      if (!drag.moved) { drag.moved = true; if (!drag.n.orig) drag.n.orig = { x: drag.n.x, y: drag.n.y, w: drag.n.w, h: drag.n.h } }
+      let x = Math.round(drag.o.x + dx), y = Math.round(drag.o.y + dy)
+      // 가운데 맞춤 안내선 — 섹션 가운데에 붙는다
+      const W = B(drag.dev).width, sec = B(drag.dev).sections[drag.si]
+      const cx = x + drag.n.w / 2
+      S.guide = null
+      if (Math.abs(cx - W / 2) < 8 / S.cam.z) { x = Math.round(W / 2 - drag.n.w / 2); S.guide = { dev: drag.dev, x: W / 2, y: sec.box.y, h: sec.box.h } }
+      drag.n.x = x; drag.n.y = y
+      render(); return
+    }
+    if (drag.kind === 'resize') {
+      const o = drag.o, n = drag.n, c = drag.c
+      let { x, y, w, h } = o
+      if (c.includes('e')) w = Math.max(20, o.w + dx)
+      if (c.includes('s')) h = Math.max(10, o.h + dy)
+      if (c.includes('w')) { w = Math.max(20, o.w - dx); x = o.x + o.w - w }
+      if (c.includes('n')) { h = Math.max(10, o.h - dy); y = o.y + o.h - h }
+      Object.assign(n, { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) })
+      render()
+    }
+  })
+  addEventListener('mouseup', () => {
+    if (!drag) return
+    if (drag.kind === 'pan') desk.classList.remove('panning')
+    if (drag.kind === 'move' && !drag.moved) pending = null
+    else if (drag.kind !== 'pan') commit()
+    S.guide = null
+    drag = null
+    render()
+  })
+  const hoverBox = (el) => {
+    const dev = el.dataset.dev
+    if (el.dataset.chrome) return { dev, box: B(dev)[el.dataset.chrome].box }
+    if (el.dataset.floating) return { dev, box: B(dev).floating }
+    const si = Number(el.dataset.si)
+    const sec = B(dev).sections[si]
+    if (el.classList.contains('sect') || el.classList.contains('bg')) return { dev, box: { x: 0, y: sec.box.y, w: B(dev).width, h: sec.box.h } }
+    if (el.dataset.card) return { dev, box: sec.cards.find((c) => c.uid === el.dataset.card) }
+    const n = sec.nodes.find((m) => m.uid === el.dataset.uid)
+    return n ? { dev, box: n } : null
+  }
+  desk.addEventListener('mouseleave', () => { if (S.hover) { S.hover = null; render() } })
+  desk.addEventListener('wheel', (e) => {
+    e.preventDefault()
+    const r = desk.getBoundingClientRect()
+    if (e.metaKey || e.ctrlKey) {
+      const z = Math.min(2, Math.max(0.1, S.cam.z * Math.exp(-e.deltaY * 0.01)))
+      const mx = e.clientX - r.left, my = e.clientY - r.top
+      S.cam.x = mx - ((mx - S.cam.x) * z) / S.cam.z; S.cam.y = my - ((my - S.cam.y) * z) / S.cam.z; S.cam.z = z
+      render()
+    } else { S.cam.x -= e.deltaX; S.cam.y -= e.deltaY; $('world').style.transform = `translate(${S.cam.x}px,${S.cam.y}px) scale(${S.cam.z})` }
+  }, { passive: false })
+  // 슬라이드 바꾸기 (캔버스 띠 · 레이어)
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-slide]')
+    if (t) { S.slide[t.dataset.sid] = Number(t.dataset.slide); S.sel = null; render(); return }
+    const add = e.target.closest('[data-slideadd]')
+    if (add) toast('슬라이드를 하나 더 넣어요 (목업)')
+  })
+  // 두 번 누르기 — 글은 그 자리에서, 사진은 바꾸기 창
+  // 두 번 누르기 — 누를 때마다 다시 그려서 브라우저의 dblclick 이 오지 않는다. 직접 센다
+  const onDouble = (el) => {
+    if (!el || el.dataset.chrome) { if (el?.dataset.chrome) toast(el.dataset.chrome === 'header' ? '상단 메뉴는 왼쪽 [페이지]에서 고쳐요' : '하단 정보는 사이트 설정에서 고쳐요'); return }
+    const dev = el.dataset.dev, si = Number(el.dataset.si)
+    const sec = B(dev).sections[si]
+    if (el.classList.contains('bg') || el.classList.contains('image')) {
+      const n = sec.nodes.find((m) => m.uid === el.dataset.uid) || sec.nodes.find((m) => m.bgPhoto)
+      if (n) openReplace(dev, si, n)
+      return
+    }
+    if (el.classList.contains('text') || el.classList.contains('title') || el.classList.contains('button')) startEdit(el, dev, si)
+  }
+  let lastDown = { t: 0, key: '' }
+  const startEdit = (el, dev, si) => {
+    const n = B(dev).sections[si].nodes.find((m) => m.uid === el.dataset.uid)
+    S.editing = { el, dev, si, n, before: n.text }
+    el.classList.add('editing'); el.contentEditable = 'plaintext-only'; el.focus()
+    const r = document.createRange(); r.selectNodeContents(el); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(r)
+    el.addEventListener('keydown', onEditKey)
+    el.addEventListener('blur', () => finishEdit(true), { once: true })
+  }
+  const onEditKey = (e) => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); finishEdit(false) } else if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); finishEdit(true) } }
+  const finishEdit = (save) => {
+    const ed = S.editing; if (!ed) return
+    S.editing = null
+    ed.el.removeEventListener('keydown', onEditKey)
+    const text = ed.el.innerText.replace(/\n$/, '')
+    if (save && text !== ed.before) setNode(ed.dev, ed.si, ed.n, { text })
+    else render()
+  }
+  const openReplace = (dev, si, n) => {
+    $('dialogBox').innerHTML = `<h2>사진 바꾸기 — ${esc(fieldLabel(n.field) || '이미지')}</h2><div class="note gray">미디어에서 고르거나 새로 올려요. 바꾸면 PC · 모바일 둘 다 바뀌어요.</div><div class="grid">${mediaList().map((src) => `<img src="${esc(src)}" data-pickimg="${esc(src)}" alt="">`).join('')}</div><div class="two"><button class="btn">📁 파일 올리기</button><button class="btn" data-close="1">닫기</button></div>`
+    $('dialog').classList.add('on')
+    $('dialog').onclick = (e) => {
+      const img = e.target.closest('[data-pickimg]')
+      if (img) { setNode(dev, si, n, { local: img.dataset.pickimg, changed: true }); for (const t of twins(dev, si, n)) t.changed = true; $('dialog').classList.remove('on'); toast('사진을 바꿨어요'); render() }
+      if (e.target === $('dialog') || e.target.closest('[data-close]')) $('dialog').classList.remove('on')
+    }
+  }
+
+  // ── 오른쪽 패널 입력 ─────────────────────────────────
+  const props = $('props')
+  const applySet = (key, raw, live) => {
+    const s = S.sel; if (!s) return
+    if (key === 'site' || key === 'chromebg') { toast('모든 페이지 색이 바뀌어요 (목업)'); return }
+    if (s.kind === 'section') {
+      const sec = B(s.dev).sections[s.si]
+      if (key === 'tint') { begin(); for (const d of ['pc', 'mobile']) { const x = BOARD[S.page][d].sections.find((y) => y.id === sec.id); if (x) x.tint = raw } if (!live) commit(); render() }
+      return
+    }
+    if (s.kind === 'card') {
+      const sec = B(s.dev).sections[s.si]; const c = selNode()
+      begin()
+      const cs = sec.cardStyle || { radius: parseFloat(c.radius) || 0, border: !!c.border, shadow: c.shadow, bg: hex(c.bg) }
+      if (key === 'cradius') cs.radius = Number(raw)
+      if (key === 'cbg') cs.bg = raw
+      for (const d of ['pc', 'mobile']) { const x = BOARD[S.page][d].sections.find((y) => y.id === sec.id); if (x) x.cardStyle = { ...cs } }
+      if (!live) commit(); render(); return
+    }
+    const n = selNode(); if (!n) return
+    const sec = B(s.dev).sections[s.si]
+    const patch = {}
+    if (key === 'x') patch.x = Number(raw)
+    else if (key === 'y') patch.y = Number(raw) + sec.box.y
+    else if (key === 'w') patch.w = Number(raw)
+    else if (key === 'h') patch.h = Number(raw)
+    else if (key === 'size') { patch.size = Number(raw); patch.lh = (parseFloat(n.lh) / n.size || 1.3) * Number(raw) + 'px' }
+    else if (key === 'lhNum') patch.lh = Number(raw) * n.size + 'px'
+    else if (key === 'lsNum') patch.ls = Number(raw) + 'px'
+    else if (key === 'radiusPx') patch.radius = Number(raw) + 'px'
+    else if (key === 'shade') patch.shade = Number(raw)
+    else if (key === 'family') patch.family = raw || 'Archivo'
+    else if (key === 'color' || key === 'bg') patch[key] = raw
+    if (!n.orig && ('x' in patch || 'y' in patch || 'w' in patch || 'h' in patch)) n.orig = { x: n.x, y: n.y, w: n.w, h: n.h }
+    setNode(s.dev, s.si, n, patch, { live })
+  }
+  props.addEventListener('input', (e) => {
+    const t = e.target
+    if (t.dataset.set) applySet(t.dataset.set, t.value, true)
+    if (t.dataset.content) {
+      const s = S.sel; const sec = B(s.dev).sections[s.si]
+      const n = sec.nodes.find((m) => m.uid === t.dataset.content)
+      begin(); n.text = t.value; for (const tw of twins(s.dev, s.si, n)) tw.text = t.value
+      // 패널은 다시 그리지 않고 캔버스만 (입력칸 커서 유지)
+      const xs = layout(); for (const d of devices()) { const bd = document.querySelector(`[data-board="${d}"]`); if (bd) bd.innerHTML = boardHtml(d) + overlay(d) }
+    }
+  })
+  props.addEventListener('change', (e) => { if (e.target.dataset.set || e.target.dataset.content) { commit(); render() } })
+  props.addEventListener('click', (e) => {
+    const t = e.target.closest('button'); if (!t) return
+    const s = S.sel
+    if (t.dataset.set) { applySet(t.dataset.set, t.dataset.val, false); return }
+    if (t.dataset.replace) { const sec = B(s.dev).sections[s.si]; openReplace(s.dev, s.si, sec.nodes.find((m) => m.uid === t.dataset.replace)); return }
+    if (t.dataset.pick) { select({ kind: 'node', dev: s.dev, si: s.si, uid: t.dataset.pick }); return }
+    if (t.dataset.go) { S.left = t.dataset.go; render(); return }
+    const n = selNode()
+    if (t.dataset.flag && n) { setNode(s.dev, s.si, n, t.dataset.flag === 'bold' ? { weight: Number(n.weight) >= 600 ? '400' : '700' } : { italic: !n.italic }); return }
+    if (t.dataset.align && n) { setNode(s.dev, s.si, n, { align: t.dataset.align }); return }
+    if (t.dataset.fit && n) { setNode(s.dev, s.si, n, { fit: t.dataset.fit }); return }
+    if (t.dataset.toggle) {
+      if (t.dataset.toggle === 'sechide') { const sec = B(s.dev).sections[s.si]; begin(); sec.hidden = { ...(sec.hidden || {}), [S.device]: !sec.hidden?.[S.device] }; commit(); render(); return }
+      if (s?.kind === 'card' && (t.dataset.toggle === 'cborder' || t.dataset.toggle === 'cshadow')) { const sec = B(s.dev).sections[s.si]; const c = selNode(); const cs = sec.cardStyle || { radius: parseFloat(c.radius) || 0, border: !!c.border, shadow: c.shadow, bg: hex(c.bg) }; begin(); cs[t.dataset.toggle === 'cborder' ? 'border' : 'shadow'] = !cs[t.dataset.toggle === 'cborder' ? 'border' : 'shadow']; for (const d of ['pc', 'mobile']) { const x = BOARD[S.page][d].sections.find((y) => y.id === sec.id); if (x) x.cardStyle = { ...cs } } commit(); render(); return }
+      t.classList.toggle('on'); saving(); return
+    }
+    if (t.dataset.act) act(t.dataset.act)
+  })
+  const act = (a) => {
+    const s = S.sel; if (!s) return
+    const n = selNode()
+    if (a === 'del' && n) { setNode(s.dev, s.si, n, { hidden: true }); S.sel = null; toast('지웠어요 — ⌘Z 로 되돌려요'); render() }
+    if (a === 'hide' && n) { setNode(s.dev, s.si, n, { hidden: true }); S.sel = null; render() }
+    if (a === 'dup' && n) { begin(); const c = { ...n, uid: n.uid + 'c' + Date.now(), x: n.x + 20, y: n.y + 20, field: null, added: true }; B(s.dev).sections[s.si].nodes.push(c); commit(); S.sel = { ...s, uid: c.uid }; render() }
+    if (a === 'reset' && n?.orig) setNode(s.dev, s.si, n, { ...n.orig, orig: null })
+    if (a === 'hidefloat') { begin(); B(s.dev).floatingHidden = true; commit(); S.sel = null; render() }
+    if (a === 'up' || a === 'down' || a === 'secdup') toast(a === 'secdup' ? '섹션을 복제해요 (목업)' : '섹션 순서를 바꿔요 (목업)')
+  }
+
+  // ── 왼쪽 패널 입력 ───────────────────────────────────
+  $('leftBody').addEventListener('click', (e) => {
+    const t = e.target
+    const st = t.closest('[data-settings]'); if (st) { S.openSettings = S.openSettings === st.dataset.settings ? null : st.dataset.settings; renderLeft(); return }
+    if (t.closest('.pageSettings')) { const tg = t.closest('[data-toggle]'); if (tg) tg.classList.toggle('on'); return }
+    const pg = t.closest('[data-page]'); if (pg) { goPage(pg.dataset.page); return }
+    const fold = t.closest('[data-fold]'); if (fold) { const id = fold.dataset.fold; S.open[id] = !(S.open[id] ?? (S.sel && B(S.device).sections[S.sel.si]?.id === id)); renderLeft(); return }
+    const eye = t.closest('[data-eye]'); if (eye) { const [si, uid] = eye.dataset.eye.split(':').reduce((a, v, i, arr) => (i === 0 ? [Number(v), arr.slice(1).join(':')] : a), []); const n = B(S.device).sections[si].nodes.find((m) => m.uid === uid); setNode(S.device, si, n, { hidden: !n.hidden }); return }
+    const ln = t.closest('[data-layer-node]'); if (ln) { const [si, ...rest] = ln.dataset.layerNode.split(':'); const uid = rest.join(':'); const n = B(S.device).sections[Number(si)].nodes.find((m) => m.uid === uid); if (n.slide != null) S.slide[B(S.device).sections[Number(si)].id] = n.slide; select({ kind: 'node', dev: S.device, si: Number(si), uid }); reveal(n); return }
+    const ls = t.closest('[data-layer-sec]'); if (ls) { const si = Number(ls.dataset.layerSec); select({ kind: 'section', dev: S.device, si }); reveal(B(S.device).sections[si].box); return }
+    const lc = t.closest('[data-layer-card]'); if (lc) { const si = Number(lc.dataset.layerCard); select({ kind: 'card', dev: S.device, si, uid: B(S.device).sections[si].cards[0].uid }); return }
+    const lch = t.closest('[data-layer-chrome]'); if (lch) { select({ kind: 'chrome', which: lch.dataset.layerChrome, dev: S.device }); return }
+    if (t.closest('[data-layer-float]')) { select({ kind: 'floating', dev: S.device }); return }
+    const add = t.closest('[data-add]'); if (add) { addNode(add.dataset.add); return }
+    const md = t.closest('[data-media]')
+    if (md) { const n = selNode(); if (n && n.type === 'image') setNode(S.sel.dev, S.sel.si, n, { local: md.dataset.media, changed: true }); else toast('먼저 캔버스에서 사진을 골라요') }
+  })
+  const reveal = (b) => { const r = desk.getBoundingClientRect(); const xs = layout(); const x0 = xs[S.device] || 0; S.cam.y = r.height / 2 - (b.y + (b.h || 0) / 2) * S.cam.z; S.cam.x = Math.min(S.cam.x, r.width / 2 - (x0 + (b.x || 0)) * S.cam.z); render() }
+  const addNode = (type) => {
+    const dev = S.sel?.dev || S.device
+    const si = S.sel?.si ?? 0
+    const sec = B(dev).sections[si]
+    const W = B(dev).width
+    const base = { title: { w: 520, h: 64, text: '새 제목', size: 48, weight: '700' }, text: { w: 420, h: 30, text: '새 텍스트를 써 주세요', size: 18, weight: '400' }, button: { w: 180, h: 54, text: '버튼', size: 17, weight: '600', bg: '#0064ff', radius: '27px', border: null }, image: { w: 360, h: 240, local: mediaList()[0], changed: true, radius: '12px' }, box: { w: 300, h: 160, bg: '#e8f0ff', radius: 12 }, line: { w: 400, h: 12, color: '#cbd5e1' } }[type]
+    begin()
+    const n = { type, x: Math.round(W / 2 - base.w / 2), y: Math.round(sec.box.y + sec.box.h / 2 - base.h / 2), color: type === 'button' ? '#ffffff' : '#0f172a', align: 'center', lh: 'normal', ls: 'normal', family: 'Archivo', field: null, added: true, uid: 'add' + Date.now(), ...base }
+    sec.nodes.push(n)
+    commit()
+    select({ kind: 'node', dev, si, uid: n.uid })
+    toast(`‘${sec.label}’에 ${TYPE_NAME[type]}을(를) 넣었어요`)
+  }
+  const goPage = (key) => { if (!BOARD[key]) { toast('목업에서는 홈 · CEO 인사말만 그려 두었어요'); return } S.page = key; S.sel = null; S.slide = {}; $('pageSelect').value = key; fit(); render() }
+
+  // ── 상단 · 도구 ─────────────────────────────────────
+  $('pageSelect').innerHTML = PAGES.filter((p) => BOARD[p.key]).map((p) => `<option value="${p.key}">${esc(p.name)} (${esc(p.path)})</option>`).join('')
+  $('pageSelect').onchange = (e) => goPage(e.target.value)
+  $('undo').onclick = () => step(S.undo, S.redo)
+  $('redo').onclick = () => step(S.redo, S.undo)
+  for (const b of document.querySelectorAll('#devSeg button')) b.onclick = () => { S.view = b.dataset.dev; if (S.view !== 'both') S.device = S.view; S.sel = null; fit(); render() }
+  for (const b of document.querySelectorAll('#rail button')) b.onclick = () => { S.left = S.left === b.dataset.tab ? null : b.dataset.tab; render() }
+  $('leftClose').onclick = () => { S.left = null; render() }
+  for (const b of document.querySelectorAll('#tools [data-tool]')) b.onclick = () => { S.tool = b.dataset.tool; for (const x of document.querySelectorAll('#tools [data-tool]')) x.classList.toggle('on', x === b); desk.classList.toggle('hand', S.tool === 'hand') }
+  $('addBtn').onclick = () => { S.left = 'add'; render() }
+  $('aiBtn').onclick = () => toast('AI 에게 말로 꾸미기 — 지금 스튜디오와 같아요 (목업)')
+  $('publishBtn').onclick = () => toast('발행하면 방문자 화면에 보여요 (목업)')
+  const zoomBy = (f) => { const r = desk.getBoundingClientRect(); const z = Math.min(2, Math.max(0.1, S.cam.z * f)); const mx = r.width / 2, my = r.height / 2; S.cam.x = mx - ((mx - S.cam.x) * z) / S.cam.z; S.cam.y = my - ((my - S.cam.y) * z) / S.cam.z; S.cam.z = z; render() }
+  $('zIn').onclick = () => zoomBy(1.2)
+  $('zOut').onclick = () => zoomBy(1 / 1.2)
+  const fit = () => { const r = desk.getBoundingClientRect(); const ds = devices(); const total = ds.reduce((a, d) => a + B(d).width, 0) + GAP * (ds.length - 1); S.cam.z = Math.min(1, (r.width - 80) / total); S.cam.x = (r.width - total * S.cam.z) / 2; S.cam.y = 60 }
+  $('zFit').onclick = () => { fit(); render() }
+  // 미리보기 — 실제 홈페이지는 여기서만
+  const openPreview = () => { const p = PAGES.find((x) => x.key === S.page); const url = SITE + (p.key === 'home' ? '' : '/' + p.key); $('pvFrame').src = url; $('pvOpen').href = url; $('preview').classList.add('on') }
+  $('previewBtn').onclick = openPreview
+  $('pvClose').onclick = () => { $('preview').classList.remove('on'); $('pvFrame').src = 'about:blank' }
+  for (const b of document.querySelectorAll('#pvSeg button')) b.onclick = () => { for (const x of document.querySelectorAll('#pvSeg button')) x.classList.toggle('on', x === b); $('preview').classList.toggle('mobile', b.dataset.pv === 'mobile') }
+
+  addEventListener('keydown', (e) => {
+    if (e.target.closest?.('input, textarea, select, [contenteditable="plaintext-only"], [contenteditable="true"]')) return
+    if ($('preview').classList.contains('on')) { if (e.key === 'Escape') $('pvClose').click(); return }
+    if (e.code === 'Space') { space = true; desk.classList.add('hand'); e.preventDefault() }
+    const mod = e.metaKey || e.ctrlKey
+    if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? step(S.redo, S.undo) : step(S.undo, S.redo) }
+    if (e.key === 'Escape') select(null)
+    if ((e.key === 'Delete' || e.key === 'Backspace') && selNode() && S.sel.kind === 'node') act('del')
+    if (e.key.toLowerCase() === 'v' && !mod) $('tools').querySelector('[data-tool="select"]').click()
+    if (e.key.toLowerCase() === 'h' && !mod) $('tools').querySelector('[data-tool="hand"]').click()
+    const n = selNode()
+    if (n && S.sel.kind === 'node' && e.key.startsWith('Arrow')) { e.preventDefault(); const d = e.shiftKey ? 10 : 1; if (!n.orig) n.orig = { x: n.x, y: n.y, w: n.w, h: n.h }; setNode(S.sel.dev, S.sel.si, n, { x: n.x + (e.key === 'ArrowLeft' ? -d : e.key === 'ArrowRight' ? d : 0), y: n.y + (e.key === 'ArrowUp' ? -d : e.key === 'ArrowDown' ? d : 0) }) }
+    if (n && mod && e.key.toLowerCase() === 'b' && n.type !== 'image') { e.preventDefault(); setNode(S.sel.dev, S.sel.si, n, { weight: Number(n.weight) >= 600 ? '400' : '700' }) }
+  })
+  addEventListener('keyup', (e) => { if (e.code === 'Space') { space = false; desk.classList.toggle('hand', S.tool === 'hand') } })
+  addEventListener('resize', () => { fit(); render() })
+
+  fit(); render(); syncUndo()
+})()
+</script>
+</body>
+</html>
