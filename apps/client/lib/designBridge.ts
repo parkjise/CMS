@@ -50,6 +50,10 @@ export type DesignMessageType =
   | 'refresh'
   // 관리자 → 캔버스: 지금 확대 비율 (value = 0.34 같은 수) — 선택 이름표 · 손잡이를 화면에서 같은 크기로
   | 'zoom'
+  // 캔버스 → 관리자: 디자인 판 모드 자리 (value = BoardLayout JSON — 섹션 · 칸 · 헤더 · 푸터 · 떠 있는 요소, T-405a)
+  | 'layout'
+  // 관리자 → 캔버스: 판에서 슬라이드 장 바꾸기 (sectionId, value = 0부터 장 번호, T-405a)
+  | 'slide'
 
 export interface DesignMessage {
   source: typeof DESIGN_SOURCE
@@ -87,10 +91,15 @@ const TYPES: ReadonlySet<string> = new Set([
   'review',
   'refresh',
   'zoom',
+  'layout',
+  'slide',
 ])
 
 /** 고친 글자 최대 길이 — 서버 목록 칸 한도(20000)와 같게, 넘으면 받지 않는다 */
 export const MAX_EDIT_VALUE = 20000
+
+/** 디자인 판 자리 메시지 최대 길이 (T-405a) — 칸 2천 개쯤 */
+export const MAX_LAYOUT_VALUE = 400000
 
 export const designMessage = (
   type: DesignMessageType,
@@ -108,7 +117,9 @@ export function parseDesignMessage(data: unknown): DesignMessage | null {
   }
   const text = (v: unknown) => (typeof v === 'string' && v.length > 0 && v.length <= 200 ? v : null)
   const extra: Pick<DesignMessage, 'value' | 'urlField' | 'format'> = {}
-  if (typeof msg.value === 'string' && msg.value.length <= MAX_EDIT_VALUE) extra.value = msg.value
+  // 판 자리(layout)는 칸이 많아 길다 — 그것만 더 받는다
+  const limit = msg.type === 'layout' ? MAX_LAYOUT_VALUE : MAX_EDIT_VALUE
+  if (typeof msg.value === 'string' && msg.value.length <= limit) extra.value = msg.value
   if (text(msg.urlField)) extra.urlField = text(msg.urlField)
   if (msg.format === 'rich' || msg.format === 'plain') extra.format = msg.format
   return designMessage(msg.type as DesignMessageType, text(msg.sectionId), text(msg.field), extra)
