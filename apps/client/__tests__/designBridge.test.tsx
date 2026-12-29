@@ -2,7 +2,9 @@ import { act, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DesignBridge } from '@/components/design/DesignBridge'
 import {
+  designAdminOrigins,
   designFrameAncestors,
+  pickAdminOrigin,
   designKeyOf,
   designMessage,
   editKindOf,
@@ -89,6 +91,19 @@ describe('designBridge 도우미 (T-269)', () => {
     expect(originOf('nope')).toBeNull()
     expect(designFrameAncestors(`${ADMIN}/x`)).toBe(`frame-ancestors 'self' ${ADMIN}`)
     expect(designFrameAncestors('')).toBe("frame-ancestors 'self'")
+  })
+
+  it('관리자 주소 여러 개 — 내 컴퓨터 · 배포 관리자 둘 다 허용, 목록 밖은 기본 주소로', () => {
+    const extra = ' https://owner.github.io/CMS/admin/ , nope, http://admin.test:3001'
+    const all = designAdminOrigins(`${ADMIN}/x`, extra)
+    expect(all).toEqual([ADMIN, 'https://owner.github.io'])
+    expect(designFrameAncestors(`${ADMIN}/x`, extra)).toBe(
+      `frame-ancestors 'self' ${ADMIN} https://owner.github.io`,
+    )
+    expect(pickAdminOrigin(all, 'https://owner.github.io')).toBe('https://owner.github.io')
+    expect(pickAdminOrigin(all, 'https://evil.test')).toBe(ADMIN)
+    expect(pickAdminOrigin(all, null)).toBe(ADMIN)
+    expect(pickAdminOrigin([], 'https://owner.github.io')).toBeNull()
   })
 })
 

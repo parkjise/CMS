@@ -194,9 +194,41 @@ export const sameTarget = (a: DesignTarget | null, b: DesignTarget | null): bool
  * 캔버스를 품을 수 있는 곳 (CSP frame-ancestors) — 자기 자신과 관리자 주소만.
  * next.config 의 미리보기 `design=1` 응답 헤더에 쓴다.
  */
-export function designFrameAncestors(adminUrl = process.env.NEXT_PUBLIC_ADMIN_URL): string {
-  const admin = originOf(adminUrl)
-  return `frame-ancestors 'self'${admin ? ` ${admin}` : ''}`
+export function designFrameAncestors(
+  adminUrl = process.env.NEXT_PUBLIC_ADMIN_URL,
+  extra = process.env.NEXT_PUBLIC_DESIGN_ADMIN_ORIGINS,
+): string {
+  const admins = designAdminOrigins(adminUrl, extra)
+  return `frame-ancestors 'self'${admins.map((a) => ` ${a}`).join('')}`
+}
+
+/**
+ * 캔버스와 신호를 주고받아도 되는 관리자 주소들 — 기본 관리자 주소 + 쉼표로 적은 추가 주소.
+ * 내 컴퓨터 관리자와 배포한 관리자(깃허브 페이지)를 함께 쓸 때 둘 다 넣는다.
+ */
+export function designAdminOrigins(
+  adminUrl: string | undefined = process.env.NEXT_PUBLIC_ADMIN_URL,
+  extra: string | undefined = process.env.NEXT_PUBLIC_DESIGN_ADMIN_ORIGINS,
+): string[] {
+  const all = [adminUrl, ...(extra ?? '').split(',')].map((u) => originOf(u?.trim()))
+  return [...new Set(all.filter((o): o is string => o !== null))]
+}
+
+/**
+ * 이 캔버스를 품은 관리자 주소 — 허용 목록에 있을 때만 그 주소, 아니면 기본 관리자 주소.
+ * 목록 밖 주소로는 신호를 보내지도 받지도 않는다.
+ */
+export function pickAdminOrigin(allowed: string[], parent: string | null): string | null {
+  if (parent && allowed.includes(parent)) return parent
+  return allowed[0] ?? null
+}
+
+/** 부모 창(관리자)의 주소 — 크롬 · 사파리는 ancestorOrigins, 그 밖은 referrer */
+export function parentOrigin(): string | null {
+  if (typeof window === 'undefined') return null
+  const ancestors = window.location.ancestorOrigins
+  if (ancestors && ancestors.length > 0) return ancestors[0]
+  return originOf(document.referrer)
 }
 
 export type CanvasEditKind = 'text' | 'image' | 'link'

@@ -26,7 +26,10 @@ import {
   designMessage,
   editKindOf,
   editedValue,
+  designAdminOrigins,
   originOf,
+  parentOrigin,
+  pickAdminOrigin,
   parseDesignMessage,
   resolveTarget,
   reviewIdsOf,
@@ -82,8 +85,11 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
   const flashTimer = useRef<number | undefined>(undefined)
   const editableRef = useRef(editable)
   editableRef.current = editable
-  const adminOrigin = originOf(adminUrl)
   const framed = typeof window !== 'undefined' && window.parent !== window
+  // 내 컴퓨터 관리자 · 배포 관리자 둘 다 — 품은 쪽이 허용 목록에 있으면 그 주소로
+  const adminOrigin = framed
+    ? pickAdminOrigin(designAdminOrigins(adminUrl), parentOrigin())
+    : originOf(adminUrl)
 
   const post = useCallback(
     (msg: DesignMessage) => {
