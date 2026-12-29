@@ -3161,6 +3161,80 @@
   .scBar i { position: absolute; left: 0; width: 4px; height: 30px; border-radius: 2px; background: rgba(15,23,42,.45); }
   .scCtl { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 420px; }
   .scCtl input { flex: 1; accent-color: #0d99ff; }
+
+  /* ── 왼쪽 막대 · 왼쪽 패널 — 피그마처럼 (내용은 그대로) ── */
+  #rail { gap: 2px !important; }
+  @media (min-width: 1024px) { #rail { width: 52px !important; padding: 8px 0 !important; } }
+  #rail > button { width: 44px !important; padding: 7px 0 5px !important; gap: 3px !important; font-size: 10px !important; font-weight: 500 !important; border-radius: 6px !important; color: #5c5c5c !important; letter-spacing: -0.2px; }
+  #rail > button:hover { background: #f5f5f5 !important; color: #1e1e1e !important; }
+  #rail > button svg { width: 18px !important; height: 18px !important; stroke-width: 1.7; }
+  #rail > button[class*="e5f4ff"] { background: #e5f4ff !important; color: #0d99ff !important; }
+  #leftSec { font-size: 12px; color: #1e1e1e; }
+  #leftSec > div:first-child { height: 40px; padding: 0 8px 0 16px !important; border-bottom: 1px solid #e6e6e6; }
+  #leftSec h2 { font-size: 12px !important; font-weight: 600 !important; letter-spacing: 0 !important; color: #1e1e1e !important; }
+  #leftSec > div:first-child button { width: 24px !important; height: 24px !important; border-radius: 5px !important; color: #8c8c8c !important; }
+  #leftSec > div:first-child button svg { width: 14px; height: 14px; }
+  #leftSec h3, #leftSec .text-xs.font-semibold { font-size: 11px !important; font-weight: 600 !important; color: #1e1e1e !important; letter-spacing: 0; }
+  #leftSec p.text-xs, #leftSec small, #leftSec .text-slate-500 { color: #8c8c8c !important; }
+  #leftSec p.rounded-lg { background: #f5f5f5 !important; border-radius: 6px !important; font-size: 11px !important; color: #5c5c5c !important; }
+  /* 줄 */
+  #leftSec [role="tree"] { gap: 0 !important; }
+  #leftSec [role="tree"] .space-y-0\.5 > * + *, #leftSec [role="tree"] .space-y-px > * + * { margin-top: 0 !important; }
+  #leftSec [role="tree"] button.flex-1, #leftSec [role="tree"] li > button.flex, #leftSec [role="tree"] li.group, #leftSec [role="tree"] button.group { min-height: 28px; height: 28px; padding-top: 0 !important; padding-bottom: 0 !important; font-size: 12px !important; font-weight: 400 !important; color: #1e1e1e !important; border-radius: 5px !important; }
+  #leftSec [role="tree"] button.flex-1:hover, #leftSec [role="tree"] li.group:hover, #leftSec [role="tree"] button.group:hover { background: #f5f5f5 !important; }
+  #leftSec [role="tree"] svg { width: 14px !important; height: 14px !important; color: #8c8c8c; stroke-width: 1.7; flex: none; }
+  #leftSec [role="tree"] .bg-blue-50, #leftSec [role="tree"] [class*="bg-[#e5f4ff]"] { background: #e5f4ff !important; color: #1e1e1e !important; font-weight: 500 !important; }
+  #leftSec [role="tree"] .bg-blue-50 svg, #leftSec [role="tree"] [class*="bg-[#e5f4ff]"] svg { color: #0d99ff; }
+  #leftSec [role="tree"] li:has(> div .bg-blue-50) > ul { background: #f2f9ff; border-radius: 0 0 5px 5px; }
+  #leftSec [role="tree"] .text-\[11px\] { font-size: 11px !important; color: #b3b3b3 !important; }
+  /* 끌기 · 눈 · 더보기 — 마우스 올리면 보이기 */
+  #leftSec [role="tree"] .group > button.inline-flex { width: 22px !important; height: 22px !important; opacity: 0; color: #8c8c8c !important; border-radius: 4px !important; transition: opacity .08s; }
+  #leftSec [role="tree"] .group:hover > button.inline-flex, #leftSec [role="tree"] .group:has(.bg-blue-50) > button.inline-flex, #leftSec [role="tree"] .group > button.inline-flex:focus-visible { opacity: 1; }
+  #leftSec [role="tree"] .group > button.inline-flex:hover { background: #e6e6e6 !important; color: #1e1e1e !important; }
+  #leftSec [role="tree"] .group > button[title*="잠"], #leftSec [role="tree"] .group > button[aria-label*="잠"], #leftSec [role="tree"] .group > button[aria-label*="보이기"] { opacity: 1; }
+  /* 카드 · 단추 · 입력 */
+  #leftSec .rounded-lg.border, #leftSec a.rounded-lg { border-radius: 6px !important; border-color: #e6e6e6 !important; }
+  #leftSec ul.grid button.rounded-lg, #leftSec a.rounded-lg { font-size: 12px !important; font-weight: 500 !important; padding-top: 7px !important; padding-bottom: 7px !important; }
+  #leftSec ul.grid button.rounded-lg:hover, #leftSec a.rounded-lg:hover { background: #f5f5f5 !important; }
+  #leftSec ul.grid button svg, #leftSec a svg { width: 14px; height: 14px; color: #5c5c5c; }
+  #leftSec a b, #leftSec .text-\[13px\] { font-size: 12px !important; }
+  #leftSec input[type="search"], #leftSec input[type="text"], #leftSec select { height: 28px !important; font-size: 12px !important; background-color: #f5f5f5 !important; border-color: transparent !important; border-radius: 5px !important; }
+  #leftSec input:hover, #leftSec select:hover { border-color: #e6e6e6 !important; }
+  #leftSec input:focus, #leftSec select:focus { border-color: #0d99ff !important; background-color: #fff !important; }
+  #leftSec [role="group"].rounded-lg { background: #f5f5f5 !important; border-radius: 6px !important; }
+  #leftSec [role="group"] button { height: 24px !important; font-size: 11px !important; border-radius: 5px !important; }
+  #leftSec button.h-9 { height: 32px !important; border-radius: 6px !important; font-size: 12px !important; font-weight: 500 !important; }
+  #leftSec ul.grid img { border-radius: 4px; }
+  #leftSec [class*="border-dashed"] { border: 0 !important; border-top: 1px solid #e6e6e6 !important; border-radius: 0 !important; height: 40px !important; justify-content: flex-start !important; padding-left: 16px !important; font-size: 12px !important; color: #1e1e1e !important; }
+  #leftSec [class*="border-dashed"]:hover { background: #f5f5f5 !important; }
+  #leftSec button[data-go-common] { border-radius: 6px !important; padding: 6px 8px !important; font-size: 12px !important; }
+
+  #leftSec > div:nth-child(2) > div, #leftSec > div:nth-child(2) > nav > div { padding-top: 10px !important; }
+  #leftSec label.relative svg { width: 14px !important; height: 14px !important; color: #8c8c8c; }
+  #leftSec input[type="search"] { padding-left: 26px !important; }
+  #leftSec .rounded-lg.border b, #leftSec .rounded-lg.border .font-semibold, #leftSec .rounded-lg.border .text-sm { font-size: 12px !important; font-weight: 500 !important; }
+  #leftSec .rounded-lg.border .text-xs, #leftSec .rounded-lg.border small { font-size: 11px !important; }
+  #leftSec .rounded-lg.border.bg-blue-50, #leftSec .rounded-lg.border[class*="bg-[#e5f4ff]"] { border-color: #0d99ff !important; background: #e5f4ff !important; }
+  /* 페이지 줄 — 메뉴에 없는 페이지까지 */
+  #leftSec ul li.group, #leftSec ul button.group { min-height: 28px; height: 28px !important; font-size: 12px !important; font-weight: 400 !important; color: #1e1e1e !important; border-radius: 5px !important; }
+  #leftSec ul li.group:hover, #leftSec ul button.group:hover { background: #f5f5f5 !important; }
+  #leftSec ul li.group svg, #leftSec ul button.group svg { width: 14px !important; height: 14px !important; color: #8c8c8c; stroke-width: 1.7; }
+  #leftSec ul [class*="bg-[#e5f4ff]"] svg { color: #0d99ff !important; }
+  /* 주소는 마우스 올렸을 때 · 고른 줄만 — 이름이 잘리지 않게 */
+  #leftSec ul .text-\[11px\].text-slate-400 { font-size: 10px !important; color: #b3b3b3 !important; display: none; }
+  #leftSec ul li.group:hover .text-\[11px\].text-slate-400, #leftSec ul button.group:hover .text-\[11px\].text-slate-400, #leftSec ul [class*="bg-[#e5f4ff]"] .text-\[11px\].text-slate-400 { display: inline; }
+  #leftSec ul li.group > button.inline-flex, #leftSec ul li.group button[title="페이지 설정"] { width: 22px !important; height: 22px !important; opacity: 0; }
+  #leftSec ul li.group:hover > button.inline-flex, #leftSec ul li.group:hover button[title="페이지 설정"], #leftSec ul button.group:hover button[title="페이지 설정"], #leftSec ul li.bg-blue-50 button[title="페이지 설정"] { opacity: 1; }
+  #leftSec ul li.group button[aria-label*="보이기"], #leftSec ul li.group button[title*="보이기"] { opacity: 1; }
+
+  /* ── 스크롤 막대 — 피그마처럼 얇게, 마우스 올렸을 때만 ── */
+  #app *, #anim *, #pgFly, #pgFly *, .fgtPop { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+  #app *:hover, #anim *:hover, #pgFly:hover, #pgFly *:hover { scrollbar-color: rgba(0, 0, 0, 0.22) transparent; }
+  #app *:active, #anim *:active { scrollbar-color: rgba(0, 0, 0, 0.4) transparent; }
+  /* 페이지 설정 창 */
+  #pgFly { border-radius: 8px !important; font-size: 12px; box-shadow: 0 0 0 1px rgba(0,0,0,.06), 0 10px 30px rgba(0,0,0,.18) !important; border: 0 !important; }
+  #pgFly > div:first-child { height: 40px !important; }
+  #pgFly b.text-sm { font-size: 12px !important; font-weight: 600; }
   /* ── 미리보기 · 사진 · 알림 ── */
   #pv { position: fixed; inset: 0; z-index: 100; background: #f0f0f0; display: none; flex-direction: column; }
   #pv.on { display: flex; }
