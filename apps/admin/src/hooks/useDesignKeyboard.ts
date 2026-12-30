@@ -9,13 +9,41 @@ import { pathLabel } from '@/lib/fieldPath'
 import type { SectionStyle } from '@/lib/styleSchema'
 import { isTextField, toggleBold, toggleTextFlag } from '@/lib/textStyle'
 import { useFeatureStore } from '@/stores/featureStore'
+import { toast } from '@cms/ui'
+import { type ClipKind, copyDesign, pasteDesign } from '@/lib/designClip'
+import { isImageField } from '@/lib/textStyle'
 
-export type DesignKey = 'undo' | 'redo' | 'up' | 'down' | 'delete' | 'escape' | 'bold' | 'italic'
+/** 고른 칸이 글(버튼 포함)인지 사진인지 — 디자인 복사 · 붙이기 (T-407) */
+export function clipKindOf(section: DraftSection | undefined, field: string | null): ClipKind | null {
+  if (isTextField(section, field)) return 'text'
+  if (isImageField(section, field)) return 'image'
+  return null
+}
+
+export type DesignKey =
+  | 'undo'
+  | 'redo'
+  | 'up'
+  | 'down'
+  | 'delete'
+  | 'escape'
+  | 'bold'
+  | 'italic'
+  | 'copyDesign'
+  | 'pasteDesign'
+  | 'shortcuts'
 
 /** 키 → 편집기 명령 — 홈페이지 캔버스(designBridge)와 같은 규칙 */
-export function designKeyOf(e: Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'shiftKey' | 'altKey'>): DesignKey | null {
+export function designKeyOf(
+  e: Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'shiftKey' | 'altKey'> & { code?: string },
+): DesignKey | null {
   const mod = e.metaKey || e.ctrlKey
   const key = e.key.toLowerCase()
+  // 디자인만 복사 · 붙이기 (T-407) — 맥은 Option 이 글자를 바꿔서(ç · √) 자판 자리로
+  if (mod && e.altKey && !e.shiftKey && (e.code === 'KeyC' || key === 'c')) return 'copyDesign'
+  if (mod && e.altKey && !e.shiftKey && (e.code === 'KeyV' || key === 'v')) return 'pasteDesign'
+  // 단축키 모음 (T-407)
+  if (mod && !e.altKey && (key === '/' || e.code === 'Slash')) return 'shortcuts'
   if (mod && key === 'z') return e.shiftKey ? 'redo' : 'undo'
   if (e.ctrlKey && !e.metaKey && key === 'y') return 'redo'
   // 고른 글 굵게 · 기울임 (T-378b)
@@ -56,7 +84,51 @@ export function useDesignKeyboard(pageId: string, pageKey: string, sections: Dra
       if (dialog || previewing) return
       const section = sections.find((s) => s.id === selection.sectionId)
       if (command === 'escape') select(PAGE_SELECTION)
+      if (command === 'shortcuts') useDesignStore.getState().setShortcutsOpen(true)
+      if (command === 'copyDesign') {
+        const kind = clipKindOf(section, exactField)
+        if (!section || !exactField || !kind) {
+          toast.info('글 · 사진 · 버튼을 고른 뒤 복사해요.')
+          return
+        }
+        const clip = copyDesign((section.style ?? {}) as SectionStyle, exactField, kind, pathLabel(exactField))
+        if (!clip) {
+          toast.info('이 요소는 아직 디자인을 바꾸지 않았어요.')
+          return
+        }
+        useDesignStore.getState().setDesignClip(clip)
+        toast.success('디자인을 복사했어요 — 다른 요소를 고르고 붙이기 (⌘⌥V)')
+      }
       if (!canEdit) return
+      if (command === 'pasteDesign') {
+        const clip = useDesignStore.getState().designClip
+        if (!clip) {
+          toast.info('먼저 디자인을 복사해요 (⌘⌥C).')
+          return
+        }
+        const kind = clipKindOf(section, exactField)
+        if (!section || !exactField || !kind) {
+          toast.info('붙일 글 · 사진 · 버튼을 골라요.')
+          return
+        }
+        const before = (section.style ?? {}) as SectionStyle
+        const after = pasteDesign(before, exactField, kind, clip)
+        if (!after) {
+          toast.info('글 모양은 글 · 버튼에만 붙여요.')
+          return
+        }
+        apply(
+          {
+            kind: 'style',
+            sectionId: section.id,
+            key: `text.${exactField}`,
+            label: `${section.label} · ${pathLabel(exactField)} 디자인 붙임`,
+            before,
+            after,
+          },
+          { reload: false },
+        )
+      }
       if (command === 'undo') undo()
       if (command === 'redo') redo()
       if ((command === 'up' || command === 'down') && section && canMove) {

@@ -6,6 +6,7 @@ import {
   designFrameAncestors,
   pickAdminOrigin,
   designKeyOf,
+  distanceLines,
   designMessage,
   editKindOf,
   editedValue,
@@ -692,5 +693,72 @@ describe('블록 사이 ＋ · 잠긴 영역 · 깜빡임 (T-378a)', () => {
     expect(parseDesignMessage(designMessage('insert', 'a'))?.type).toBe('insert')
     expect(parseDesignMessage(designMessage('locked', null, null, { value: 'footer' }))?.value).toBe('footer')
     expect(parseDesignMessage(designMessage('flash', 'b'))?.sectionId).toBe('b')
+  })
+})
+
+describe('Option 거리 (T-407, 목업 distHtml)', () => {
+  const box = (left: number, top: number, width: number, height: number) => ({ left, top, width, height })
+
+  it('감싸면 네 방향 안쪽 거리, 떨어져 있으면 그 사이, 붙어 있으면 없음', () => {
+    expect(distanceLines(box(100, 50, 200, 40), box(0, 0, 1440, 600)).map((l) => [l.dir, l.length])).toEqual([
+      ['h', 100],
+      ['h', 1140],
+      ['v', 50],
+      ['v', 510],
+    ])
+    // 오른쪽 아래로 떨어진 것
+    expect(distanceLines(box(0, 0, 100, 100), box(150, 130, 50, 50)).map((l) => [l.dir, l.length])).toEqual([
+      ['h', 50],
+      ['v', 30],
+    ])
+    expect(distanceLines(box(0, 0, 100, 100), box(100, 0, 50, 100))).toEqual([])
+  })
+
+  it('키 — 판 안에서 누른 ⌘⌥C · ⌘⌥V · ⌘ / 도 관리자 명령', () => {
+    const base = { metaKey: true, ctrlKey: false, shiftKey: false, altKey: true }
+    expect(designKeyOf({ ...base, key: 'ç', code: 'KeyC' })).toBe('copyDesign')
+    expect(designKeyOf({ ...base, key: '√', code: 'KeyV' })).toBe('pasteDesign')
+    expect(designKeyOf({ ...base, altKey: false, key: '/' })).toBe('shortcuts')
+  })
+
+  it('고른 것이 있을 때 Option 을 누르는 동안만 빨간 선 · 숫자 — 마우스 밑이 없으면 섹션 기준', async () => {
+    const postMessage = vi.fn()
+    const realParent = window.parent
+    Object.defineProperty(window, 'parent', { value: { postMessage }, configurable: true })
+    document.body.innerHTML = `
+      <div data-section-wrapper="s1">
+        <h2 data-editable="text" data-field="main_title" data-section-id="s1">제목</h2>
+      </div>`
+    const wrapper = document.querySelector<HTMLElement>('[data-section-wrapper]')!
+    const title = document.querySelector<HTMLElement>('h2')!
+    const rect = (l: number, t: number, w: number, h: number) =>
+      ({ ...box(l, t, w, h), right: l + w, bottom: t + h }) as DOMRect
+    wrapper.getBoundingClientRect = () => rect(0, 0, 1440, 600)
+    title.getBoundingClientRect = () => rect(100, 50, 200, 40)
+    title.scrollIntoView = () => {}
+    // 테두리 · 거리 자리는 매 화면 그릴 때 잰다
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => window.setTimeout(() => cb(0), 5))
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => window.clearTimeout(id))
+    try {
+      render(<DesignBridge adminUrl={ADMIN} />)
+      act(() => {
+        window.dispatchEvent(
+          new MessageEvent('message', { origin: ADMIN, data: designMessage('select', 's1', 'main_title') }),
+        )
+      })
+      const lines = () => Array.from(document.querySelectorAll('[data-design-distance-line]')).map((el) => el.textContent)
+      expect(lines()).toEqual([])
+      act(() => {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Alt', altKey: true }))
+      })
+      await vi.waitFor(() => expect(lines()).toEqual(['100', '1140', '50', '510']))
+      act(() => {
+        document.dispatchEvent(new KeyboardEvent('keyup', { key: 'Alt' }))
+      })
+      expect(lines()).toEqual([])
+    } finally {
+      vi.unstubAllGlobals()
+      Object.defineProperty(window, 'parent', { value: realParent, configurable: true })
+    }
   })
 })

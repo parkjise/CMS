@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { ArrowLeft } from 'lucide-react'
 import { CanvasEditDialogs } from '@/components/design/CanvasEditDialogs'
+import { ShortcutsDialog } from '@/components/design/ShortcutsDialog'
 import { CanvasFrame } from '@/components/design/CanvasFrame'
 import { DesignToolbar } from '@/components/design/DesignToolbar'
 import { InspectorPanel } from '@/components/design/InspectorPanel'
@@ -111,6 +112,7 @@ export function PageDesignPage() {
             </div>
           </div>
           <CanvasEditDialogs pageId={page.id} sections={draft.data.sections} />
+          <ShortcutsDialog />
           <SectionDialogs page={page} sections={draft.data.sections} />
           <DesignLibraryModal page={page} sections={draft.data.sections} />
           <LibraryPreviewBar page={page} />

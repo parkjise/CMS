@@ -200,6 +200,43 @@ export interface Box {
   height: number
 }
 
+/** 거리 선 하나 (T-407) — 가로(h)면 from~to 가 x, at 이 y. 세로(v)면 반대 */
+export interface DistanceLine {
+  dir: 'h' | 'v'
+  from: number
+  to: number
+  at: number
+  /** 판 픽셀 — 화면 확대와 관계없는 실제 크기 */
+  length: number
+}
+
+/**
+ * Option 거리 (T-407, 목업 distHtml) — 고른 것(a)과 다른 것(o) 사이.
+ * o 가 a 를 감싸면 네 방향 안쪽 거리, 떨어져 있으면 그 사이 가로 · 세로 거리.
+ * 판 안 좌표가 곧 판 픽셀이라 확대 비율과 관계없다 (줄여 보는 건 관리자 쪽).
+ */
+export function distanceLines(a: Box, o: Box): DistanceLine[] {
+  const ar = a.left + a.width
+  const ab = a.top + a.height
+  const or = o.left + o.width
+  const ob = o.top + o.height
+  const cy = a.top + a.height / 2
+  const cx = a.left + a.width / 2
+  const raw: [DistanceLine['dir'], number, number, number][] = []
+  const inside = a.left >= o.left && ar <= or && a.top >= o.top && ab <= ob
+  if (inside) {
+    raw.push(['h', o.left, a.left, cy], ['h', ar, or, cy], ['v', o.top, a.top, cx], ['v', ab, ob, cx])
+  } else {
+    if (o.left >= ar) raw.push(['h', ar, o.left, cy])
+    else if (a.left >= or) raw.push(['h', or, a.left, cy])
+    if (o.top >= ab) raw.push(['v', ab, o.top, cx])
+    else if (a.top >= ob) raw.push(['v', ob, a.top, cx])
+  }
+  return raw
+    .map(([dir, from, to, at]) => ({ dir, from, to, at, length: Math.round(to - from) }))
+    .filter((line) => line.length > 0)
+}
+
 /** 요소들을 모두 감싸는 상자 (화면 기준) — 크기 없는 요소(숨김)는 빼고, 없으면 null */
 export function unionBox(rects: Pick<DOMRect, 'top' | 'left' | 'right' | 'bottom'>[]): Box | null {
   const shown = rects.filter((r) => r.right > r.left || r.bottom > r.top)
@@ -305,14 +342,30 @@ export function editedValue(widget: Element): { value: string; format: 'plain' |
   return { value: text.replace(/\u00a0/g, ' ').trim(), format: 'plain' }
 }
 
-export type DesignKey = 'undo' | 'redo' | 'up' | 'down' | 'delete' | 'escape' | 'bold' | 'italic'
+export type DesignKey =
+  | 'undo'
+  | 'redo'
+  | 'up'
+  | 'down'
+  | 'delete'
+  | 'escape'
+  | 'bold'
+  | 'italic'
+  | 'copyDesign'
+  | 'pasteDesign'
+  | 'shortcuts'
 
 /** 키 → 편집기 명령 (T-271) — 관리자 `useDesignKeyboard` 와 같은 규칙 */
 export function designKeyOf(
-  e: Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'shiftKey' | 'altKey'>,
+  e: Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrlKey' | 'shiftKey' | 'altKey'> & { code?: string },
 ): DesignKey | null {
   const mod = e.metaKey || e.ctrlKey
   const key = e.key.toLowerCase()
+  // 디자인만 복사 · 붙이기 (T-407) — 맥은 Option 이 글자를 바꿔서(ç · √) 자판 자리로
+  if (mod && e.altKey && !e.shiftKey && (e.code === 'KeyC' || key === 'c')) return 'copyDesign'
+  if (mod && e.altKey && !e.shiftKey && (e.code === 'KeyV' || key === 'v')) return 'pasteDesign'
+  // 단축키 모음 (T-407)
+  if (mod && !e.altKey && (key === '/' || e.code === 'Slash')) return 'shortcuts'
   if (mod && key === 'z') return e.shiftKey ? 'redo' : 'undo'
   if (e.ctrlKey && !e.metaKey && key === 'y') return 'redo'
   // 고른 글 굵게 · 기울임 (T-378b)

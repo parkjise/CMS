@@ -3756,3 +3756,72 @@ describe('링크 칸 (T-417b, 스튜디오 기획 16.3-1 · 목업 링크)', () 
     })
   }, 15000)
 })
+
+describe('작은 도구 (T-407, 스튜디오 기획 16.4 · 목업 copyBtns · 단축키 모음)', () => {
+  const ready = async () => {
+    act(() => {
+      useDesignStore.getState().setSurface('board')
+      useDesignStore.getState().setView('pc')
+      useDesignStore.setState({ designClip: null, shortcutsOpen: false })
+    })
+    renderAt('/admin/pages/about/design')
+    const frame = await canvas()
+    fromCanvas(frame, designMessage('ready'))
+    return frame
+  }
+  const lastOp = () =>
+    useDesignSessionStore.getState().past.at(-1)?.op as
+      | { kind: string; label: string; sectionId: string; after: Record<string, unknown> }
+      | undefined
+  const panelOf = async (user: ReturnType<typeof userEvent.setup>, frame: HTMLIFrameElement, field: string) => {
+    fromCanvas(frame, designMessage('select', 'hero', field))
+    await user.click(screen.getByRole('tab', { name: '모양' }))
+    return screen.findByTestId('element-design')
+  }
+
+  it('디자인 복사 · 붙이기 — 단추와 판에서 누른 ⌘⌥V 가 같고, 모양만 옮긴다', async () => {
+    sections = [
+      section('hero', {
+        label: '메인 배너',
+        settings: [setting('main_title', '안녕하세요'), setting('sub_copy', '소개')],
+        style: { text: { main_title: { pc: { color: '#ff0000', size: 40, w: 300 } } } },
+      }),
+      INTRO,
+    ]
+    const user = userEvent.setup()
+    const frame = await ready()
+    let panel = await panelOf(user, frame, 'sub_copy')
+    // 아직 복사한 게 없으면 붙이기는 흐리게
+    expect(within(panel).getByRole('button', { name: '디자인 붙이기' })).toBeDisabled()
+    await user.click(within(panel).getByRole('button', { name: '디자인 복사' }))
+    expect(toastInfo).toHaveBeenLastCalledWith('이 요소는 아직 디자인을 바꾸지 않았어요.')
+
+    panel = await panelOf(user, frame, 'main_title')
+    await user.click(within(panel).getByRole('button', { name: '디자인 복사' }))
+    expect(toastSuccess).toHaveBeenLastCalledWith('디자인을 복사했어요 — 다른 요소를 고르고 붙이기 (⌘⌥V)')
+
+    panel = await panelOf(user, frame, 'sub_copy')
+    expect(within(panel).getByRole('button', { name: '디자인 붙이기' })).toBeEnabled()
+    // 판 안에서 누른 단축키는 key 메시지로 온다
+    fromCanvas(frame, designMessage('key', null, null, { value: 'pasteDesign' }))
+    await waitFor(() => expect(lastOp()?.label).toBe('메인 배너 · 서브 문구 디자인 붙임'))
+    expect(lastOp()?.after).toMatchObject({
+      text: { main_title: { pc: { color: '#ff0000', size: 40, w: 300 } }, sub_copy: { pc: { color: '#ff0000', size: 40 } } },
+    })
+    expect((lastOp()?.after as { text: { sub_copy: { pc: object } } }).text.sub_copy.pc).not.toHaveProperty('w')
+  }, 15000)
+
+  it('단축키 모음 — ⌘ / 와 왼쪽 위 메뉴로 열린다', async () => {
+    const user = userEvent.setup()
+    await ready()
+    await user.keyboard('{Meta>}/{/Meta}')
+    const dialog = await screen.findByRole('dialog', { name: '단축키 모음' })
+    expect(within(dialog).getByText('디자인만 복사')).toBeInTheDocument()
+    expect(within(dialog).getByRole('region', { name: '확대 · 축소' })).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: /닫기/ }))
+    expect(screen.queryByRole('dialog', { name: '단축키 모음' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: '메뉴' }))
+    await user.click(await screen.findByRole('menuitem', { name: /단축키 모음/ }))
+    expect(await screen.findByRole('dialog', { name: '단축키 모음' })).toBeInTheDocument()
+  }, 15000)
+})

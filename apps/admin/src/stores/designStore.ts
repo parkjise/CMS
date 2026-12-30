@@ -131,6 +131,12 @@ interface DesignState {
   dialog: CanvasDialog | null
   /** 편집기 단축키 처리 (T-271) — 캔버스 안에서 누른 키도 여기로 */
   keyHandler: ((command: string) => void) | null
+  /** 디자인만 복사한 것 (T-407) — 페이지를 옮겨도 남는다 */
+  designClip: import('@/lib/designClip').DesignClip | null
+  setDesignClip: (clip: import('@/lib/designClip').DesignClip | null) => void
+  /** 단축키 모음 창 (T-407, ⌘ /) */
+  shortcutsOpen: boolean
+  setShortcutsOpen: (open: boolean) => void
   setKeyHandler: (handler: ((command: string) => void) | null) => void
   /** 지울지 묻는 섹션 — 트리 메뉴 · Delete 키 */
   deleteRequest: string | null
@@ -271,6 +277,10 @@ export const useDesignStore = create<DesignState>()((set) => ({
   canvasRefresh: 0,
   dialog: null,
   keyHandler: null,
+  designClip: null,
+  setDesignClip: (designClip) => set({ designClip }),
+  shortcutsOpen: false,
+  setShortcutsOpen: (shortcutsOpen) => set({ shortcutsOpen }),
   setKeyHandler: (keyHandler) => set({ keyHandler }),
   deleteRequest: null,
   requestDelete: (deleteRequest) => set({ deleteRequest }),
