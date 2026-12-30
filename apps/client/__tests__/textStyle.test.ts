@@ -63,3 +63,95 @@ describe('템플릿 색 견본 (T-378b)', () => {
     expect(document.querySelector('[data-template] span')).toBeNull()
   })
 })
+
+describe('요소 디자인 → CSS (T-406, 스튜디오 기획 16.3)', () => {
+  const sel = (path: string) => `[data-section-id="${ID}"][data-field="${path}"]`
+
+  it('굵기 · 줄 높이 · 글자 사이 · 정렬 · 투명 색 · 글 뒤 배경 · 둥글기 · 테두리 · 투명도', () => {
+    const css = sectionStyleCss(ID, {
+      text: {
+        main_title: {
+          pc: {
+            weight: 600,
+            bold: false,
+            lineHeight: 40,
+            letterSpacing: -0.5,
+            align: 'center',
+            color: '#11223380',
+            bg: '#ffeeaa',
+            radius: 12,
+            border: true,
+            opacity: 80,
+          },
+        },
+      },
+    })
+    const s = sel('main_title')
+    // 굵기가 예전 굵게보다 앞선다
+    expect(css).toContain('font-weight:600 !important')
+    expect(css).not.toContain('font-weight:400')
+    for (const rule of [
+      'line-height:40px',
+      'letter-spacing:-0.5px',
+      'text-align:center',
+      'opacity:0.8',
+      'background-color:#ffeeaa',
+      'border-radius:12px',
+      'border:1px solid',
+    ])
+      expect(css).toContain(rule)
+    expect(css).toContain(`${s},${s} *{color:#11223380 !important`)
+    // 배경이 있으면 줄 안 글은 상자로 (템플릿이 정한 표시는 :where 라 앞서지 않는다)
+    expect(css).toContain(`:where(${s}):where(span,a){display:inline-block}`)
+  })
+
+  it('여백 · 너비 · 높이 — PC 는 모든 화면, 휴대폰은 따로 덮는다, 화면보다 넓어지지 않는다', () => {
+    const css = sectionStyleCss(ID, {
+      text: {
+        sub_copy: {
+          pc: { margin: { t: 8, b: 16 }, padding: { l: 12 }, w: 320, h: 80 },
+          mobile: { margin: { t: 4 }, w: 200 },
+        },
+      },
+    })
+    const s = sel('sub_copy')
+    expect(css).toContain(
+      `${s}{margin-top:8px !important;margin-bottom:16px !important;padding-left:12px !important;width:320px !important;max-width:100% !important;height:80px !important}`,
+    )
+    expect(css).toContain(
+      `@media (max-width: 767px){${s}{margin-top:4px !important;width:200px !important;max-width:100% !important}}`,
+    )
+  })
+
+  it('사진 — 채우기 · 비율 고정이면 높이는 비율로', () => {
+    const css = sectionStyleCss(ID, {
+      text: { image_url: { pc: { fit: 'contain', ratioLock: true, w: 400, h: 300 } } },
+    })
+    expect(css).toContain('object-fit:contain !important')
+    expect(css).toContain('aspect-ratio:400/300 !important;height:auto !important')
+    expect(css).not.toContain('height:300px')
+  })
+
+  it('범위 밖 · 모양이 틀린 값은 쓰지 않는다', () => {
+    const css = sectionStyleCss(ID, {
+      text: {
+        title: {
+          pc: {
+            weight: 450,
+            bg: 'red;}body{x',
+            margin: { t: 999, b: 'x' as never },
+            w: 4,
+            align: 'justify' as never,
+            fit: 'fill' as never,
+          },
+        },
+      },
+    })
+    expect(css).not.toContain('font-weight')
+    expect(css).not.toContain('background-color')
+    expect(css).not.toContain('margin')
+    expect(css).not.toContain('width')
+    expect(css).not.toContain('text-align')
+    expect(css).not.toContain('object-fit')
+  })
+})
