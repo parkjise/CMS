@@ -135,6 +135,11 @@ export function DesignToolbar({ page, version }: DesignToolbarProps) {
             },
             { key: 'page-settings', label: `${page.title} 페이지 설정`, onSelect: openPageSettings },
             { key: 'site', label: '사이트 설정', onSelect: () => navigate(SITE_HOME) },
+            {
+              key: 'shortcuts',
+              label: `단축키 모음 (${MOD}/)`,
+              onSelect: () => useDesignStore.getState().setShortcutsOpen(true),
+            },
           ]}
         />
         {DIVIDER}

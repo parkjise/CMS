@@ -128,6 +128,19 @@ const I = {
     </>
   ),
   minus: icon(<path d="M5 12h14" />),
+  copy: icon(
+    <>
+      <rect x="9" y="9" width="11" height="11" rx="2" />
+      <path d="M5 15V6a2 2 0 0 1 2-2h8" />
+    </>
+  ),
+  paste: icon(
+    <>
+      <rect x="6" y="4" width="12" height="17" rx="2" />
+      <path d="M9 4V3h6v1" />
+      <path d="M9 11h6M9 15h4" />
+    </>
+  ),
   reset: icon(
     <>
       <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
@@ -206,6 +219,7 @@ export function ElementDesignPanel({
   const device = useDesignStore((s) => s.device)
   const select = useDesignStore((s) => s.select)
   const openDialog = useDesignStore((s) => s.openDialog)
+  const clip = useDesignStore((s) => s.designClip)
   const mobile = device === 'mobile'
   const part = mobile ? 'mobile' : 'pc'
   const entry = textEntryOf(style, field)
@@ -225,6 +239,27 @@ export function ElementDesignPanel({
           {name}
           <small>{section.label}</small>
         </span>
+        {/* 디자인만 복사 · 붙이기 (T-407, 목업 copyBtns) — 단축키와 같은 명령 */}
+        <button
+          type="button"
+          className="fg-iconbtn"
+          title="디자인 복사 (⌘⌥C)"
+          aria-label="디자인 복사"
+          onClick={() => useDesignStore.getState().keyHandler?.('copyDesign')}
+        >
+          {I.copy}
+        </button>
+        <button
+          type="button"
+          className="fg-iconbtn"
+          title={clip ? `디자인 붙이기 (⌘⌥V) — ${clip.label}` : '디자인 붙이기 (⌘⌥V) — 먼저 복사해요'}
+          aria-label="디자인 붙이기"
+          disabled={!clip}
+          style={clip ? undefined : { opacity: 0.35 }}
+          onClick={() => useDesignStore.getState().keyHandler?.('pasteDesign')}
+        >
+          {I.paste}
+        </button>
         <button
           type="button"
           className="fg-iconbtn"

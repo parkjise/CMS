@@ -23,6 +23,7 @@ import {
   templatePalette,
   topSections,
   type Box,
+  distanceLines,
   type DesignMessage,
   type DesignTarget,
   designKeyOf,
@@ -71,11 +72,14 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
   const [boxes, setBoxes] = useState<{
     hover: Box | null
     selected: Box | null
+    /** 고른 칸이 든 섹션 — Option 거리의 기준 (마우스 밑에 다른 것이 없을 때, T-407) */
+    section: Box | null
     flash: Box | null
     review: Box[]
   }>({
     hover: null,
     selected: null,
+    section: null,
     flash: null,
     review: [],
   })
@@ -91,6 +95,8 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
   const [lockedBox, setLockedBox] = useState<Box | null>(null)
   // 스튜디오 확대 비율 — 1 보다 작으면 이름표 · 손잡이를 그만큼 키워 화면에서 같은 크기로
   const [zoom, setZoom] = useState(1)
+  // Option(Alt) 을 누르고 있는 동안 고른 것과 마우스 밑 요소 사이 거리 (T-407)
+  const [alt, setAlt] = useState(false)
   // 블록 사이 ＋ (T-378a) — 고칠 수 있을 때만, 마우스 가까운 자리 하나
   const [slot, setSlot] = useState<InsertSlot | null>(null)
   // 고정 영역(머리글 · 바닥글)에 마우스 — 🔒 와 이유
@@ -174,6 +180,8 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
       setLocked(area && r ? { kind: area.kind, box: { top: r.top, left: r.left, width: r.width, height: r.height } } : null)
     }
     const onMove = (e: MouseEvent) => {
+      // 관리자 쪽에 초점이 있어도 마우스 움직임은 Option 을 알려 준다
+      setAlt(e.altKey)
       if (!editableRef.current) return
       if ((e.target as Element | null)?.closest?.('[data-design-insert]')) return
       // 머리글 · 바닥글 위에서는 ＋ 대신 🔒 (머리글이 아래 섹션 위에 겹쳐 있을 때)
@@ -276,6 +284,13 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
       post(designMessage('key', null, null, { value: command }))
     }
 
+    const onAlt = (e: KeyboardEvent) => {
+      if (e.key === 'Alt') setAlt(e.type === 'keydown')
+    }
+    const offAlt = () => setAlt(false)
+    document.addEventListener('keydown', onAlt)
+    document.addEventListener('keyup', onAlt)
+    window.addEventListener('blur', offAlt)
     document.addEventListener('keydown', onKey)
     document.addEventListener('click', onClick, true)
     document.addEventListener('submit', block, true)
@@ -290,6 +305,9 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
       document.removeEventListener('mousemove', onMove)
       window.removeEventListener('scroll', onScroll)
       window.clearTimeout(flashTimer.current)
+      document.removeEventListener('keydown', onAlt)
+      document.removeEventListener('keyup', onAlt)
+      window.removeEventListener('blur', offAlt)
       document.removeEventListener('keydown', onKey)
       document.removeEventListener('click', onClick, true)
       document.removeEventListener('submit', block, true)
@@ -336,11 +354,13 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
         const next = {
           hover: sameTarget(hover, selected) ? null : boxOf(hover),
           selected: boxOf(selected),
+          section: alt && selected?.field ? boxOf({ sectionId: selected.sectionId, field: null }) : null,
           flash: flash ? boxOf({ sectionId: flash, field: null }) : null,
           review: review.map((id) => boxOf({ sectionId: id, field: null })).filter((b): b is Box => b !== null),
         }
         return sameBox(prev.hover, next.hover) &&
           sameBox(prev.selected, next.selected) &&
+          sameBox(prev.section, next.section) &&
           sameBox(prev.flash, next.flash) &&
           prev.review.length === next.review.length &&
           prev.review.every((b, i) => sameBox(b, next.review[i]))
@@ -356,7 +376,7 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
     }
     tick()
     return () => window.cancelAnimationFrame(frame)
-  }, [framed, hover, selected, flash, review, lockedPick])
+  }, [framed, hover, selected, flash, review, lockedPick, alt])
 
   if (!framed) return null
   return (
@@ -367,6 +387,9 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
         <ReviewOutline key={i} box={box} />
       ))}
       {boxes.hover && <Outline box={boxes.hover} kind="hover" zoom={zoom} />}
+      {alt && boxes.selected && (boxes.hover ?? boxes.section) && (
+        <Distances from={boxes.selected} to={(boxes.hover ?? boxes.section) as Box} zoom={zoom} />
+      )}
       {boxes.selected && selected && (
         <Outline
           box={boxes.selected}
@@ -431,6 +454,43 @@ const CORNERS = [
  * 고르면 파란 선 · 네 모서리 손잡이 · 위에 '텍스트 320 × 48' 이름표 (잠긴 곳은 손잡이 없이).
  * 스튜디오가 줄여 보여 줘도(zoom) 선 · 이름표 · 손잡이는 화면에서 같은 크기다.
  */
+/** Option 거리 (T-407, 목업 .dist) — 다른 것은 빨간 테두리, 선마다 판 픽셀 숫자 */
+function Distances({ from, to, zoom }: { from: Box; to: Box; zoom: number }) {
+  const k = 1 / (zoom || 1)
+  const red = '#f24822'
+  return (
+    <div aria-hidden data-design-distance="" className="pointer-events-none fixed inset-0 z-[2147483646]">
+      <div
+        className="absolute"
+        // 위치는 요소마다 달라 계산한 값 그대로
+        style={{ top: to.top, left: to.left, width: to.width, height: to.height, outline: `${k}px solid ${red}` }}
+      />
+      {distanceLines(from, to).map((line, i) => (
+        <div
+          key={i}
+          data-design-distance-line={line.length}
+          className="absolute"
+          style={
+            line.dir === 'h'
+              ? { left: line.from, top: line.at, width: line.to - line.from, height: 1.5 * k, background: red }
+              : { left: line.at, top: line.from, width: 1.5 * k, height: line.to - line.from, background: red }
+          }
+        >
+          <b
+            className="absolute left-1/2 top-1/2 whitespace-nowrap rounded px-1 text-[11px] font-semibold leading-4 text-white"
+            style={{
+              background: red,
+              transform: `translate(-50%, ${line.dir === 'h' ? '-130%' : '-50%'}) translateX(${line.dir === 'v' ? '60%' : '0'}) scale(${k})`,
+            }}
+          >
+            {line.length}
+          </b>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 function Outline({
   box,
   kind,
