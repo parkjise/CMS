@@ -79,6 +79,9 @@ import { MEMBER_PAGES } from '../memberPages'
 import { MemberScreen } from '../shared/member/MemberScreen'
 import { PolicyView } from '../shared/policy/PolicyView'
 import { MobileHideMarker } from '@/components/MobileHideMarker'
+import { ElementLinks } from '@/components/ElementLinks'
+import { sectionLinks } from '@/lib/elementLinks'
+import { elementLinkContext } from '../shared/elementLinkContext'
 import { sectionStyleCss } from '@/lib/widgetStyle'
 import { isMobileHidden } from '@/lib/mobileSettings'
 import { applyMenu } from '@/lib/menuSettings'
@@ -577,6 +580,13 @@ export default function DynaTemplate({
             ))}
           </>
         )}
+        {/* 스튜디오에서 단 글 · 사진 · 버튼 링크 (T-417) */}
+        <ElementLinks
+          links={sectionLinks(
+            sections.map(({ section }) => section),
+            elementLinkContext({ tenantSlug, previewQuery, noSlug, pageKeys, boards, phone: siteInfo.phone }),
+          )}
+        />
       </main>
 
       <Footer

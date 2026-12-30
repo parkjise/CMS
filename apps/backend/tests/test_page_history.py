@@ -459,6 +459,64 @@ class TestPublishCheck:
         resp = await _publish(client, auth_headers)
         assert resp.status_code == 200, resp.text
 
+    async def test_element_link_warnings(
+        self,
+        client: AsyncClient,
+        auth_headers: dict,
+        pages_on: dict,  # noqa: F811
+    ):
+        """요소 링크 (T-417) — 지운 · 비공개 · 없는 페이지, 없는 섹션 · 게시글은 경고"""
+        tid = pages_on["id"]
+        page, sid = await _page_with_section(client, auth_headers, tid)
+        trashed = (await _create(client, auth_headers, "old-page")).json()["data"]
+        await client.delete(f"{_URL}/{trashed['id']}", headers=auth_headers)
+        await _create(client, auth_headers, "secret", is_public=False)
+        board_id, post_id, hidden_post = (str(uuid.uuid4()) for _ in range(3))
+        await _sql(
+            "INSERT INTO boards (id, tenant_id, name, slug, board_type, status,"
+            " settings) VALUES (:id, :t, '소식', 'news', 'LIST', 'ACTIVE', '{}')",
+            {"id": board_id, "t": tid},
+        )
+        for pid, status in ((post_id, "PUBLISHED"), (hidden_post, "DRAFT")):
+            await _sql(
+                "INSERT INTO board_posts (id, tenant_id, board_id, title, body,"
+                " status, is_pinned, custom_data) VALUES (:id, :t, :b, '글', '[]',"
+                " :st, false, '{}')",
+                {"id": pid, "t": tid, "b": board_id, "st": status},
+            )
+        links = {
+            "a": {"kind": "page", "page": "old-page"},
+            "b": {"kind": "page", "page": "secret"},
+            "c": {"kind": "page", "page": "nope"},
+            "d": {"kind": "page", "page": "about"},
+            "e": {"kind": "page", "page": "home"},
+            "f": {"kind": "anchor", "section": sid},
+            "g": {"kind": "anchor", "section": str(uuid.uuid4())},
+            "h": {"kind": "post", "board": "news", "post": post_id},
+            "i": {"kind": "post", "board": "news", "post": hidden_post},
+            "j": {"kind": "url", "url": "https://e.test", "newTab": True},
+            "k": {"kind": "tel"},
+            "l": {"kind": "consult"},
+        }
+        resp = await client.put(
+            f"/api/v1/sections/{sid}/style",
+            headers=auth_headers,
+            json={"style": {"link": links}},
+        )
+        assert resp.status_code == 200, resp.text
+        data = await _check(client, auth_headers, page["id"])
+        assert data["errors"] == []
+        found = {i["field_key"]: i["code"] for i in data["warnings"]}
+        assert found == {
+            "a": "LINK_TRASHED",
+            "b": "LINK_PRIVATE",
+            "c": "LINK_BROKEN",
+            "g": "LINK_BROKEN",
+            "i": "LINK_BROKEN",
+        }
+        # 경고라 공개는 된다
+        assert (await _publish(client, auth_headers)).status_code == 200
+
     async def test_check_access(
         self,
         client: AsyncClient,

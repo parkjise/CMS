@@ -28,6 +28,13 @@ PC 가 기본, 태블릿 · 휴대폰은 바꾼 칸만 덮어쓴다. 칸 이름 
 캔버스 기준), w · h 는 없으면 내용만큼.
 휴대폰을 안 정하면 홈페이지가 PC 자리를 화면 폭 비율로 줄여 쓴다.
 
+요소 링크 (T-417, 스튜디오 기획 16.3-1)
+`link` = {칸 경로: {"kind": ..., 그 종류에 쓰는 값}} — 글 · 사진 · 버튼 전체를 누르면
+가는 곳. 종류 8가지: page(페이지 키) · anchor(이 페이지 섹션 id) · url(다른 사이트,
+newTab) · tel(비우면 대표 번호) · email · consult(간편상담 창) · file(미디어 주소) ·
+post(게시판 주소 이름 + 글 id). 종류에 안 쓰는 값은 저장하지 않는다.
+템플릿이 준 주소 칸(*_url)이 있는 버튼은 그 칸을 그대로 쓴다 (스튜디오가 고른다).
+
 블록 모양 (T-387, 스튜디오 기획 13장)
 `look` = 템플릿이 정한 모양 이름 (`app/data/templates/{code}.looks.json`). 없으면
 지금(기본) 모양. 이 스키마는 형식만 보고, 그 템플릿에 있는 모양인지는
@@ -38,8 +45,9 @@ PC 가 기본, 태블릿 · 휴대폰은 바꾼 칸만 덮어쓴다. 칸 이름 
 
 import re
 from typing import Literal
+from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 _HEX = re.compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
 # 요소 색 (T-406) — 투명도까지 #RRGGBBAA
@@ -211,6 +219,88 @@ class Place(BaseModel):
     mobile: PlaceBox | None = None
 
 
+LINK_MAX = 60
+LINK_KINDS = ("page", "anchor", "url", "tel", "email", "consult", "file", "post")
+# 사이트 페이지 키 (pageLinks.ts PAGE_LINK 와 같다) · 게시판 주소 이름
+_LINK_PAGE = re.compile(r"^[a-z0-9][a-z0-9/-]{0,99}$")
+_LINK_BOARD = re.compile(r"^[a-z0-9][a-z0-9-]{0,49}$")
+_LINK_URL = re.compile(r"^https?://[^\s<>\"']{1,2000}$", re.IGNORECASE)
+# 미디어 파일 — 업로드 주소(https) 또는 사이트 안 경로
+_LINK_FILE = re.compile(r"^(?:https?://|/(?!/))[^\s<>\"']{1,2000}$", re.IGNORECASE)
+_LINK_TEL = re.compile(r"^\+?[0-9][0-9 ()-]{1,19}$")
+_LINK_EMAIL = re.compile(r"^[^@\s<>\"']{1,64}@[^@\s<>\"']{1,190}\.[A-Za-z]{2,24}$")
+# 종류마다 꼭 있어야 하는 값 · 쓰는 값
+_LINK_NEEDS: dict[str, tuple[str, ...]] = {
+    "page": ("page",),
+    "anchor": ("section",),
+    "url": ("url",),
+    "tel": (),
+    "email": ("email",),
+    "consult": (),
+    "file": ("url",),
+    "post": ("board", "post"),
+}
+_LINK_USES: dict[str, tuple[str, ...]] = {
+    **_LINK_NEEDS,
+    "url": ("url", "newTab"),
+    "tel": ("tel",),
+}
+LINK_MSG_NEED = "링크 가는 곳을 골라 주세요."
+LINK_MSG_FORMAT = "링크 주소 형식이 올바르지 않습니다."
+
+
+class ElementLink(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["page", "anchor", "url", "tel", "email", "consult", "file", "post"]
+    page: str | None = Field(None, max_length=100)
+    section: UUID | None = None
+    url: str | None = Field(None, max_length=2000)
+    newTab: bool | None = None  # noqa: N815 — 다른 스타일 값과 같은 낙타 표기
+    tel: str | None = Field(None, max_length=20)
+    email: str | None = Field(None, max_length=254)
+    board: str | None = Field(None, max_length=50)
+    post: UUID | None = None
+
+    @model_validator(mode="after")
+    def _kind_values(self) -> "ElementLink":
+        for name in _LINK_NEEDS[self.kind]:
+            value = getattr(self, name)
+            if value is None or (isinstance(value, str) and not value.strip()):
+                raise ValueError(LINK_MSG_NEED)
+        checks: dict[str, re.Pattern[str]] = {
+            "page": _LINK_PAGE,
+            "board": _LINK_BOARD,
+            "email": _LINK_EMAIL,
+        }
+        checks["url"] = _LINK_FILE if self.kind == "file" else _LINK_URL
+        if self.tel:
+            checks["tel"] = _LINK_TEL
+        for name in _LINK_USES[self.kind]:
+            pattern = checks.get(name)
+            value = getattr(self, name)
+            if pattern is not None and isinstance(value, str):
+                if not pattern.match(value.strip()):
+                    raise ValueError(LINK_MSG_FORMAT)
+        return self
+
+    def stored(self) -> dict:
+        """종류에 쓰는 값만 — 다른 종류로 바꾸고 남은 값은 버린다."""
+        out: dict = {"kind": self.kind}
+        for name in _LINK_USES[self.kind]:
+            value = getattr(self, name)
+            if value is None or value == "":
+                continue
+            out[name] = (
+                str(value)
+                if isinstance(value, UUID)
+                else value.strip()
+                if isinstance(value, str)
+                else value
+            )
+        return out
+
+
 def _check_paths(value: dict | None, limit: int, label: str) -> None:
     if value is None:
         return
@@ -245,6 +335,7 @@ class SectionStyle(BaseModel):
     text: dict[str, TextStyle] | None = None
     move: dict[str, FieldMove] | None = None
     place: Place | None = None
+    link: dict[str, ElementLink] | None = None
     look: str | None = None
     # 확인 필요 칸 (T-395 처음 만들기 · 14.3) — "*" 는 블록 전체.
     # 디자인 저장으로는 바뀌지 않는다 (지우기는 T-396 [확인했어요])
@@ -265,6 +356,14 @@ class SectionStyle(BaseModel):
     @classmethod
     def _move(cls, value: dict[str, FieldMove] | None) -> dict[str, FieldMove] | None:
         _check_paths(value, MOVE_MAX, "옮긴 글")
+        return value
+
+    @field_validator("link")
+    @classmethod
+    def _link(
+        cls, value: dict[str, ElementLink] | None
+    ) -> dict[str, ElementLink] | None:
+        _check_paths(value, LINK_MAX, "링크")
         return value
 
     def stored(self) -> dict:
@@ -305,6 +404,8 @@ class SectionStyle(BaseModel):
             place = self.place.model_dump(exclude_none=True)
             if place:
                 out["place"] = place
+        if self.link:
+            out["link"] = {path: link.stored() for path, link in self.link.items()}
         if self.look:
             out["look"] = self.look
         if self.review:
