@@ -814,6 +814,10 @@ function DesignFrame({
     const handleEdit = (sectionId: string, field: string, msg: DesignMessage) => {
       if (msg.type === 'image') openDialog({ kind: 'image', sectionId, field })
       if (msg.type === 'link') openDialog({ kind: 'link', sectionId, field, urlField: msg.urlField })
+      if (msg.type === 'textlink') {
+        const picked = textLinkOf(msg.value)
+        if (picked) openDialog({ kind: 'textlink', sectionId, field, ...picked })
+      }
       if (msg.type === 'edit' && typeof msg.value === 'string') {
         const section = sectionsRef.current.find((s) => s.id === sectionId)
         const op = section
@@ -848,6 +852,12 @@ function DesignFrame({
       post(designMessage('style', s.id, null, { value: json }))
     }
   }, [ready, sections, post])
+
+  // 글 일부 링크 창의 답 (T-417c) — 캔버스가 고른 글에 걸고 저장한다
+  const textLinkReply = useDesignStore((s) => s.textLinkReply)
+  useEffect(() => {
+    if (textLinkReply) post(designMessage('textlink', null, null, { value: textLinkReply.href }))
+  }, [textLinkReply, post])
 
   // AI 제안 글 미리 보기 (T-393a) — 준비되면(다시 그린 뒤에도) 글자만 바꿔 보인다.
   // 거둘 때는 AI 패널이 캔버스를 다시 그린다
@@ -919,4 +929,17 @@ function DesignFrame({
       }`}
     />
   )
+}
+
+/** 캔버스가 알려 준 고른 글 · 지금 주소 (T-417c) */
+function textLinkOf(value: string | null | undefined): { text: string; href: string | null } | null {
+  try {
+    const data = JSON.parse(value ?? '') as { text?: unknown; href?: unknown }
+    return {
+      text: typeof data.text === 'string' ? data.text.slice(0, 80) : '',
+      href: typeof data.href === 'string' ? data.href : null,
+    }
+  } catch {
+    return null
+  }
 }

@@ -56,6 +56,9 @@ export type DesignMessageType =
   | 'slide'
   // 캔버스 → 관리자: 디자인 판 안에서 굴린 휠 (value = {dx, dy, x, y, zoom} JSON, T-405b) — 판 안은 스크롤이 없어 관리자가 판을 옮긴다
   | 'wheel'
+  // 글 일부 링크 (T-417c) — 캔버스 → 관리자: 서식 글을 고치다 ⌘K (value = {text, href} JSON),
+  // 관리자 → 캔버스: 고른 주소(value) · 빈 글자면 링크 빼기 · null 이면 그만두기
+  | 'textlink'
 
 export interface DesignMessage {
   source: typeof DESIGN_SOURCE
@@ -96,6 +99,7 @@ const TYPES: ReadonlySet<string> = new Set([
   'layout',
   'slide',
   'wheel',
+  'textlink',
 ])
 
 /** 고친 글자 최대 길이 — 서버 목록 칸 한도(20000)와 같게, 넘으면 받지 않는다 */
@@ -285,8 +289,18 @@ export function editKindOf(el: Element | null): { kind: CanvasEditKind; widget: 
 }
 
 /** 고친 글자 — 서식 글은 HTML 그대로(서버가 허용 태그만 남김), 나머지는 글자만 · 앞뒤 공백 없이 */
+/** 홈페이지가 바꿔 단 링크(data-cms-href, T-417b)는 저장할 때 원래 값(page: · post:)으로 */
+export function withStoredHrefs(root: Element): Element {
+  const copy = root.cloneNode(true) as Element
+  copy.querySelectorAll('a[data-cms-href]').forEach((a) => {
+    a.setAttribute('href', a.getAttribute('data-cms-href') ?? '')
+    a.removeAttribute('data-cms-href')
+  })
+  return copy
+}
+
 export function editedValue(widget: Element): { value: string; format: 'plain' | 'rich' } {
-  if (widget.hasAttribute('data-rich-text')) return { value: widget.innerHTML.trim(), format: 'rich' }
+  if (widget.hasAttribute('data-rich-text')) return { value: withStoredHrefs(widget).innerHTML.trim(), format: 'rich' }
   const text = (widget as HTMLElement).innerText ?? widget.textContent ?? ''
   return { value: text.replace(/\u00a0/g, ' ').trim(), format: 'plain' }
 }

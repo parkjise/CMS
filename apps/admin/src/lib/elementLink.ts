@@ -229,7 +229,7 @@ interface BadgeInput {
   pageKeys: Set<string> | null
 }
 
-/** 판 위 링크 표시 (T-417b, 목업 linkBadge) — 🔗 가는 곳 · ⚠ 지운 페이지 · 🔒 템플릿이 정함 */
+/** 판 위 링크 표시 (T-417b, 목업 linkBadge) — 🔗 가는 곳 · ⚠ 지운 페이지 · 섹션 · 🔒 템플릿이 정함 */
 export function linkBadgeOf(input: BadgeInput): LinkBadge | null {
   const { sectionId, field, boardKind, style, urlField, urlValue, names, pageKeys } = input
   const kind = boardKind === 'image' ? 'image' : boardKind === 'text' ? 'text' : 'button'
@@ -240,6 +240,42 @@ export function linkBadgeOf(input: BadgeInput): LinkBadge | null {
   if (!link) {
     return source.mode === 'field' && source.value ? { sectionId, field, icon: '🔗', text: source.value, group } : null
   }
-  const gone = link.kind === 'page' && Boolean(pageKeys) && link.page !== 'home' && !pageKeys?.has(link.page ?? '')
+  const gone =
+    (link.kind === 'page' && Boolean(pageKeys) && link.page !== 'home' && !pageKeys?.has(link.page ?? '')) ||
+    // 이 페이지에서 지운 섹션으로 (T-417c)
+    (link.kind === 'anchor' && Boolean(link.section) && names.sectionLabel?.(link.section ?? '') === null)
   return { sectionId, field, icon: gone ? '⚠' : '🔗', text: linkText(link, names), gone, group }
+}
+
+/** 글 안 링크 하나 (T-417c) — 서식 글의 <a href> */
+export interface InlineLink {
+  text: string
+  href: string
+}
+
+const parseHtml = (html: string) => new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html').body
+
+/** 서식 글 안의 링크 목록 — 글자 칸(서식 없음)은 빈 목록 */
+export function inlineLinks(html: string): InlineLink[] {
+  if (!html.includes('<a')) return []
+  return Array.from(parseHtml(html).querySelectorAll('a[href]')).map((a) => ({
+    text: (a.textContent ?? '').trim(),
+    href: a.getAttribute('href') ?? '',
+  }))
+}
+
+/** 글 안 링크 하나 빼기 — 글자는 남긴다 */
+export function removeInlineLink(html: string, index: number): string {
+  const body = parseHtml(html)
+  const a = body.querySelectorAll('a[href]')[index]
+  if (!a) return html
+  a.replaceWith(...Array.from(a.childNodes))
+  body.normalize()
+  return body.innerHTML
+}
+
+/** 글 안 링크 주소 한 줄 — page: · post: · #section- 는 고르기와 같은 말로 */
+export function inlineLinkText(href: string, names: LinkNames = {}): string {
+  const link = parseUrlValue(href)
+  return link ? linkText(link, names) : href
 }

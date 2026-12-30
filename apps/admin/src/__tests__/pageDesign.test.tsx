@@ -3647,4 +3647,112 @@ describe('링크 칸 (T-417b, 스튜디오 기획 16.3-1 · 목업 링크)', () 
     const link = await pick(user, frame, 'main_title')
     expect(within(link).getByText(/이 페이지는 지웠어요/)).toBeInTheDocument()
   }, 15000)
+  it('글 일부 링크 (T-417c) — 판의 ⌘K 로 창, 고른 주소 · 빼기 · 그만두기를 판에 돌려준다', async () => {
+    sections = [
+      section('hero', { label: '메인 배너', settings: [setting('main_title', '안녕하세요'), { ...setting('sub_copy', '소개 글'), value_type: 'RICH_TEXT' }] }),
+      INTRO,
+    ]
+    const user = userEvent.setup()
+    const frame = await ready()
+    const post = vi.spyOn(frame.contentWindow!, 'postMessage')
+    const sent = () => post.mock.calls.map(([m]) => m as { type: string; value?: string | null }).filter((m) => m.type === 'textlink')
+
+    // 서식 글 칸은 [링크]에 ⌘K 안내
+    fromCanvas(frame, layoutMsg([{ sectionId: 'hero', field: 'sub_copy', kind: 'text', box }]))
+    const link = await pick(user, frame, 'sub_copy')
+    expect(link).toHaveTextContent('몇 글자를 고르면 [🔗 링크] 단추가 나와요')
+
+    fromCanvas(frame, designMessage('textlink', 'hero', 'sub_copy', { value: JSON.stringify({ text: '소개', href: null }) }))
+    let dialog = await screen.findByRole('dialog', { name: '글 일부에 링크' })
+    expect(dialog).toHaveTextContent('고른 글 · 소개')
+    expect(within(dialog).queryByRole('button', { name: '링크 빼기' })).toBeNull()
+    expect(within(dialog).getByRole('button', { name: '링크 걸기' })).toBeDisabled()
+    await user.selectOptions(within(dialog).getByRole('combobox', { name: '링크 페이지' }), 'about')
+    await user.click(within(dialog).getByRole('button', { name: '링크 걸기' }))
+    await waitFor(() => expect(sent().at(-1)?.value).toBe('page:about'))
+    expect(screen.queryByRole('dialog', { name: '글 일부에 링크' })).toBeNull()
+
+    // 링크 안 — 지금 주소로 열고 [링크 빼기]는 빈 답
+    fromCanvas(frame, designMessage('textlink', 'hero', 'sub_copy', { value: JSON.stringify({ text: '소개', href: 'https://e.test' }) }))
+    dialog = await screen.findByRole('dialog', { name: '글 일부에 링크' })
+    expect(within(dialog).getByLabelText('링크 주소')).toHaveValue('https://e.test')
+    await user.click(within(dialog).getByRole('button', { name: '링크 빼기' }))
+    await waitFor(() => expect(sent().at(-1)?.value).toBe(''))
+
+    // 취소는 null — 판이 고치기를 이어 간다
+    fromCanvas(frame, designMessage('textlink', 'hero', 'sub_copy', { value: JSON.stringify({ text: '소개', href: null }) }))
+    dialog = await screen.findByRole('dialog', { name: '글 일부에 링크' })
+    await user.click(within(dialog).getByRole('button', { name: '취소' }))
+    await waitFor(() => expect(sent()).toHaveLength(3))
+    expect(sent().at(-1)?.value).toBeNull()
+  }, 15000)
+
+  it('지운 섹션으로 가는 링크는 판 ⚠ · 발행 창 [고치기]는 그 칸의 [모양] → [링크]로 (T-417c)', async () => {
+    sections = [
+      section('hero', {
+        label: '메인 배너',
+        settings: [setting('main_title', '안녕하세요')],
+        style: { link: { main_title: { kind: 'anchor', section: 'gone-section' } } },
+      }),
+      INTRO,
+    ]
+    checkResult = {
+      errors: [],
+      warnings: [
+        {
+          level: 'warning',
+          code: 'LINK_BROKEN',
+          message: '이 페이지에 없는 섹션으로 가는 링크예요',
+          page_key: 'about',
+          section_id: 'hero',
+          section_label: '메인 배너',
+          field_key: 'main_title',
+        },
+      ],
+    }
+    const user = userEvent.setup()
+    const frame = await ready()
+    fromCanvas(frame, layoutMsg([{ sectionId: 'hero', field: 'main_title', kind: 'text', box }]))
+    await waitFor(() => expect(screen.getByTestId('link-badge')).toHaveTextContent('⚠'))
+    await user.click(await screen.findByRole('button', { name: /^발행(?! 이력| 더 보기)/ }))
+    const dialog = await screen.findByRole('dialog', { name: '회사 소개 발행 전 검사' })
+    expect(within(dialog).getByRole('note')).toHaveTextContent('고칠 링크 1개')
+    await user.click(within(dialog).getByRole('button', { name: '고치기' }))
+    expect(useDesignStore.getState().selection).toEqual({ sectionId: 'hero', field: 'main_title' })
+    expect(useDesignStore.getState().tab).toBe('design')
+    const panel = await screen.findByTestId('element-design')
+    expect(within(panel).getByRole('region', { name: '링크' })).toBeInTheDocument()
+    await waitFor(() => expect(useDesignStore.getState().linkFocus).toBeNull())
+  }, 15000)
+  it('글 안 링크 목록 (T-417c, 목업 inlBox) — 가는 곳을 보이고 하나씩 빼면 글자는 남긴다', async () => {
+    sections = [
+      section('hero', {
+        label: '메인 배너',
+        settings: [
+          setting('main_title', '안녕하세요'),
+          {
+            ...setting('sub_copy', '<a href="page:about">회사</a> 소개와 <a href="https://e.test">바깥</a>'),
+            value_type: 'RICH_TEXT',
+          },
+        ],
+      }),
+      INTRO,
+    ]
+    const user = userEvent.setup()
+    const frame = await ready()
+    fromCanvas(frame, layoutMsg([{ sectionId: 'hero', field: 'sub_copy', kind: 'text', box }]))
+    const link = await pick(user, frame, 'sub_copy')
+    expect(link).toHaveTextContent('글 안 링크 2개')
+    const list = within(link).getByRole('list', { name: '글 안 링크' })
+    expect(within(list).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      '“회사”📄 회사 소개 /about',
+      '“바깥”🌐 https://e.test',
+    ])
+    await user.click(within(list).getByRole('button', { name: '“회사” 링크 빼기' }))
+    expect(lastOp()).toMatchObject({
+      kind: 'fields',
+      label: '메인 배너 · 글 안 링크 뺌',
+      after: { sub_copy: { value: '회사 소개와 <a href="https://e.test">바깥</a>', format: 'rich' } },
+    })
+  }, 15000)
 })

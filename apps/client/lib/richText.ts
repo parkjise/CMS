@@ -22,7 +22,15 @@ const ALLOWED_CLASSES: ReadonlySet<string> = new Set([
 
 /** 링크로 허용하는 주소 — http(s) · 메일 · 전화 · 사이트 안 경로 */
 export const isSafeHref = (href: string): boolean =>
-  /^(https?:\/\/|mailto:|tel:|\/(?!\/)|#)/i.test(href.trim())
+  /^(https?:\/\/|mailto:|tel:|\/(?!\/)|#|page:[a-z0-9]|post:[a-z0-9])/i.test(href.trim())
+
+/** 다른 사이트 주소만 새 탭 — 내 홈페이지 페이지 · 섹션 · 글 · 전화 · 메일은 그 자리에서 (T-417c) */
+const linkOpen = (href: string): string => {
+  const safe = escapeAttr(href.trim())
+  return /^https?:\/\//i.test(href.trim())
+    ? `<a href="${safe}" target="_blank" rel="noopener noreferrer nofollow">`
+    : `<a href="${safe}">`
+}
 
 const escapeText = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -59,7 +67,7 @@ const openTag = (tag: string, attrs: Record<string, string>): string | null => {
   if (tag === 'a') {
     const href = attrs.href ?? ''
     if (!isSafeHref(href)) return null
-    return `<a href="${escapeAttr(href.trim())}" target="_blank" rel="noopener noreferrer nofollow">`
+    return linkOpen(href)
   }
   if (tag === 'span') {
     const classes = (attrs.class ?? '').split(/\s+/).filter((c) => ALLOWED_CLASSES.has(c))
@@ -138,7 +146,7 @@ const elementWrapper = (el: HTMLElement): { open: string; close: string } | null
     const href = el.getAttribute('href') ?? ''
     if (!isSafeHref(href)) return null
     return {
-      open: `<a href="${escapeAttr(href.trim())}" target="_blank" rel="noopener noreferrer nofollow">`,
+      open: linkOpen(href),
       close: '</a>',
     }
   }

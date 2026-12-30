@@ -6,6 +6,8 @@ import { startView, WIDE_START } from '@/stores/designStore'
 describe('레이어 한 줄 내용 (T-375 목업)', () => {
   it('글은 앞부분 · 태그 빼고, 길면 줄인다', () => {
     expect(widgetPreview('main_title', '<b>데이터와</b>  기술')).toEqual({ preview: '데이터와 기술', type: 'text' })
+    // 글 안 링크는 붙이고 줄바꿈은 띄운다 (T-417c)
+    expect(widgetPreview('title', '<a href="page:about">Pre</a>cision<br>Next')).toEqual({ preview: 'Precision Next', type: 'text' })
     expect(widgetPreview('main_title', '가'.repeat(40)).preview).toBe(`${'가'.repeat(28)}…`)
   })
   it('글 편집기 노드 JSON 은 글자만', () => {
