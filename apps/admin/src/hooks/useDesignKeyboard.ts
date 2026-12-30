@@ -7,7 +7,7 @@ import { PAGE_SELECTION, moveBy, structureOf } from '@/lib/designTree'
 import { useDesignStore } from '@/stores/designStore'
 import { pathLabel } from '@/lib/fieldPath'
 import type { SectionStyle } from '@/lib/styleSchema'
-import { isTextField, toggleTextFlag } from '@/lib/textStyle'
+import { isTextField, toggleBold, toggleTextFlag } from '@/lib/textStyle'
 import { useFeatureStore } from '@/stores/featureStore'
 
 export type DesignKey = 'undo' | 'redo' | 'up' | 'down' | 'delete' | 'escape' | 'bold' | 'italic'
@@ -80,7 +80,8 @@ export function useDesignKeyboard(pageId: string, pageKey: string, sections: Dra
             key: `text.${exactField}.${command}`,
             label: `${section.label} · ${pathLabel(exactField)} ${command === 'bold' ? '굵게' : '기울임'}`,
             before,
-            after: toggleTextFlag(before, exactField, command),
+            after:
+              command === 'bold' ? toggleBold(before, exactField) : toggleTextFlag(before, exactField, command),
           },
           { reload: false },
         )

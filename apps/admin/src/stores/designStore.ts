@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { FloatingKey } from '@cms/types'
 import { type DesignSelection, PAGE_SELECTION } from '@/lib/designTree'
+import type { BoardLayout } from '@/lib/boardLayout'
 
 export type DesignDevice = 'pc' | 'tablet' | 'mobile'
 export type InspectorTab = 'content' | 'design' | 'data'
@@ -90,6 +91,9 @@ interface DesignState {
   /** 캔버스가 알려 준 템플릿 색 — 글자색 견본 (T-378b) */
   palette: string[]
   setPalette: (palette: string[]) => void
+  /** 디자인 판이 잰 자리 (T-406b) — 요소 디자인 칸의 크기 · 섹션에 붙이기에 쓴다 */
+  boardLayouts: Partial<Record<DesignDevice, BoardLayout>>
+  setBoardLayout: (device: DesignDevice, layout: BoardLayout | null) => void
   /** 디자인 라이브러리 [크게 보기] 창 (T-378e) */
   libraryOpen: boolean
   setLibraryOpen: (open: boolean) => void
@@ -218,6 +222,14 @@ export const useDesignStore = create<DesignState>()((set) => ({
   flashRequest: null,
   palette: [],
   setPalette: (palette) => set({ palette }),
+  boardLayouts: {},
+  setBoardLayout: (device, layout) =>
+    set((s) => {
+      const next = { ...s.boardLayouts }
+      if (layout) next[device] = layout
+      else delete next[device]
+      return { boardLayouts: next }
+    }),
   flashSection: (id) => set((s) => ({ flashRequest: { id, n: (s.flashRequest?.n ?? 0) + 1 } })),
   libraryOpen: false,
   setLibraryOpen: (libraryOpen) => set({ libraryOpen }),

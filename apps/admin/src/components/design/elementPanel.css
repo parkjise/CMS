@@ -1,0 +1,75 @@
+/* 요소 디자인 칸 (T-406b) — 목업 board3.template.html 의 .fg 규칙 그대로. 이 칸 안에서만 쓴다 */
+.fg-panel button { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
+.fg-panel { font-size: 11px; color: #1e1e1e; letter-spacing: 0; }
+.fg-panel .fg-top { display: flex; align-items: center; gap: 8px; padding: 12px 16px 10px; border-bottom: 1px solid #e6e6e6; }
+.fg-panel .fg-top .t { flex: 1; min-width: 0; font-weight: 600; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fg-panel .fg-top .t small { display: block; font-weight: 400; color: #8c8c8c; font-size: 11px; }
+.fg-panel .fg-top .ico { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 5px; background: #f5f5f5; color: #1e1e1e; }
+.fg-panel .fg-scope { display: flex; align-items: center; gap: 6px; padding: 8px 16px; border-bottom: 1px solid #e6e6e6; color: #8c8c8c; }
+.fg-panel .fg-scope b { color: #1e1e1e; font-weight: 500; }
+.fg-panel .fg-sec { padding: 12px 16px; border-bottom: 1px solid #e6e6e6; }
+.fg-panel .fg-h { display: flex; align-items: center; justify-content: space-between; height: 20px; margin-bottom: 8px; font-weight: 600; }
+.fg-panel .fg-h .acts { display: flex; gap: 2px; }
+.fg-panel .fg-h .acts button, .fg-panel .fg-iconbtn { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 5px; color: #1e1e1e; }
+.fg-panel .fg-h .acts button:hover, .fg-panel .fg-iconbtn:hover { background: #f5f5f5; }
+.fg-panel .fg-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-bottom: 8px; }
+.fg-panel .fg-row.r3 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 24px; }
+.fg-panel .fg-row.r4 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.fg-panel .fg-row.one { grid-template-columns: minmax(0, 1fr); }
+.fg-panel .fg-row:last-child { margin-bottom: 0; }
+.fg-panel .fg-lb { color: #8c8c8c; margin: 2px 0 6px; display: flex; justify-content: space-between; align-items: center; }
+.fg-panel .fg-lb button { color: #0d99ff; }
+.fg-panel .fg-in { height: 24px; display: flex; align-items: center; gap: 4px; background: #f5f5f5; border: 1px solid transparent; border-radius: 5px; padding: 0 6px; min-width: 0; }
+.fg-panel .fg-in:hover { border-color: #e6e6e6; }
+.fg-panel .fg-in:focus-within { border-color: #0d99ff; background: #fff; }
+.fg-panel .fg-in .ic { color: #8c8c8c; flex: none; width: 14px; display: grid; place-items: center; cursor: ew-resize; font-weight: 500; }
+.fg-panel .fg-in input, .fg-panel .fg-in select { flex: 1; min-width: 0; width: 100%; height: 22px; background: transparent; border: 0; outline: 0; font: inherit; color: #1e1e1e; padding: 0; -moz-appearance: textfield; }
+.fg-panel .fg-in input::-webkit-outer-spin-button, .fg-panel .fg-in input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.fg-panel .fg-in .u { color: #b3b3b3; flex: none; }
+.fg-panel .fg-sel { position: relative; }
+.fg-panel .fg-sel select { appearance: none; cursor: pointer; padding-right: 14px; }
+.fg-panel .fg-ta { width: 100%; min-height: 48px; resize: vertical; background: #f5f5f5; border: 1px solid transparent; border-radius: 5px; padding: 6px; font: inherit; color: #1e1e1e; outline: 0; }
+.fg-panel .fg-ta:focus { border-color: #0d99ff; background: #fff; }
+.fg-panel .fg-seg { display: flex; height: 24px; background: #f5f5f5; border-radius: 5px; padding: 1px; min-width: 0; }
+.fg-panel .fg-seg button { flex: 1; min-width: 0; height: 22px; display: flex; align-items: center; justify-content: center; gap: 4px; border-radius: 4px; color: #8c8c8c; white-space: nowrap; overflow: hidden; }
+.fg-panel .fg-seg button:hover { color: #1e1e1e; }
+.fg-panel .fg-seg button.on { background: #fff; color: #1e1e1e; box-shadow: 0 0 0 1px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.08); }
+.fg-panel .fg-fill { display: grid; grid-template-columns: minmax(0, 1fr) 48px 24px; gap: 6px; align-items: center; margin-bottom: 8px; }
+.fg-panel .fg-fill .fg-in { gap: 6px; }
+.fg-panel .fg-sw { width: 14px; height: 14px; border-radius: 2px; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.1); position: relative; overflow: hidden; flex: none; cursor: pointer; }
+.fg-panel .fg-sw input { position: absolute; inset: -4px; opacity: 0; cursor: pointer; }
+.fg-panel .fg-pal { display: flex; flex-wrap: wrap; gap: 6px; }
+.fg-panel .fg-pal button { width: 16px; height: 16px; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.12); }
+.fg-panel .fg-pal button.on { box-shadow: 0 0 0 2px #fff, 0 0 0 3px #0d99ff; }
+.fg-panel .fg-tog { display: flex; align-items: center; justify-content: space-between; min-height: 24px; margin-bottom: 6px; }
+.fg-panel .fg-tog:last-child { margin-bottom: 0; }
+.fg-panel .fg-tog button { width: 26px; height: 14px; border-radius: 999px; background: #d9d9d9; position: relative; flex: none; }
+.fg-panel .fg-tog button::after { content: ''; position: absolute; left: 2px; top: 2px; width: 10px; height: 10px; border-radius: 50%; background: #fff; transition: left 0.12s; }
+.fg-panel .fg-tog button.on { background: #0d99ff; }
+.fg-panel .fg-tog button.on::after { left: 14px; }
+.fg-panel .fg-range { display: grid; grid-template-columns: minmax(0, 1fr) 72px; gap: 8px; align-items: center; margin-bottom: 8px; }
+.fg-panel .fg-range input[type='range'] { width: 100%; height: 16px; accent-color: #0d99ff; }
+.fg-panel .fg-btn { width: 100%; height: 28px; display: flex; align-items: center; gap: 6px; padding: 0 8px; border-radius: 5px; border: 1px solid #e6e6e6; background: #fff; color: #1e1e1e; }
+.fg-panel .fg-btn:hover { background: #f5f5f5; }
+.fg-panel .fg-btn .r { margin-left: auto; color: #8c8c8c; }
+.fg-panel .fg-btn.anim .r { color: #7c3aed; }
+.fg-panel .fg-btn.blue { background: #0d99ff; border-color: #0d99ff; color: #fff; justify-content: center; }
+.fg-panel .fg-note { color: #8c8c8c; line-height: 1.5; }
+.fg-panel .fg-note.new { color: #c0267a; }
+.fg-panel .fg-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.fg-panel .fg-tiles button { border: 1px solid #e6e6e6; border-radius: 6px; padding: 8px; text-align: left; line-height: 1.35; }
+.fg-panel .fg-tiles button small { display: block; color: #8c8c8c; }
+.fg-panel .fg-tiles button.on { border-color: #0d99ff; box-shadow: 0 0 0 1px #0d99ff; }
+.fg-panel .fg-tiles .pic { height: 26px; border-radius: 4px; background: #f1f5f9; margin-bottom: 6px; position: relative; overflow: hidden; }
+.fg-panel .fg-tiles .pic i { position: absolute; background: #94a3b8; border-radius: 999px; }
+.fg-panel .fg-thumb { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 5px; background: #f5f5f5; margin-bottom: 8px; display: block; }
+.fg-panel .fg-box { position: relative; border: 1px dashed #d9d9d9; border-radius: 6px; padding: 22px 26px; margin-bottom: 4px; }
+.fg-panel .fg-box .lbl { position: absolute; left: 6px; top: 4px; color: #8c8c8c; font-size: 10px; }
+.fg-panel .fg-box .side { position: absolute; width: 38px; }
+.fg-panel .fg-box .side input { width: 100%; height: 18px; text-align: center; border: 0; background: transparent; font: inherit; color: #1e1e1e; outline: 0; border-radius: 3px; -moz-appearance: textfield; }
+.fg-panel .fg-box .side input:focus { background: #fff; box-shadow: 0 0 0 1px #0d99ff; }
+.fg-panel .fg-box .side input::-webkit-inner-spin-button { -webkit-appearance: none; }
+.fg-panel .fg-box.m { background: rgba(255, 153, 0, 0.06); }
+.fg-panel .fg-box.p { background: rgba(52, 199, 89, 0.08); border-style: solid; padding: 22px 26px; margin: 0; }
+.fg-panel .fg-box .core { height: 22px; border-radius: 4px; background: #fff; box-shadow: inset 0 0 0 1px #e6e6e6; display: grid; place-items: center; color: #8c8c8c; font-size: 10px; }
+.fg-panel .fg-iconbtn.onb { background: #e5f4ff; color: #0d99ff; }

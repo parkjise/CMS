@@ -174,6 +174,7 @@ export function CanvasFrame({ pageId, pageKey, pageTitle, sections }: CanvasFram
       const url = await request()
       setFailed(false)
       setBoardLayouts({})
+      useDesignStore.setState({ boardLayouts: {} })
       setSrc(url)
       setLatest(url)
     } catch {
@@ -267,6 +268,7 @@ export function CanvasFrame({ pageId, pageKey, pageTitle, sections }: CanvasFram
   )
   const onBoardLayout = useCallback((d: DesignDevice, next: BoardLayout) => {
     setBoardLayouts((all) => ({ ...all, [d]: next }))
+    useDesignStore.getState().setBoardLayout(d, next)
   }, [])
 
   // 판의 슬라이드 단추 (T-405b) — 나란히 볼 때 두 판 모두 그 장으로
