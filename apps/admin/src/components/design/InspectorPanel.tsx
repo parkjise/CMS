@@ -25,6 +25,7 @@ import { SectionBlockBar } from '@/components/contents/SectionBlockBar'
 import { useSharedBlockConfirm } from '@/components/contents/SharedBlockConfirm'
 import { DataConnectionPanel } from '@/components/design/DataConnectionPanel'
 import { StyleControls } from '@/components/design/StyleControls'
+import { useSelectedElement } from '@/hooks/useSelectedElement'
 import { LookPicker } from '@/components/design/LookPicker'
 import { ChromeLookPicker } from '@/components/design/ChromeLookPicker'
 import { SaveDesignButton } from '@/components/design/SaveDesignButton'
@@ -64,6 +65,8 @@ export function InspectorPanel({ page, sections }: InspectorPanelProps) {
   const isCodeTemplate = current?.renderer === 'code'
   const pageView = !section
   const floatingTarget = useDesignStore((s) => s.floatingTarget)
+  // 요소 하나를 골랐으면 디자인 탭은 그 요소 칸만 (T-406b)
+  const element = useSelectedElement(section)
 
   // 떠 있는 요소를 골랐으면 그 설정 (T-380c)
   if (floatingTarget) {
@@ -162,14 +165,16 @@ export function InspectorPanel({ page, sections }: InspectorPanelProps) {
                 )}
                 {tab === 'design' && (
                   <div className="space-y-4">
-                    {isCodeTemplate && <LookPicker key={`look-${section.id}`} pageId={page.id} section={section} />}
+                    {isCodeTemplate && !element && (
+                      <LookPicker key={`look-${section.id}`} pageId={page.id} section={section} />
+                    )}
                     <StyleControls
                       key={section.id}
                       pageId={page.id}
                       section={section}
                       renderer={isCodeTemplate ? 'code' : 'theme'}
                     />
-                    <SaveDesignButton key={`save-${section.id}`} pageId={page.id} section={section} />
+                    {!element && <SaveDesignButton key={`save-${section.id}`} pageId={page.id} section={section} />}
                   </div>
                 )}
                 {tab === 'data' && (
