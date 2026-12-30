@@ -1,6 +1,6 @@
 import { act, fireEvent, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ElementLinks, followElementLink } from '@/components/ElementLinks'
+import { ElementLinks, followElementLink, siteHref } from '@/components/ElementLinks'
 import { CONSULT_OPEN_EVENT, resolveElementLink, sectionLinks, type LinkContext } from '@/lib/elementLinks'
 import { useEditStore } from '@/lib/editStore'
 import type { PublicSection } from '@/lib/publicSite.types'
@@ -132,6 +132,7 @@ describe('홈페이지에 링크 달기 (T-417)', () => {
   it('글 · 덮개가 얹힌 배경 사진 — 누른 자리 아래 사진 링크로', () => {
     render(
       <div>
+        {/* eslint-disable-next-line @next/next/no-img-element -- 테스트용 사진 칸 */}
         <img alt="" data-section-id="s3" data-field="bg_image_url" />
         <div className="overlay">덮개</div>
         <a href="/menu">메뉴</a>
@@ -199,5 +200,59 @@ describe('가는 방법 (T-417)', () => {
     expect(clicks[0].rel).toBe('noopener noreferrer')
     expect(clicks[0].hasAttribute('download')).toBe(true)
     spy.mockRestore()
+  })
+})
+
+describe('템플릿 주소 칸의 링크 값 (T-417b)', () => {
+  const sid = '11111111-2222-3333-4444-555555555555'
+  const post = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee'
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    useEditStore.setState({ isEditMode: false, isPreview: false })
+  })
+
+  it('page: · post: 주소를 사이트 주소로, 모르는 곳은 #', () => {
+    const pages = { about: '/shop/about' }
+    const posts = { news: '/shop/b/news/__post__' }
+    expect(siteHref('page:about', pages, posts)).toBe('/shop/about')
+    expect(siteHref('page:gone', pages, posts)).toBe('#')
+    expect(siteHref(`post:news:${post}`, pages, posts)).toBe(`/shop/b/news/${post}`)
+    expect(siteHref(`post:old:${post}`, pages, posts)).toBe('#')
+    expect(siteHref('https://e.test', pages, posts)).toBeNull()
+  })
+
+  it('버튼 주소를 바꿔 달고, 섹션 · 문의 창 주소는 가로챈다', () => {
+    const assign = vi.fn()
+    vi.stubGlobal('location', { ...window.location, assign })
+    const target = document.createElement('section')
+    target.setAttribute('data-section-root', sid)
+    target.scrollIntoView = vi.fn()
+    document.body.appendChild(target)
+    const { getByText, unmount } = render(
+      <div>
+        <a href="page:about">페이지</a>
+        <a href={`#section-${sid}`}>내려가기</a>
+        <a href="#consult">상담</a>
+        <ElementLinks links={[]} pages={{ about: '/shop/about' }} consultHref="/shop/inquiry" />
+      </div>,
+    )
+    expect(getByText('페이지').getAttribute('href')).toBe('/shop/about')
+    fireEvent.click(getByText('내려가기'))
+    expect(target.scrollIntoView).toHaveBeenCalled()
+    fireEvent.click(getByText('상담'))
+    expect(assign).toHaveBeenCalledWith('/shop/inquiry')
+    unmount()
+    target.remove()
+  })
+
+  it('편집 모드에서는 주소를 바꾸지 않는다 (고친 값이 원래 글자로 저장되게)', () => {
+    useEditStore.setState({ isEditMode: true, isPreview: false })
+    const { getByText } = render(
+      <div>
+        <a href="page:about">페이지</a>
+        <ElementLinks links={[]} pages={{ about: '/shop/about' }} />
+      </div>,
+    )
+    expect(getByText('페이지').getAttribute('href')).toBe('page:about')
   })
 })

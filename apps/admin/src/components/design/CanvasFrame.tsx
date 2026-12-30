@@ -4,11 +4,13 @@ import { toast } from '@cms/ui'
 import { useCanEdit } from '@/hooks/useCanEdit'
 import { fieldsOp } from '@/hooks/useDesignEdit'
 import { useDesignSession } from '@/hooks/useDesignSession'
-import { usePreviewPage } from '@/hooks/usePages'
+import { usePages, usePreviewPage } from '@/hooks/usePages'
 import type { DraftSection } from '@/hooks/usePageDraft'
 import { type DesignMessage, designMessage, parseDesignMessage } from '@/lib/designMessages'
 import { fieldLabel } from '@/lib/fieldLabels'
-import { listKeyOf, pathLabel } from '@/lib/fieldPath'
+import { listKeyOf, pairedUrlField, pathLabel, readField } from '@/lib/fieldPath'
+import { linkBadgeOf } from '@/lib/elementLink'
+import type { SectionStyle } from '@/lib/styleSchema'
 import { isMovableField, parseMove, setMove } from '@/lib/fieldMove'
 import { isPlacedSection, parsePlace, setPlace } from '@/lib/placeBox'
 import { useFreeMove } from '@/hooks/useFreeMove'
@@ -99,6 +101,28 @@ const LOCKED_HELP = {
 
 export function CanvasFrame({ pageId, pageKey, pageTitle, sections }: CanvasFrameProps) {
   const tenantSlug = useAuthStore((s) => s.tenantSlug) ?? ''
+  // 판 위 링크 표시 (T-417b) — 페이지 이름 · 지운 페이지
+  const sitePages = usePages().data?.pages
+  const sectionById = new Map(sections.map((s) => [s.id, s]))
+  const pageKeys = sitePages ? new Set(sitePages.map((p) => p.page_key)) : null
+  const linkBadge = (sectionId: string, field: string, boardKind: 'text' | 'image' | 'button' | 'link') => {
+    const section = sectionById.get(sectionId)
+    if (!section) return null
+    const urlField = boardKind === 'image' ? null : pairedUrlField(section.settings, field, boardKind === 'button')
+    return linkBadgeOf({
+      sectionId,
+      field,
+      boardKind,
+      style: (section.style ?? {}) as SectionStyle,
+      urlField,
+      urlValue: urlField ? readField(section.settings, urlField) : '',
+      names: {
+        pageTitle: (key) => (key === 'home' ? '홈' : (sitePages?.find((p) => p.page_key === key)?.title ?? null)),
+        sectionLabel: (id) => sectionById.get(id)?.label ?? null,
+      },
+      pageKeys,
+    })
+  }
   const view = useDesignStore((s) => s.view)
   const device = useDesignStore((s) => s.device)
   const setDevice = useDesignStore((s) => s.setDevice)
@@ -438,6 +462,7 @@ export function CanvasFrame({ pageId, pageKey, pageTitle, sections }: CanvasFram
                     labels={!many || device === d}
                     onSelect={(id) => useDesignStore.getState().select({ sectionId: id, field: null }, 'tree')}
                     onSlide={onSlide}
+                    linkBadge={linkBadge}
                   />
                 )}
               </div>

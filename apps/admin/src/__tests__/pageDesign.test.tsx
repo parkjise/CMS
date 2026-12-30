@@ -823,7 +823,7 @@ describe('디자인 편집기 ② 캔버스 직접 편집 · 트리 편집 (T-27
     )
   })
 
-  it('버튼을 두 번 누르면 링크 창 — 글자 · 주소를 함께 저장, 잘못된 주소는 막는다', async () => {
+  it('버튼을 두 번 누르면 링크 창 — 요소 칸 [링크]와 같은 고르기로 글자 · 주소를 함께 저장', async () => {
     const user = userEvent.setup()
     sections = [
       {
@@ -835,13 +835,14 @@ describe('디자인 편집기 ② 캔버스 직접 편집 · 트리 편집 (T-27
     const { frame } = await ready()
     fromCanvas(frame, designMessage('link', 'hero', 'cta_text', { urlField: 'cta_url' }))
     const dialog = await screen.findByRole('dialog', { name: '링크 고치기' })
+    // 고를 수 없는 예전 주소는 그대로 알려 주고, 고르지 않으면 그대로 둔다
+    expect(within(dialog).getByText(/지금 주소: \/book/)).toBeInTheDocument()
+    await user.selectOptions(within(dialog).getByRole('combobox', { name: '링크 가는 곳' }), 'url')
     const url = within(dialog).getByRole('textbox', { name: '링크 주소' })
-    expect(url).toHaveValue('/book')
-    await user.clear(url)
     await user.type(url, 'javascript:x')
     expect(within(dialog).getByRole('button', { name: '저장' })).toBeDisabled()
     await user.clear(url)
-    await user.type(url, '/reserve')
+    await user.type(url, 'https://book.test')
     const text = within(dialog).getByRole('textbox', { name: '글자' })
     await user.clear(text)
     await user.type(text, '바로 예약')
@@ -850,8 +851,34 @@ describe('디자인 편집기 ② 캔버스 직접 편집 · 트리 편집 (T-27
     await waitFor(() => expect(lastBatch()).toBeDefined(), { timeout: 3000 })
     expect(lastBatch()).toEqual([
       { section_id: 'hero', field: 'cta_text', value: '바로 예약' },
-      { section_id: 'hero', field: 'cta_url', value: '/reserve' },
+      { section_id: 'hero', field: 'cta_url', value: 'https://book.test' },
     ])
+  })
+
+  it('링크 창 — 페이지로 고르면 page: 로, 글자만 고치면 주소는 그대로', async () => {
+    const user = userEvent.setup()
+    sections = [
+      { ...HERO, settings: [...HERO.settings, setting('cta_text', '예약'), setting('cta_url', '/book')] },
+      INTRO,
+    ]
+    const { frame } = await ready()
+    fromCanvas(frame, designMessage('link', 'hero', 'cta_text', { urlField: 'cta_url' }))
+    let dialog = await screen.findByRole('dialog', { name: '링크 고치기' })
+    await user.clear(within(dialog).getByRole('textbox', { name: '글자' }))
+    await user.type(within(dialog).getByRole('textbox', { name: '글자' }), '예약하기')
+    await user.click(within(dialog).getByRole('button', { name: '저장' }))
+    await waitFor(() => expect(lastBatch()).toBeDefined(), { timeout: 3000 })
+    expect(lastBatch()).toEqual([
+      { section_id: 'hero', field: 'cta_text', value: '예약하기' },
+      { section_id: 'hero', field: 'cta_url', value: '/book' },
+    ])
+    fromCanvas(frame, designMessage('link', 'hero', 'cta_text', { urlField: 'cta_url' }))
+    dialog = await screen.findByRole('dialog', { name: '링크 고치기' })
+    await user.selectOptions(within(dialog).getByRole('combobox', { name: '링크 페이지' }), 'about')
+    await user.click(within(dialog).getByRole('button', { name: '저장' }))
+    await waitFor(() => expect(lastBatch()?.at(-1)).toEqual({ section_id: 'hero', field: 'cta_url', value: 'page:about' }), {
+      timeout: 3000,
+    })
   })
 
   it('사진을 두 번 누르면 사진 바꾸기 창', async () => {
@@ -3489,5 +3516,135 @@ describe('요소 디자인 칸 (T-406b, 스튜디오 기획 16.3 · 목업 오�
     await user.click(within(size).getByRole('button', { name: '섹션 가운데' }))
     // 지금 거리 30 + (가운데 620 − 판이 잰 왼쪽 100)
     expect(lastOp()?.after).toEqual({ move: { main_title: { pc: { x: 550, y: 0 } } } })
+  }, 15000)
+})
+
+describe('링크 칸 (T-417b, 스튜디오 기획 16.3-1 · 목업 링크)', () => {
+  const ready = async () => {
+    act(() => {
+      useDesignStore.getState().setSurface('board')
+      useDesignStore.getState().setView('pc')
+    })
+    renderAt('/admin/pages/about/design')
+    const frame = await canvas()
+    fromCanvas(frame, designMessage('ready'))
+    return frame
+  }
+  const lastOp = () =>
+    useDesignSessionStore.getState().past.at(-1)?.op as { kind: string; label: string; after: Record<string, unknown> } | undefined
+  const layoutMsg = (fields: unknown[]) =>
+    designMessage('layout', null, null, {
+      value: JSON.stringify({
+        width: 1440,
+        height: 1300,
+        viewport: 900,
+        sections: [{ id: 'hero', type: 'HERO', box: { top: 0, left: 0, width: 1440, height: 900 } }],
+        fields,
+        header: null,
+        footer: null,
+        floating: [],
+      }),
+    })
+  const box = { top: 100, left: 100, width: 400, height: 60 }
+  const pick = async (user: ReturnType<typeof userEvent.setup>, frame: HTMLIFrameElement, field: string) => {
+    fromCanvas(frame, designMessage('select', 'hero', field))
+    await user.click(screen.getByRole('tab', { name: '모양' }))
+    const panel = await screen.findByTestId('element-design')
+    return within(panel).getByRole('region', { name: '링크' })
+  }
+
+  it('글 — ＋ 로 걸고 페이지 · 다른 사이트(새 탭)로, － 로 빼면 디자인 값에서 지운다', async () => {
+    const user = userEvent.setup()
+    const frame = await ready()
+    fromCanvas(frame, layoutMsg([{ sectionId: 'hero', field: 'main_title', kind: 'text', box }]))
+    const link = await pick(user, frame, 'main_title')
+    expect(link).toHaveTextContent('글 전체에 링크가 없어요')
+    await user.click(within(link).getByRole('button', { name: '링크 걸기' }))
+    const region = within(screen.getByTestId('element-design')).getByRole('region', { name: '링크' })
+    await user.selectOptions(within(region).getByRole('combobox', { name: '링크 페이지' }), 'about')
+    expect(lastOp()?.after).toEqual({ link: { main_title: { kind: 'page', page: 'about' } } })
+    expect(within(region).getByTestId('link-to')).toHaveTextContent('📄 회사 소개 /about')
+
+    await user.selectOptions(within(region).getByRole('combobox', { name: '링크 가는 곳' }), 'url')
+    // 주소를 아직 안 넣었으면 저장하지 않는다
+    expect(within(region).getByText('https:// 로 시작하는 주소를 넣어 주세요.')).toBeInTheDocument()
+    await user.type(within(region).getByLabelText('링크 주소'), 'https://e.test{Enter}')
+    await user.click(within(region).getByRole('button', { name: '새 탭으로 열기' }))
+    expect(lastOp()?.after).toEqual({ link: { main_title: { kind: 'url', url: 'https://e.test', newTab: true } } })
+
+    await user.click(within(region).getByRole('button', { name: '링크 빼기' }))
+    expect(lastOp()?.after).toEqual({})
+    expect(lastOp()?.label).toBe('메인 배너 · 링크 뺌')
+  }, 15000)
+
+  it('버튼 — 템플릿 주소 칸이 있으면 그 칸에 주소 글자로 (섹션으로 · 문의 창)', async () => {
+    sections = [
+      section('hero', {
+        label: '메인 배너',
+        settings: [setting('main_title', '안녕하세요'), setting('button_text', '상담'), setting('button_url', 'page:about')],
+      }),
+      INTRO,
+    ]
+    const user = userEvent.setup()
+    const frame = await ready()
+    fromCanvas(frame, layoutMsg([{ sectionId: 'hero', field: 'button_text', kind: 'button', box }]))
+    const link = await pick(user, frame, 'button_text')
+    // 지금 주소 칸 값을 그대로 보여 준다 — 버튼은 링크 빼기가 없다
+    expect(within(link).getByRole('combobox', { name: '링크 가는 곳' })).toHaveValue('page')
+    expect(within(link).getByRole('combobox', { name: '링크 페이지' })).toHaveValue('about')
+    expect(within(link).queryByRole('button', { name: '링크 빼기' })).toBeNull()
+
+    await user.selectOptions(within(link).getByRole('combobox', { name: '링크 가는 곳' }), 'anchor')
+    await user.selectOptions(within(link).getByRole('combobox', { name: '링크 섹션' }), 'intro')
+    expect(lastOp()).toMatchObject({ kind: 'fields', after: { button_url: { value: '#section-intro' } } })
+    await user.selectOptions(within(link).getByRole('combobox', { name: '링크 가는 곳' }), 'consult')
+    expect(lastOp()).toMatchObject({ kind: 'fields', after: { button_url: { value: '#consult' } } })
+    // 새 탭은 템플릿이 정한다
+    await user.selectOptions(within(link).getByRole('combobox', { name: '링크 가는 곳' }), 'url')
+    expect(within(link).queryByRole('button', { name: '새 탭으로 열기' })).toBeNull()
+  }, 15000)
+
+  it('주소 칸이 없는 템플릿 링크 — 🔒 · 메뉴 관리로, 판에는 고른 섹션만 🔒 · 링크 단 칸은 🔗', async () => {
+    sections = [
+      section('hero', {
+        label: '메인 배너',
+        settings: [setting('main_title', '안녕하세요'), setting('sub_copy', '소개')],
+        style: { link: { sub_copy: { kind: 'page', page: 'about' } } },
+      }),
+      INTRO,
+    ]
+    const user = userEvent.setup()
+    const frame = await ready()
+    fromCanvas(
+      frame,
+      layoutMsg([
+        { sectionId: 'hero', field: 'main_title', kind: 'link', box },
+        { sectionId: 'hero', field: 'sub_copy', kind: 'text', box: { ...box, top: 200 } },
+      ])
+    )
+    // 고르기 전에는 🔗 하나만
+    await waitFor(() => expect(screen.getAllByTestId('link-badge')).toHaveLength(1))
+    expect(screen.getByTestId('link-badge')).toHaveAttribute('title', '🔗 📄 회사 소개 /about')
+    const link = await pick(user, frame, 'main_title')
+    expect(link).toHaveTextContent('🔒 템플릿이 정한 링크예요')
+    expect(within(link).getByRole('link', { name: /메뉴 관리에서 바꾸기/ })).toHaveAttribute('href', '/admin/site/menu')
+    await waitFor(() => expect(screen.getAllByTestId('link-badge')).toHaveLength(2))
+  }, 15000)
+
+  it('지운 페이지로 가는 링크 — 판 ⚠ · 칸 경고', async () => {
+    sections = [
+      section('hero', {
+        label: '메인 배너',
+        settings: [setting('main_title', '안녕하세요')],
+        style: { link: { main_title: { kind: 'page', page: 'event-2025' } } },
+      }),
+      INTRO,
+    ]
+    const user = userEvent.setup()
+    const frame = await ready()
+    fromCanvas(frame, layoutMsg([{ sectionId: 'hero', field: 'main_title', kind: 'text', box }]))
+    await waitFor(() => expect(screen.getByTestId('link-badge')).toHaveTextContent('⚠'))
+    const link = await pick(user, frame, 'main_title')
+    expect(within(link).getByText(/이 페이지는 지웠어요/)).toBeInTheDocument()
   }, 15000)
 })

@@ -75,8 +75,8 @@ const LATEST_BOARD = 'latest_board'
 const POST_COUNT = 'post_count'
 const PART_LABEL = { header: '헤더', footer: '푸터' } as const
 
-/** 디자인에서 말로 바꾸지 않는 값 — 모양은 따로, 옮긴 거리 · 얹은 자리는 사람이 끌어서 */
-const NOT_STYLE = new Set(['look', 'move', 'place'])
+/** 디자인에서 말로 바꾸지 않는 값 — 모양은 따로, 옮긴 거리 · 얹은 자리는 사람이 끌어서, 링크는 사람이 (T-417) */
+const NOT_STYLE = new Set(['look', 'move', 'place', 'link'])
 const DEVICES = new Set<string>(['pc', 'tablet', 'mobile'])
 const TEXT_PROP: Record<string, string> = {
   font: '글꼴',

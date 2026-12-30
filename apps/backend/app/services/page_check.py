@@ -260,6 +260,22 @@ class _Site:
         return CODE_LINK_BROKEN, MSG_LINK_BROKEN.format(path=url)
 
 
+_PAGE_VALUE = re.compile(r"^page:([a-z0-9][a-z0-9/-]{0,99})$")
+_POST_VALUE = re.compile(r"^post:([a-z0-9-]{1,60}):([0-9a-f-]{36})$")
+_ANCHOR_VALUE = re.compile(r"^#section-([0-9a-f-]{36})$")
+
+
+def _value_link(url: str) -> dict[str, str] | None:
+    """주소 칸 글자 중 요소 링크와 같은 뜻인 것 (스튜디오 [링크] 칸이 쓴다)"""
+    if m := _PAGE_VALUE.match(url):
+        return {"kind": "page", "page": m.group(1)}
+    if m := _POST_VALUE.match(url):
+        return {"kind": "post", "board": m.group(1), "post": m.group(2)}
+    if m := _ANCHOR_VALUE.match(url):
+        return {"kind": "anchor", "section": m.group(1)}
+    return None
+
+
 def _is_link_key(key: str) -> bool:
     """이동 주소 칸 — *_url 중 사진 · 아이콘 · 영상 같은 파일 칸은 뺀다."""
     if not key.endswith("_url"):
@@ -449,10 +465,15 @@ def _check_section(
             found["field"],
         )
 
-    # 내부 링크
+    # 내부 링크 — 주소 칸의 page: · post: · #section- 은 요소 링크와 같게 본다 (T-417b)
     for key, value in values.items():
         for url in _links(key, value):
-            problem = site.link_problem(url)
+            as_link = _value_link(url)
+            problem = (
+                site.element_link_problem(as_link, page_key)
+                if as_link is not None
+                else site.link_problem(url)
+            )
             if problem:
                 add(WARNING, problem[0], problem[1], key)
 
@@ -485,8 +506,12 @@ async def _linked_posts(
     """요소 링크가 고른 게시글 중 공개된 것 — {(게시판 주소 이름, 글 id)}"""
     ids: set[UUID] = set()
     for section in sections:
-        links = (section.style or {}).get("link")
-        for link in links.values() if isinstance(links, dict) else []:
+        style_links = (section.style or {}).get("link")
+        found = list(style_links.values()) if isinstance(style_links, dict) else []
+        for setting in section.settings:
+            for url in _links(setting.field_key, setting.field_value):
+                found.append(_value_link(url))
+        for link in found:
             if isinstance(link, dict) and link.get("kind") == "post":
                 post_id = _uuid(str(link.get("post") or ""))
                 if post_id is not None:
