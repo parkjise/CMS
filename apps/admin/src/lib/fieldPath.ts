@@ -114,3 +114,15 @@ export const pathLabel = (field: string): string => {
   const last = parts[parts.length - 1]
   return `${fieldLabel(listKeyOf(field))} ${index !== undefined ? Number(index) + 1 : ''} · ${fieldLabel(/^\d+$/.test(last) ? listKeyOf(field) : last)}`
 }
+
+/**
+ * 버튼 글 칸과 짝인 주소 칸 (T-417b) — 목록 안이면 같은 항목의 주소 칸, 아니면 이름 앞부분이 같은
+ * 주소 칸(button_text → button_url · cta_label → cta_url). loose 면 주소 칸이 하나뿐일 때 그 칸.
+ */
+export function pairedUrlField(settings: SectionSetting[], field: string, loose = false): string | null {
+  if (field.includes('.')) return linkUrlField(settings, field)
+  if (URL_KEY.test(field) && !isImageKey(field)) return field
+  const keys = settings.map((s) => s.field_key).filter((k) => URL_KEY.test(k) && !isImageKey(k))
+  const stem = field.replace(/_(text|label|title|name)$/, '')
+  return keys.find((k) => k.replace(/_(url|link|href)$/, '') === stem) ?? (loose && keys.length === 1 ? keys[0] : null)
+}

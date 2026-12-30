@@ -41,6 +41,8 @@ export type SectionStyle = Partial<Record<StyleDevice, DeviceStyle>> & {
   place?: import('@/lib/placeBox').Place
   /** 블록 모양 (T-387 · T-388) — 바꾸기는 [디자인 교체](PUT /sections/{id}/look) */
   look?: string
+  /** 요소 링크 (T-417) — lib/elementLink.ts, 칸 경로마다 가는 곳 */
+  link?: Record<string, import('@/lib/elementLink').ElementLink>
 }
 export type StyleKey = keyof DeviceStyle
 type StyleValue = DeviceStyle[StyleKey]

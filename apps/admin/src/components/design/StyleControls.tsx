@@ -90,6 +90,7 @@ export function StyleControls({ pageId, section, renderer = 'theme' }: StyleCont
       <fieldset disabled={!canEdit} className="min-w-0">
         <ElementDesignPanel
           key={`${section.id}:${element.field}`}
+          pageId={pageId}
           section={section}
           field={element.field}
           kind={element.kind}

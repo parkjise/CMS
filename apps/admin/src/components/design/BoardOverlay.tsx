@@ -1,5 +1,6 @@
 import type { DraftSection } from '@/hooks/usePageDraft'
 import { type BoardLayout, boxSize } from '@/lib/boardLayout'
+import type { LinkBadge } from '@/lib/elementLink'
 
 interface BoardOverlayProps {
   layout: BoardLayout
@@ -12,6 +13,8 @@ interface BoardOverlayProps {
   labels: boolean
   onSelect: (sectionId: string) => void
   onSlide: (sectionId: string, index: number) => void
+  /** 링크 표시 (T-417b) — 칸 이름 → 표시, 없으면 그리지 않는다 */
+  linkBadge?: (sectionId: string, field: string, kind: BoardLayout['fields'][number]['kind']) => LinkBadge | null
 }
 
 /**
@@ -19,9 +22,21 @@ interface BoardOverlayProps {
  * 섹션 틀 · 이름 · 크기, 슬라이드 섹션 오른쪽 아래 [1 2 3] 단추를 그린다 (오른쪽 위는 떠 있는 헤더 메뉴와 겹친다).
  * 칸 고르기 · 고치기 · 끌기는 지금처럼 홈페이지 안 연결이 하고, 이 덮개는 바깥 표시만.
  */
-export function BoardOverlay({ layout, sections, selectedId, zoom, labels, onSelect, onSlide }: BoardOverlayProps) {
+export function BoardOverlay({ layout, sections, selectedId, zoom, labels, onSelect, onSlide, linkBadge }: BoardOverlayProps) {
   const byId = new Map(sections.map((s) => [s.id, s]))
   const k = 1 / zoom
+  const slideOf = new Map(layout.sections.map((sec) => [sec.id, sec.slides?.current]))
+  const seen = new Set<string>()
+  const badges = linkBadge
+    ? layout.fields.flatMap((f) => {
+        // 슬라이드는 지금 보이는 장만, 템플릿이 정한 링크는 고른 섹션만 (판이 🔒 로 덮이지 않게)
+        if (f.slide !== undefined && slideOf.get(f.sectionId) !== undefined && slideOf.get(f.sectionId) !== f.slide) return []
+        const badge = linkBadge(f.sectionId, f.field, f.kind)
+        if (!badge || (badge.fixed && f.sectionId !== selectedId) || seen.has(badge.group)) return []
+        seen.add(badge.group)
+        return [{ badge, box: f.box }]
+      })
+    : []
   return (
     <div className="pointer-events-none absolute inset-0" data-testid="board-overlay">
       {layout.sections.map((sec) => {
@@ -77,6 +92,22 @@ export function BoardOverlay({ layout, sections, selectedId, zoom, labels, onSel
           </div>
         )
       })}
+      {badges.map(({ badge, box }) => (
+        <div
+          key={`${badge.sectionId}:${badge.field}`}
+          data-testid="link-badge"
+          title={`${badge.icon} ${badge.text}`}
+          className={`group pointer-events-auto absolute flex h-5 items-center gap-1 whitespace-nowrap rounded-[10px] px-1.5 text-[11px] font-semibold shadow-[0_1px_3px_rgba(0,0,0,0.12)] ${
+            badge.gone
+              ? 'bg-amber-50 text-amber-700 ring-1 ring-amber-500'
+              : 'bg-white text-[#0d99ff] ring-1 ring-[#0d99ff]/35'
+          }`}
+          style={{ top: box.top - 2, left: box.left - 6, transform: `translate(-100%, 0) scale(${k})`, transformOrigin: '100% 0' }}
+        >
+          <span aria-hidden="true">{badge.icon}</span>
+          <span className="hidden font-medium text-slate-800 group-hover:inline">{badge.text}</span>
+        </div>
+      ))}
     </div>
   )
 }

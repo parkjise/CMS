@@ -4,7 +4,9 @@ import { ImageUploadField } from '@/components/content/forms/ImageUploadField'
 import { type CanvasChange, fieldsOp } from '@/hooks/useDesignEdit'
 import { useDesignSession } from '@/hooks/useDesignSession'
 import type { DraftSection } from '@/hooks/usePageDraft'
-import { linkError, linkUrlField, pathLabel, readField } from '@/lib/fieldPath'
+import { LinkFields } from '@/components/design/LinkSec'
+import { type ElementLink, linkProblem, parseUrlValue, toUrlValue } from '@/lib/elementLink'
+import { linkUrlField, pathLabel, readField } from '@/lib/fieldPath'
 import { type CanvasDialog, useDesignStore } from '@/stores/designStore'
 
 interface CanvasEditDialogsProps {
@@ -89,15 +91,19 @@ function LinkDialog({ pageId, section, dialog, onClose }: DialogProps) {
   // 누른 칸이 주소 칸이면 글자 칸은 없다
   const textField = dialog.field === urlField ? null : dialog.field
   const [text, setText] = useState(() => (textField ? readField(section.settings, textField) : ''))
-  const [url, setUrl] = useState(() => (urlField ? readField(section.settings, urlField) : ''))
+  // 가는 곳은 요소 칸 [링크]와 같은 고르기 (T-417b) — 고르지 않으면 지금 주소 그대로
+  const current = urlField ? readField(section.settings, urlField) : ''
+  const [link, setLink] = useState<ElementLink | null>(() => parseUrlValue(current))
+  const [touched, setTouched] = useState(false)
   const { run, isPending } = useSave(pageId, section, `${section.label} · 링크 고침`, onClose)
-  const error = linkError(url.trim())
+  const nextUrl = touched && link ? toUrlValue(link) : current
+  const invalid = touched && (!link || Boolean(linkProblem(link)) || nextUrl === null)
 
   const submit = () => {
-    if (error) return
+    if (invalid) return
     const changes: CanvasChange[] = []
     if (textField) changes.push({ field: textField, value: text.trim() })
-    if (urlField) changes.push({ field: urlField, value: url.trim() })
+    if (urlField && nextUrl !== null) changes.push({ field: urlField, value: nextUrl })
     run(changes)
   }
 
@@ -117,17 +123,19 @@ function LinkDialog({ pageId, section, dialog, onClose }: DialogProps) {
           </label>
         )}
         {urlField ? (
-          <label className="block space-y-1 text-sm">
-            <span className="font-medium text-slate-700">{pathLabel(urlField)}</span>
-            <Input
-              value={url}
-              onChange={(e) => setUrl(e.target.value)}
-              aria-label="링크 주소"
-              aria-invalid={Boolean(error)}
-              placeholder="https://"
+          <div className="fg-panel rounded-lg border border-slate-200 p-3 text-sm">
+            <LinkFields
+              pageId={pageId}
+              live
+              fieldMode
+              link={link ?? { kind: 'page' }}
+              legacy={parseUrlValue(current) ? '' : current}
+              onChange={(next) => {
+                setLink(next)
+                setTouched(true)
+              }}
             />
-            {error && <span className="text-xs text-rose-600">{error}</span>}
-          </label>
+          </div>
         ) : (
           <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-600">
             이 링크는 템플릿이 정한 주소라 여기서 바꿀 수 없어요.
@@ -137,7 +145,7 @@ function LinkDialog({ pageId, section, dialog, onClose }: DialogProps) {
           <Button type="button" variant="secondary" onClick={onClose}>
             취소
           </Button>
-          <Button type="submit" disabled={isPending || Boolean(error) || (!textField && !urlField)}>
+          <Button type="submit" disabled={isPending || invalid || (!textField && !urlField)}>
             저장
           </Button>
         </div>

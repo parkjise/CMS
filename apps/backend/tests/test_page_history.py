@@ -517,6 +517,36 @@ class TestPublishCheck:
         # 경고라 공개는 된다
         assert (await _publish(client, auth_headers)).status_code == 200
 
+    async def test_url_field_link_values(
+        self,
+        client: AsyncClient,
+        auth_headers: dict,
+        pages_on: dict,  # noqa: F811
+    ):
+        """주소 칸의 page: · post: · #section- (T-417b) — 요소 링크와 같게 검사"""
+        tid = pages_on["id"]
+        page, sid = await _page_with_section(client, auth_headers, tid)
+        gone = str(uuid.uuid4())
+        await _add(tid, "about", "CTA", {"main_title": "가", "button_url": "page:nope"})
+        await _add(
+            tid, "about", "CTA", {"main_title": "나", "button_url": "page:about"}
+        )
+        await _add(
+            tid, "about", "CTA", {"main_title": "다", "button_url": f"#section-{sid}"}
+        )
+        await _add(
+            tid, "about", "CTA", {"main_title": "라", "button_url": f"#section-{gone}"}
+        )
+        await _add(
+            tid,
+            "about",
+            "CTA",
+            {"main_title": "마", "button_url": f"post:news:{uuid.uuid4()}"},
+        )
+        await _add(tid, "about", "CTA", {"main_title": "바", "button_url": "#consult"})
+        data = await _check(client, auth_headers, page["id"])
+        assert sorted(_codes(data["warnings"])) == ["LINK_BROKEN"] * 3
+
     async def test_check_access(
         self,
         client: AsyncClient,

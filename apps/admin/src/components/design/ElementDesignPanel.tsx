@@ -1,3 +1,5 @@
+import { Sec, Tog } from '@/components/design/elementPanelParts'
+import { LinkSec } from '@/components/design/LinkSec'
 import { type CSSProperties, type ReactNode, useEffect, useState } from 'react'
 import type { DraftSection } from '@/hooks/usePageDraft'
 import { pathLabel, readField } from '@/lib/fieldPath'
@@ -177,6 +179,7 @@ const KIND_NAME: Record<ElementKind, string> = { text: '글', image: '사진', b
 const devName = (mobile: boolean) => (mobile ? '휴대폰' : 'PC')
 
 interface ElementDesignPanelProps {
+  pageId: string
   section: DraftSection
   field: string
   kind: ElementKind
@@ -192,6 +195,7 @@ interface ElementDesignPanelProps {
  * 보이고 1초 뒤 저장, ⌘Z 로 되돌린다 (같은 칸을 잇달아 바꾸면 한 번으로).
  */
 export function ElementDesignPanel({
+  pageId,
   section,
   field,
   kind,
@@ -249,6 +253,10 @@ export function ElementDesignPanel({
       </div>
 
       {placed && <div className="fg-sec">{placed}</div>}
+      {/* 링크 (T-417b) — 목업처럼 글 · 버튼은 위쪽, 사진은 효과 뒤 */}
+      {kind !== 'image' && (
+        <LinkSec pageId={pageId} section={section} field={field} kind={kind} style={style} onChange={onChange} />
+      )}
       <LayoutSec
         section={section}
         field={field}
@@ -316,6 +324,7 @@ export function ElementDesignPanel({
               onChange={(v) => set('opacity', v === 100 ? undefined : v, '투명도')}
             />
           </Sec>
+          <LinkSec pageId={pageId} section={section} field={field} kind={kind} style={style} onChange={onChange} />
         </>
       ) : (
         <>
@@ -971,17 +980,6 @@ function SideInput({
 
 // ── 작은 부품 (목업 numIn · seg · fill · tog · range) ─────────────────────────
 
-function Sec({ title, acts, children }: { title: string; acts?: ReactNode; children: ReactNode }) {
-  return (
-    <section className="fg-sec" aria-label={title}>
-      <div className="fg-h">
-        <span>{title}</span>
-        {acts && <span className="acts">{acts}</span>}
-      </div>
-      {children}
-    </section>
-  )
-}
 
 /** 치는 동안은 글자 그대로, 맞는 값이 되면 바로 저장 — 비우면 기본으로 */
 function useDraft(value: number | undefined, inherited = false) {
@@ -1101,20 +1099,6 @@ function Seg({
   )
 }
 
-function Tog({ label, on, onToggle }: { label: string; on: boolean; onToggle: () => void }) {
-  return (
-    <div className="fg-tog">
-      <span>{label}</span>
-      <button
-        type="button"
-        aria-label={label}
-        aria-pressed={on}
-        className={on ? 'on' : ''}
-        onClick={onToggle}
-      />
-    </div>
-  )
-}
 
 function Range({
   label,
