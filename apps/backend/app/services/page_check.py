@@ -21,7 +21,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.models.board import Board
+from app.models.board import Board, BoardPost
 from app.models.content import (
     STATUS_PUBLISHED,
     ContentBlock,
@@ -49,6 +49,7 @@ CODE_ALT_MISSING = "ALT_MISSING"
 CODE_REVIEW = "REVIEW_NEEDED"
 
 HOME_PAGE = "home"
+POST_PUBLISHED = "PUBLISHED"
 
 # 꼭 있어야 하는 칸 — 테마형 위젯만 (코드형 템플릿 칸은 템플릿마다 달라 보지 않는다)
 # 값 하나: 그 칸 / 튜플: 그중 하나라도
@@ -90,6 +91,9 @@ MSG_TYPE_EMPTY = "연결한 유형에 공개된 항목이 없어 빈 결과 문�
 MSG_LINK_BROKEN = "없는 페이지로 가는 링크예요: {path}"
 MSG_LINK_TRASHED = "휴지통에 있는 페이지로 가는 링크예요: {path}"
 MSG_LINK_PRIVATE = "비공개 페이지로 가는 링크예요: {path}"
+# 요소 링크 (T-417) — 고른 섹션 · 게시글이 없어졌다
+MSG_ANCHOR_GONE = "링크로 고른 섹션이 이 페이지에 없어요."
+MSG_POST_GONE = "링크로 고른 게시글이 지워졌거나 공개되지 않았어요."
 MSG_ALT_MISSING = "사진 대체 텍스트(설명)가 비었어요."
 # 확인 필요 (T-396) — AI 가 예시로 둔 가격 · 영업시간 · 주소 · 후기 등
 MSG_REVIEW = "확인 필요 칸이 남았어요{field}. 고치거나 [확인했어요]를 눌러 주세요."
@@ -173,6 +177,9 @@ class _Site:
         self.trashed: set[str] = set()
         self.private: set[str] = set()
         self.redirects: set[str] = set()
+        # 요소 링크 검사 (T-417) — 페이지마다 보이는 섹션 · 공개된 게시글
+        self.page_sections: dict[str, set[str]] = {}
+        self.posts: set[tuple[str, str]] = set()
 
     @classmethod
     async def load(cls, db: AsyncSession, tenant_id: UUID) -> "_Site":
@@ -200,6 +207,34 @@ class _Site:
             ).scalars()
         )
         return site
+
+    def page_problem(self, key: str) -> tuple[str, str] | None:
+        """요소 링크가 고른 페이지 키의 문제 (T-417)"""
+        label = f"/{key}"
+        if key == HOME_PAGE or key in self.redirects:
+            return None
+        if key in self.live:
+            if key in self.private:
+                return CODE_LINK_PRIVATE, MSG_LINK_PRIVATE.format(path=label)
+            return None
+        if key in self.trashed:
+            return CODE_LINK_TRASHED, MSG_LINK_TRASHED.format(path=label)
+        return CODE_LINK_BROKEN, MSG_LINK_BROKEN.format(path=label)
+
+    def element_link_problem(self, link: Any, page_key: str) -> tuple[str, str] | None:
+        """style.link 한 칸의 문제 — 다른 사이트 · 전화 · 메일 · 파일은 보지 않는다"""
+        if not isinstance(link, dict):
+            return None
+        kind = link.get("kind")
+        if kind == "page" and isinstance(link.get("page"), str):
+            return self.page_problem(link["page"])
+        if kind == "anchor":
+            if str(link.get("section")) not in self.page_sections.get(page_key, set()):
+                return CODE_LINK_BROKEN, MSG_ANCHOR_GONE
+        if kind == "post":
+            if (str(link.get("board")), str(link.get("post"))) not in self.posts:
+                return CODE_LINK_BROKEN, MSG_POST_GONE
+        return None
 
     def link_problem(self, url: str) -> tuple[str, str] | None:
         """내부 링크(/…)가 가리키는 페이지 문제 → (코드, 문구). 외부 · 시스템은 None."""
@@ -421,6 +456,13 @@ def _check_section(
             if problem:
                 add(WARNING, problem[0], problem[1], key)
 
+    # 요소 링크 (T-417)
+    links = (section.style or {}).get("link")
+    for path, link in links.items() if isinstance(links, dict) else []:
+        problem = site.element_link_problem(link, page_key)
+        if problem:
+            add(WARNING, problem[0], problem[1], path)
+
     # 확인 필요 (T-396) — 남아 있으면 공개를 막는다
     for mark in review_marks(section):
         if mark == REVIEW_ALL:
@@ -435,6 +477,37 @@ def _check_section(
     for key in _missing_alt(section.section_type, values):
         add(WARNING, CODE_ALT_MISSING, MSG_ALT_MISSING, key)
     return issues
+
+
+async def _linked_posts(
+    db: AsyncSession, tenant_id: UUID, sections: list[Section]
+) -> set[tuple[str, str]]:
+    """요소 링크가 고른 게시글 중 공개된 것 — {(게시판 주소 이름, 글 id)}"""
+    ids: set[UUID] = set()
+    for section in sections:
+        links = (section.style or {}).get("link")
+        for link in links.values() if isinstance(links, dict) else []:
+            if isinstance(link, dict) and link.get("kind") == "post":
+                post_id = _uuid(str(link.get("post") or ""))
+                if post_id is not None:
+                    ids.add(post_id)
+    if not ids:
+        return set()
+    rows = await db.execute(
+        select(Board.slug, BoardPost.id)
+        .join(
+            Board,
+            (Board.id == BoardPost.board_id) & (Board.tenant_id == BoardPost.tenant_id),
+        )
+        .where(
+            BoardPost.tenant_id == tenant_id,
+            BoardPost.id.in_(ids),
+            BoardPost.deleted_at.is_(None),
+            BoardPost.status == POST_PUBLISHED,
+            Board.deleted_at.is_(None),
+        )
+    )
+    return {(slug, str(post_id)) for slug, post_id in rows.all()}
 
 
 async def check_pages(
@@ -468,6 +541,9 @@ async def check_pages(
                 changed = True
     visible = [s for s in sections if s.id not in hidden]
     site = await _Site.load(db, tenant_id)
+    for s in visible:
+        site.page_sections.setdefault(s.page_key, set()).add(str(s.id))
+    site.posts = await _linked_posts(db, tenant_id, visible)
     types, boards, blocks = await _refs(db, visible)
     counts = await _published_counts(
         db, [t.id for t in types.values() if t.deleted_at is None]

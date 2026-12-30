@@ -141,14 +141,21 @@ class TestBlockCommands:
                 },
                 {"op": "set_style", "block": intro, "style": {"place": {"pc": {}}}},
                 {"op": "set_style", "block": intro, "style": {"look": "split"}},
+                {
+                    "op": "set_style",
+                    "block": intro,
+                    "style": {"link": {"title": {"kind": "consult"}}},
+                },
             )
         )
-        assert [r["ok"] for r in results] == [False] * 6
+        assert [r["ok"] for r in results] == [False] * 7
         assert "없는 칸" in results[0]["reason"]
         assert "이하" in results[1]["reason"]
         assert results[3]["reason"] == studio_command.MSG_STYLE
         assert results[4]["reason"] == studio_command.MSG_STYLE_LOCKED
         assert results[5]["reason"] == studio_command.MSG_STYLE_LOCKED
+        # 링크는 사람이 고른다 (T-417)
+        assert results[6]["reason"] == studio_command.MSG_STYLE_LOCKED
 
     async def test_look_uses_template_looks(
         self, client, auth_headers, two_code_templates, monkeypatch

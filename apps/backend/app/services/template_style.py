@@ -58,6 +58,8 @@ REASON_TEXT = "text"
 REASON_MOVE = "move"
 # 블록 모양 (T-387) — 모양은 템플릿마다 달라 새 템플릿 기본 모양으로
 REASON_LOOK = "look"
+# 요소 링크 (T-417) — 칸 이름이 템플릿마다 달라 새 템플릿에서는 다시 정한다
+REASON_LINK = "link"
 REASON_MESSAGES = {
     REASON_SHAPE: "블록 모양이 달라 옮기지 않아요",
     REASON_CODE: "새 템플릿이 쓰지 않는 칸이에요",
@@ -68,6 +70,7 @@ REASON_MESSAGES = {
     ),
     REASON_MOVE: "옮긴 글 · 버튼은 새 템플릿의 원래 자리에 놓여요",
     REASON_LOOK: "고른 블록 모양은 새 템플릿의 기본 모양으로 바뀌어요",
+    REASON_LINK: "글 · 사진에 단 링크는 새 템플릿에서 다시 달아요",
 }
 
 
@@ -143,6 +146,8 @@ def compute(
         dropped.append(_dropped("text", path, REASON_TEXT))
     for path in clean.get("move") or {}:
         dropped.append(_dropped("move", path, REASON_MOVE))
+    for path in clean.get("link") or {}:
+        dropped.append(_dropped("link", path, REASON_LINK))
     if clean.get("look"):
         dropped.append(_dropped("look", clean["look"], REASON_LOOK))
     return out, dropped
@@ -273,7 +278,7 @@ def value_count(style: dict[str, Any] | None) -> int:
         )
         + sum(
             len(values)
-            for part in ("text", "move")
+            for part in ("text", "move", "link")
             if isinstance(values := style.get(part), dict)
         )
         + (1 if style.get("look") else 0)

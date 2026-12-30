@@ -4,6 +4,8 @@ import type { QuickMenuConfig } from '@cms/types'
 import { quickButtons, quickMenuPlacement } from '@/lib/floatingLayout'
 import { QuickMenu as DynaQuickMenu } from '@/templates/dyna/components/QuickMenu'
 import { QuickMenu as LumaQuickMenu } from '@/templates/luma/components/QuickMenu'
+import { act } from '@testing-library/react'
+import { CONSULT_OPEN_EVENT } from '@/lib/elementLinks'
 
 // 퀵메뉴 버튼 고르기 · 순서 · 방향 (T-380b, 스튜디오 기획 5.2)
 
@@ -159,5 +161,31 @@ describe('루마 퀵메뉴', () => {
     const items = [...container.querySelectorAll('.luma-float-quick__item')].map((li) => li.textContent?.trim())
     expect(items).toEqual(['간편예약', '오시는길'])
     expect(container.querySelector('.luma-float-quick__top')).not.toBeNull()
+  })
+})
+
+describe('간편상담 열기 링크 (T-417)', () => {
+  const open = () => {
+    let handled = false
+    act(() => {
+      handled = !window.dispatchEvent(new CustomEvent(CONSULT_OPEN_EVENT, { cancelable: true }))
+    })
+    return handled
+  }
+
+  it('다이나 — 링크로 간편상담 창이 열린다', () => {
+    render(<DynaQuickMenu tenantSlug="demo" links={[]} locationHref="/x" />)
+    expect(open()).toBe(true)
+    expect(screen.getByRole('dialog', { hidden: true })).toHaveClass('quick-menu__panel--open')
+  })
+
+  it('루마 — 링크로 간편예약 창이 열린다', () => {
+    const { container } = render(<LumaQuickMenu tenantSlug="demo" links={[]} topics={[]} />)
+    expect(open()).toBe(true)
+    expect(container.querySelector('.luma-consult-panel')).toHaveClass('is-open')
+  })
+
+  it('퀵메뉴가 없으면 아무도 열지 않는다 (문의 페이지로 간다)', () => {
+    expect(open()).toBe(false)
   })
 })

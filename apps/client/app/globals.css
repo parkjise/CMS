@@ -306,3 +306,8 @@ body.edit-mode .section-controls:focus-within {
     }
   }
 }
+
+/* 요소 링크 (T-417) — 스튜디오에서 링크를 단 글 · 사진 · 버튼 (components/ElementLinks.tsx) */
+[data-element-link] {
+  cursor: pointer;
+}

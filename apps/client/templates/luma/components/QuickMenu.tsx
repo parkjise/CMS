@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { publicApi } from '@/lib/api'
 import { executeRecaptcha } from '@/lib/recaptcha'
+import { CONSULT_OPEN_EVENT as ELEMENT_CONSULT_OPEN } from '@/lib/elementLinks'
 import { CONSULT_OPEN_EVENT } from './ConsultOpenLink'
 import { hiddenOn, floatingAttrs, type QuickMenuPlacement } from '@/lib/floatingLayout'
 
@@ -114,9 +115,12 @@ export function QuickMenu({ tenantSlug, links, topics, privacyHref, placement }:
       setOpen(true)
     }
     window.addEventListener(CONSULT_OPEN_EVENT, onOpen)
+    // 스튜디오에서 '간편상담 열기' 링크를 단 글 · 사진 · 버튼 (T-417)
+    window.addEventListener(ELEMENT_CONSULT_OPEN, onOpen)
     return () => {
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener(CONSULT_OPEN_EVENT, onOpen)
+      window.removeEventListener(ELEMENT_CONSULT_OPEN, onOpen)
     }
   }, [])
 

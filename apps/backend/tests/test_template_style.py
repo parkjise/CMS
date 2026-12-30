@@ -171,6 +171,18 @@ class TestRules:
             == 2
         )
 
+    def test_links_are_not_carried(self):
+        """요소 링크 (T-417) — 칸 이름이 템플릿마다 달라 새 템플릿에서 다시 단다"""
+        link = {"main_title": {"kind": "page", "page": "about"}}
+        style, dropped = template_style.compute(
+            {"pc": {"paddingTop": 80}, "link": link}, "HERO_BANNER", "HERO_BANNER"
+        )
+        assert style == {"pc": {"paddingTop": 80}}
+        assert [(d["device"], d["key"], d["reason"]) for d in dropped] == [
+            ("link", "main_title", "link")
+        ]
+        assert template_style.value_count({"link": link}) == 1
+
     def test_empty_style(self):
         assert template_style.compute(None, "INTRO", "INTRO") == ({}, [])
         assert template_style.compute({}, "INTRO", "INTRO") == ({}, [])

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { publicApi } from '@/lib/api'
 import { executeRecaptcha } from '@/lib/recaptcha'
+import { CONSULT_OPEN_EVENT } from '@/lib/elementLinks'
 import { hiddenOn, mobileOnly, openTowards, pcOnly, type QuickMenuPlacement } from '@/lib/floatingLayout'
 
 export interface QuickLink {
@@ -44,11 +45,11 @@ export function QuickMenu({ tenantSlug, links, phone, kakaoUrl, locationHref, pl
   const [panelOpen, setPanelOpen] = useState(false)
   const [status, setStatus] = useState('')
   const [submitting, setSubmitting] = useState(false)
-  const lastOpener = useRef<HTMLButtonElement | null>(null)
+  const lastOpener = useRef<HTMLElement | null>(null)
   const panelRef = useRef<HTMLElement | null>(null)
   const toggleRef = useRef<HTMLButtonElement | null>(null)
 
-  const openPanel = (opener: HTMLButtonElement) => {
+  const openPanel = (opener: HTMLElement) => {
     const reopen = !panelOpen || lastOpener.current !== opener
     lastOpener.current = opener
     setPanelOpen(reopen)
@@ -65,6 +66,19 @@ export function QuickMenu({ tenantSlug, links, phone, kakaoUrl, locationHref, pl
   useEffect(() => {
     if (panelOpen) panelRef.current?.querySelector('input')?.focus({ preventScroll: true })
   }, [panelOpen])
+
+  // 스튜디오에서 '간편상담 열기' 링크를 단 글 · 사진 · 버튼 (T-417) — 연다고 알린다(preventDefault)
+  useEffect(() => {
+    const onOpen = (e: Event) => {
+      e.preventDefault()
+      lastOpener.current = (document.activeElement as HTMLElement | null) ?? null
+      setPanelOpen(true)
+      setStatus('')
+      setShortcutOpen(false)
+    }
+    window.addEventListener(CONSULT_OPEN_EVENT, onOpen)
+    return () => window.removeEventListener(CONSULT_OPEN_EVENT, onOpen)
+  }, [])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

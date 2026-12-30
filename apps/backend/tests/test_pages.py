@@ -1875,6 +1875,80 @@ class TestSectionStyle:
         assert resp.status_code == 400, resp.text
         assert resp.json()["error"]["code"] == "VALIDATION_ERROR"
 
+    async def test_element_link_saved(
+        self, client: AsyncClient, auth_headers: dict, pages_on: dict
+    ):
+        """요소 링크 (T-417) — 종류에 쓰는 값만 저장, 공개 화면에도 나간다"""
+        page = (await _create(client, auth_headers, "about")).json()["data"]
+        sid = await _add_section(pages_on["id"], "about")
+        post = str(uuid.uuid4())
+        links = {
+            "main_title": {"kind": "page", "page": "about", "url": "https://x.test"},
+            "image_url": {"kind": "url", "url": "https://e.test/a?b=1", "newTab": True},
+            "sub_copy": {"kind": "tel", "tel": ""},
+            "slides.0.title": {"kind": "tel", "tel": "02-123-4567"},
+            "slides.1.title": {"kind": "email", "email": "hi@shop.test"},
+            "slides.2.title": {"kind": "consult", "page": "about"},
+            "slides.3.title": {"kind": "file", "url": "https://cdn.test/a.pdf"},
+            "slides.4.title": {"kind": "post", "board": "news", "post": post},
+            "slides.5.title": {"kind": "anchor", "section": sid},
+        }
+        resp = await client.put(
+            f"/api/v1/sections/{sid}/style",
+            headers=auth_headers,
+            json={"style": {"link": links}},
+        )
+        assert resp.status_code == 200, resp.text
+        draft = (
+            await client.get(f"{_URL}/{page['id']}/draft", headers=auth_headers)
+        ).json()["data"]
+        assert draft["sections"][0]["style"]["link"] == {
+            "main_title": {"kind": "page", "page": "about"},
+            "image_url": {"kind": "url", "url": "https://e.test/a?b=1", "newTab": True},
+            "sub_copy": {"kind": "tel"},
+            "slides.0.title": {"kind": "tel", "tel": "02-123-4567"},
+            "slides.1.title": {"kind": "email", "email": "hi@shop.test"},
+            "slides.2.title": {"kind": "consult"},
+            "slides.3.title": {"kind": "file", "url": "https://cdn.test/a.pdf"},
+            "slides.4.title": {"kind": "post", "board": "news", "post": post},
+            "slides.5.title": {"kind": "anchor", "section": sid},
+        }
+        await publish_all(pages_on["id"])
+        public = (await client.get(f"/api/public/site/{pages_on['slug']}")).json()
+        found = next(s for s in public["data"]["sections"] if s["id"] == sid)
+        assert found["style"]["link"]["main_title"] == {"kind": "page", "page": "about"}
+
+    @pytest.mark.parametrize(
+        "link",
+        [
+            {"kind": "page"},
+            {"kind": "page", "page": "../x"},
+            {"kind": "url", "url": "javascript:alert(1)"},
+            {"kind": "url", "url": "//evil.test"},
+            {"kind": "url"},
+            {"kind": "file", "url": "data:text/html,x"},
+            {"kind": "tel", "tel": "call-me"},
+            {"kind": "email", "email": "nope"},
+            {"kind": "post", "board": "news"},
+            {"kind": "anchor", "section": "x"},
+            {"kind": "zip"},
+            {"kind": "url", "url": "https://e.test", "target": "_top"},
+        ],
+    )
+    async def test_element_link_invalid(
+        self, client: AsyncClient, auth_headers: dict, pages_on: dict, link: dict
+    ):
+        """요소 링크 — 모르는 종류 · 위험한 주소 · 빠진 값은 400"""
+        await _create(client, auth_headers, "about")
+        sid = await _add_section(pages_on["id"], "about")
+        resp = await client.put(
+            f"/api/v1/sections/{sid}/style",
+            headers=auth_headers,
+            json={"style": {"link": {"main_title": link}}},
+        )
+        assert resp.status_code == 400, resp.text
+        assert resp.json()["error"]["code"] == "VALIDATION_ERROR"
+
     async def test_field_move_saved_and_public(
         self, client: AsyncClient, auth_headers: dict, pages_on: dict
     ):

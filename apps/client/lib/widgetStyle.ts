@@ -11,6 +11,7 @@
  */
 import { type FieldMove, moveCss } from '@/lib/fieldMove'
 import type { Place } from '@/lib/placeBox'
+import type { ElementLink } from '@/lib/elementLinks'
 
 export type StyleDevice = 'pc' | 'tablet' | 'mobile'
 
@@ -92,6 +93,8 @@ export type SectionStyle = Partial<Record<StyleDevice, DeviceStyle>> & {
   place?: Place
   /** 블록 모양 (T-387) — 템플릿 looks 의 이름, 없으면 기본 모양 (templates/shared/looks.ts) */
   look?: string
+  /** 요소 링크 (T-417) — lib/elementLinks.ts, 칸 경로마다 가는 곳 */
+  link?: Record<string, ElementLink>
 }
 
 /** 글꼴 — 새로 내려받지 않고 기기에 있는 글꼴로 (명조는 없으면 기본 명조) */
