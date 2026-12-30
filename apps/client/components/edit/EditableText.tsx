@@ -112,6 +112,8 @@ export function EditableText({
         data-field={field}
         data-section-id={sectionId}
         data-rich-text={rich ? '' : undefined}
+        // 서식을 받는 칸 — 디자인 판에서 글 일부 링크(⌘K)로 서식 글이 될 수 있다 (T-417c)
+        data-formatting={formatting ? '' : undefined}
         className={className}
         id={id}
         lang={lang}
@@ -238,6 +240,8 @@ export function EditableText({
           .filter(Boolean)
           .join(' ')}
         data-rich-text={rich ? '' : undefined}
+        // 서식을 받는 칸 — 디자인 판에서 글 일부 링크(⌘K)로 서식 글이 될 수 있다 (T-417c)
+        data-formatting={formatting ? '' : undefined}
         {...content}
       />
       {editing && formatting && (

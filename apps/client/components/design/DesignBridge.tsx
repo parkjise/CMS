@@ -30,6 +30,7 @@ import {
   editKindOf,
   imageAt,
   editedValue,
+  withStoredHrefs,
   designAdminOrigins,
   originOf,
   parentOrigin,
@@ -130,8 +131,8 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
     post(designMessage('palette', null, null, { value: JSON.stringify(templatePalette(document)) }))
 
     const onClick = (e: MouseEvent) => {
-      // 고치는 중인 글자 안 클릭은 커서 옮기기 그대로
-      if ((e.target as Element | null)?.closest?.('[data-design-editing]')) return
+      // 고치는 중인 글자 · 글 일부 링크 막대 안 클릭은 그대로 (T-417c)
+      if ((e.target as Element | null)?.closest?.('[data-design-editing], [data-design-linkbar]')) return
       // 손잡이는 끄는 것 — 선택을 바꾸지 않는다 (T-378c)
       if ((e.target as Element | null)?.closest?.('[data-design-handle]')) return
       // 떠 있는 요소 — 고르기 · 끌기는 FloatingDrag 가 (T-380c), 링크는 열지 않는다
@@ -201,9 +202,13 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
       if (msg?.type === 'mode') setEditable(msg.value === 'edit')
       if (msg?.type === 'zoom') {
         const value = Number(msg.value)
-        if (Number.isFinite(value) && value >= 0.05 && value <= 8) setZoom(value)
+        if (Number.isFinite(value) && value >= 0.05 && value <= 8) {
+          setZoom(value)
+          canvasZoom = value
+        }
       }
       if (msg?.type === 'popup') useDesignCanvas.getState().showPopup(msg.field ?? null)
+      if (msg?.type === 'textlink') answerTextLink(msg.value ?? null)
       if (msg?.type === 'review') setReview(reviewIdsOf(msg.value))
       if (msg?.type === 'flash' && msg.sectionId) {
         const id = msg.sectionId
@@ -356,6 +361,8 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
   if (!framed) return null
   return (
     <>
+      {/* 판에서 글 안 링크는 파란 밑줄 (T-417c, 목업) */}
+      <style>{BOARD_LINK_CSS}</style>
       {boxes.review.map((box, i) => (
         <ReviewOutline key={i} box={box} />
       ))}
@@ -553,6 +560,128 @@ function Flash({ sectionId, box }: { sectionId: string; box: Box }) {
   )
 }
 
+const BOARD_LINK_CSS =
+  '[data-rich-text] a{color:#0d99ff!important;text-decoration:underline!important;text-underline-offset:2px}'
+
+/** 관리자 확대 비율 — 글 일부 링크 막대를 화면에서 같은 크기로 (T-417c) */
+let canvasZoom = 1
+
+/** 글 일부 링크 막대 (T-417c, 목업 ilBar) — 고친 글 몇 글자를 고르면 그 위에 [🔗 링크] */
+function linkBar(onOpen: () => void): { show: (rect: DOMRect, text: string) => void; hide: () => void; remove: () => void } {
+  const bar = document.createElement('div')
+  bar.setAttribute('data-design-linkbar', '')
+  bar.setAttribute('role', 'toolbar')
+  bar.setAttribute('aria-label', '글 일부 링크')
+  Object.assign(bar.style, {
+    position: 'fixed',
+    zIndex: '2147483000',
+    display: 'none',
+    alignItems: 'center',
+    gap: '8px',
+    padding: '4px 8px 4px 4px',
+    borderRadius: '8px',
+    background: '#1e1e1e',
+    color: '#fff',
+    font: '12px/1.2 system-ui, sans-serif',
+    boxShadow: '0 6px 20px rgba(0,0,0,.3)',
+    transformOrigin: 'left bottom',
+    whiteSpace: 'nowrap',
+  })
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.textContent = '🔗 링크'
+  Object.assign(button.style, {
+    height: '26px',
+    padding: '0 10px',
+    border: '0',
+    borderRadius: '5px',
+    background: '#0d99ff',
+    color: '#fff',
+    fontWeight: '600',
+    cursor: 'pointer',
+  })
+  const label = document.createElement('span')
+  bar.append(button, label)
+  // 막대를 눌러도 고른 글 · 편집이 풀리지 않게
+  bar.addEventListener('mousedown', (e) => e.preventDefault())
+  button.addEventListener('click', (e) => {
+    e.preventDefault()
+    e.stopPropagation()
+    onOpen()
+  })
+  document.body.appendChild(bar)
+  return {
+    show: (rect, text) => {
+      label.textContent = `“${text.slice(0, 16)}${text.length > 16 ? '…' : ''}”`
+      const scale = 1 / (canvasZoom || 1)
+      bar.style.transform = `scale(${scale})`
+      bar.style.left = `${Math.max(8, rect.left)}px`
+      bar.style.top = `${Math.max(8, rect.top - 6 - 34 * scale)}px`
+      bar.style.display = 'flex'
+    },
+    hide: () => {
+      bar.style.display = 'none'
+    },
+    remove: () => bar.remove(),
+  }
+}
+
+/** 글 일부 링크를 고르는 중인 서식 글 (T-417c) — 관리자 답을 받으면 부른다 */
+let pendingTextLink: ((href: string | null) => void) | null = null
+
+export function answerTextLink(href: string | null): void {
+  const answer = pendingTextLink
+  pendingTextLink = null
+  answer?.(href)
+}
+
+/** 고른 글이 걸린 링크 — 링크 안이면 그 a */
+function anchorOf(el: HTMLElement, range: Range): HTMLAnchorElement | null {
+  const node = range.commonAncestorContainer
+  const start = node.nodeType === Node.ELEMENT_NODE ? (node as Element) : node.parentElement
+  const a = start?.closest('a')
+  return a && el.contains(a) ? a : null
+}
+
+/** 글자 칸을 서식 글로 — 줄바꿈은 <br> 로 (글 일부 링크를 처음 걸 때, T-417c) */
+export function toRichValue(el: HTMLElement): string {
+  const copy = withStoredHrefs(el) as HTMLElement
+  const walker = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT)
+  const texts: Text[] = []
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) texts.push(node as Text)
+  for (const text of texts) {
+    const parts = (text.textContent ?? '').replace(/\u00a0/g, ' ').split('\n')
+    if (parts.length < 2) continue
+    const frag = document.createDocumentFragment()
+    parts.forEach((part, i) => {
+      if (i) frag.appendChild(document.createElement('br'))
+      frag.appendChild(document.createTextNode(part))
+    })
+    text.replaceWith(frag)
+  }
+  return copy.innerHTML.trim()
+}
+
+/** 고른 글에 링크 걸기 · 빼기 — 링크 안을 골랐으면 그 링크 전체 */
+export function setTextLink(el: HTMLElement, range: Range, href: string): void {
+  const a = anchorOf(el, range)
+  if (a) {
+    a.removeAttribute('data-cms-href')
+    if (href) a.setAttribute('href', href)
+    else a.replaceWith(...Array.from(a.childNodes))
+    el.normalize()
+    return
+  }
+  if (!href || range.collapsed) return
+  const link = document.createElement('a')
+  link.setAttribute('href', href)
+  link.appendChild(range.extractContents())
+  // 고른 곳 안의 다른 링크는 풀어서 겹치지 않게
+  link.querySelectorAll('a').forEach((inner) => inner.replaceWith(...Array.from(inner.childNodes)))
+  range.insertNode(link)
+  el.normalize()
+}
+
 /**
  * 글자 칸을 그 자리에서 고친다 — 끝나면 바뀐 값만 관리자에게 보낸다(저장은 관리자 API).
  * React 가 그린 글자를 잠깐 직접 고치는 것이라, 관리자가 저장에 실패하면 캔버스를 다시 그린다.
@@ -575,6 +704,9 @@ function startEditing(el: HTMLElement, post: (msg: DesignMessage) => void) {
   selection?.addRange(range)
 
   const finish = (save: boolean) => {
+    if (pendingTextLink) pendingTextLink = null
+    document.removeEventListener('selectionchange', onSelection)
+    bar?.remove()
     el.removeEventListener('keydown', onKey)
     el.removeEventListener('blur', onBlur)
     el.contentEditable = 'inherit'
@@ -592,7 +724,61 @@ function startEditing(el: HTMLElement, post: (msg: DesignMessage) => void) {
       }),
     )
   }
+  const linkable = rich || el.hasAttribute('data-formatting')
+  const askLink = () => {
+    const picked = window.getSelection()
+    const range = picked && picked.rangeCount ? picked.getRangeAt(0).cloneRange() : null
+    if (!range || !el.contains(range.commonAncestorContainer)) return
+    const a = anchorOf(el, range)
+    if (!a && range.collapsed) return
+    bar?.hide()
+    pendingTextLink = (href) => {
+      el.focus()
+      const again = window.getSelection()
+      again?.removeAllRanges()
+      again?.addRange(range)
+      if (href === null) return
+      setTextLink(el, range, href)
+      if (rich) finish(true)
+      // 글자 칸이 처음 서식 글이 된다 — 줄바꿈을 지키고 서식 글로 보낸다
+      else finishRich()
+    }
+    post(
+      designMessage('textlink', el.getAttribute('data-section-id'), el.getAttribute('data-field'), {
+        value: JSON.stringify({
+          text: (a?.textContent ?? range.toString()).slice(0, 80),
+          href: a ? (a.getAttribute('data-cms-href') ?? a.getAttribute('href')) : null,
+        }),
+      }),
+    )
+  }
+  const bar = linkable ? linkBar(askLink) : null
+  const onSelection = () => {
+    if (!bar || pendingTextLink) return
+    const picked = window.getSelection()
+    const text = picked?.toString().trim() ?? ''
+    const whole = (el.innerText ?? el.textContent ?? '').trim()
+    if (!text || !picked?.rangeCount || !el.contains(picked.anchorNode) || text.length >= whole.length) {
+      bar.hide()
+      return
+    }
+    bar.show(picked.getRangeAt(0).getBoundingClientRect(), text)
+  }
+  if (bar) document.addEventListener('selectionchange', onSelection)
+  const finishRich = () => {
+    const value = toRichValue(el)
+    finish(false)
+    el.innerHTML = value
+    el.setAttribute('data-rich-text', '')
+    post(designMessage('edit', el.getAttribute('data-section-id'), el.getAttribute('data-field'), { value, format: 'rich' }))
+  }
   const onKey = (e: KeyboardEvent) => {
+    // 서식 글 · 서식을 받는 칸은 고른 곳에 링크 (T-417c) — 관리자가 고르는 동안 편집은 이어진다
+    if (linkable && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && !e.altKey && !e.shiftKey) {
+      e.preventDefault()
+      askLink()
+      return
+    }
     if (e.key === 'Escape') {
       e.preventDefault()
       finish(false)
@@ -601,7 +787,10 @@ function startEditing(el: HTMLElement, post: (msg: DesignMessage) => void) {
       finish(true)
     }
   }
-  const onBlur = () => finish(true)
+  // 관리자 링크 창으로 초점이 옮겨 가도 고르는 동안은 끝내지 않는다
+  const onBlur = () => {
+    if (!pendingTextLink) finish(true)
+  }
   el.addEventListener('keydown', onKey)
   el.addEventListener('blur', onBlur)
 }

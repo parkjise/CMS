@@ -4,6 +4,9 @@ import { Button, Modal } from '@cms/ui'
 import type { CheckIssue, PageCheck } from '@/hooks/usePageVersions'
 import { issueLink } from '@/lib/pageVersions'
 
+/** 방문자가 누르면 못 가는 링크 — 없는 · 휴지통 · 비공개 페이지 (서버 page_check) */
+const BROKEN_LINK = new Set(['LINK_BROKEN', 'LINK_TRASHED', 'LINK_PRIVATE'])
+
 interface PublishCheckDialogProps {
   title: string
   check: PageCheck
@@ -32,6 +35,8 @@ export function PublishCheckDialog({
 }: PublishCheckDialogProps) {
   const blocked = check.errors.length > 0
   const issues = check.errors.length + check.warnings.length
+  // 고칠 링크 (T-417c, 목업 '발행 전에 고칠 링크 N개') — 지운 페이지 · 섹션 · 글로 가는 링크
+  const brokenLinks = [...check.errors, ...check.warnings].filter((issue) => BROKEN_LINK.has(issue.code)).length
   return (
     <Modal open onClose={onClose} title={title} size="md">
       <div className="space-y-4">
@@ -42,6 +47,12 @@ export function PublishCheckDialog({
               ? `확인해 볼 곳이 ${check.warnings.length}개 있어요. 그대로 발행해도 돼요.`
               : '이대로 발행할까요?'}
         </p>
+        {brokenLinks > 0 && (
+          <p role="note" className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">
+            <b className="mb-0.5 block text-sm">고칠 링크 {brokenLinks}개</b>
+            없는 곳으로 가는 링크가 있어요. 방문자가 누르면 &lsquo;없는 페이지&rsquo;가 떠요. [고치기]로 그 요소를 골라 고쳐요.
+          </p>
+        )}
         {notes.length > 0 && (
           <ul aria-label="함께 공개" className="space-y-1 rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-800">
             {notes.map((note) => (

@@ -8,6 +8,7 @@ import { LinkFields } from '@/components/design/LinkSec'
 import { type ElementLink, linkProblem, parseUrlValue, toUrlValue } from '@/lib/elementLink'
 import { linkUrlField, pathLabel, readField } from '@/lib/fieldPath'
 import { type CanvasDialog, useDesignStore } from '@/stores/designStore'
+import './elementPanel.css'
 
 interface CanvasEditDialogsProps {
   pageId: string
@@ -26,6 +27,7 @@ export function CanvasEditDialogs({ pageId, sections }: CanvasEditDialogsProps) 
   if (!dialog || !section) return null
   const close = () => openDialog(null)
   const key = `${dialog.kind}:${dialog.sectionId}:${dialog.field}`
+  if (dialog.kind === 'textlink') return <TextLinkDialog key={key} pageId={pageId} dialog={dialog} />
   return dialog.kind === 'image' ? (
     <ImageDialog key={key} pageId={pageId} section={section} dialog={dialog} onClose={close} />
   ) : (
@@ -147,6 +149,51 @@ function LinkDialog({ pageId, section, dialog, onClose }: DialogProps) {
           </Button>
           <Button type="submit" disabled={isPending || invalid || (!textField && !urlField)}>
             저장
+          </Button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
+/**
+ * 글 일부 링크 (T-417c, 목업 linkSec '글 일부만') — 판에서 서식 글을 고치다 글을 골라 ⌘K.
+ * 고른 곳은 캔버스가 기억하고, 여기서 고른 주소를 걸어 저장한다. 새 탭은 다른 사이트 주소만.
+ */
+function TextLinkDialog({ pageId, dialog }: { pageId: string; dialog: CanvasDialog }) {
+  const reply = useDesignStore((s) => s.replyTextLink)
+  const [link, setLink] = useState<ElementLink>(() => parseUrlValue(dialog.href ?? '') ?? { kind: 'page' })
+  const href = toUrlValue(link)
+  const problem = linkProblem(link) ?? (href === null ? '주소를 넣어 주세요.' : null)
+  const legacy = dialog.href && !parseUrlValue(dialog.href) ? dialog.href : ''
+  return (
+    <Modal open onClose={() => reply(null)} title="글 일부에 링크" size="md">
+      <form
+        className="space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (!problem && href) reply(href)
+        }}
+      >
+        {dialog.text && (
+          <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700">
+            고른 글 · <strong>{dialog.text}</strong>
+          </p>
+        )}
+        <div className="fg-panel rounded-lg border border-slate-200 p-3 text-sm">
+          <LinkFields pageId={pageId} live fieldMode link={link} legacy={legacy} onChange={setLink} />
+        </div>
+        <div className="flex justify-end gap-2">
+          {dialog.href && (
+            <Button type="button" variant="secondary" onClick={() => reply('')}>
+              링크 빼기
+            </Button>
+          )}
+          <Button type="button" variant="secondary" onClick={() => reply(null)}>
+            취소
+          </Button>
+          <Button type="submit" disabled={Boolean(problem)}>
+            {dialog.href ? '바꾸기' : '링크 걸기'}
           </Button>
         </div>
       </form>

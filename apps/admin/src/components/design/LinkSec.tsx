@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { Sec, Tog } from '@/components/design/elementPanelParts'
 import { fieldsOp } from '@/hooks/useDesignEdit'
@@ -7,6 +7,9 @@ import { useBoards, usePosts } from '@/hooks/useBoards'
 import { type DraftSection, usePageDraft } from '@/hooks/usePageDraft'
 import { usePages } from '@/hooks/usePages'
 import {
+  inlineLinkText,
+  inlineLinks,
+  removeInlineLink,
   type ElementLink,
   type ElementLinkKind,
   LINK_KINDS,
@@ -36,18 +39,39 @@ interface LinkSecProps {
 const KIND_WORD = { text: '글', image: '사진', button: '버튼' } as const
 
 const plus = (
-  <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+  <svg
+    viewBox="0 0 16 16"
+    width="14"
+    height="14"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.4"
+    aria-hidden="true"
+  >
     <path d="M8 3.5v9M3.5 8h9" />
   </svg>
 )
 const minus = (
-  <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+  <svg
+    viewBox="0 0 16 16"
+    width="14"
+    height="14"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.4"
+    aria-hidden="true"
+  >
     <path d="M3.5 8h9" />
   </svg>
 )
 
 /** 이 요소의 링크가 어디에 있는지 — 디자인 값 · 템플릿 주소 칸 · 템플릿이 정함 */
-function useLinkSource(section: DraftSection, field: string, kind: LinkSecProps['kind'], style: SectionStyle): LinkSource {
+function useLinkSource(
+  section: DraftSection,
+  field: string,
+  kind: LinkSecProps['kind'],
+  style: SectionStyle
+): LinkSource {
   const device = useDesignStore((s) => s.device)
   const boardKind = useDesignStore(
     (s) =>
@@ -68,7 +92,66 @@ function useLinkSource(section: DraftSection, field: string, kind: LinkSecProps[
  */
 export function LinkSec({ pageId, section, field, kind, style, onChange }: LinkSecProps) {
   const source = useLinkSource(section, field, kind, style)
+  // 발행 창 [고치기]로 왔으면 이 영역을 보이게 (T-417c)
+  const box = useRef<HTMLDivElement>(null)
+  const focusKey = `${section.id}:${field}`
+  const linkFocus = useDesignStore((s) => s.linkFocus)
+  useEffect(() => {
+    if (linkFocus !== focusKey) return
+    box.current?.scrollIntoView?.({ block: 'center' })
+    useDesignStore.getState().setLinkFocus(null)
+  }, [linkFocus, focusKey])
   const { apply } = useDesignSession(pageId)
+  const pageList = usePages().data?.pages
+  const inline = kind === 'text' ? inlineLinks(readField(section.settings, field)) : []
+  const removeInline = (index: number) => {
+    const value = removeInlineLink(readField(section.settings, field), index)
+    const op = fieldsOp(
+      section,
+      [{ field, value, format: 'rich' }],
+      `${section.label} · 글 안 링크 뺌`
+    )
+    if (op) apply(op)
+  }
+  // 글 안 링크 (T-417c, 목업 inlBox) — 판의 [🔗 링크] 막대로 걸고 여기서 하나씩 뺀다
+  const partHint =
+    kind === 'text' ? (
+      <>
+        <div className="fg-lb" style={{ marginTop: 10 }}>
+          글 안 링크{inline.length ? ` ${inline.length}개` : ''}
+        </div>
+        {inline.length ? (
+          <ul aria-label="글 안 링크" className="fg-inlineLinks">
+            {inline.map((x, i) => (
+              <li key={`${i}-${x.href}`} className="fg-styleRow">
+                <span className="t">“{x.text}”</span>
+                <small>
+                  {inlineLinkText(x.href, {
+                    pageTitle: (key) =>
+                      key === 'home'
+                        ? '홈'
+                        : (pageList?.find((p) => p.page_key === key)?.title ?? null),
+                  })}
+                </small>
+                <button
+                  type="button"
+                  className="fg-iconbtn"
+                  title="이 링크 빼기"
+                  aria-label={`“${x.text}” 링크 빼기`}
+                  onClick={() => removeInline(i)}
+                >
+                  {minus}
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="fg-note">
+            글을 두 번 눌러 고칠 때 몇 글자를 고르면 [🔗 링크] 단추가 나와요 (⌘K · Ctrl+K 도 돼요).
+          </p>
+        )}
+      </>
+    ) : null
   const stored = source.mode === 'fixed' ? null : source.link
   const [draft, setDraft] = useState<ElementLink | null>(stored)
   const [open, setOpen] = useState(Boolean(stored) || source.mode === 'field')
@@ -79,13 +162,15 @@ export function LinkSec({ pageId, section, field, kind, style, onChange }: LinkS
 
   if (source.mode === 'fixed') {
     return (
-      <Sec title="링크">
-        <p className="fg-note">🔒 템플릿이 정한 링크예요. 여기서는 바꿀 수 없어요.</p>
-        <Link to="/admin/site/menu" className="fg-btn" style={{ marginTop: 6 }}>
-          <span>메뉴 관리에서 바꾸기</span>
-          <span className="r">↗</span>
-        </Link>
-      </Sec>
+      <div ref={box}>
+        <Sec title="링크">
+          <p className="fg-note">🔒 템플릿이 정한 링크예요. 여기서는 바꿀 수 없어요.</p>
+          <Link to="/admin/site/menu" className="fg-btn" style={{ marginTop: 6 }}>
+            <span>메뉴 관리에서 바꾸기</span>
+            <span className="r">↗</span>
+          </Link>
+        </Sec>
+      </div>
     )
   }
 
@@ -111,49 +196,55 @@ export function LinkSec({ pageId, section, field, kind, style, onChange }: LinkS
   // 링크 없음 — 글 · 사진만 (버튼 주소 칸은 늘 있다)
   if (source.mode === 'style' && !open && !draft) {
     return (
-      <Sec
-        title="링크"
-        acts={
-          <button
-            type="button"
-            title="링크 걸기"
-            aria-label="링크 걸기"
-            onClick={() => {
-              setOpen(true)
-              setDraft({ kind: 'page' })
-            }}
-          >
-            {plus}
-          </button>
-        }
-      >
-        <p className="fg-note">
-          {KIND_WORD[kind]} 전체에 링크가 없어요 — ＋ 로 걸어요. 판에서는 눌러도 가지 않아요.
-        </p>
-      </Sec>
+      <div ref={box}>
+        <Sec
+          title="링크"
+          acts={
+            <button
+              type="button"
+              title="링크 걸기"
+              aria-label="링크 걸기"
+              onClick={() => {
+                setOpen(true)
+                setDraft({ kind: 'page' })
+              }}
+            >
+              {plus}
+            </button>
+          }
+        >
+          <p className="fg-note">
+            {KIND_WORD[kind]} 전체에 링크가 없어요 — ＋ 로 걸어요. 판에서는 눌러도 가지 않아요.
+          </p>
+          {partHint}
+        </Sec>
+      </div>
     )
   }
 
   const link = draft ?? { kind: 'page' as ElementLinkKind }
   return (
-    <Sec
-      title="링크"
-      acts={
-        source.mode === 'style' ? (
-          <button type="button" title="링크 빼기" aria-label="링크 빼기" onClick={remove}>
-            {minus}
-          </button>
-        ) : undefined
-      }
-    >
-      <LinkFields
-        pageId={pageId}
-        link={link}
-        fieldMode={source.mode === 'field'}
-        legacy={source.mode === 'field' && !source.link ? source.value : ''}
-        onChange={save}
-      />
-    </Sec>
+    <div ref={box}>
+      <Sec
+        title="링크"
+        acts={
+          source.mode === 'style' ? (
+            <button type="button" title="링크 빼기" aria-label="링크 빼기" onClick={remove}>
+              {minus}
+            </button>
+          ) : undefined
+        }
+      >
+        <LinkFields
+          pageId={pageId}
+          link={link}
+          fieldMode={source.mode === 'field'}
+          legacy={source.mode === 'field' && !source.link ? source.value : ''}
+          onChange={save}
+        />
+        {partHint}
+      </Sec>
+    </div>
   )
 }
 
@@ -169,14 +260,26 @@ interface LinkFieldsProps {
   onChange: (link: ElementLink) => void
 }
 
-export function LinkFields({ pageId, live = false, link, fieldMode, legacy, onChange }: LinkFieldsProps) {
+export function LinkFields({
+  pageId,
+  live = false,
+  link,
+  fieldMode,
+  legacy,
+  onChange,
+}: LinkFieldsProps) {
   const pages = usePages().data?.pages ?? []
   const draft = usePageDraft(pageId).data
   const pageTitle = (key: string) => pages.find((p) => p.page_key === key)?.title ?? null
   const sections = (draft?.sections ?? []).filter((s) => !s.parent_section_id)
   const sectionLabel = (id: string) => sections.find((s) => s.id === id)?.label ?? null
   const problem = linkProblem(link)
-  const gone = link.kind === 'page' && link.page && pages.length > 0 && link.page !== 'home' && !pageTitle(link.page)
+  const gone =
+    link.kind === 'page' &&
+    link.page &&
+    pages.length > 0 &&
+    link.page !== 'home' &&
+    !pageTitle(link.page)
 
   return (
     <>
@@ -189,7 +292,8 @@ export function LinkFields({ pageId, live = false, link, fieldMode, legacy, onCh
             onChange={(e) => {
               const next = withKind(link, e.target.value as ElementLinkKind)
               // 페이지는 첫 페이지를 미리 골라 바로 걸리게 (목업처럼)
-              if (next.kind === 'page' && !next.page) next.page = pages.find((p) => p.page_key !== 'home')?.page_key ?? 'home'
+              if (next.kind === 'page' && !next.page)
+                next.page = pages.find((p) => p.page_key !== 'home')?.page_key ?? 'home'
               onChange(next)
             }}
           >
@@ -206,7 +310,11 @@ export function LinkFields({ pageId, live = false, link, fieldMode, legacy, onCh
       {link.kind === 'page' && (
         <div className="fg-row one">
           <label className="fg-in fg-sel">
-            <select aria-label="링크 페이지" value={link.page ?? ''} onChange={(e) => onChange({ ...link, page: e.target.value })}>
+            <select
+              aria-label="링크 페이지"
+              value={link.page ?? ''}
+              onChange={(e) => onChange({ ...link, page: e.target.value })}
+            >
               <option value="">페이지 고르기</option>
               <option value="home">홈 /</option>
               {pages
@@ -246,28 +354,62 @@ export function LinkFields({ pageId, live = false, link, fieldMode, legacy, onCh
       )}
       {link.kind === 'url' && (
         <>
-          <TextIn live={live} label="링크 주소" value={link.url ?? ''} placeholder="https://" onCommit={(v) => onChange({ ...link, url: v })} />
-          {!fieldMode && <Tog label="새 탭으로 열기" on={Boolean(link.newTab)} onToggle={() => onChange({ ...link, newTab: !link.newTab })} />}
+          <TextIn
+            live={live}
+            label="링크 주소"
+            value={link.url ?? ''}
+            placeholder="https://"
+            onCommit={(v) => onChange({ ...link, url: v })}
+          />
+          {!fieldMode && (
+            <Tog
+              label="새 탭으로 열기"
+              on={Boolean(link.newTab)}
+              onToggle={() => onChange({ ...link, newTab: !link.newTab })}
+            />
+          )}
         </>
       )}
       {link.kind === 'tel' && (
         <>
-          <TextIn live={live} label="전화번호" value={link.tel ?? ''} placeholder="02-1234-5678" onCommit={(v) => onChange({ ...link, tel: v })} />
+          <TextIn
+            live={live}
+            label="전화번호"
+            value={link.tel ?? ''}
+            placeholder="02-1234-5678"
+            onCommit={(v) => onChange({ ...link, tel: v })}
+          />
           <p className="fg-note">
-            휴대폰에서 누르면 바로 전화가 걸려요.{fieldMode ? ' 번호를 넣어 주세요.' : ' 비우면 사이트 정보의 대표 번호를 써요.'}
+            휴대폰에서 누르면 바로 전화가 걸려요.
+            {fieldMode ? ' 번호를 넣어 주세요.' : ' 비우면 사이트 정보의 대표 번호를 써요.'}
           </p>
         </>
       )}
       {link.kind === 'email' && (
-        <TextIn live={live} label="이메일 주소" value={link.email ?? ''} placeholder="hello@example.com" onCommit={(v) => onChange({ ...link, email: v })} />
+        <TextIn
+          live={live}
+          label="이메일 주소"
+          value={link.email ?? ''}
+          placeholder="hello@example.com"
+          onCommit={(v) => onChange({ ...link, email: v })}
+        />
       )}
       {link.kind === 'consult' && (
-        <p className="fg-note">페이지를 떠나지 않고 간편상담 창이 떠요 (퀵메뉴가 없으면 문의 페이지로). 받은 문의는 관리자 [문의]에 쌓여요.</p>
+        <p className="fg-note">
+          페이지를 떠나지 않고 간편상담 창이 떠요 (퀵메뉴가 없으면 문의 페이지로). 받은 문의는
+          관리자 [문의]에 쌓여요.
+        </p>
       )}
-      {link.kind === 'file' && <FileFields sections={draft?.sections ?? []} link={link} live={live} onChange={onChange} />}
+      {link.kind === 'file' && (
+        <FileFields sections={draft?.sections ?? []} link={link} live={live} onChange={onChange} />
+      )}
       {link.kind === 'post' && <PostFields link={link} onChange={onChange} />}
 
-      {gone && <p className="fg-warn">⚠ 이 페이지는 지웠어요. 다른 페이지로 바꿔 주세요 — 그대로 두면 발행 전 검사에서 알려요.</p>}
+      {gone && (
+        <p className="fg-warn">
+          ⚠ 이 페이지는 지웠어요. 다른 페이지로 바꿔 주세요 — 그대로 두면 발행 전 검사에서 알려요.
+        </p>
+      )}
       {problem && !gone && <p className="fg-warn">{problem}</p>}
       <div className="fg-linkTo" data-testid="link-to">
         {linkText(link, { pageTitle, sectionLabel })}
@@ -333,11 +475,21 @@ function FileFields({
   const files = useMemo(() => pageImages(sections), [sections])
   return (
     <>
-      <TextIn live={live} label="파일 주소" value={link.url ?? ''} placeholder="https://" onCommit={(v) => onChange({ ...link, url: v })} />
+      <TextIn
+        live={live}
+        label="파일 주소"
+        value={link.url ?? ''}
+        placeholder="https://"
+        onCommit={(v) => onChange({ ...link, url: v })}
+      />
       {files.length > 0 && (
         <div className="fg-row one">
           <label className="fg-in fg-sel">
-            <select aria-label="이 페이지 파일" value="" onChange={(e) => e.target.value && onChange({ ...link, url: e.target.value })}>
+            <select
+              aria-label="이 페이지 파일"
+              value=""
+              onChange={(e) => e.target.value && onChange({ ...link, url: e.target.value })}
+            >
               <option value="">이 페이지에 올린 사진 · 파일에서 고르기</option>
               {files.map((f) => (
                 <option key={f} value={f}>
@@ -361,7 +513,11 @@ function PostFields({ link, onChange }: { link: ElementLink; onChange: (l: Eleme
     <>
       <div className="fg-row one">
         <label className="fg-in fg-sel">
-          <select aria-label="링크 게시판" value={link.board ?? ''} onChange={(e) => onChange({ kind: 'post', board: e.target.value })}>
+          <select
+            aria-label="링크 게시판"
+            value={link.board ?? ''}
+            onChange={(e) => onChange({ kind: 'post', board: e.target.value })}
+          >
             <option value="">게시판 고르기</option>
             {boards.map((b) => (
               <option key={b.id} value={b.slug}>
@@ -374,7 +530,11 @@ function PostFields({ link, onChange }: { link: ElementLink; onChange: (l: Eleme
       {board && (
         <div className="fg-row one">
           <label className="fg-in fg-sel">
-            <select aria-label="링크 게시글" value={link.post ?? ''} onChange={(e) => onChange({ ...link, post: e.target.value })}>
+            <select
+              aria-label="링크 게시글"
+              value={link.post ?? ''}
+              onChange={(e) => onChange({ ...link, post: e.target.value })}
+            >
               <option value="">글 고르기</option>
               {posts.map((p) => (
                 <option key={p.id} value={p.id}>

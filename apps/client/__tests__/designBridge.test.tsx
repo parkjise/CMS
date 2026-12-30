@@ -275,6 +275,11 @@ describe('캔버스에서 바로 고치기 (T-270)', () => {
 
   it('고친 값 — 서식 글은 HTML, 나머지는 글자만', () => {
     expect(editedValue(document.querySelector('p')!)).toEqual({ value: '<b>굵게</b> 글', format: 'rich' })
+    // 홈페이지가 바꿔 단 링크는 원래 값으로 (T-417c)
+    const rich = document.querySelector('p')!
+    rich.innerHTML = '<a href="/s/preview?page=about" data-cms-href="page:about">가</a>'
+    expect(editedValue(rich)).toEqual({ value: '<a href="page:about">가</a>', format: 'rich' })
+    rich.innerHTML = '<b>굵게</b> 글'
     const h2 = document.querySelector('h2')!
     h2.textContent = '  새\u00a0제목 '
     expect(editedValue(h2)).toEqual({ value: '새 제목', format: 'plain' })
@@ -306,6 +311,126 @@ describe('캔버스에서 바로 고치기 (T-270)', () => {
     dbl('h2')
     key(h2, 'Enter')
     expect(postMessage).not.toHaveBeenCalled()
+  })
+
+  it('서식 글 일부 링크 (T-417c) — 골라 ⌘K 면 관리자에게 묻고, 고르는 동안 blur 해도 끝내지 않고, 답으로 걸고 저장', () => {
+    render(<DesignBridge adminUrl={ADMIN} />)
+    fromAdmin(designMessage('mode', null, null, { value: 'edit' }))
+    const p = document.querySelector('p')!
+    dbl('p')
+    const pick = (node: Node, start: number, end: number) => {
+      const range = document.createRange()
+      range.setStart(node, start)
+      range.setEnd(node, end)
+      window.getSelection()!.removeAllRanges()
+      window.getSelection()!.addRange(range)
+    }
+    const cmdK = () =>
+      act(() => {
+        p.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true, cancelable: true }))
+      })
+    pick(p.lastChild!, 1, 2) // ' 글' 의 '글'
+    cmdK()
+    expect(postMessage).toHaveBeenLastCalledWith(
+      designMessage('textlink', 's1', 'body', { value: JSON.stringify({ text: '글', href: null }) }),
+      ADMIN,
+    )
+    act(() => {
+      p.dispatchEvent(new FocusEvent('blur'))
+    })
+    expect(p.hasAttribute('data-design-editing')).toBe(true)
+    fromAdmin(designMessage('textlink', null, null, { value: 'page:about' }))
+    expect(p.hasAttribute('data-design-editing')).toBe(false)
+    expect(postMessage).toHaveBeenLastCalledWith(
+      designMessage('edit', 's1', 'body', { value: '<b>굵게</b> <a href="page:about">글</a>', format: 'rich' }),
+      ADMIN,
+    )
+
+    // 링크 안을 고르면 지금 주소를 알려 주고, 빈 답이면 링크를 푼다
+    dbl('p')
+    pick(p.querySelector('a')!.firstChild!, 0, 1)
+    cmdK()
+    expect(postMessage).toHaveBeenLastCalledWith(
+      designMessage('textlink', 's1', 'body', { value: JSON.stringify({ text: '글', href: 'page:about' }) }),
+      ADMIN,
+    )
+    fromAdmin(designMessage('textlink', null, null, { value: '' }))
+    expect(p.innerHTML).toBe('<b>굵게</b> 글')
+
+    // 그만두면 고치기는 이어진다 · 글자 칸(서식 아님)은 ⌘K 를 쓰지 않는다
+    dbl('p')
+    pick(p.lastChild!, 1, 2)
+    cmdK()
+    fromAdmin(designMessage('textlink', null, null, { value: null }))
+    expect(p.hasAttribute('data-design-editing')).toBe(true)
+    key(p, 'Escape')
+    postMessage.mockClear()
+    const h2 = document.querySelector('h2')!
+    dbl('h2')
+    pick(h2.firstChild!, 0, 1)
+    act(() => {
+      h2.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', metaKey: true, bubbles: true, cancelable: true }))
+    })
+    expect(postMessage).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'textlink' }), ADMIN)
+  })
+
+  it('글 일부 링크 막대 (T-417c) — 몇 글자를 고르면 [🔗 링크], 누르면 ⌘K 와 같다 · 전체를 고르면 숨김', () => {
+    render(<DesignBridge adminUrl={ADMIN} />)
+    fromAdmin(designMessage('mode', null, null, { value: 'edit' }))
+    const p = document.querySelector('p')!
+    dbl('p')
+    const bar = () => document.querySelector<HTMLElement>('[data-design-linkbar]')
+    expect(bar()?.style.display).toBe('none')
+    const range = document.createRange()
+    range.setStart(p.lastChild!, 1)
+    range.setEnd(p.lastChild!, 2)
+    window.getSelection()!.removeAllRanges()
+    window.getSelection()!.addRange(range)
+    act(() => {
+      document.dispatchEvent(new Event('selectionchange'))
+    })
+    expect(bar()?.style.display).toBe('flex')
+    expect(bar()).toHaveTextContent('🔗 링크“글”')
+    act(() => {
+      bar()!.querySelector('button')!.click()
+    })
+    expect(postMessage).toHaveBeenLastCalledWith(
+      designMessage('textlink', 's1', 'body', { value: JSON.stringify({ text: '글', href: null }) }),
+      ADMIN,
+    )
+    fromAdmin(designMessage('textlink', null, null, { value: 'page:about' }))
+    // 고치기가 끝나면 막대도 없어진다
+    expect(bar()).toBeNull()
+  })
+
+  it('서식을 받는 글자 칸 (T-417c) — 처음 링크를 걸면 줄바꿈을 지킨 서식 글로 보낸다', () => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      '<p data-editable="text" data-field="intro" data-section-id="s1" data-formatting="">첫 줄\n둘째 줄</p>',
+    )
+    render(<DesignBridge adminUrl={ADMIN} />)
+    fromAdmin(designMessage('mode', null, null, { value: 'edit' }))
+    const p = document.querySelector<HTMLElement>('[data-field="intro"]')!
+    dbl('[data-field="intro"]')
+    const range = document.createRange()
+    range.setStart(p.firstChild!, 0)
+    range.setEnd(p.firstChild!, 1)
+    window.getSelection()!.removeAllRanges()
+    window.getSelection()!.addRange(range)
+    act(() => {
+      p.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true, cancelable: true }))
+    })
+    expect(postMessage).toHaveBeenLastCalledWith(
+      designMessage('textlink', 's1', 'intro', { value: JSON.stringify({ text: '첫', href: null }) }),
+      ADMIN,
+    )
+    fromAdmin(designMessage('textlink', null, null, { value: '#consult' }))
+    expect(postMessage).toHaveBeenLastCalledWith(
+      designMessage('edit', 's1', 'intro', { value: '<a href="#consult">첫</a> 줄<br>둘째 줄', format: 'rich' }),
+      ADMIN,
+    )
+    expect(p.hasAttribute('data-rich-text')).toBe(true)
+    expect(p.hasAttribute('data-design-editing')).toBe(false)
   })
 
   it('글자: Esc 는 되돌리고, 바깥을 누르면(blur) 저장 · 서식 글은 rich', () => {

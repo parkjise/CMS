@@ -25,11 +25,20 @@ export type LeftPanel = 'pages' | 'design' | 'elem' | 'layers' | 'media' | 'ai' 
 
 /** 캔버스에서 두 번 눌러 연 바꾸기 창 (T-270) */
 export interface CanvasDialog {
-  kind: 'image' | 'link'
+  kind: 'image' | 'link' | 'textlink'
   sectionId: string
   field: string
   /** 링크 — 홈페이지가 알려 준 주소 칸 */
   urlField?: string | null
+  /** 글 일부 링크 (T-417c) — 고른 글 · 지금 걸린 주소 */
+  text?: string
+  href?: string | null
+}
+
+/** 글 일부 링크 창의 답 (T-417c) — 캔버스에 보낸다. 주소 · 빈 글자(빼기) · null(그만두기) */
+export interface TextLinkReply {
+  href: string | null
+  n: number
 }
 
 /** 캔버스 폭 — 홈페이지 미리보기 기기 폭(T-246)과 같다. PC 는 화면 폭 그대로 */
@@ -127,6 +136,11 @@ interface DesignState {
   deleteRequest: string | null
   requestDelete: (sectionId: string | null) => void
   openDialog: (dialog: CanvasDialog | null) => void
+  textLinkReply: TextLinkReply | null
+  replyTextLink: (href: string | null) => void
+  /** 발행 창 [고치기]로 온 링크 칸 — 그 칸의 [링크] 영역을 보이게 (T-417c) */
+  linkFocus: string | null
+  setLinkFocus: (key: string | null) => void
   /**
    * 캔버스에서 누른 칸 그대로 (T-378b) — selection 은 목록 안 칸(slides.0.title)을 목록(slides)으로
    * 묶지만, 글자 스타일은 누른 그 글에 준다
@@ -261,6 +275,10 @@ export const useDesignStore = create<DesignState>()((set) => ({
   deleteRequest: null,
   requestDelete: (deleteRequest) => set({ deleteRequest }),
   openDialog: (dialog) => set({ dialog }),
+  textLinkReply: null,
+  replyTextLink: (href) => set((s) => ({ dialog: null, textLinkReply: { href, n: (s.textLinkReply?.n ?? 0) + 1 } })),
+  linkFocus: null,
+  setLinkFocus: (linkFocus) => set({ linkFocus }),
   exactField: null,
   select: (selection, from = 'tree', frame = null, exactField) =>
     set((s) =>

@@ -42,6 +42,9 @@ export type DesignMessageType =
   | 'slide'
   // 캔버스 → 관리자: 디자인 판 안에서 굴린 휠 (value = {dx, dy, x, y, zoom} JSON, T-405b) — 판 안은 스크롤이 없어 관리자가 판을 옮긴다
   | 'wheel'
+  // 글 일부 링크 (T-417c) — 캔버스 → 관리자: 서식 글을 고치다 ⌘K (value = {text, href} JSON),
+  // 관리자 → 캔버스: 고른 주소(value) · 빈 글자면 링크 빼기 · null 이면 그만두기
+  | 'textlink'
 
 export interface DesignMessage {
   source: typeof DESIGN_SOURCE
@@ -79,6 +82,7 @@ const TYPES: ReadonlySet<string> = new Set([
   'layout',
   'slide',
   'wheel',
+  'textlink',
 ])
 
 export const MAX_EDIT_VALUE = 20000

@@ -27,10 +27,16 @@ describe('sanitizeRichHtml', () => {
     expect(sanitizeRichHtml('<strong>a</strong><em>b</em>')).toBe('<b>a</b><i>b</i>')
   })
 
-  it('링크는 새 창 + noopener', () => {
+  it('다른 사이트 링크는 새 창 + noopener', () => {
     expect(sanitizeRichHtml('<a href="https://example.com">x</a>')).toBe(
       '<a href="https://example.com" target="_blank" rel="noopener noreferrer nofollow">x</a>',
     )
+  })
+
+  it('내 홈페이지 페이지 · 섹션 · 전화 링크는 그 자리에서 (T-417c)', () => {
+    expect(sanitizeRichHtml('<a href="page:about" target="_blank">x</a>')).toBe('<a href="page:about">x</a>')
+    expect(sanitizeRichHtml('<a href="#section-s1">x</a>')).toBe('<a href="#section-s1">x</a>')
+    expect(sanitizeRichHtml('<a href="tel:021234">x</a>')).toBe('<a href="tel:021234">x</a>')
   })
 
   it.each([
@@ -77,10 +83,20 @@ describe('sanitizeRichHtml', () => {
 })
 
 describe('isSafeHref', () => {
-  it.each(['https://a.com', 'http://a.com', 'tel:010', 'mailto:a@b.c', '/about', '#contact'])('허용: %s', (h) =>
+  it.each([
+    'https://a.com',
+    'http://a.com',
+    'tel:010',
+    'mailto:a@b.c',
+    '/about',
+    '#contact',
+    // 내 홈페이지 페이지 · 게시판 글 (T-417c)
+    'page:about',
+    'post:news:aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+  ])('허용: %s', (h) =>
     expect(isSafeHref(h)).toBe(true),
   )
-  it.each(['javascript:alert(1)', 'data:text/html,x', '//evil.example', 'vbscript:x'])('차단: %s', (h) =>
+  it.each(['javascript:alert(1)', 'data:text/html,x', '//evil.example', 'vbscript:x', 'page:', 'page:<x>'])('차단: %s', (h) =>
     expect(isSafeHref(h)).toBe(false),
   )
 })

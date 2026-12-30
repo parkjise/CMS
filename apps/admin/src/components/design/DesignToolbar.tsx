@@ -220,9 +220,15 @@ export function DesignToolbar({ page, version }: DesignToolbarProps) {
         <ToolbarPublish
           page={page}
           beforePublish={flush}
-          onIssue={(issue) =>
-            issue.section_id && select({ sectionId: issue.section_id, field: issue.field_key }, 'tree')
-          }
+          onIssue={(issue) => {
+            if (!issue.section_id) return
+            select({ sectionId: issue.section_id, field: issue.field_key }, 'tree')
+            // 링크 문제는 그 칸의 [모양] → [링크]로 (T-417c)
+            if (issue.field_key && /^LINK_/.test(issue.code)) {
+              useDesignStore.getState().setTab('design')
+              useDesignStore.getState().setLinkFocus(`${issue.section_id}:${issue.field_key}`)
+            }
+          }}
           onPreview={openPreview}
           undo={undo}
           between={zoomMenu}

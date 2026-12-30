@@ -37,6 +37,21 @@ class TestSanitize:
         assert f'href="{href}"' in sanitize_rich_text(f'<a href="{href}">x</a>')
 
     @pytest.mark.parametrize(
+        "href",
+        [
+            "page:about",
+            "post:news:aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+            "#section-s1",
+            "#consult",
+            "tel:021234",
+        ],
+    )
+    def test_site_links_open_in_place(self, href: str):
+        """글 일부 링크 (T-417c) — 내 홈페이지 링크는 새 창 없이"""
+        out = sanitize_rich_text(f'<a href="{href}" target="_blank">x</a>')
+        assert out == f'<a href="{href}">x</a>'
+
+    @pytest.mark.parametrize(
         "payload",
         [
             "<script>alert(1)</script>",

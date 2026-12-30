@@ -90,7 +90,8 @@ export function widgetPreview(
       text = raw
     }
   }
-  text = text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
+  // 줄바꿈 · 문단은 띄어 쓰고, 글 안 링크 · 굵게 같은 글자 사이 태그는 붙인다 (T-417c)
+  text = text.replace(/<(br|\/p|\/div|\/li)[^>]*>/gi, ' ').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim()
   return {
     preview: text.length > PREVIEW_MAX ? `${text.slice(0, PREVIEW_MAX)}…` : text,
     type: 'text',
