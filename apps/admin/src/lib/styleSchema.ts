@@ -29,7 +29,7 @@ export interface DeviceStyle {
   gapY?: number
   cardPad?: number
   cardBg?: string
-  listMode?: 'grid' | 'list'
+  listMode?: 'grid' | 'list' | 'slide'
   mediaPosition?: 'left' | 'right'
   mediaRatio?: '1:1' | '4:3' | '3:2' | '16:9' | '3:4'
   accent?: string
@@ -132,6 +132,7 @@ export const STYLE_FIELDS: StyleField[] = [
     appliesTo: GRID,
     options: [
       { value: 'grid', label: '격자' },
+      { value: 'slide', label: '슬라이드' },
       { value: 'list', label: '세로 목록' },
     ],
   },

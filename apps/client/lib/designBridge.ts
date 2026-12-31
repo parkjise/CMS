@@ -218,8 +218,33 @@ export function cardOf(el: Element | null): CardHit | null {
  * 판에서 누른 것 (T-411b) — 카드 안을 처음 누르면 카드 묶음, 묶음 · 다른 카드를 고른 채 누르면 그 카드 하나,
  * 그 카드를 고른 채(또는 그 카드 안 칸을 고른 채) 누르면 누른 칸. ⌘ · Ctrl 을 누르고 누르면 바로 칸.
  */
+/**
+ * 템플릿 원래 슬라이드 (T-411c) — `data-style-slider="auto arrows …"` 가 고칠 수 있는 넘기기 값.
+ * 카드 묶음처럼 처음 누르면 묶음(그 슬라이드 설정만), 묶음을 고른 채 누르면 칸.
+ */
+export function sliderOf(
+  el: Element | null,
+): { sectionId: string; el: Element; can: string[]; off: string[] } | null {
+  const slider = el?.closest('[data-style-slider]')
+  if (!slider) return null
+  // 슬라이드 안 카드 묶음 목록이 더 가까우면 그쪽
+  const grid = el?.closest('[data-style-grid]')
+  if (grid && slider.contains(grid)) return null
+  const section = resolveTarget(slider)
+  if (!section?.sectionId) return null
+  const keys = (name: string) => (slider.getAttribute(name) ?? '').split(/\s+/).filter((x) => SLIDER_KEYS.has(x))
+  // data-slider-off = 템플릿 처음 값이 꺼진 것 (둘러보기는 끝나면 처음으로가 꺼져 있다)
+  return { sectionId: section.sectionId, el: slider, can: keys('data-style-slider'), off: keys('data-slider-off') }
+}
+const SLIDER_KEYS = new Set(['auto', 'arrows', 'dots', 'loop', 'drag'])
+
 export function pickTarget(el: Element | null, selected: DesignTarget | null, deep = false): DesignTarget | null {
   const plain = resolveTarget(el)
+  const slider = deep ? null : sliderOf(el)
+  if (slider) {
+    const already = selected?.sectionId === slider.sectionId && (selected.field === CARDS_FIELD || !!selected.field)
+    return already ? plain : { sectionId: slider.sectionId, field: CARDS_FIELD }
+  }
   const card = deep ? null : cardOf(el)
   if (!card) return plain
   const same = selected?.sectionId === card.sectionId
@@ -243,7 +268,11 @@ export function targetElements(doc: Document, target: DesignTarget): Element[] {
     const grids = targetElements(doc, { sectionId: target.sectionId, field: null }).flatMap((root) =>
       root.matches('[data-style-grid]') ? [root] : Array.from(root.querySelectorAll('[data-style-grid]')),
     )
-    if (cardPick === 'all') return grids
+    // 템플릿 원래 슬라이드 (T-411c) 도 묶음으로
+    const sliders = targetElements(doc, { sectionId: target.sectionId, field: null }).flatMap((root) =>
+      root.matches('[data-style-slider]') ? [root] : Array.from(root.querySelectorAll('[data-style-slider]')),
+    )
+    if (cardPick === 'all') return [...grids, ...sliders]
     return grids.map((g) => g.children[cardPick]).filter((x): x is Element => !!x)
   }
   if (target.field) {
@@ -555,6 +584,7 @@ export function safeCanvasPath(value: string | null | undefined): string | null 
 export function targetKindLabel(el: Element | null, field: string | null): string {
   if (!field) return '섹션'
   const card = parseCardField(field)
+  if (card === 'all' && el?.hasAttribute('data-style-slider')) return '템플릿 슬라이드'
   if (card === 'all') return `카드 묶음 · ${el?.children.length ?? 0}개`
   if (card !== null) return `카드 ${card + 1} · 이 카드만`
   if (!el) return '요소'

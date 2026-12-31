@@ -8,7 +8,17 @@ import {
   effectiveValue,
   setStyleValue,
 } from '@/lib/styleSchema'
-import { type CardStyle, resetCards, setCard, setCards } from '@/lib/cardGroup'
+import {
+  type CardSlide,
+  type CardStyle,
+  type NativeSlider,
+  SLIDE_AUTO_MAX,
+  SLIDE_DEFAULT,
+  type SliderKey,
+  resetCards,
+  setCard,
+  setCards,
+} from '@/lib/cardGroup'
 import { readAnim, fxName } from '@/lib/fieldAnim'
 import { useDesignStore } from '@/stores/designStore'
 import { AnimDialog } from './AnimSec'
@@ -96,6 +106,9 @@ function GroupPanel({
       `${device}.${key}`,
       `${section.label} · ${DEVICE_LABEL[device]} 카드 ${what}`
     )
+  const native = useDesignStore((s) => s.nativeSlider)
+  if (native)
+    return <NativePanel section={section} native={native} style={style} onChange={onChange} />
   const mode = value('listMode') ?? 'grid'
   const cards = style.cards ?? {}
   const anim = readAnim(cards.anim)
@@ -110,11 +123,18 @@ function GroupPanel({
           value={mode}
           options={[
             ['grid', '격자'],
+            ['slide', '슬라이드'],
             ['list', '세로 목록'],
           ]}
-          onPick={(v) => set('listMode', v === 'list' ? 'list' : 'grid', '배치')}
+          onPick={(v) => set('listMode', v === 'list' || v === 'slide' ? v : 'grid', '배치')}
         />
+        {mode === 'slide' && (
+          <p className="fg-note">
+            판에서는 넘어가지 않아요. 카드를 고르면 그 카드로 넘겨 보여요. 실제 넘김은 [미리보기].
+          </p>
+        )}
       </Sec>
+      {mode === 'slide' && <SlideSec section={section} style={style} onChange={onChange} />}
       <Sec title="개수 · 칸 수">
         <div className="fg-lb">
           보이는 카드 수
@@ -135,10 +155,10 @@ function GroupPanel({
             전체 {total}개
           </span>
         </div>
-        {mode === 'grid' && (
+        {mode !== 'list' && (
           <>
             <div className="fg-lb" style={{ marginTop: 8 }}>
-              한 줄에 몇 개
+              {mode === 'slide' ? '한 번에 보일 수' : '한 줄에 몇 개'}
             </div>
             <div className="fg-row">
               <NumIn
@@ -174,12 +194,14 @@ function GroupPanel({
           max={80}
           onChange={(v) => set('gap', v, '사이 간격')}
         />
-        <Range
-          label="줄 사이 (세로)"
-          value={value('gapY')}
-          max={80}
-          onChange={(v) => set('gapY', v, '줄 사이')}
-        />
+        {mode !== 'slide' && (
+          <Range
+            label="줄 사이 (세로)"
+            value={value('gapY')}
+            max={80}
+            onChange={(v) => set('gapY', v, '줄 사이')}
+          />
+        )}
         <Range
           label="카드 안 여백"
           value={value('cardPad')}
@@ -389,6 +411,149 @@ function OnePanel({
           홈페이지에서만 숨겨요. 내용은 그대로 남아요 — 지우려면 [내용] 탭에서 지워요.
         </p>
       </Sec>
+    </div>
+  )
+}
+
+/** 넘기기 값 — 저장한 값, 없으면 처음 값 (템플릿 원래 슬라이드는 템플릿 처음 값) */
+function slideOf(style: SectionStyle, off: SliderKey[] = []): CardSlide {
+  const base = { ...SLIDE_DEFAULT }
+  for (const k of off) if (k !== 'auto') base[k] = false
+  return { ...base, ...style.cards?.slide }
+}
+
+const SLIDE_LABEL: Record<SliderKey | 'fx', string> = {
+  fx: '넘기기 효과',
+  auto: '저절로 넘기기',
+  arrows: '화살표',
+  dots: '몇 번째인지 점',
+  loop: '끝나면 처음으로',
+  drag: '손으로 끌어 넘기기',
+}
+
+/** 슬라이드 설정 (T-411c) — 카드 묶음 슬라이드 · 템플릿 원래 슬라이드 (`can` 에 있는 것만) */
+function SlideSec({
+  section,
+  style,
+  onChange,
+  can,
+  off,
+}: {
+  section: DraftSection
+  style: SectionStyle
+  onChange: StyleChange
+  can?: SliderKey[]
+  off?: SliderKey[]
+}) {
+  const cur = slideOf(style, off)
+  const has = (k: SliderKey | 'fx') => (k === 'fx' ? !can : !can || can.includes(k))
+  const put = (patch: Partial<CardSlide>, what: string) =>
+    onChange(
+      setCards(style, { slide: { ...cur, ...patch } }),
+      'cards.slide',
+      `${section.label} · 슬라이드 ${what}`
+    )
+  return (
+    <Sec title="슬라이드">
+      {has('fx') && (
+        <>
+          <Seg
+            label={SLIDE_LABEL.fx}
+            value={cur.fx}
+            options={[
+              ['slide', '옆으로 밀기'],
+              ['fade', '서서히'],
+            ]}
+            onPick={(v) =>
+              put({ fx: v === 'fade' ? 'fade' : 'slide' }, v === 'fade' ? '서서히' : '옆으로 밀기')
+            }
+          />
+          {cur.fx === 'fade' && <p className="fg-note">서서히는 한 번에 한 장씩 보여요.</p>}
+        </>
+      )}
+      {has('auto') && (
+        <>
+          <Tog
+            label={SLIDE_LABEL.auto}
+            on={cur.auto > 0}
+            onToggle={() =>
+              put(
+                { auto: cur.auto > 0 ? 0 : 5 },
+                cur.auto > 0 ? '저절로 넘기기 끄기' : '저절로 넘기기'
+              )
+            }
+          />
+          {cur.auto > 0 && (
+            <div className="fg-row">
+              <NumIn
+                label="몇 초마다"
+                unit="초"
+                value={cur.auto}
+                min={1}
+                max={SLIDE_AUTO_MAX}
+                onChange={(v) => v !== undefined && put({ auto: v }, `${v}초마다`)}
+              />
+              <span className="fg-note" style={{ alignSelf: 'center' }}>
+                마우스를 올리면 멈춰요
+              </span>
+            </div>
+          )}
+        </>
+      )}
+      {(['arrows', 'dots', 'loop', 'drag'] as const).filter(has).map((k) => (
+        <Tog
+          key={k}
+          label={SLIDE_LABEL[k]}
+          on={cur[k]}
+          onToggle={() => put({ [k]: !cur[k] }, `${SLIDE_LABEL[k]} ${cur[k] ? '끄기' : '켜기'}`)}
+        />
+      ))}
+    </Sec>
+  )
+}
+
+/** 템플릿 원래 슬라이드 (T-411c) — 루마 둘러보기 · 의료진처럼 템플릿이 넘기는 블록은 그 설정만 */
+function NativePanel({
+  section,
+  native,
+  style,
+  onChange,
+}: {
+  section: DraftSection
+  native: NativeSlider
+  style: SectionStyle
+  onChange: StyleChange
+}) {
+  return (
+    <div className="fg-panel -mx-4 -mt-4" data-testid="slider-design">
+      <Top title="템플릿 슬라이드" sub={`${section.label} · 넘기기 설정`} />
+      <p className="fg-note px-4 pt-2">
+        템플릿이 원래 넘기는 블록이라 넘기기 설정만 바꿀 수 있어요. 글 · 사진은 판에서 한 번 더 눌러
+        골라요.
+      </p>
+      <SlideSec
+        section={section}
+        style={style}
+        onChange={onChange}
+        can={native.can}
+        off={native.off}
+      />
+      <div className="fg-sec">
+        <button
+          type="button"
+          className="fg-btn"
+          onClick={() =>
+            onChange(
+              setCards(style, { slide: undefined }),
+              'cards.slide',
+              `${section.label} · 슬라이드 템플릿 처음대로`
+            )
+          }
+        >
+          {I.reset}
+          <span>템플릿 처음대로</span>
+        </button>
+      </div>
     </div>
   )
 }

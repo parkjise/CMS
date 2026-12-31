@@ -2,7 +2,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { CardsPanel } from '@/components/design/CardsPanel'
-import { CARDS_FIELD, parseCardField, resetCards, setCard, setCards } from '@/lib/cardGroup'
+import {
+  CARDS_FIELD,
+  parseCardField,
+  parseNativeSlider,
+  resetCards,
+  setCard,
+  setCards,
+} from '@/lib/cardGroup'
 import type { DraftSection } from '@/hooks/usePageDraft'
 import type { SectionStyle } from '@/lib/styleSchema'
 import { useDesignStore } from '@/stores/designStore'
@@ -144,5 +151,67 @@ describe('카드 묶음 패널 (T-411b)', () => {
       'card.1',
       '숫자로 보는 회사 · 카드 2 테두리'
     )
+  })
+})
+
+describe('카드 슬라이드 (T-411c)', () => {
+  afterEach(() => useDesignStore.getState().reset())
+
+  it('배치 슬라이드 → 한 번에 보일 수 · 넘기기 설정, 줄 사이는 숨김', async () => {
+    const onChange = setup('all', { pc: { listMode: 'slide', columns: 2 } })
+    expect(screen.getByText('한 번에 보일 수')).toBeInTheDocument()
+    expect(screen.queryByLabelText('줄 사이 (세로) 막대')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: '서서히' }))
+    expect(onChange).toHaveBeenLastCalledWith(
+      {
+        pc: { listMode: 'slide', columns: 2 },
+        cards: { slide: { fx: 'fade', auto: 0, arrows: true, dots: true, loop: true, drag: true } },
+      },
+      'cards.slide',
+      '숫자로 보는 회사 · 슬라이드 서서히'
+    )
+    await userEvent.click(screen.getByRole('button', { name: '저절로 넘기기' }))
+    expect(onChange.mock.calls.at(-1)![0].cards.slide.auto).toBe(5)
+    await userEvent.click(screen.getByRole('button', { name: '끝나면 처음으로' }))
+    expect(onChange.mock.calls.at(-1)![0].cards.slide.loop).toBe(false)
+  })
+
+  it('격자에서 슬라이드로 바꾸기 · 슬라이드 값만 있어도 남는다', async () => {
+    const onChange = setup('all', {})
+    await userEvent.click(screen.getByRole('button', { name: '슬라이드' }))
+    expect(onChange).toHaveBeenLastCalledWith(
+      { pc: { listMode: 'slide' } },
+      'pc.listMode',
+      expect.any(String)
+    )
+    expect(
+      setCards(
+        {},
+        { slide: { fx: 'slide', auto: 3, arrows: true, dots: true, loop: true, drag: true } }
+      ).cards?.slide?.auto
+    ).toBe(3)
+  })
+
+  it('템플릿 원래 슬라이드 — 고칠 수 있는 것만, 처음 값은 템플릿대로', async () => {
+    expect(parseNativeSlider('slider:auto arrows loop;off:loop')).toEqual({
+      can: ['auto', 'arrows', 'loop'],
+      off: ['loop'],
+    })
+    expect(parseNativeSlider('엉뚱')).toBeNull()
+    useDesignStore.getState().setNativeSlider({ can: ['auto', 'arrows', 'loop'], off: ['loop'] })
+    const onChange = setup('all', {})
+    expect(screen.getByTestId('slider-design')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '서서히' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '몇 번째인지 점' })).toBeNull()
+    expect(screen.queryByText('보이는 카드 수')).toBeNull()
+    expect(screen.getByRole('button', { name: '끝나면 처음으로' })).toHaveAttribute(
+      'aria-pressed',
+      'false'
+    )
+    await userEvent.click(screen.getByRole('button', { name: '화살표' }))
+    expect(onChange.mock.calls.at(-1)![0].cards.slide).toMatchObject({ arrows: false, loop: false })
+    // 다른 것을 고르면 풀린다
+    useDesignStore.getState().select({ sectionId: SID, field: 'title' }, 'canvas', 'pc', 'title')
+    expect(useDesignStore.getState().nativeSlider).toBeNull()
   })
 })

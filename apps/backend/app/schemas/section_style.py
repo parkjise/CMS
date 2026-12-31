@@ -103,7 +103,8 @@ class DeviceStyle(BaseModel):
     gapY: int | None = Field(None, ge=0, le=80)
     cardPad: int | None = Field(None, ge=0, le=64)
     cardBg: str | None = None
-    listMode: Literal["grid", "list"] | None = None
+    # 슬라이드(T-411c) — 한 번에 보일 수는 columns
+    listMode: Literal["grid", "list", "slide"] | None = None
     # 사진 + 글 배치
     mediaPosition: Literal["left", "right"] | None = None
     mediaRatio: Literal["1:1", "4:3", "3:2", "16:9", "3:4"] | None = None
@@ -461,8 +462,31 @@ CARD_MAX = 50
 CARD_GAP = (40, 400)
 
 
+SLIDE_AUTO_MAX = 15
+
+
+class CardSlide(BaseModel):
+    """카드 묶음 슬라이드 — 넘기기 · 표시 (T-411c).
+
+    템플릿 원래 슬라이드도 이 값만 쓴다.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    # 옆으로 밀기 · 서서히(한 번에 하나)
+    fx: Literal["slide", "fade"] = "slide"
+    # 저절로 넘기기 — 몇 초마다, 0 은 끔
+    auto: int = Field(0, ge=0, le=SLIDE_AUTO_MAX)
+    arrows: bool = True
+    dots: bool = True
+    # 끝나면 처음으로
+    loop: bool = True
+    # 손 · 마우스로 끌어 넘기기
+    drag: bool = True
+
+
 class CardsStyle(BaseModel):
-    """카드 묶음 전체 — 마우스 올렸을 때 · 차례로 나타나기 (T-411)."""
+    """카드 묶음 전체 — 마우스 올렸을 때 · 차례로 나타나기 · 슬라이드 (T-411)."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -471,6 +495,7 @@ class CardsStyle(BaseModel):
     # 카드마다 차례로 — 한 장씩 gap(ms) 만큼 늦게
     stagger: bool = True
     gap: int = Field(120, ge=CARD_GAP[0], le=CARD_GAP[1])
+    slide: CardSlide | None = None
 
     @field_validator("anim")
     @classmethod
@@ -487,6 +512,8 @@ class CardsStyle(BaseModel):
             out["anim"] = self.anim.stored()
             out["stagger"] = self.stagger
             out["gap"] = self.gap
+        if self.slide:
+            out["slide"] = self.slide.model_dump()
         return out
 
 

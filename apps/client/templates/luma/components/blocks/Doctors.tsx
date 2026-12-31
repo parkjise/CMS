@@ -2,6 +2,7 @@ import { Fragment } from 'react'
 import type { CodeSectionProps } from '../../../shared/contracts'
 import { blockParts } from '../../../shared/blockParts'
 import { DoctorSlider } from './DoctorSlider'
+import { sectionSlide } from '@/lib/cardSlide'
 import { EditSwitch } from '../EditSwitch'
 import { blockLook, lookClass } from '../../../shared/looks'
 import { lumaLooks } from '../../looks'
@@ -84,6 +85,7 @@ export function Doctors({ reservationHref, ...props }: Props) {
             names={doctors.map((d) => d.name ?? '')}
             slides={slides}
             note={text('note', 'p', 'luma-note', { maxLength: 120 })}
+            slide={sectionSlide(section.style)}
           />
         ) : (
           // 카드 3칸 · 좌우 번갈아 줄 (T-387c) — 넘기지 않고 모두 펼친다

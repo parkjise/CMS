@@ -315,6 +315,71 @@ body.edit-mode .section-controls:focus-within {
 /* 애니메이션 표시는 안쪽 요소로 물려 내려가지 않게 (T-409b — 블록 전체 효과가 안의 글 · 사진에 붙지 않게) */
 @property --cms-anim { syntax: '*'; inherits: false; }
 @property --cms-hover { syntax: '*'; inherits: false; }
+/* 카드 묶음 슬라이드 (T-411c) — 표시는 목록에만 (안쪽 목록이 물려받지 않게) */
+@property --cms-slide { syntax: '*'; inherits: false; }
+@property --cms-per { syntax: '*'; inherits: false; }
+@property --cms-slide-set { syntax: '*'; inherits: false; }
+[data-style-grid].cms-slide-fade {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  overflow: hidden !important;
+  scroll-snap-type: none !important;
+}
+[data-style-grid].cms-slide-fade > * {
+  grid-area: 1 / 1;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.6s ease, visibility 0s linear 0.6s;
+}
+[data-style-grid].cms-slide-fade > .cms-slide-cur {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.6s ease;
+}
+[data-style-grid].cms-slide-nodrag {
+  overflow-x: hidden !important;
+  touch-action: pan-y;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-style-grid].cms-slide-fade > * { transition: none; }
+}
+.cms-slide-ui {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 20px;
+}
+.cms-slide-ui[hidden] { display: none; }
+.cms-slide-ui__arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  opacity: 0.8;
+  cursor: pointer;
+}
+.cms-slide-ui__arrow:disabled { opacity: 0.25; cursor: default; }
+.cms-slide-ui__arrow:focus-visible,
+.cms-slide-ui__dot:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.cms-slide-ui__dots { display: flex; gap: 8px; }
+.cms-slide-ui__dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.3;
+  cursor: pointer;
+  transition: width 0.2s ease, opacity 0.2s ease;
+}
+.cms-slide-ui__dot[aria-current] { width: 22px; opacity: 0.9; }
 
 /* 애니메이션 (T-409) — 나타날 때 10가지. 칸에 다는 규칙은 lib/fieldAnim.ts (html.cms-anim-on 일 때만).
    투명도는 filter 로 — 요소 투명도(opacity) · 옮긴 거리(translate)와 겹치지 않게. --cms-d 는 거리 (짧게 0.5 · 길게 1.8) */

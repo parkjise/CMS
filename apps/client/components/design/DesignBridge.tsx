@@ -1,6 +1,7 @@
 'use client'
 
 import { AnimBadges } from './AnimBadges'
+import { SLIDE_SHOW_EVENT } from '@/lib/cardSlide'
 import { CardOutlines } from './CardOutlines'
 import { CANVAS_ATTR, HOVER_ON } from '@/lib/fieldHover'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -46,6 +47,9 @@ import {
   targetKindLabel,
   pickTarget,
   CARDS_FIELD,
+  cardOf,
+  parseCardField,
+  sliderOf,
   sameTarget,
   targetElements,
   unionBox,
@@ -193,7 +197,16 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
       }
       setLockedPick(null)
       setSelected(target)
-      post(designMessage('select', target?.sectionId ?? null, target?.field ?? null))
+      // 템플릿 원래 슬라이드(T-411c)면 고칠 수 있는 넘기기 값을 같이 알려 준다
+      const slider = target?.field === CARDS_FIELD ? sliderOf(e.target as Element | null) : null
+      post(
+        designMessage(
+          'select',
+          target?.sectionId ?? null,
+          target?.field ?? null,
+          slider ? { value: `slider:${slider.can.join(' ')};off:${slider.off.join(' ')}` } : undefined,
+        ),
+      )
     }
     // Shift 로 누를 때 브라우저가 그 사이 글자를 긁어 고르지 않게 (T-408a)
     const noShiftSelect = (e: MouseEvent) => {
@@ -485,6 +498,16 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
       window.removeEventListener('message', onMessage)
     }
   }, [framed, selected])
+
+  // 슬라이드 목록(T-411c)의 카드 · 카드 안 칸을 고르면 그 카드가 보이게 넘긴다
+  useEffect(() => {
+    if (!selected?.field) return
+    const card = parseCardField(selected.field)
+    const el = typeof card === 'number' ? null : targetElements(document, selected)[0]
+    const index = typeof card === 'number' ? card : el ? cardOf(el)?.index : undefined
+    if (index === undefined) return
+    document.dispatchEvent(new CustomEvent(SLIDE_SHOW_EVENT, { detail: { sectionId: selected.sectionId, index } }))
+  }, [selected])
 
   if (!framed) return null
   return (

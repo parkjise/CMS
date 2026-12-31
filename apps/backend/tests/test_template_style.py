@@ -229,17 +229,30 @@ class TestRules:
         """카드 묶음 (T-411) — 같은 종류 블록이면 옮기고, 아니면 안내"""
         style = {
             "pc": {"columns": 3, "gapY": 24, "cardPad": 16, "listMode": "grid"},
-            "cards": {"hover": {"lift": 6, "scale": 102, "shadow": True, "darken": 8}},
+            # 슬라이드 (T-411c) 도 같은 블록이면 옮긴다
+            "mobile": {"listMode": "slide"},
+            "cards": {
+                "hover": {"lift": 6, "scale": 102, "shadow": True, "darken": 8},
+                "slide": {
+                    "fx": "slide",
+                    "auto": 4,
+                    "arrows": True,
+                    "dots": True,
+                    "loop": True,
+                    "drag": False,
+                },
+            },
             "card": {"1": {"hidden": True}},
         }
         out, dropped = template_style.compute(style, "SERVICES", "SERVICES")
         assert out == style
         assert dropped == []
-        assert template_style.value_count(style) == 6
+        assert template_style.value_count(style) == 8
         out, dropped = template_style.compute(style, "SERVICES", "INTRO_TEXT")
         assert out == {}
         assert {(d["device"], d["reason"]) for d in dropped} == {
             ("pc", "shape"),
+            ("mobile", "shape"),
             ("cards", "cards"),
             ("card", "cards"),
         }

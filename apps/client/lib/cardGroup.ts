@@ -10,6 +10,7 @@
  */
 import { type EnterAnim, enterRuleCss, readAnim } from '@/lib/fieldAnim'
 import { hoverDecl, readHover } from '@/lib/fieldHover'
+import { readSlide, slideMark } from '@/lib/cardSlide'
 
 /** 차례로 늦게 시작하는 카드 수 — 목록 보일 개수 한도(24)와 같다 */
 export const CARD_STAGGER_MAX = 24
@@ -39,6 +40,14 @@ export function cardsCss(cards: unknown, card: unknown, root: string): string {
         `@media (prefers-reduced-motion:reduce){${g} > *{transition:none !important}}`,
         `html[data-design-canvas] ${g} > .cms-hover-on{${decl}}`
       )
+    }
+    // 슬라이드 넘기기 (T-411c) — 목록이 슬라이드인 기기에서 lib/cardSlide 가 읽는다
+    const slide = readSlide(c.slide)
+    if (slide) {
+      parts.push(`${g}{--cms-slide-set:${slideMark(slide)}}`)
+      // 템플릿 원래 슬라이드 — 화살표 · 진행 표시 끄기는 판에서도 바로
+      if (!slide.arrows) parts.push(`${root} [data-slider-arrows]{display:none !important}`)
+      if (!slide.dots) parts.push(`${root} [data-slider-dots]{display:none !important}`)
     }
     const anim = readAnim(c.anim)
     if (anim?.kind === 'enter') {
