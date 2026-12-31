@@ -251,6 +251,32 @@ export function scrollFrame(a: ScrollAnim, p: number, k: number, travel: number)
 export const scrollProgress = (top: number, height: number, viewport: number): number =>
   (viewport - top) / Math.max(1, viewport + height)
 
+/**
+ * 이 요소에 직접 단 표시 — CSS 변수는 안쪽 요소로 물려 내려가서(블록 전체 "*" 면 안의 글 · 사진 모두),
+ * 부모와 같은 값이면 물려받은 것으로 본다. 물려받지 않게 등록(globals.css @property)한 브라우저에서는
+ * 값이 부모에서 내려오지 않으니 그대로 쓴다
+ */
+export function ownAnimMark(el: Element): string {
+  const view = el.ownerDocument.defaultView
+  if (!view) return ''
+  const own = view.getComputedStyle(el).getPropertyValue('--cms-anim').trim()
+  if (!own) return ''
+  const parent = el.parentElement
+  if (
+    parent &&
+    !inheritsOff(view) &&
+    view.getComputedStyle(parent).getPropertyValue('--cms-anim').trim() === own
+  )
+    return ''
+  return own
+}
+
+/** @property 를 아는 브라우저 — globals.css 등록으로 값이 물려 내려가지 않는다 */
+const inheritsOff = (view: Window): boolean => {
+  const css = (view as Window & { CSS?: { registerProperty?: unknown } }).CSS
+  return typeof css?.registerProperty === 'function'
+}
+
 export interface LayoutRect {
   left: number
   top: number
@@ -269,8 +295,7 @@ export function layoutRect(el: Element): LayoutRect {
   const view = el.ownerDocument.defaultView
   if (!view || !(el instanceof view.HTMLElement)) return plain
   const cs = view.getComputedStyle(el)
-  if (!cs.getPropertyValue('--cms-anim').trim() || !cs.transform || cs.transform === 'none')
-    return plain
+  if (!ownAnimMark(el) || !cs.transform || cs.transform === 'none') return plain
   let tx = 0
   let ty = 0
   try {
