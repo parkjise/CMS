@@ -1,6 +1,7 @@
 'use client'
 
 import { AnimBadges } from './AnimBadges'
+import { CardOutlines } from './CardOutlines'
 import { CANVAS_ATTR, HOVER_ON } from '@/lib/fieldHover'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -40,10 +41,11 @@ import {
   parentOrigin,
   pickAdminOrigin,
   parseDesignMessage,
-  resolveTarget,
   reviewIdsOf,
   safeCanvasPath,
   targetKindLabel,
+  pickTarget,
+  CARDS_FIELD,
   sameTarget,
   targetElements,
   unionBox,
@@ -72,6 +74,9 @@ const boxOf = (target: DesignTarget | null): Box | null =>
 export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBLIC_ADMIN_URL }: Props) {
   const [hover, setHover] = useState<DesignTarget | null>(null)
   const [selected, setSelected] = useState<DesignTarget | null>(null)
+  // 누를 때 지금 고른 것 (카드 묶음 → 카드 하나, T-411b) — 이벤트 처리기는 한 번만 단다
+  const selectedRef = useRef<DesignTarget | null>(null)
+  selectedRef.current = selected
   const [boxes, setBoxes] = useState<{
     hover: Box | null
     selected: Box | null
@@ -179,7 +184,8 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
         post(designMessage('locked', null, null, { value: area.kind }))
         return
       }
-      const target = resolveTarget(e.target as Element | null)
+      // 카드 안은 묶음 → 카드 하나 → 칸 차례로 (T-411b), ⌘ · Ctrl 은 바로 칸
+      const target = pickTarget(e.target as Element | null, selectedRef.current, e.metaKey || e.ctrlKey)
       // Shift — 고른 것에 더하거나 빼기 (T-408a). 무엇을 고를지는 관리자가 정해 'multi' 로 알려 준다
       if (e.shiftKey && target?.field) {
         post(designMessage('multi', target.sectionId, target.field))
@@ -202,7 +208,7 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
     const onOver = (e: MouseEvent) => {
       const el = e.target as Element | null
       if (el?.closest?.('[data-design-insert]')) return
-      setHover(resolveTarget(el))
+      setHover(pickTarget(el, selectedRef.current, (e as MouseEvent).metaKey || (e as MouseEvent).ctrlKey))
       const area = lockedAreaOf(el)
       const r = area?.el.getBoundingClientRect()
       setLocked(area && r ? { kind: area.kind, box: { top: r.top, left: r.left, width: r.width, height: r.height } } : null)
@@ -295,7 +301,9 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
       if (msg?.type === 'hoverView') {
         for (const el of Array.from(document.querySelectorAll(`.${HOVER_ON}`))) el.classList.remove(HOVER_ON)
         if (msg.sectionId && msg.field) {
-          for (const el of targetElements(document, { sectionId: msg.sectionId, field: msg.field })) el.classList.add(HOVER_ON)
+          const els = targetElements(document, { sectionId: msg.sectionId, field: msg.field })
+          // 카드 묶음(T-411b)이면 목록 안 카드마다
+          for (const el of msg.field === CARDS_FIELD ? els.flatMap((g) => Array.from(g.children)) : els) el.classList.add(HOVER_ON)
         }
         return
       }
@@ -485,6 +493,8 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
       <style>{BOARD_LINK_CSS}</style>
       {/* 애니메이션 표시 (T-409b) — 판에서는 움직이지 않고 ✦ · ↕ 만 */}
       <AnimBadges zoom={zoom} />
+      {/* 카드 묶음 · 카드 하나 (T-411b) — 다른 카드에 점선 */}
+      {!multi && <CardOutlines selected={selected} zoom={zoom} />}
       {boxes.review.map((box, i) => (
         <ReviewOutline key={i} box={box} />
       ))}

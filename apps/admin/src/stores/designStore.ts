@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { FloatingKey } from '@cms/types'
 import { type DesignSelection, PAGE_SELECTION } from '@/lib/designTree'
+import { parseCardField } from '@/lib/cardGroup'
 import type { BoardLayout } from '@/lib/boardLayout'
 
 export type DesignDevice = 'pc' | 'tablet' | 'mobile'
@@ -234,6 +235,10 @@ const NO_MULTI: string[] = []
 /** 한 번에 고를 수 있는 칸 수 — 캔버스가 받는 수와 같다 */
 export const MAX_MULTI = 50
 
+/** 카드 묶음 · 카드 하나를 골랐나 (T-411b) — 섹션 선택 + '@cards' · '@card.N' */
+const isCardPick = (selection: DesignSelection, exactField: string | null | undefined): boolean =>
+  !!exactField && !selection.field && !!selection.sectionId && parseCardField(exactField) !== null
+
 export const useDesignStore = create<DesignState>()((set, get) => ({
   selection: PAGE_SELECTION,
   floatingTarget: null,
@@ -345,10 +350,15 @@ export const useDesignStore = create<DesignState>()((set, get) => ({
             ...(s.multi.length ? { multi: NO_MULTI } : {}),
             selectedFrom: from,
             selectedFrame: frame,
-            // 목록 안 그 칸일 때만 — 나머지는 고른 칸 그대로
-            exactField:
-              exactField && selection.field && exactField.startsWith(`${selection.field}.`) ? exactField : selection.field,
+            // 목록 안 그 칸일 때만 — 나머지는 고른 칸 그대로. 카드 묶음 · 카드 하나(T-411b)는 '@cards' · '@card.N'
+            exactField: isCardPick(selection, exactField)
+              ? (exactField as string)
+              : exactField && selection.field && exactField.startsWith(`${selection.field}.`)
+                ? exactField
+                : selection.field,
             ...viewFor(selection),
+            // 카드는 내용이 없어 디자인 탭으로
+            ...(isCardPick(selection, exactField) ? { tab: 'design' as const } : {}),
           }
     ),
   setDevice: (device) => set({ device }),

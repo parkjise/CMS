@@ -1,4 +1,5 @@
 import { SAVED_DRAFT } from '@/lib/publishStatus'
+import { parseCardField } from '@/lib/cardGroup'
 import { ReviewBox } from '@/components/design/ReviewNotice'
 import type { FloatingKey } from '@cms/types'
 import { FloatingInspector } from '@/components/design/FloatingInspector'
@@ -67,6 +68,8 @@ export function InspectorPanel({ page, sections }: InspectorPanelProps) {
   const floatingTarget = useDesignStore((s) => s.floatingTarget)
   // 요소 하나를 골랐으면 디자인 탭은 그 요소 칸만 (T-406b)
   const element = useSelectedElement(section)
+  // 카드 묶음 · 카드 하나(T-411b)를 고르면 블록 모양 고르기는 숨긴다
+  const cardPicked = parseCardField(useDesignStore((st) => st.exactField)) !== null
 
   // 떠 있는 요소를 골랐으면 그 설정 (T-380c)
   if (floatingTarget) {
@@ -165,7 +168,7 @@ export function InspectorPanel({ page, sections }: InspectorPanelProps) {
                 )}
                 {tab === 'design' && (
                   <div className="space-y-4">
-                    {isCodeTemplate && !element && (
+                    {isCodeTemplate && !element && !cardPicked && (
                       <LookPicker key={`look-${section.id}`} pageId={page.id} section={section} />
                     )}
                     <StyleControls

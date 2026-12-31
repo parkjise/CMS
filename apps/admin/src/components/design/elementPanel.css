@@ -135,3 +135,7 @@
 @keyframes fg-s-slide { from { translate: calc(-40px * var(--amt, 1)) 0; } to { translate: calc(40px * var(--amt, 1)) 0; } }
 @keyframes fg-s-rotate { from { rotate: calc(-12deg * var(--amt, 1)); } to { rotate: calc(12deg * var(--amt, 1)); } }
 @keyframes fg-s-stick { 0%, 100% { translate: 0 0; } 40%, 60% { translate: 0 70px; } }
+
+/* 카드 묶음 미리보기 (T-411b) — 카드 3장 나란히 */
+.fg-anim .smpMany { display: flex; gap: 10px; align-items: center; justify-content: center; }
+.fg-anim .smpMany .smp { font-size: 12px; padding: 10px 12px; }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect } from 'react'
+import { parseCardField } from '@/lib/cardGroup'
 import { useCanEdit } from '@/hooks/useCanEdit'
 import { useDesignSession } from '@/hooks/useDesignSession'
 import type { DraftSection } from '@/hooks/usePageDraft'
@@ -173,7 +174,8 @@ export function useDesignKeyboard(pageId: string, pageKey: string, sections: Dra
           { reload: false },
         )
       }
-      if (command === 'delete' && section && !selection.field) {
+      // 카드 묶음 · 카드 하나(T-411b)를 고른 채 지우기는 블록을 지우지 않는다
+      if (command === 'delete' && section && !selection.field && parseCardField(exactField) === null) {
         const l = limits.data
         const deletable =
           l?.can_delete && (!l.deletable_types || l.deletable_types.includes(section.section_type))

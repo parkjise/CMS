@@ -120,15 +120,34 @@ interface AnimDialogProps {
   image?: string | null
   current: ElementAnim | null
   onClose: () => void
-  onApply: (anim: ElementAnim | null) => void
+  onApply: (anim: ElementAnim | null, many?: ManyAnim) => void
+  /** 카드 묶음(T-411b) — 나타날 때만, 카드마다 차례로 · 한 장씩 늦게 */
+  many?: ManyAnim
+}
+
+export interface ManyAnim {
+  stagger: boolean
+  gap: number
 }
 
 /**
  * 애니메이션 설정 창 (목업 openAnim) — 왼쪽 효과 목록, 오른쪽 큰 미리보기 · 설정.
  * 효과에 마우스만 올려도 미리보기가 그 효과로 움직인다. [다시 보기] 로 다시.
  */
-export function AnimDialog({ name, sample, image, current, onClose, onApply }: AnimDialogProps) {
-  const [d, setD] = useState<Draft>(() => draftOf(current))
+export function AnimDialog({
+  name,
+  sample,
+  image,
+  current,
+  onClose,
+  onApply,
+  many,
+}: AnimDialogProps) {
+  const [d, setD] = useState<Draft>(() => ({
+    ...draftOf(current),
+    ...(many ? { kind: 'enter' as const } : {}),
+  }))
+  const [m, setM] = useState<ManyAnim | undefined>(many)
   const [hover, setHover] = useState<string | null>(null)
   // 미리보기를 다시 그린다 (값이 바뀌거나 [다시 보기])
   const [run, setRun] = useState(0)
@@ -148,7 +167,7 @@ export function AnimDialog({ name, sample, image, current, onClose, onApply }: A
   return (
     <Modal open onClose={onClose} title={`애니메이션 설정 · ${name}`} size="xl">
       <div className="fg-panel fg-anim" data-testid="anim-dialog">
-        <div className="kindBar">
+        <div className="kindBar" hidden={!!many}>
           <Seg
             label="애니메이션 종류"
             value={d.kind}
@@ -225,6 +244,7 @@ export function AnimDialog({ name, sample, image, current, onClose, onApply }: A
               sample={sample || name}
               image={image}
               onReplay={replay}
+              many={m}
             />
             {d.kind === 'enter' ? (
               <>
@@ -296,6 +316,42 @@ export function AnimDialog({ name, sample, image, current, onClose, onApply }: A
                     onPick={(v) => setEnter({ repeat: v === 'every' ? 'every' : 'once' })}
                   />
                 </div>
+                {m && (
+                  <div style={{ marginTop: 8 }}>
+                    <Tog
+                      label="카드가 차례로 나타나기"
+                      on={m.stagger}
+                      onToggle={() => {
+                        setM({ ...m, stagger: !m.stagger })
+                        replay()
+                      }}
+                    />
+                    {m.stagger && (
+                      <div className="fg-range">
+                        <input
+                          type="range"
+                          aria-label="한 장씩 늦게 막대"
+                          min={40}
+                          max={400}
+                          step={20}
+                          value={m.gap}
+                          onChange={(ev) => {
+                            setM({ ...m, gap: Number(ev.target.value) })
+                            replay()
+                          }}
+                        />
+                        <NumIn
+                          label="한 장씩 늦게"
+                          unit="ms"
+                          value={m.gap}
+                          min={40}
+                          max={400}
+                          onChange={(v) => v !== undefined && setM({ ...m, gap: v })}
+                        />
+                      </div>
+                    )}
+                  </div>
+                )}
               </>
             ) : (
               <>
@@ -353,7 +409,7 @@ export function AnimDialog({ name, sample, image, current, onClose, onApply }: A
         </div>
         <div className="ft">
           {current && (
-            <button type="button" className="fg-btn danger" onClick={() => onApply(null)}>
+            <button type="button" className="fg-btn danger" onClick={() => onApply(null, m)}>
               애니메이션 없애기
             </button>
           )}
@@ -361,7 +417,7 @@ export function AnimDialog({ name, sample, image, current, onClose, onApply }: A
           <button type="button" className="fg-btn" onClick={onClose}>
             취소
           </button>
-          <button type="button" className="fg-btn blue" onClick={() => onApply(result)}>
+          <button type="button" className="fg-btn blue" onClick={() => onApply(result, m)}>
             적용
           </button>
         </div>
@@ -415,12 +471,14 @@ function Stage({
   sample,
   image,
   onReplay,
+  many,
 }: {
   draft: Draft
   hover: string | null
   sample: string
   image?: string | null
   onReplay: () => void
+  many?: ManyAnim
 }) {
   const el = image ? (
     <img className="smp img" src={image} alt="" />
@@ -464,16 +522,23 @@ function Stage({
   const fx = (hover as AnimFx | null) ?? e.fx
   return (
     <div className="stage" data-testid="anim-stage" data-fx={fx}>
-      <div
-        className="smpWrap"
-        style={
-          {
-            '--cms-d': ANIM_DIST_SCALE[e.dist],
-            animation: `fg-a-${fx} ${e.dur}ms ${ANIM_EASE_CSS[e.ease]} ${e.delay}ms both`,
-          } as CSSProperties
-        }
-      >
-        {el}
+      {/* 카드 묶음은 카드 3장이 차례로 (T-411b) */}
+      <div className={many ? 'smpMany' : undefined}>
+        {Array.from({ length: many ? 3 : 1 }, (_, i) => (
+          <div
+            key={i}
+            className="smpWrap"
+            data-testid="anim-sample"
+            style={
+              {
+                '--cms-d': ANIM_DIST_SCALE[e.dist],
+                animation: `fg-a-${fx} ${e.dur}ms ${ANIM_EASE_CSS[e.ease]} ${e.delay + (many?.stagger ? i * many.gap : 0)}ms both`,
+              } as CSSProperties
+            }
+          >
+            {el}
+          </div>
+        ))}
       </div>
       <button type="button" className="fg-btn play" onClick={onReplay}>
         {PLAY}

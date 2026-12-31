@@ -36,6 +36,7 @@ import { DEFAULT_POPUP_LAYOUT } from '@cms/types'
 import { FLOATING_KEYS, droppedBox, placementFromBox, popupIdOf, popupTarget, setPlacement } from '@/lib/floatingStudio'
 import { useAuthStore } from '@/stores/authStore'
 import { type DesignDevice, type LookPreview, useDesignStore } from '@/stores/designStore'
+import { parseCardField } from '@/lib/cardGroup'
 import { LOOK_PREVIEW_DELAY_MS, withLookParam } from '@/lib/looks'
 import { CanvasToolbar } from '@/components/design/CanvasToolbar'
 import { BoardOverlay } from '@/components/design/BoardOverlay'
@@ -969,7 +970,9 @@ function DesignFrame({
   useEffect(() => {
     if (!ready) return
     if (selectedFrom === 'canvas' && selectedFrame === device) return
-    post(designMessage('select', selection.sectionId, selection.field))
+    // 카드 묶음 · 카드 하나(T-411b)는 고른 칸 이름('@cards' · '@card.N')으로
+    const exact = useDesignStore.getState().exactField
+    post(designMessage('select', selection.sectionId, parseCardField(exact) !== null ? exact : selection.field))
   }, [ready, selection, selectedFrom, selectedFrame, device, post])
 
   // 여러 개 고름을 캔버스에 (T-408a) — 고르기 알림 뒤에 (나란히 볼 때 다른 화면도 고르기가 목록을 지우지 않게). 칸마다 테두리 · 함께 끌기. 하나면 그 칸(또는 섹션)을 고르게
