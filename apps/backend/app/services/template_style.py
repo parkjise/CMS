@@ -39,6 +39,10 @@ SAME_TYPE_KEYS = frozenset(
         "cardBorder",
         "cardShadow",
         "cardRadius",
+        "gapY",
+        "cardPad",
+        "cardBg",
+        "listMode",
         "mediaPosition",
         "mediaRatio",
     }
@@ -66,6 +70,8 @@ REASON_GROUP = "groups"
 REASON_ANIM = "anim"
 # 마우스 올렸을 때 모양 — 애니메이션 칸과 같은 규칙 (T-410)
 REASON_HOVER = "hover"
+# 카드 묶음 · 카드 하나 (T-411) — 같은 종류 블록이면 옮긴다
+REASON_CARDS = "cards"
 REASON_MESSAGES = {
     REASON_SHAPE: "블록 모양이 달라 옮기지 않아요",
     REASON_CODE: "새 템플릿이 쓰지 않는 칸이에요",
@@ -80,6 +86,7 @@ REASON_MESSAGES = {
     REASON_GROUP: "자동 간격 묶음은 새 템플릿에서 풀려요",
     REASON_ANIM: "글 · 사진 애니메이션은 블록 모양이 달라 옮기지 않아요",
     REASON_HOVER: "마우스 올렸을 때 모양은 블록 모양이 달라 옮기지 않아요",
+    REASON_CARDS: "카드 묶음 · 카드 디자인은 블록 모양이 달라 옮기지 않아요",
 }
 
 
@@ -179,6 +186,13 @@ def compute(
             dropped.append(_dropped("hover", path, REASON_HOVER))
     if hover:
         out["hover"] = hover
+    for part in ("cards", "card"):
+        if not clean.get(part):
+            continue
+        if source_type == target_type:
+            out[part] = clean[part]
+        else:
+            dropped.append(_dropped(part, part, REASON_CARDS))
     return out, dropped
 
 
@@ -308,7 +322,7 @@ def value_count(style: dict[str, Any] | None) -> int:
         )
         + sum(
             len(values)
-            for part in ("text", "move", "link", "anim", "hover")
+            for part in ("text", "move", "link", "anim", "hover", "cards", "card")
             if isinstance(values := style.get(part), dict)
         )
         + (1 if style.get("look") else 0)

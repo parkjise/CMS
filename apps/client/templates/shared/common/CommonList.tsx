@@ -47,7 +47,7 @@ export const CommonCards = (props: CodeSectionProps) => {
   return (
     <>
       <Heading {...props} />
-      <ul className="cb-grid" role="list">
+      <ul data-style-grid className="cb-grid" role="list">
         {cards.map((card, i) => (
           <li className="cb-card" key={keyOf(card, i)}>
             {(str(card, 'image_url') || props.editable) && (
@@ -100,7 +100,7 @@ export const CommonGallery = (props: CodeSectionProps) => {
   return (
     <>
       <Heading {...props} />
-      <ul className="cb-grid cb-gallery" role="list">
+      <ul data-style-grid className="cb-grid cb-gallery" role="list">
         {photos.map((photo, i) => (
           <li key={keyOf(photo, i)}>
             <figure className="cb-gallery__item">

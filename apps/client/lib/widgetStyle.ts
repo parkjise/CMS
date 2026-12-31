@@ -12,6 +12,7 @@
 import { type FieldMove, moveCss } from '@/lib/fieldMove'
 import { animCss } from '@/lib/fieldAnim'
 import { hoverCss } from '@/lib/fieldHover'
+import { cardsCss } from '@/lib/cardGroup'
 import type { Place } from '@/lib/placeBox'
 import type { ElementLink } from '@/lib/elementLinks'
 
@@ -37,6 +38,11 @@ export interface DeviceStyle {
   cardBorder?: boolean
   cardShadow?: 'none' | 'sm' | 'md' | 'lg'
   cardRadius?: number
+  /** 카드 묶음 (T-411) — 줄 사이(세로) · 카드 안 여백 · 카드 채우기 · 격자 / 세로 목록 */
+  gapY?: number
+  cardPad?: number
+  cardBg?: string
+  listMode?: 'grid' | 'list'
   mediaPosition?: 'left' | 'right'
   mediaRatio?: '1:1' | '4:3' | '3:2' | '16:9' | '3:4'
   accent?: string
@@ -103,6 +109,9 @@ export type SectionStyle = Partial<Record<StyleDevice, DeviceStyle>> & {
   anim?: unknown
   /** 마우스 올렸을 때 모양 (T-410) — lib/fieldHover.ts */
   hover?: unknown
+  /** 카드 묶음 효과 · 카드 하나 (T-411) — lib/cardGroup.ts */
+  cards?: unknown
+  card?: unknown
 }
 
 /** 글꼴 — 새로 내려받지 않고 기기에 있는 글꼴로 (명조는 없으면 기본 명조) */
@@ -293,19 +302,26 @@ function rules({ root, hide, important }: Target, s: DeviceStyle): string[] {
   const lh = num(s.lineHeight, 1, 2.5)
   if (lh !== null) add(`${root} p`, [`line-height:${lh}`])
 
-  const columns = num(s.columns, 1, 6)
+  // 세로 목록(T-411)은 한 줄에 하나 — 열 수보다 앞선다
+  const list = oneOf(s.listMode, ['grid', 'list'] as const) === 'list'
+  const columns = list ? 1 : num(s.columns, 1, 6)
   const gap = num(s.gap, 0, 80)
+  const gapY = num(s.gapY, 0, 80)
   add(`${root} [data-style-grid]`, [
     // 코드형 목록은 flex 인 곳이 있어 열 수를 주면 grid 로 바꾼다
     columns !== null && important ? 'display:grid' : null,
     columns !== null ? `grid-template-columns:repeat(${Math.round(columns)},minmax(0,1fr))` : null,
     gap !== null ? `gap:${gap}px` : null,
+    // 줄 사이만 따로 (T-411) — gap 다음이라 줄 사이는 이 값
+    gapY !== null ? `row-gap:${gapY}px` : null,
   ])
 
   const limit = num(s.limit, 1, 24)
   if (limit !== null) add(`${root} [data-style-grid] > :nth-child(n+${Math.round(limit) + 1})`, ['display:none'])
 
   const radius = num(s.cardRadius, 0, 48)
+  const pad = num(s.cardPad, 0, 64)
+  const cardBg = colorA(s.cardBg)
   const shadow = oneOf(s.cardShadow, ['none', 'sm', 'md', 'lg'] as const)
   // 카드 = 표시한 카드, 또는 목록(li) 안 첫 상자(콘텐츠 · 게시판 카드형)
   add(`${root} :is([data-style-card],[data-style-grid] > li > :first-child)`, [
@@ -313,6 +329,8 @@ function rules({ root, hide, important }: Target, s: DeviceStyle): string[] {
     s.cardBorder === false ? 'border:none' : null,
     shadow ? `box-shadow:${SHADOWS[shadow]}` : null,
     radius !== null ? `border-radius:${radius}px;overflow:hidden` : null,
+    pad !== null ? `padding:${pad}px` : null,
+    cardBg ? `background-color:${cardBg}` : null,
   ])
 
   const position = oneOf(s.mediaPosition, ['left', 'right'] as const)
@@ -380,5 +398,7 @@ export function sectionStyleCss(
   parts.push(animCss(sectionId, (style as SectionStyle).anim, target.root))
   // 마우스 올렸을 때 (T-410) — 스크롤 효과가 있는 칸은 그 움직임이 먼저
   parts.push(hoverCss(sectionId, (style as SectionStyle).hover, (style as SectionStyle).anim))
+  // 카드 묶음 (T-411)
+  parts.push(cardsCss((style as SectionStyle).cards, (style as SectionStyle).card, target.root))
   return parts.join('')
 }

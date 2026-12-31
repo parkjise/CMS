@@ -54,7 +54,9 @@ LIST_VALUE_TYPE = "JSON"
 GALLERY_FIELD = "gallery_items"
 # 디자인 바꾸기로 바꾸지 않는 값 — 모양은 모양 바꾸기, 자리는 사람이 끌어서,
 # 링크는 사람이 고른다 (T-417)
-STYLE_LOCKED = frozenset({"look", "move", "groups", "place", "link", "anim", "hover"})
+STYLE_LOCKED = frozenset(
+    {"look", "move", "groups", "place", "link", "anim", "hover", "cards", "card"}
+)
 
 # AI 가 하지 않는 일 (기획 14.2) — 명령 이름 → 화면에 보일 이름
 FORBIDDEN: dict[str, str] = {
@@ -79,8 +81,8 @@ MSG_NO_BLOCK = "이 페이지에서 블록을 찾을 수 없어요."
 MSG_STALE = "블록이 그 사이 바뀌었어요. 다시 요청해 주세요."
 MSG_NO_FIELD = "이 블록에 없는 칸이에요: {key}"
 MSG_STYLE_LOCKED = (
-    "모양 · 옮긴 자리 · 얹은 자리 · 링크 · 애니메이션 · 마우스 올렸을 때 모양은 "
-    "디자인 바꾸기로 바꾸지 않아요."
+    "모양 · 옮긴 자리 · 얹은 자리 · 링크 · 애니메이션 · 마우스 올렸을 때 모양 · "
+    "카드 묶음 효과 · 카드 하나 디자인은 디자인 바꾸기로 바꾸지 않아요."
 )
 MSG_STYLE = "디자인 값이 올바르지 않아요."
 MSG_NESTED = "위쪽 블록끼리만 순서를 바꿀 수 있어요."

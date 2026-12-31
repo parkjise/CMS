@@ -156,9 +156,14 @@ class TestBlockCommands:
                     "block": intro,
                     "style": {"hover": {"title": {"lift": 6}}},
                 },
+                {
+                    "op": "set_style",
+                    "block": intro,
+                    "style": {"card": {"0": {"hidden": True}}},
+                },
             )
         )
-        assert [r["ok"] for r in results] == [False] * 9
+        assert [r["ok"] for r in results] == [False] * 10
         assert "없는 칸" in results[0]["reason"]
         assert "이하" in results[1]["reason"]
         assert results[3]["reason"] == studio_command.MSG_STYLE
@@ -170,6 +175,8 @@ class TestBlockCommands:
         assert results[7]["reason"] == studio_command.MSG_STYLE_LOCKED
         # 마우스 올렸을 때 모양도 (T-410)
         assert results[8]["reason"] == studio_command.MSG_STYLE_LOCKED
+        # 카드 하나 디자인도 (T-411)
+        assert results[9]["reason"] == studio_command.MSG_STYLE_LOCKED
 
     async def test_look_uses_template_looks(
         self, client, auth_headers, two_code_templates, monkeypatch

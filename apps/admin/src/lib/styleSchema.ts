@@ -25,6 +25,11 @@ export interface DeviceStyle {
   cardBorder?: boolean
   cardShadow?: 'none' | 'sm' | 'md' | 'lg'
   cardRadius?: number
+  /** 카드 묶음 (T-411) — 줄 사이(세로) · 카드 안 여백 · 카드 채우기 · 격자 / 세로 목록 */
+  gapY?: number
+  cardPad?: number
+  cardBg?: string
+  listMode?: 'grid' | 'list'
   mediaPosition?: 'left' | 'right'
   mediaRatio?: '1:1' | '4:3' | '3:2' | '16:9' | '3:4'
   accent?: string
@@ -49,6 +54,9 @@ export type SectionStyle = Partial<Record<StyleDevice, DeviceStyle>> & {
   anim?: Record<string, Record<string, unknown>>
   /** 마우스 올렸을 때 (T-410) — lib/fieldHover.ts */
   hover?: Record<string, import('@/lib/fieldHover').ElementHover>
+  /** 카드 묶음 효과 · 카드 하나 (T-411) — lib/cardGroup.ts */
+  cards?: import('@/lib/cardGroup').CardsStyle
+  card?: Record<string, import('@/lib/cardGroup').CardStyle>
 }
 export type StyleKey = keyof DeviceStyle
 type StyleValue = DeviceStyle[StyleKey]
@@ -115,6 +123,20 @@ export const STYLE_FIELDS: StyleField[] = [
   { key: 'columns', label: '칸 수', group: '목록 · 카드', kind: 'number', min: 1, max: 6, appliesTo: GRID, easy: 'columns' },
   { key: 'limit', label: '보일 개수', group: '목록 · 카드', kind: 'number', min: 1, max: 24, appliesTo: GRID, easy: 'count' },
   { key: 'gap', label: '간격', group: '목록 · 카드', kind: 'number', min: 0, max: 80, unit: 'px', appliesTo: GRID },
+  { key: 'gapY', label: '줄 사이 간격', group: '목록 · 카드', kind: 'number', min: 0, max: 80, unit: 'px', appliesTo: GRID },
+  {
+    key: 'listMode',
+    label: '배치',
+    group: '목록 · 카드',
+    kind: 'select',
+    appliesTo: GRID,
+    options: [
+      { value: 'grid', label: '격자' },
+      { value: 'list', label: '세로 목록' },
+    ],
+  },
+  { key: 'cardPad', label: '카드 안 여백', group: '목록 · 카드', kind: 'number', min: 0, max: 64, unit: 'px', appliesTo: CARD },
+  { key: 'cardBg', label: '카드 채우기', group: '목록 · 카드', kind: 'color', appliesTo: CARD },
   { key: 'cardBorder', label: '카드 테두리', group: '목록 · 카드', kind: 'toggle', appliesTo: CARD },
   {
     key: 'cardShadow',

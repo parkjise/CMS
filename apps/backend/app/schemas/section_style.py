@@ -97,6 +97,13 @@ class DeviceStyle(BaseModel):
     cardBorder: bool | None = None
     cardShadow: Literal["none", "sm", "md", "lg"] | None = None
     cardRadius: int | None = Field(None, ge=0, le=48)
+    # 카드 묶음 (T-411, 스튜디오 기획 16.3) — 줄 사이(세로) 간격 · 카드 안 여백 ·
+    # 카드 채우기 · 배치(격자 / 세로 목록). gap 은 카드 사이(가로),
+    # gapY 가 있으면 줄 사이는 gapY
+    gapY: int | None = Field(None, ge=0, le=80)
+    cardPad: int | None = Field(None, ge=0, le=64)
+    cardBg: str | None = None
+    listMode: Literal["grid", "list"] | None = None
     # 사진 + 글 배치
     mediaPosition: Literal["left", "right"] | None = None
     mediaRatio: Literal["1:1", "4:3", "3:2", "16:9", "3:4"] | None = None
@@ -111,6 +118,13 @@ class DeviceStyle(BaseModel):
     def _color(cls, value: str | None) -> str | None:
         if value is not None and not _HEX.match(value):
             raise ValueError("색은 #RRGGBB 형식이어야 합니다.")
+        return value
+
+    @field_validator("cardBg")
+    @classmethod
+    def _card_bg(cls, value: str | None) -> str | None:
+        if value is not None and not _HEX_ALPHA.match(value):
+            raise ValueError("색은 #RRGGBB 또는 #RRGGBBAA 형식이어야 합니다.")
         return value
 
     @field_validator("bgImage")
@@ -442,6 +456,61 @@ def check_look_key(value: str | None) -> str | None:
     return value
 
 
+# 카드 하나 (T-411) — 목록 안 몇 번째(0부터)
+CARD_MAX = 50
+CARD_GAP = (40, 400)
+
+
+class CardsStyle(BaseModel):
+    """카드 묶음 전체 — 마우스 올렸을 때 · 차례로 나타나기 (T-411)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    hover: ElementHover | None = None
+    anim: ElementAnim | None = None
+    # 카드마다 차례로 — 한 장씩 gap(ms) 만큼 늦게
+    stagger: bool = True
+    gap: int = Field(120, ge=CARD_GAP[0], le=CARD_GAP[1])
+
+    @field_validator("anim")
+    @classmethod
+    def _enter(cls, value: ElementAnim | None) -> ElementAnim | None:
+        if value is not None and value.kind != "enter":
+            raise ValueError("카드 묶음은 나타날 때 효과만 써요.")
+        return value
+
+    def stored(self) -> dict:
+        out: dict = {}
+        if self.hover:
+            out["hover"] = self.hover.model_dump()
+        if self.anim:
+            out["anim"] = self.anim.stored()
+            out["stagger"] = self.stagger
+            out["gap"] = self.gap
+        return out
+
+
+class CardStyle(BaseModel):
+    """카드 하나만 — 배경 · 테두리 · 둥글기 · 숨기기 (T-411)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    bg: str | None = None
+    border: bool | None = None
+    radius: int | None = Field(None, ge=0, le=48)
+    hidden: bool | None = None
+
+    @field_validator("bg")
+    @classmethod
+    def _bg(cls, value: str | None) -> str | None:
+        if value is not None and not _HEX_ALPHA.match(value):
+            raise ValueError("색은 #RRGGBB 또는 #RRGGBBAA 형식이어야 합니다.")
+        return value
+
+
+_CARD_INDEX = re.compile(r"^(?:0|[1-9]\d?)$")
+
+
 class SectionStyle(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -455,6 +524,8 @@ class SectionStyle(BaseModel):
     link: dict[str, ElementLink] | None = None
     anim: dict[str, ElementAnim] | None = None
     hover: dict[str, ElementHover] | None = None
+    cards: CardsStyle | None = None
+    card: dict[str, CardStyle] | None = None
     look: str | None = None
     # 확인 필요 칸 (T-395 처음 만들기 · 14.3) — "*" 는 블록 전체.
     # 디자인 저장으로는 바뀌지 않는다 (지우기는 T-396 [확인했어요])
@@ -521,6 +592,14 @@ class SectionStyle(BaseModel):
         _check_paths(value, HOVER_MAX, "마우스 올렸을 때 모양")
         return value
 
+    @field_validator("card")
+    @classmethod
+    def _card(cls, value: dict[str, CardStyle] | None) -> dict[str, CardStyle] | None:
+        for key in value or {}:
+            if not _CARD_INDEX.match(key) or int(key) >= CARD_MAX:
+                raise ValueError("카드 번호가 올바르지 않습니다.")
+        return value
+
     def stored(self) -> dict:
         """저장할 모양 — 빈 칸 · 빈 기기는 뺀다."""
         out: dict = {}
@@ -567,6 +646,15 @@ class SectionStyle(BaseModel):
             out["anim"] = {path: anim.stored() for path, anim in self.anim.items()}
         if self.hover:
             out["hover"] = {path: h.model_dump() for path, h in self.hover.items()}
+        if self.cards and (cards := self.cards.stored()):
+            out["cards"] = cards
+        card = {
+            key: kept
+            for key, one in (self.card or {}).items()
+            if (kept := one.model_dump(exclude_none=True))
+        }
+        if card:
+            out["card"] = card
         if self.look:
             out["look"] = self.look
         if self.review:

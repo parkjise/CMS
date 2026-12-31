@@ -179,6 +179,11 @@ function enterCss(sel: string, a: EnterAnim): string {
   )
 }
 
+/** 선택자 하나에 나타나기 효과 (카드 묶음 T-411 — 카드마다 늦게 시작) */
+export function enterRuleCss(sel: string, a: EnterAnim, delay = a.delay): string {
+  return `${sel}{--cms-anim:"${animMark(a)}"}` + enterCss(sel, { ...a, delay })
+}
+
 function scrollCss(sel: string, a: ScrollAnim): string {
   // 값(--cms-sx …)은 FieldAnim 이 스크롤할 때마다 칸에 단다
   const own =
