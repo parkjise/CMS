@@ -40,7 +40,10 @@ describe('카드 묶음 (T-411)', () => {
       },
       ROOT
     )
-    expect(css).toContain(`${G} > :nth-child(4){display:none !important}`)
+    expect(css).toContain(
+      `html:not([data-design-canvas]) ${G} > :nth-child(4){display:none !important}`
+    )
+    expect(css).toContain(`html[data-design-canvas] ${G} > :nth-child(4){opacity:.35 !important}`)
     expect(css).toContain(
       `${cardBox(ROOT, 1)}{background-color:#f1f5f9 !important;border:1px solid var(--color-border) !important;border-radius:12px !important;overflow:hidden}`
     )

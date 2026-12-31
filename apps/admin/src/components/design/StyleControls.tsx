@@ -27,6 +27,8 @@ import { isMovableField } from '@/lib/fieldMove'
 import { useFreeMove } from '@/hooks/useFreeMove'
 import { MultiPanel } from './MultiPanel'
 import { AnimSec } from './AnimSec'
+import { CardsPanel } from './CardsPanel'
+import { parseCardField } from '@/lib/cardGroup'
 
 interface StyleControlsProps {
   pageId: string
@@ -94,6 +96,15 @@ export function StyleControls({ pageId, section, renderer = 'theme' }: StyleCont
     return (
       <fieldset disabled={!canEdit} className="min-w-0">
         <MultiPanel section={section} fields={multi} style={style} onChange={changeStyle} />
+      </fieldset>
+    )
+  }
+  // 카드 묶음 · 카드 하나 (T-411b) — 판에서 카드를 누르면
+  const cardPick = selection.sectionId === section.id ? parseCardField(exactField) : null
+  if (cardPick !== null) {
+    return (
+      <fieldset disabled={!canEdit} className="min-w-0">
+        <CardsPanel key={`${section.id}:${exactField}`} section={section} pick={cardPick} style={style} onChange={changeStyle} />
       </fieldset>
     )
   }

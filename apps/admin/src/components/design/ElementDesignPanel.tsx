@@ -1079,7 +1079,7 @@ function Range({
  * 색 칸 (목업 fill) — 견본 · 16진수 · 투명도(%) · 원래 색으로. 투명도는 alphaInput 이면 색 안에
  * (#RRGGBBAA), opacity 를 주면 요소 투명도.
  */
-function Fill({
+export function Fill({
   label,
   value,
   palette = true,

@@ -15,20 +15,34 @@ interface HoverSecProps {
   sectionLabel: string
   style: SectionStyle
   onChange: StyleChange
+  /** 카드 묶음(T-411b) — 칸 대신 이 값 · 이 바꾸기를 쓴다 (path 는 판 보기 표시 '@cards') */
+  value?: ElementHover | null
+  onPut?: (next: ElementHover | null, label: string) => void
 }
 
 /**
  * 마우스 올렸을 때 (T-410, 목업 hovSec) — 떠오르기 · 커지기 · 그림자 · 진하게.
  * ＋ 로 켜고 － 로 끈다. [올렸을 때 보기]는 판에서 이 요소만 바뀐 모습으로 (판에서 올려도 바뀌지 않는다).
  */
-export function HoverSec({ sectionId, path, name, sectionLabel, style, onChange }: HoverSecProps) {
-  const cur = hoverOf(style, path)
+export function HoverSec({
+  sectionId,
+  path,
+  name,
+  sectionLabel,
+  style,
+  onChange,
+  value,
+  onPut,
+}: HoverSecProps) {
+  const cur = onPut ? (value ?? null) : hoverOf(style, path)
   const view = useDesignStore((s) => s.hoverView)
   const setView = useDesignStore((s) => s.setHoverView)
   const viewing = !!cur && view?.sectionId === sectionId && view.field === path
   const label = `${sectionLabel} · ${name} 마우스 올렸을 때`
   const put = (next: ElementHover | null, what: string) =>
-    onChange(setHover(style, path, next), `hover.${path}`, `${label} ${what}`)
+    onPut
+      ? onPut(next, `${label} ${what}`)
+      : onChange(setHover(style, path, next), `hover.${path}`, `${label} ${what}`)
   const set = (key: 'lift' | 'scale' | 'darken', v: number | undefined, what: string) => {
     if (!cur) return
     const [min, max] = HOVER_LIMITS[key]
@@ -37,7 +51,7 @@ export function HoverSec({ sectionId, path, name, sectionLabel, style, onChange 
   }
   // 스크롤 효과가 있으면 그 요소의 움직임은 스크롤이 먼저 (홈페이지 lib/fieldAnim)
   // (들어올수록 진해지기는 움직이지 않으니 함께 된다)
-  const anim = animOf(style, path)
+  const anim = onPut ? null : animOf(style, path)
   const scrollFirst =
     anim?.kind === 'scroll' && anim.sfx !== 'fadein' && !!cur && (cur.lift > 0 || cur.scale !== 100)
   return (

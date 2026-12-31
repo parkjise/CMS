@@ -64,7 +64,13 @@ export function cardsCss(cards: unknown, card: unknown, root: string): string {
         continue
       const one = raw as Record<string, unknown>
       const n = Number(key) + 1
-      if (one.hidden === true) parts.push(`${g} > :nth-child(${n}){display:none !important}`)
+      // 판에서는 흐리게 — 다시 골라 숨기기를 풀 수 있게 (T-411b)
+      if (one.hidden === true) {
+        parts.push(
+          `html:not([data-design-canvas]) ${g} > :nth-child(${n}){display:none !important}`,
+          `html[data-design-canvas] ${g} > :nth-child(${n}){opacity:.35 !important}`
+        )
+      }
       const decls: string[] = []
       if (typeof one.bg === 'string' && HEX_ALPHA.test(one.bg))
         decls.push(`background-color:${one.bg} !important`)

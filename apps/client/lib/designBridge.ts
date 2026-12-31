@@ -183,12 +183,69 @@ export function resolveTarget(el: Element | null): DesignTarget | null {
   return null
 }
 
+// ── 카드 묶음 (T-411b, 스튜디오 기획 16.3) ─────────────────────────────────
+// 목록(`data-style-grid`) 의 카드는 칸 이름 대신 '@cards'(묶음 전체) · '@card.N'(N 번째, 0부터)로 고른다.
+// 영문 소문자로 시작하는 칸 이름과 겹치지 않는다.
+export const CARDS_FIELD = '@cards'
+export const cardField = (index: number) => `@card.${index}`
+
+/** '@cards' → 'all', '@card.2' → 2, 아니면 null */
+export function parseCardField(field: string | null | undefined): 'all' | number | null {
+  if (field === CARDS_FIELD) return 'all'
+  const m = /^@card\.(\d{1,2})$/.exec(field ?? '')
+  return m ? Number(m[1]) : null
+}
+
+export interface CardHit {
+  sectionId: string
+  index: number
+  /** 카드 (목록 바로 아래 요소) */
+  el: Element
+}
+
+/** 누른 곳이 든 카드 — 목록 바로 아래 요소까지 올라간다 */
+export function cardOf(el: Element | null): CardHit | null {
+  let node: Element | null = el
+  while (node && node.parentElement && !node.parentElement.hasAttribute('data-style-grid')) node = node.parentElement
+  const grid = node?.parentElement
+  if (!node || !grid?.hasAttribute('data-style-grid')) return null
+  const section = resolveTarget(grid)
+  if (!section?.sectionId) return null
+  return { sectionId: section.sectionId, index: Array.from(grid.children).indexOf(node), el: node }
+}
+
+/**
+ * 판에서 누른 것 (T-411b) — 카드 안을 처음 누르면 카드 묶음, 묶음 · 다른 카드를 고른 채 누르면 그 카드 하나,
+ * 그 카드를 고른 채(또는 그 카드 안 칸을 고른 채) 누르면 누른 칸. ⌘ · Ctrl 을 누르고 누르면 바로 칸.
+ */
+export function pickTarget(el: Element | null, selected: DesignTarget | null, deep = false): DesignTarget | null {
+  const plain = resolveTarget(el)
+  const card = deep ? null : cardOf(el)
+  if (!card) return plain
+  const same = selected?.sectionId === card.sectionId
+  const picked = same ? parseCardField(selected?.field) : null
+  const insideThisCard =
+    same && !!selected?.field && picked === null && targetElements(el?.ownerDocument ?? document, selected).some((x) => card.el.contains(x))
+  if (picked === card.index || insideThisCard) return plain?.field ? plain : { sectionId: card.sectionId, field: cardField(card.index) }
+  if (picked !== null) return { sectionId: card.sectionId, field: cardField(card.index) }
+  return { sectionId: card.sectionId, field: CARDS_FIELD }
+}
+
 const css = (value: string) =>
   typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(value) : value.replace(/["\\]/g, '\\$&')
 
 /** 섹션 · 위젯의 화면 요소들 — 코드형은 한 섹션이 여러 요소로 나뉘어 있을 수 있다 */
 export function targetElements(doc: Document, target: DesignTarget): Element[] {
   const id = css(target.sectionId)
+  // 카드 묶음 · 카드 하나 (T-411b) — 섹션 안 목록(들) · 그 N 번째
+  const cardPick = parseCardField(target.field)
+  if (cardPick !== null) {
+    const grids = targetElements(doc, { sectionId: target.sectionId, field: null }).flatMap((root) =>
+      root.matches('[data-style-grid]') ? [root] : Array.from(root.querySelectorAll('[data-style-grid]')),
+    )
+    if (cardPick === 'all') return grids
+    return grids.map((g) => g.children[cardPick]).filter((x): x is Element => !!x)
+  }
   if (target.field) {
     // 목록 위젯(slides)이면 그 안 칸(slides.0.title …)까지
     const field = css(target.field)
@@ -497,6 +554,9 @@ export function safeCanvasPath(value: string | null | undefined): string | null 
 /** 고른 요소 이름표 — 목업처럼 '텍스트 · 이미지 · 버튼 · 섹션' */
 export function targetKindLabel(el: Element | null, field: string | null): string {
   if (!field) return '섹션'
+  const card = parseCardField(field)
+  if (card === 'all') return `카드 묶음 · ${el?.children.length ?? 0}개`
+  if (card !== null) return `카드 ${card + 1} · 이 카드만`
   if (!el) return '요소'
   if (el.matches('[data-editable="image"], img')) return '이미지'
   if (el.matches('[data-editable="link"], a, button') || el.closest('a, button')) return '버튼'
