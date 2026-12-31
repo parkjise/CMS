@@ -372,12 +372,25 @@ interface WidgetItemProps {
 
 function WidgetItem({ node, depth, selection, onSelect }: WidgetItemProps) {
   const own = nodeSelection(node)
-  const selected = isSelected(selection, own)
+  // Shift 로 여러 개 고른 칸도 고른 줄로 (T-408a)
+  const inMulti = useDesignStore(
+    (s) => s.multi.length > 1 && s.selection.sectionId === own.sectionId && own.field !== null && s.multi.includes(own.field)
+  )
+  const selected = inMulti || isSelected(selection, own)
   return (
     <li role="treeitem" aria-selected={selected} className={`flex ${indentClass(depth)}`}>
       <button
         type="button"
-        onClick={() => onSelect(own)}
+        onClick={(e) => {
+          const field = own.field
+          // Shift — 여러 개 고르기에 더하거나 빼기 (T-408a, 판과 같다). 목록 안 칸은 목록으로 고른다
+          if (e.shiftKey && own.sectionId && field) {
+            const sectionId = own.sectionId
+            useDesignStore
+              .getState()
+              .toggleMulti(sectionId, field, (f) => ({ sectionId, field: f ? f.split('.')[0] : null }), 'tree')
+          } else onSelect(own)
+        }}
         className={rowClass(selected)}
         aria-label={node.label}
       >

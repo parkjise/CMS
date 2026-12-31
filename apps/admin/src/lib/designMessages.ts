@@ -45,6 +45,13 @@ export type DesignMessageType =
   // 글 일부 링크 (T-417c) — 캔버스 → 관리자: 서식 글을 고치다 ⌘K (value = {text, href} JSON),
   // 관리자 → 캔버스: 고른 주소(value) · 빈 글자면 링크 빼기 · null 이면 그만두기
   | 'textlink'
+  // 여러 개 고르기 (T-408a) — 캔버스 → 관리자: Shift 로 누른 칸 더하기 · 빼기 (sectionId · field),
+  // 관리자 → 캔버스: 지금 고른 칸 목록 (sectionId, value = 칸 경로 목록 JSON, 2개 미만이면 하나 고르기)
+  | 'multi'
+  // 관리자 → 캔버스: 고른 여러 칸 줄 맞추기 · 같은 간격 (sectionId, value = {fields, action, gap} JSON, T-408a)
+  | 'arrange'
+  // 캔버스 → 관리자: 여러 칸을 한 번에 옮긴 거리 (sectionId, value = {device, action, moves: [{field, x, y}]} JSON, T-408a)
+  | 'moves'
 
 export interface DesignMessage {
   source: typeof DESIGN_SOURCE
@@ -83,6 +90,9 @@ const TYPES: ReadonlySet<string> = new Set([
   'slide',
   'wheel',
   'textlink',
+  'multi',
+  'arrange',
+  'moves',
 ])
 
 export const MAX_EDIT_VALUE = 20000

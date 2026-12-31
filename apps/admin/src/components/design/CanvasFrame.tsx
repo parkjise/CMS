@@ -11,7 +11,7 @@ import { fieldLabel } from '@/lib/fieldLabels'
 import { listKeyOf, pairedUrlField, pathLabel, readField } from '@/lib/fieldPath'
 import { linkBadgeOf } from '@/lib/elementLink'
 import type { SectionStyle } from '@/lib/styleSchema'
-import { isMovableField, parseMove, setMove } from '@/lib/fieldMove'
+import { isMovableField, MOVES_LABEL, parseMove, parseMoves, setMove } from '@/lib/fieldMove'
 import { isPlacedSection, parsePlace, setPlace } from '@/lib/placeBox'
 import { useFreeMove } from '@/hooks/useFreeMove'
 import { knownSelection } from '@/lib/designTree'
@@ -775,6 +775,44 @@ function DesignFrame({
           )
         }
       }
+      // 여러 칸을 한 번에 — 함께 끌기 · 줄 맞추기 · 같은 간격 (T-408a), 되돌리기 한 번
+      if (msg.type === 'moves' && msg.sectionId) {
+        const section = sectionsRef.current.find((s) => s.id === msg.sectionId)
+        const got = parseMoves(msg.value)
+        const moves = got?.moves.filter((m) => section && isMovableField(section, m.field)) ?? []
+        if (!movableRef.current || !section || !got || moves.length === 0) {
+          toast.info('이 칸들은 옮길 수 없어요. 연결한 콘텐츠 · 게시판 글은 제자리에 둬요.')
+          remountCanvas()
+        } else {
+          if (view === 'both') setDevice(device)
+          const before = section.style ?? {}
+          const after = moves.reduce((acc, m) => setMove(acc, m.field, got.device, { x: m.x, y: m.y }), before)
+          apply(
+            {
+              kind: 'style',
+              sectionId: section.id,
+              key: `move.multi.${got.device}`,
+              label: `${section.label} · ${moves.length}개 ${MOVES_LABEL[got.action]}`,
+              before,
+              after,
+            },
+            { reload: false },
+          )
+        }
+      }
+      // Shift 로 누른 칸 — 여러 개 고르기에 더하거나 빼기 (T-408a)
+      if (msg.type === 'multi' && msg.sectionId && msg.field) {
+        if (view === 'both') setDevice(device)
+        useDesignStore
+          .getState()
+          .toggleMulti(
+            msg.sectionId,
+            msg.field,
+            (field) => knownSelection(sectionsRef.current, { sectionId: msg.sectionId, field }),
+            'canvas',
+            device,
+          )
+      }
       // 섹션 위에 얹은 요소 자리 (T-384b) — 끌기 · 폭 · 높이 · 화살표
       if (msg.type === 'place' && msg.sectionId) {
         const section = sectionsRef.current.find((s) => s.id === msg.sectionId)
@@ -907,6 +945,18 @@ function DesignFrame({
     post(designMessage('popup', null, popupIdOf(floatingTarget)))
   }, [ready, floatingTarget, post])
 
+  // 줄 맞추기 · 같은 간격 (T-408a) — 고치는 기기 캔버스만 재서 돌려준다
+  const arrangeRequest = useDesignStore((s) => s.arrangeRequest)
+  const editingDevice = useDesignStore((s) => s.device)
+  const sentArrange = useRef(0)
+  useEffect(() => {
+    if (!ready || !arrangeRequest || arrangeRequest.seq === sentArrange.current) return
+    if ((editingDevice === 'mobile') !== (device === 'mobile')) return
+    sentArrange.current = arrangeRequest.seq
+    const { sectionId, fields, action, gap } = arrangeRequest
+    post(designMessage('arrange', sectionId, null, { value: JSON.stringify({ fields, action, gap }) }))
+  }, [ready, arrangeRequest, editingDevice, device, post])
+
   // 다른 곳에서 고른 선택을 이 화면에 — 테두리 · 그 위치로 스크롤.
   // 이 화면에서 누른 선택은 되돌리지 않는다 (나란히 볼 때 다른 화면은 따라온다)
   useEffect(() => {
@@ -914,6 +964,14 @@ function DesignFrame({
     if (selectedFrom === 'canvas' && selectedFrame === device) return
     post(designMessage('select', selection.sectionId, selection.field))
   }, [ready, selection, selectedFrom, selectedFrame, device, post])
+
+  // 여러 개 고름을 캔버스에 (T-408a) — 고르기 알림 뒤에 (나란히 볼 때 다른 화면도 고르기가 목록을 지우지 않게). 칸마다 테두리 · 함께 끌기. 하나면 그 칸(또는 섹션)을 고르게
+  const multi = useDesignStore((s) => s.multi)
+  useEffect(() => {
+    if (!ready) return
+    const { selection: now, exactField } = useDesignStore.getState()
+    post(designMessage('multi', now.sectionId, multi.length > 1 ? null : exactField, { value: JSON.stringify(multi) }))
+  }, [ready, multi, post])
 
   return (
     <iframe

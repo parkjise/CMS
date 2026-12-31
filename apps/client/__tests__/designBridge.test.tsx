@@ -762,3 +762,56 @@ describe('Option 거리 (T-407, 목업 distHtml)', () => {
     }
   })
 })
+
+describe('여러 개 고르기 (T-408a)', () => {
+  it('Shift 로 누르면 관리자에게 더하기 · 빼기만 알리고, 관리자가 보낸 목록대로 칸마다 테두리 · "N개 고름"', async () => {
+    const postMessage = vi.fn()
+    const realParent = window.parent
+    Object.defineProperty(window, 'parent', { value: { postMessage }, configurable: true })
+    document.body.innerHTML = `
+      <div data-section-wrapper="s1">
+        <h2 data-editable="text" data-field="main_title" data-section-id="s1">제목</h2>
+        <p data-editable="text" data-field="sub_copy" data-section-id="s1">부제</p>
+      </div>`
+    const rect = (l: number, t: number, w: number, h: number) =>
+      ({ left: l, top: t, width: w, height: h, right: l + w, bottom: t + h }) as DOMRect
+    const [title, sub] = Array.from(document.querySelectorAll<HTMLElement>('[data-field]'))
+    title.getBoundingClientRect = () => rect(100, 50, 200, 40)
+    sub.getBoundingClientRect = () => rect(100, 120, 300, 30)
+    document.querySelector<HTMLElement>('[data-section-wrapper]')!.getBoundingClientRect = () => rect(0, 0, 1440, 600)
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => window.setTimeout(() => cb(0), 5))
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => window.clearTimeout(id))
+    try {
+      render(<DesignBridge adminUrl={ADMIN} />)
+      act(() => {
+        sub.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, shiftKey: true }))
+      })
+      expect(postMessage).toHaveBeenLastCalledWith(designMessage('multi', 's1', 'sub_copy'), ADMIN)
+      act(() => {
+        window.dispatchEvent(
+          new MessageEvent('message', {
+            origin: ADMIN,
+            data: designMessage('multi', 's1', null, { value: JSON.stringify(['main_title', 'sub_copy']) }),
+          }),
+        )
+      })
+      await vi.waitFor(() => expect(document.querySelectorAll('[data-design-multi]')).toHaveLength(3))
+      expect(document.querySelector('[data-design-outline-label]')?.textContent).toContain('2개 고름')
+      expect(document.querySelector('[data-design-outline-label]')?.textContent).toContain('300 × 100')
+      // 하나로 줄면 그 칸 하나만
+      act(() => {
+        window.dispatchEvent(
+          new MessageEvent('message', {
+            origin: ADMIN,
+            data: designMessage('multi', 's1', 'sub_copy', { value: '[]' }),
+          }),
+        )
+      })
+      await vi.waitFor(() => expect(document.querySelectorAll('[data-design-multi]')).toHaveLength(0))
+      expect(document.querySelectorAll('[data-design-outline="selected"]')).toHaveLength(1)
+    } finally {
+      vi.unstubAllGlobals()
+      Object.defineProperty(window, 'parent', { value: realParent, configurable: true })
+    }
+  })
+})

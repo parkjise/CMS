@@ -135,6 +135,22 @@ interface DesignState {
   designClip: import('@/lib/designClip').DesignClip | null
   setDesignClip: (clip: import('@/lib/designClip').DesignClip | null) => void
   /** 단축키 모음 창 (T-407, ⌘ /) */
+  /**
+   * Shift 로 여러 개 고른 칸 (T-408a) — 고른 섹션 안 칸 경로 2개 이상, 아니면 빈 목록.
+   * selection 은 그중 첫 칸. 다른 것을 고르면 비운다
+   */
+  multi: string[]
+  /** Shift 로 누른 칸 더하기 · 빼기 — 다른 섹션이면 그 칸 하나만. selectionOf 는 칸 → 선택(목록 칸 정리) */
+  toggleMulti: (
+    sectionId: string,
+    field: string,
+    selectionOf: (field: string | null) => DesignSelection,
+    from?: 'tree' | 'canvas',
+    frame?: DesignDevice | null,
+  ) => void
+  /** 여러 칸 줄 맞추기 · 같은 간격 요청 (T-408a) — 고치는 기기 캔버스가 재서 'moves' 로 돌려준다 */
+  arrangeRequest: { seq: number; sectionId: string; fields: string[]; action: string; gap?: number } | null
+  requestArrange: (sectionId: string, fields: string[], action: string, gap?: number) => void
   shortcutsOpen: boolean
   setShortcutsOpen: (open: boolean) => void
   setKeyHandler: (handler: ((command: string) => void) | null) => void
@@ -210,12 +226,17 @@ export interface TextPreview {
 }
 
 /** 디자인 편집기 (T-269, PM-03) — 트리 · 캔버스 · 속성 패널이 같은 선택을 본다 */
-export const useDesignStore = create<DesignState>()((set) => ({
+/** 여러 개 고름이 없을 때 — 같은 배열이라 고를 때마다 캔버스에 다시 알리지 않는다 */
+const NO_MULTI: string[] = []
+/** 한 번에 고를 수 있는 칸 수 — 캔버스가 받는 수와 같다 */
+export const MAX_MULTI = 50
+
+export const useDesignStore = create<DesignState>()((set, get) => ({
   selection: PAGE_SELECTION,
   floatingTarget: null,
   // 떠 있는 요소를 고르면 블록 선택은 페이지로 — 오른쪽 패널이 하나만 보여 준다
   setFloatingTarget: (floatingTarget) =>
-    set(floatingTarget ? { floatingTarget, selection: PAGE_SELECTION, exactField: null } : { floatingTarget }),
+    set(floatingTarget ? { floatingTarget, selection: PAGE_SELECTION, exactField: null, multi: NO_MULTI } : { floatingTarget }),
   selectedFrom: 'tree',
   selectedFrame: null,
   device: 'pc',
@@ -279,6 +300,20 @@ export const useDesignStore = create<DesignState>()((set) => ({
   keyHandler: null,
   designClip: null,
   setDesignClip: (designClip) => set({ designClip }),
+  multi: NO_MULTI,
+  toggleMulti: (sectionId, field, selectionOf, from = 'tree', frame = null) => {
+    const s = get()
+    const same = s.selection.sectionId === sectionId
+    const cur = !same ? [] : s.multi.length > 1 ? s.multi : s.exactField ? [s.exactField] : []
+    const next = (cur.includes(field) ? cur.filter((f) => f !== field) : [...cur, field]).slice(0, MAX_MULTI)
+    const first = next[0] ?? null
+    s.select(first ? selectionOf(first) : { sectionId, field: null }, from, frame, first)
+    // 고친 글이 있어 이동을 기다리면 그대로 — 아니면 새 목록 (하나면 빈 목록, 그래도 캔버스에 알리게 새 배열)
+    if (get().selection.sectionId === sectionId) set({ multi: next.length > 1 ? next : [] })
+  },
+  arrangeRequest: null,
+  requestArrange: (sectionId, fields, action, gap) =>
+    set((s) => ({ arrangeRequest: { seq: (s.arrangeRequest?.seq ?? 0) + 1, sectionId, fields, action, gap } })),
   shortcutsOpen: false,
   setShortcutsOpen: (shortcutsOpen) => set({ shortcutsOpen }),
   setKeyHandler: (keyHandler) => set({ keyHandler }),
@@ -297,6 +332,7 @@ export const useDesignStore = create<DesignState>()((set) => ({
         : {
             selection,
             floatingTarget: null,
+            ...(s.multi.length ? { multi: NO_MULTI } : {}),
             selectedFrom: from,
             selectedFrame: frame,
             // 목록 안 그 칸일 때만 — 나머지는 고른 칸 그대로

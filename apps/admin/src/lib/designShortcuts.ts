@@ -22,6 +22,8 @@ export const DESIGN_SHORTCUTS: ShortcutGroup[] = [
       { keys: ['Space'], label: '누른 채 끌면 판 옮기기' },
       { keys: ['B'], label: '블록 넣기' },
       { keys: ['Esc'], label: '고른 것 풀기' },
+      { keys: ['Shift', '누르기'], label: '여러 개 고르기 — 더하기 · 빼기 (같은 섹션)' },
+      { keys: ['↑ ↓ ← →'], label: '고른 글 1px 옮기기 (Shift 면 10px, 여러 개면 다 같이)' },
       { keys: ['⌥', '↑ / ↓'], label: '고른 섹션 위 · 아래로' },
       { keys: ['Delete'], label: '고른 섹션 지우기 (확인 창)' },
     ],

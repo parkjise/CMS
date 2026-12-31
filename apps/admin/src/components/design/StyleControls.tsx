@@ -25,6 +25,7 @@ import { PlaceControls } from '@/components/design/PlaceControls'
 import { isPlacedSection } from '@/lib/placeBox'
 import { isMovableField } from '@/lib/fieldMove'
 import { useFreeMove } from '@/hooks/useFreeMove'
+import { MultiPanel } from './MultiPanel'
 
 interface StyleControlsProps {
   pageId: string
@@ -83,8 +84,18 @@ export function StyleControls({ pageId, section, renderer = 'theme' }: StyleCont
   const changeStyle: StyleChange = (after, key, label) =>
     apply({ kind: 'style', sectionId: section.id, key, label, before: style, after }, { reload: false })
 
+  // Shift 로 여러 개 골랐으면 여러 개 칸 (T-408a)
+  const multi = useDesignStore((s) => s.multi)
+  const selectedSection = useDesignStore((s) => s.selection.sectionId)
   // 글 · 사진 · 버튼 하나를 골랐으면 그 요소 디자인 칸만 (T-406b, 목업 오른쪽 칸)
   const element = useSelectedElement(section)
+  if (multi.length > 1 && selectedSection === section.id) {
+    return (
+      <fieldset disabled={!canEdit} className="min-w-0">
+        <MultiPanel section={section} fields={multi} />
+      </fieldset>
+    )
+  }
   if (element) {
     return (
       <fieldset disabled={!canEdit} className="min-w-0">

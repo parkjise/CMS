@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { FieldMoveDrag } from '@/components/design/FieldMoveDrag'
 import { DESIGN_SOURCE } from '@/lib/designBridge'
-import { fitOffset, moveCss, parseTranslate, placeMove, readMoves } from '@/lib/fieldMove'
+import { arrangeMoves, fitOffset, moveCss, parseTranslate, placeMove, readMoves } from '@/lib/fieldMove'
 import { fitMoves } from '@/components/design/MoveFit'
 import { sectionStyleCss } from '@/lib/widgetStyle'
 
@@ -138,7 +138,12 @@ const ADMIN = 'http://admin.test'
 const rect = (left: number, top: number, width: number, height: number) =>
   ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({}) }) as DOMRect
 
-function setup({ on = true, editable = true, field = 'main_title' }: { on?: boolean; editable?: boolean; field?: string } = {}) {
+function setup({
+  on = true,
+  editable = true,
+  field = 'main_title',
+  multi = null,
+}: { on?: boolean; editable?: boolean; field?: string; multi?: string[] | null } = {}) {
   const post = vi.fn()
   const onSelect = vi.fn()
   render(
@@ -156,6 +161,7 @@ function setup({ on = true, editable = true, field = 'main_title' }: { on?: bool
         adminOrigin={ADMIN}
         post={post}
         onSelect={onSelect}
+        multi={multi ? { sectionId: SID, fields: multi } : null}
       />
     </section>,
   )
@@ -284,5 +290,90 @@ describe('FieldMoveDrag', () => {
       expect(post).not.toHaveBeenCalled()
       cleanup()
     }
+  })
+})
+
+describe('여러 개 줄 맞추기 · 같은 간격 · 함께 끌기 (T-408a)', () => {
+  const box = (left: number, top: number, width: number, height: number) => ({ left, top, width, height })
+  const items = [
+    { field: 'a', rect: box(100, 100, 200, 40), offset: { x: 0, y: 0 } },
+    { field: 'b', rect: box(150, 200, 100, 30), offset: { x: 10, y: 5 } },
+  ]
+
+  it('줄 맞추기는 고른 것 전체 틀의 그 줄로, 지금 거리에 더해서', () => {
+    expect(arrangeMoves(items, 'l')).toEqual([
+      { field: 'a', x: 0, y: 0 },
+      { field: 'b', x: -40, y: 5 },
+    ])
+    expect(arrangeMoves(items, 'r').map((m) => m.x)).toEqual([0, 60])
+    expect(arrangeMoves(items, 'c').map((m) => m.x)).toEqual([0, 10])
+    expect(arrangeMoves(items, 't').map((m) => m.y)).toEqual([0, -95])
+    expect(arrangeMoves(items, 'b').map((m) => m.y)).toEqual([90, 5])
+    expect(arrangeMoves(items.slice(0, 1), 'l')).toEqual([])
+  })
+
+  it('같은 간격 — 맨 위(왼쪽) 칸은 제자리, 다음 칸을 앞 칸 끝 + 간격에', () => {
+    expect(arrangeMoves(items, 'v', 24)).toEqual([
+      { field: 'a', x: 0, y: 0 },
+      { field: 'b', x: 10, y: 5 + (164 - 200) },
+    ])
+    // 가로 — 왼쪽부터, 간격은 0~400
+    expect(arrangeMoves(items, 'h', 9999)).toEqual([
+      { field: 'a', x: 0, y: 0 },
+      { field: 'b', x: 10 + (700 - 150), y: 5 },
+    ])
+  })
+
+  it('고른 것 중 하나를 끌면 다 같이 (사진은 빼고), 놓으면 한 번에 보낸다 · 화살표도', () => {
+    const { post, title } = setup({ multi: ['main_title', 'sub_copy', 'hero_image_url'] })
+    const sub = screen.getByText('부제')
+    fireEvent.pointerDown(title, { button: 0, clientX: 150, clientY: 120 })
+    act(() => {
+      fireEvent.pointerMove(document, { clientX: 130, clientY: 80 })
+    })
+    expect(title.style.getPropertyValue('translate')).toBe('-20px -40px')
+    expect(sub.style.getPropertyValue('translate')).toBe('-20px -40px')
+    fireEvent.pointerUp(document)
+    expect(post).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        type: 'moves',
+        sectionId: SID,
+        value: JSON.stringify({
+          device: 'pc',
+          action: 'drag',
+          moves: [
+            { field: 'main_title', x: -20, y: -40 },
+            { field: 'sub_copy', x: -20, y: -40 },
+          ],
+        }),
+      }),
+    )
+    // 화살표 — Shift 10px
+    fireEvent.keyDown(document, { key: 'ArrowRight', shiftKey: true })
+    expect(JSON.parse(post.mock.calls.at(-1)![0].value).moves.map((m: { x: number }) => m.x)).toEqual([-10, -10])
+  })
+
+  it('관리자가 줄 맞추기를 보내면 재서 옮기고 거리를 돌려준다', () => {
+    const { post, send, title } = setup()
+    send(JSON.stringify({ fields: ['main_title', 'sub_copy', 'hero_image_url'], action: 'l' }), 'arrange', SID)
+    expect(screen.getByText('부제').style.getPropertyValue('translate')).toBe('-600px 0px')
+    expect(title.style.getPropertyValue('translate')).toBe('0px 0px')
+    expect(post).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        type: 'moves',
+        value: JSON.stringify({
+          device: 'pc',
+          action: 'l',
+          moves: [
+            { field: 'main_title', x: 0, y: 0 },
+            { field: 'sub_copy', x: -600, y: 0 },
+          ],
+        }),
+      }),
+    )
+    // 모르는 동작은 무시
+    post.mockClear()
+    send(JSON.stringify({ fields: ['main_title', 'sub_copy'], action: 'spin' }), 'arrange', SID)
+    expect(post).not.toHaveBeenCalled()
   })
 })

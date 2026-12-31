@@ -106,28 +106,43 @@ export function useDesignKeyboard(pageId: string, pageKey: string, sections: Dra
           toast.info('먼저 디자인을 복사해요 (⌘⌥C).')
           return
         }
-        const kind = clipKindOf(section, exactField)
-        if (!section || !exactField || !kind) {
+        // 여러 개 고름이면 그 칸들에 한 번에 (T-408a) — 되돌리기 한 번
+        const many = useDesignStore.getState().multi
+        const fields = section && many.length > 1 ? many : exactField ? [exactField] : []
+        if (!section || fields.length === 0 || (fields.length === 1 && !clipKindOf(section, fields[0]))) {
           toast.info('붙일 글 · 사진 · 버튼을 골라요.')
           return
         }
         const before = (section.style ?? {}) as SectionStyle
-        const after = pasteDesign(before, exactField, kind, clip)
-        if (!after) {
+        let after = before
+        let done = 0
+        for (const field of fields) {
+          const kind = clipKindOf(section, field)
+          const next = kind ? pasteDesign(after, field, kind, clip) : null
+          if (next) {
+            after = next
+            done += 1
+          }
+        }
+        if (done === 0) {
           toast.info('글 모양은 글 · 버튼에만 붙여요.')
           return
         }
+        const one = fields.length === 1
         apply(
           {
             kind: 'style',
             sectionId: section.id,
-            key: `text.${exactField}`,
-            label: `${section.label} · ${pathLabel(exactField)} 디자인 붙임`,
+            key: one ? `text.${fields[0]}` : `text.multi`,
+            label: one
+              ? `${section.label} · ${pathLabel(fields[0])} 디자인 붙임`
+              : `${section.label} · ${done}개 디자인 붙임`,
             before,
             after,
           },
           { reload: false },
         )
+        if (!one && done < fields.length) toast.info(`${fields.length - done}개는 종류가 달라 공통 모양만 붙일 게 없었어요.`)
       }
       if (command === 'undo') undo()
       if (command === 'redo') redo()
