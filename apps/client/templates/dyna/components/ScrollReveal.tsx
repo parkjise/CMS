@@ -41,6 +41,8 @@ export function ScrollReveal({ templateKey }: { templateKey: string }) {
     if (!root) return
     const ctx = gsap.context(() => {
       root.querySelectorAll(SELECTORS.join(', ')).forEach((el) => {
+        // 고객이 애니메이션을 고른 칸은 그 효과만 (T-409, 2026-12-31 사용자 결정)
+        if (getComputedStyle(el).getPropertyValue('--cms-anim').trim()) return
         gsap.fromTo(
           el,
           { y: 36, autoAlpha: 0 },

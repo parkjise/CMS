@@ -31,6 +31,13 @@ PC 가 기본, 태블릿 · 휴대폰은 바꾼 칸만 덮어쓴다. 칸 이름 
 캔버스 기준), w · h 는 없으면 내용만큼.
 휴대폰을 안 정하면 홈페이지가 PC 자리를 화면 폭 비율로 줄여 쓴다.
 
+애니메이션 (T-409, 스튜디오 기획 16.2 애니메이션 설정 창)
+`anim` = {칸 경로 또는 "*"(블록 전체): {"kind": "enter" | "scroll", ...}}.
+나타날 때(enter): fx 10가지 · trigger(view · load · hover) · dur · delay(ms) · ease ·
+dist · repeat. 스크롤에 맞춰(scroll): sfx 6가지 · amt(%) · sdir · smooth.
+종류에 안 쓰는 값은 저장하지 않는다. 같은 블록이면 템플릿을 바꿔도 옮긴다(16.9).
+AI 디자인 명령으로는 바꾸지 않는다 (2026-12-31 사용자 결정).
+
 요소 링크 (T-417, 스튜디오 기획 16.3-1)
 `link` = {칸 경로: {"kind": ..., 그 종류에 쓰는 값}} — 글 · 사진 · 버튼 전체를 누르면
 가는 곳. 종류 8가지: page(페이지 키) · anchor(이 페이지 섹션 id) · url(다른 사이트,
@@ -259,6 +266,55 @@ class Place(BaseModel):
     mobile: PlaceBox | None = None
 
 
+ANIM_MAX = 60
+ANIM_ALL = "*"  # 블록 전체 (섹션)
+ANIM_FX = ("fade", "up", "down", "left", "right", "zoom", "blur", "flip", "type", "pop")
+ANIM_SFX = ("parallax", "fadein", "grow", "slide", "rotate", "stick")
+ANIM_TIME_MAX = 2000  # ms — 길이 · 늦게 시작
+_ANIM_USES: dict[str, tuple[str, ...]] = {
+    "enter": ("fx", "trigger", "dur", "delay", "ease", "dist", "repeat"),
+    "scroll": ("sfx", "amt", "sdir", "smooth"),
+}
+ANIM_MSG_NEED = "효과를 골라 주세요."
+
+
+class ElementAnim(BaseModel):
+    """애니메이션 하나 (T-409) — 나타날 때 또는 스크롤에 맞춰."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["enter", "scroll"]
+    fx: (
+        Literal[
+            "fade", "up", "down", "left", "right", "zoom", "blur", "flip", "type", "pop"
+        ]
+        | None
+    ) = None
+    trigger: Literal["view", "load", "hover"] = "view"
+    dur: int = Field(700, ge=200, le=ANIM_TIME_MAX)
+    delay: int = Field(0, ge=0, le=ANIM_TIME_MAX)
+    ease: Literal["out", "inout", "linear", "bounce"] = "out"
+    dist: Literal["short", "mid", "long"] = "mid"
+    repeat: Literal["once", "every"] = "once"
+    sfx: Literal["parallax", "fadein", "grow", "slide", "rotate", "stick"] | None = None
+    amt: int = Field(40, ge=10, le=100)
+    sdir: Literal["up", "down", "left", "right"] = "up"
+    smooth: bool = True
+
+    @model_validator(mode="after")
+    def _effect(self) -> "ElementAnim":
+        if (self.fx if self.kind == "enter" else self.sfx) is None:
+            raise ValueError(ANIM_MSG_NEED)
+        return self
+
+    def stored(self) -> dict:
+        """종류에 쓰는 값만 — 다른 종류로 바꾸고 남은 값은 버린다."""
+        out: dict = {"kind": self.kind}
+        for name in _ANIM_USES[self.kind]:
+            out[name] = getattr(self, name)
+        return out
+
+
 LINK_MAX = 60
 LINK_KINDS = ("page", "anchor", "url", "tel", "email", "consult", "file", "post")
 # 사이트 페이지 키 (pageLinks.ts PAGE_LINK 와 같다) · 게시판 주소 이름
@@ -377,6 +433,7 @@ class SectionStyle(BaseModel):
     groups: list[FieldGroup] | None = Field(None, max_length=GROUP_MAX)
     place: Place | None = None
     link: dict[str, ElementLink] | None = None
+    anim: dict[str, ElementAnim] | None = None
     look: str | None = None
     # 확인 필요 칸 (T-395 처음 만들기 · 14.3) — "*" 는 블록 전체.
     # 디자인 저장으로는 바뀌지 않는다 (지우기는 T-396 [확인했어요])
@@ -421,6 +478,20 @@ class SectionStyle(BaseModel):
         _check_paths(value, LINK_MAX, "링크")
         return value
 
+    @field_validator("anim")
+    @classmethod
+    def _anim(
+        cls, value: dict[str, ElementAnim] | None
+    ) -> dict[str, ElementAnim] | None:
+        if value is not None:
+            # "*" 는 블록 전체 — 나머지는 글자 칸 경로
+            _check_paths(
+                {k: v for k, v in value.items() if k != ANIM_ALL},
+                ANIM_MAX,
+                "애니메이션",
+            )
+        return value
+
     def stored(self) -> dict:
         """저장할 모양 — 빈 칸 · 빈 기기는 뺀다."""
         out: dict = {}
@@ -463,6 +534,8 @@ class SectionStyle(BaseModel):
                 out["place"] = place
         if self.link:
             out["link"] = {path: link.stored() for path, link in self.link.items()}
+        if self.anim:
+            out["anim"] = {path: anim.stored() for path, anim in self.anim.items()}
         if self.look:
             out["look"] = self.look
         if self.review:

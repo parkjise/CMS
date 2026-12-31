@@ -20,7 +20,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.section import Section
-from app.schemas.section_style import SectionStyle
+from app.schemas.section_style import ANIM_ALL, SectionStyle
 
 DEVICES = ("pc", "tablet", "mobile")
 # 휴대폰은 태블릿 → PC, 태블릿은 PC 값을 따른다 (홈페이지 미디어 쿼리 순서)
@@ -62,6 +62,8 @@ REASON_LOOK = "look"
 REASON_LINK = "link"
 # 자동 간격 묶음 (T-408b) — 칸 이름 · 자리가 템플릿마다 달라 옮긴 거리처럼 풀린다
 REASON_GROUP = "groups"
+# 글 · 사진 애니메이션 — 칸 이름이 같은 같은 종류 블록끼리만 (T-409)
+REASON_ANIM = "anim"
 REASON_MESSAGES = {
     REASON_SHAPE: "블록 모양이 달라 옮기지 않아요",
     REASON_CODE: "새 템플릿이 쓰지 않는 칸이에요",
@@ -74,6 +76,7 @@ REASON_MESSAGES = {
     REASON_LOOK: "고른 블록 모양은 새 템플릿의 기본 모양으로 바뀌어요",
     REASON_LINK: "글 · 사진에 단 링크는 새 템플릿에서 다시 달아요",
     REASON_GROUP: "자동 간격 묶음은 새 템플릿에서 풀려요",
+    REASON_ANIM: "글 · 사진 애니메이션은 블록 모양이 달라 옮기지 않아요",
 }
 
 
@@ -155,6 +158,16 @@ def compute(
         dropped.append(_dropped("groups", group["id"], REASON_GROUP))
     if clean.get("look"):
         dropped.append(_dropped("look", clean["look"], REASON_LOOK))
+    # 애니메이션은 같은 블록이면 옮긴다 (스튜디오 기획 16.9) — 블록 전체("*")는 늘,
+    # 글 · 사진 칸은 같은 종류 블록일 때만 (칸 이름이 블록 종류마다 같다)
+    anim: dict[str, Any] = {}
+    for path, value in (clean.get("anim") or {}).items():
+        if path == ANIM_ALL or source_type == target_type:
+            anim[path] = value
+        else:
+            dropped.append(_dropped("anim", path, REASON_ANIM))
+    if anim:
+        out["anim"] = anim
     return out, dropped
 
 
@@ -284,7 +297,7 @@ def value_count(style: dict[str, Any] | None) -> int:
         )
         + sum(
             len(values)
-            for part in ("text", "move", "link")
+            for part in ("text", "move", "link", "anim")
             if isinstance(values := style.get(part), dict)
         )
         + (1 if style.get("look") else 0)

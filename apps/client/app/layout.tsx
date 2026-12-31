@@ -11,7 +11,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ko">
+    // 애니메이션 켜짐 표시(cms-anim-on)를 그리기 전에 스크립트가 단다 (T-409, lib/fieldAnim.ts)
+    <html lang="ko" suppressHydrationWarning>
       <body>
         {children}
         {/* 문의 접수 · 편집 모드 알림 (sonner) — 없으면 toast() 가 화면에 안 보인다 */}

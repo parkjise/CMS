@@ -2027,6 +2027,99 @@ class TestSectionStyle:
             )
             assert resp.status_code in (400, 422), value
 
+    async def test_field_anim_saved_and_checked(
+        self, client: AsyncClient, auth_headers: dict, pages_on: dict
+    ):
+        """애니메이션 (T-409) — 블록 전체("*") · 칸마다, 종류에 쓰는 값만 저장 · 공개"""
+        page = (await _create(client, auth_headers, "about")).json()["data"]
+        sid = await _add_section(pages_on["id"], "about")
+        url = f"/api/v1/sections/{sid}/style"
+        sent = {
+            "*": {"kind": "enter", "fx": "fade", "trigger": "load", "sfx": "grow"},
+            "main_title": {
+                "kind": "enter",
+                "fx": "type",
+                "dur": 1200,
+                "delay": 300,
+                "ease": "bounce",
+                "dist": "long",
+                "repeat": "every",
+            },
+            "items.0.image": {
+                "kind": "scroll",
+                "sfx": "parallax",
+                "amt": 70,
+                "sdir": "left",
+                "smooth": False,
+                "fx": "up",
+            },
+        }
+        resp = await client.put(
+            url, headers=auth_headers, json={"style": {"anim": sent}}
+        )
+        assert resp.status_code == 200, resp.text
+        want = {
+            "*": {
+                "kind": "enter",
+                "fx": "fade",
+                "trigger": "load",
+                "dur": 700,
+                "delay": 0,
+                "ease": "out",
+                "dist": "mid",
+                "repeat": "once",
+            },
+            "main_title": {
+                "kind": "enter",
+                "fx": "type",
+                "trigger": "view",
+                "dur": 1200,
+                "delay": 300,
+                "ease": "bounce",
+                "dist": "long",
+                "repeat": "every",
+            },
+            "items.0.image": {
+                "kind": "scroll",
+                "sfx": "parallax",
+                "amt": 70,
+                "sdir": "left",
+                "smooth": False,
+            },
+        }
+        draft = (
+            await client.get(f"{_URL}/{page['id']}/draft", headers=auth_headers)
+        ).json()["data"]
+        assert draft["sections"][0]["style"] == {"anim": want}
+        await publish_all(pages_on["id"])
+        public = (await client.get(f"/api/public/site/{pages_on['slug']}")).json()
+        found = next(s for s in public["data"]["sections"] if s["id"] == sid)
+        assert found["style"]["anim"] == want
+
+        bad = [
+            {"main_title": {"kind": "enter"}},  # 효과 없음
+            {"main_title": {"kind": "scroll", "fx": "up"}},  # 스크롤인데 sfx 없음
+            {"main_title": {"kind": "enter", "fx": "spin"}},
+            {"main_title": {"kind": "enter", "fx": "up", "dur": 100}},
+            {"main_title": {"kind": "enter", "fx": "up", "delay": 2100}},
+            {"main_title": {"kind": "scroll", "sfx": "grow", "amt": 5}},
+            {
+                "main_title": {
+                    "kind": "enter",
+                    "fx": "up",
+                    "ease": "cubic-bezier(0,0,1,1)",
+                }
+            },
+            {"main_title": {"kind": "jump", "fx": "up"}},
+            {'x"]{}': {"kind": "enter", "fx": "up"}},
+            {"main_title": {"kind": "enter", "fx": "up", "css": "x"}},
+        ]
+        for value in bad:
+            resp = await client.put(
+                url, headers=auth_headers, json={"style": {"anim": value}}
+            )
+            assert resp.status_code in (400, 422), value
+
     async def test_place_saved_and_public(
         self, client: AsyncClient, auth_headers: dict, pages_on: dict
     ):

@@ -15,16 +15,25 @@ const fieldLabel = (key: string): string =>
   STYLE_FIELDS.find((f) => f.key === key)?.label ?? key
 
 // 글자 스타일(T-378b)은 기기가 아니라 'text' — 칸 경로를 화면 이름으로
+const PART_LABEL: Record<string, string> = {
+  text: '글자',
+  move: '옮긴 자리',
+  groups: '자동 간격 묶음',
+  link: '링크',
+  look: '블록 모양',
+  anim: '애니메이션',
+}
 const deviceLabel = (device: string): string =>
-  device === 'text'
-    ? '글자'
-    : device === 'move'
-      ? '옮긴 자리'
-      : device === 'groups'
-        ? '자동 간격 묶음'
-        : (DEVICE_LABEL[device as StyleDevice] ?? device)
+  PART_LABEL[device] ?? DEVICE_LABEL[device as StyleDevice] ?? device
+// 애니메이션(T-409)은 칸 경로 또는 '*'(블록 전체)
 const keyLabel = (device: string, key: string): string =>
-  device === 'text' || device === 'move' ? pathLabel(key) : device === 'groups' ? '묶음' : fieldLabel(key)
+  device === 'anim' && key === '*'
+    ? '블록 전체'
+    : device === 'text' || device === 'move' || device === 'link' || device === 'anim'
+      ? pathLabel(key)
+      : device === 'groups'
+        ? '묶음'
+        : fieldLabel(key)
 
 /**
  * 내가 정한 디자인 유지 (T-373, QA P1-02)

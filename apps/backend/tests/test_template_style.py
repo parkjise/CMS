@@ -184,6 +184,47 @@ class TestRules:
         assert dropped[0]["message"] == "자동 간격 묶음은 새 템플릿에서 풀려요"
         assert template_style.value_count({"groups": [group]}) == 1
 
+    def test_anim_carried_for_same_block(self):
+        """애니메이션 (T-409) — 같은 블록이면 옮긴다 (16.9), 블록 전체는 늘"""
+        anim = {
+            "*": {"kind": "scroll", "sfx": "parallax", "amt": 40, "sdir": "up"},
+            "main_title": {"kind": "enter", "fx": "up", "dur": 900},
+        }
+        stored = {
+            "*": {
+                "kind": "scroll",
+                "sfx": "parallax",
+                "amt": 40,
+                "sdir": "up",
+                "smooth": True,
+            },
+            "main_title": {
+                "kind": "enter",
+                "fx": "up",
+                "trigger": "view",
+                "dur": 900,
+                "delay": 0,
+                "ease": "out",
+                "dist": "mid",
+                "repeat": "once",
+            },
+        }
+        style, dropped = template_style.compute(
+            {"anim": anim}, "HERO_BANNER", "HERO_BANNER"
+        )
+        assert style == {"anim": stored}
+        assert dropped == []
+        assert template_style.value_count({"anim": anim}) == 2
+
+        # 다른 종류 블록 — 칸 이름이 달라 글 · 사진 칸은 빼고, 블록 전체는 옮긴다
+        style, dropped = template_style.compute(
+            {"anim": anim}, "HERO_BANNER", "INTRO_TEXT"
+        )
+        assert style == {"anim": {"*": stored["*"]}}
+        assert [(d["device"], d["key"], d["reason"]) for d in dropped] == [
+            ("anim", "main_title", "anim")
+        ]
+
     def test_links_are_not_carried(self):
         """요소 링크 (T-417) — 칸 이름이 템플릿마다 달라 새 템플릿에서 다시 단다"""
         link = {"main_title": {"kind": "page", "page": "about"}}
