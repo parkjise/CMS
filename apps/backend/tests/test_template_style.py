@@ -171,6 +171,19 @@ class TestRules:
             == 2
         )
 
+    def test_groups_are_not_carried(self):
+        """자동 간격 묶음 (T-408b) — 칸 자리가 템플릿마다 달라 옮긴 거리처럼 풀린다"""
+        group = {"id": "g1", "dir": "v", "gap": 24, "fields": ["title", "desc"]}
+        style, dropped = template_style.compute(
+            {"pc": {"paddingTop": 80}, "groups": [group]}, "HERO_BANNER", "HERO_BANNER"
+        )
+        assert style == {"pc": {"paddingTop": 80}}
+        assert [(d["device"], d["key"], d["reason"]) for d in dropped] == [
+            ("groups", "g1", "groups")
+        ]
+        assert dropped[0]["message"] == "자동 간격 묶음은 새 템플릿에서 풀려요"
+        assert template_style.value_count({"groups": [group]}) == 1
+
     def test_links_are_not_carried(self):
         """요소 링크 (T-417) — 칸 이름이 템플릿마다 달라 새 템플릿에서 다시 단다"""
         link = {"main_title": {"kind": "page", "page": "about"}}
@@ -269,13 +282,26 @@ class TestApply:
     ):
         """옮긴 거리 (T-384a, 2026-12-26 사용자 결정) — 다른 템플릿에 갔다가 돌아오면
         원래 자리, 방금 전환을 되돌리기는 그대로"""
-        moved = {**HERO_STYLE, "move": {"main_title": {"pc": {"x": 30, "y": 0}}}}
+        moved = {
+            **HERO_STYLE,
+            "move": {"main_title": {"pc": {"x": 30, "y": 0}}},
+            # 자동 간격 묶음 (T-408b) 도 같이 — 돌아오면 풀리고, 되돌리기는 그대로
+            "groups": [
+                {
+                    "id": "g1",
+                    "dir": "v",
+                    "gap": 24,
+                    "fields": ["main_title", "sub_copy"],
+                }
+            ],
+        }
         before = await _styled_a(client, auth_headers, two_code_templates)
         await _set_style(client, auth_headers, before["hero"], moved)
         await _apply_keep(client, auth_headers, two_code_templates["b"], True)
         new_hero = _home(await _sections(client, auth_headers), "HERO_SLIDER")
         # 새 템플릿 블록에는 옮기지 않는다
         assert "move" not in await _style(new_hero["id"])
+        assert "groups" not in await _style(new_hero["id"])
         resp = await client.post("/api/v1/templates/rollback", headers=auth_headers)
         assert resp.status_code == 200, resp.text
         assert await _style(before["hero"]) == moved

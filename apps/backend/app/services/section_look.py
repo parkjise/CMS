@@ -211,7 +211,10 @@ async def change_look(
     before = style.get("look")
     after = target["key"] if target else None
     if before != after:
+        # 모양이 바뀌면 칸 자리가 달라진다
+        # — 옮긴 거리 · 자동 간격 묶음은 풀린다 (T-408b)
         style.pop("move", None)
+        style.pop("groups", None)
     style.pop("look", None)
     if after:
         style["look"] = after

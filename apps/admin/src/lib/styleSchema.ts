@@ -37,6 +37,8 @@ export type SectionStyle = Partial<Record<StyleDevice, DeviceStyle>> & {
   text?: Record<string, import('@/lib/textStyle').TextStyleEntry>
   /** 옮긴 거리 (T-384a) — lib/fieldMove.ts */
   move?: Record<string, import('@/lib/fieldMove').FieldMove>
+  /** 자동 간격 묶음 (T-408b) */
+  groups?: import('@/lib/fieldGroup').FieldGroup[]
   /** 얹은 자리 (T-384b) — lib/placeBox.ts, 하위 블록만 */
   place?: import('@/lib/placeBox').Place
   /** 블록 모양 (T-387 · T-388) — 바꾸기는 [디자인 교체](PUT /sections/{id}/look) */

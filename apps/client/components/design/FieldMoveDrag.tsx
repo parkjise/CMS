@@ -9,6 +9,7 @@ import {
   arrangeMoves,
   type Guide,
   isMobileWidth,
+  groupFieldsOf,
   parseTranslate,
   placeMove,
   type Rect,
@@ -31,7 +32,20 @@ interface Props {
 interface Member {
   el: HTMLElement
   field: string
+  /** 지금 보이는 거리 (자동 간격 보정 포함) */
   start: { x: number; y: number }
+  /** 자동 간격 보정 (T-408b) — 저장할 거리는 start − 보정 */
+  fit: { x: number; y: number }
+}
+
+const px = (v: string) => {
+  const n = Number.parseFloat(v)
+  return Number.isFinite(n) ? Math.round(n) : 0
+}
+/** 자동 간격 묶음 보정 — GroupFit 이 단 --group-x · y */
+const groupFitOf = (el: HTMLElement) => {
+  const style = getComputedStyle(el)
+  return { x: px(style.getPropertyValue('--group-x')), y: px(style.getPropertyValue('--group-y')) }
 }
 
 interface Dragging {
@@ -94,7 +108,7 @@ function movableMembers(doc: Document, sectionId: string, fields: string[]): Mem
     if (!el || el.closest('[data-placed]') || editKindOf(el)?.kind === 'image') continue
     const r = rectOf(el)
     if (r.width <= 0 && r.height <= 0) continue
-    out.push({ el, field, start: currentOffset(el) })
+    out.push({ el, field, start: currentOffset(el), fit: groupFitOf(el) })
   }
   return out
 }
@@ -160,15 +174,15 @@ export function FieldMoveDrag({ editable, selected, adminOrigin, post, onSelect,
         const action = req.action as ArrangeAction
         const members = movableMembers(document, msg.sectionId, fields)
         const moves = arrangeMoves(
-          members.map((m) => ({ field: m.field, rect: rectOf(m.el), offset: m.start })),
+          members.map((m) => ({ field: m.field, rect: rectOf(m.el), offset: { x: m.start.x - m.fit.x, y: m.start.y - m.fit.y } })),
           action,
           typeof req.gap === 'number' ? req.gap : undefined,
         )
         for (const m of moves) {
-          const el = members.find((x) => x.field === m.field)?.el
-          if (el) {
-            el.setAttribute(MOVING, '')
-            el.style.setProperty('translate', `${m.x}px ${m.y}px`, 'important')
+          const member = members.find((x) => x.field === m.field)
+          if (member) {
+            member.el.setAttribute(MOVING, '')
+            member.el.style.setProperty('translate', `${m.x + member.fit.x}px ${m.y + member.fit.y}px`, 'important')
           }
         }
         post(designMessage('moves', msg.sectionId, null, { value: JSON.stringify({ device: deviceNow(), action, moves }) }))
@@ -203,14 +217,17 @@ export function FieldMoveDrag({ editable, selected, adminOrigin, post, onSelect,
           value: JSON.stringify({
             device: deviceNow(),
             action: 'drag',
-            moves: members.map((m) => ({ field: m.field, x: m.start.x + dx, y: m.start.y + dy })),
+            moves: members.map((m) => ({ field: m.field, x: m.start.x - m.fit.x + dx, y: m.start.y - m.fit.y + dy })),
           }),
         }),
       )
     /** 누른 칸이 여러 개 고른 것 중 하나면 그 묶음 */
-    const groupOf = (sectionId: string, field: string) => {
+    const groupOf = (sectionId: string, field: string, el: HTMLElement | null) => {
       const m = multiRef.current
-      return m && m.sectionId === sectionId && m.fields.length > 1 && m.fields.includes(field) ? m : null
+      if (m && m.sectionId === sectionId && m.fields.length > 1 && m.fields.includes(field)) return m
+      // 자동 간격 묶음 안 칸 — 묶음 전체 (T-408b)
+      const fields = el ? groupFieldsOf(document, el, sectionId) : []
+      return fields.length > 1 ? { sectionId, fields } : null
     }
 
     const onDown = (e: PointerEvent) => {
@@ -225,7 +242,7 @@ export function FieldMoveDrag({ editable, selected, adminOrigin, post, onSelect,
       if (!sectionId || !field) return
       const target: DesignTarget = { sectionId, field }
       // 여러 개 고른 것 중 하나 — 다 같이 (T-408a)
-      const group = groupOf(sectionId, field)
+      const group = groupOf(sectionId, field, el)
       const many = group ? prepareGroup(document, sectionId, group.fields) : null
       if (many) {
         const { members, ...box } = many
@@ -294,7 +311,7 @@ export function FieldMoveDrag({ editable, selected, adminOrigin, post, onSelect,
       if ((e.target as Element | null)?.closest?.('[data-design-editing], input, textarea, select')) return
       const size = e.shiftKey ? 10 : 1
       // 여러 개 고름 — 다 같이 (T-408a)
-      const group = groupOf(target.sectionId, target.field)
+      const group = groupOf(target.sectionId, target.field, fieldElement(document, target))
       const many = group ? prepareGroup(document, target.sectionId, group.fields) : null
       if (many) {
         e.preventDefault()

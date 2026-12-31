@@ -89,6 +89,8 @@ export type SectionStyle = Partial<Record<StyleDevice, DeviceStyle>> & {
   text?: Record<string, TextStyleEntry>
   /** 옮긴 거리 (T-384a) — lib/fieldMove.ts */
   move?: Record<string, FieldMove>
+  /** 자동 간격 묶음 (T-408b) — 검사는 readGroups */
+  groups?: unknown
   /** 얹은 자리 (T-384b) — lib/placeBox.ts, 하위 블록만 */
   place?: Place
   /** 블록 모양 (T-387) — 템플릿 looks 의 이름, 없으면 기본 모양 (templates/shared/looks.ts) */
@@ -359,6 +361,15 @@ export function sectionStyleCss(
   }
   parts.push(textCss(sectionId, (style as SectionStyle).text))
   // 옮긴 글 · 버튼 (T-384a)
-  parts.push(moveCss(sectionId, (style as SectionStyle).move, target.root, DEVICE_MEDIA.mobile as string))
+  // 옮긴 글 · 버튼 (T-384a) · 자동 간격 묶음 (T-408b)
+  parts.push(
+    moveCss(
+      sectionId,
+      (style as SectionStyle).move,
+      target.root,
+      DEVICE_MEDIA.mobile as string,
+      (style as SectionStyle).groups,
+    ),
+  )
   return parts.join('')
 }

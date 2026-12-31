@@ -54,7 +54,7 @@ LIST_VALUE_TYPE = "JSON"
 GALLERY_FIELD = "gallery_items"
 # 디자인 바꾸기로 바꾸지 않는 값 — 모양은 모양 바꾸기, 자리는 사람이 끌어서,
 # 링크는 사람이 고른다 (T-417)
-STYLE_LOCKED = frozenset({"look", "move", "place", "link"})
+STYLE_LOCKED = frozenset({"look", "move", "groups", "place", "link"})
 
 # AI 가 하지 않는 일 (기획 14.2) — 명령 이름 → 화면에 보일 이름
 FORBIDDEN: dict[str, str] = {

@@ -3969,3 +3969,82 @@ describe('여러 개 고르기 (T-408a, 스튜디오 기획 16.3 · 목업 multi
     await waitFor(() => expect(useDesignStore.getState().multi).toEqual([]))
   }, 20000)
 })
+
+describe('자동 간격 묶음 (T-408b, 스튜디오 기획 16.3 · 목업 groupSec)', () => {
+  const ready = async () => {
+    act(() => {
+      useDesignStore.getState().setSurface('board')
+      useDesignStore.getState().setView('pc')
+      useDesignStore.setState({ designClip: null, multi: [] })
+    })
+    renderAt('/admin/pages/about/design')
+    const frame = await canvas()
+    fromCanvas(frame, designMessage('ready'))
+    return frame
+  }
+  const lastOp = () =>
+    useDesignSessionStore.getState().past.at(-1)?.op as { label: string; after: Record<string, unknown> } | undefined
+  const hero = (style = {}) =>
+    section('hero', {
+      label: '메인 배너',
+      settings: [setting('main_title', '안녕하세요'), setting('sub_copy', '소개'), setting('cta_text', '문의')],
+      style,
+    })
+
+  it('여러 개 고른 뒤 [묶기] — 판에 보이는 차례대로 · 정한 방향 · 간격, 묶인 요소를 고르면 묶음 칸 · 풀기', async () => {
+    templateRenderer = 'code'
+    templateCode = 'TPL_OLIVA'
+    sections = [hero(), INTRO]
+    const user = userEvent.setup()
+    const frame = await ready()
+    // 판 자리 — sub_copy 가 위, main_title 이 아래
+    act(() =>
+      useDesignStore.getState().setBoardLayout('pc', {
+        width: 1440,
+        height: 900,
+        viewport: 900,
+        sections: [],
+        fields: [
+          { sectionId: 'hero', field: 'main_title', kind: 'text', box: { top: 300, left: 0, width: 100, height: 40 } },
+          { sectionId: 'hero', field: 'sub_copy', kind: 'text', box: { top: 100, left: 0, width: 100, height: 40 } },
+        ],
+        header: null,
+        footer: null,
+        floating: [],
+      })
+    )
+    fromCanvas(frame, designMessage('select', 'hero', 'main_title'))
+    fromCanvas(frame, designMessage('multi', 'hero', 'sub_copy'))
+    await user.click(screen.getByRole('tab', { name: '모양' }))
+    const panel = await screen.findByTestId('multi-design')
+    const gap = within(panel).getByRole('spinbutton', { name: '간격' })
+    await user.clear(gap)
+    await user.type(gap, '32')
+    await user.click(within(panel).getByRole('button', { name: '묶기' }))
+    const op = lastOp()!
+    expect(op.label).toBe('메인 배너 · 2개 자동 간격으로 묶음')
+    const groups = op.after.groups as { id: string; dir: string; gap: number; fields: string[] }[]
+    expect(groups).toHaveLength(1)
+    expect(groups[0]).toMatchObject({ dir: 'v', gap: 32, fields: ['sub_copy', 'main_title'] })
+  }, 20000)
+
+  it('묶인 요소 하나를 고르면 [자동 간격 묶음] 칸 — 방향 · 간격 바꾸기 · 풀기', async () => {
+    templateRenderer = 'code'
+    templateCode = 'TPL_OLIVA'
+    sections = [hero({ groups: [{ id: 'g1', dir: 'v', gap: 24, fields: ['main_title', 'sub_copy'] }] }), INTRO]
+    const user = userEvent.setup()
+    const frame = await ready()
+    fromCanvas(frame, designMessage('select', 'hero', 'sub_copy'))
+    await user.click(screen.getByRole('tab', { name: '모양' }))
+    const sec = within(await screen.findByTestId('element-design')).getByRole('region', { name: '자동 간격 묶음' })
+    expect(within(sec).getByText(/2개가 묶여 있어요/)).toBeInTheDocument()
+    await user.click(within(sec).getByRole('button', { name: '가로로 놓기' }))
+    expect(lastOp()).toMatchObject({
+      label: '메인 배너 · 자동 간격 묶음 방향',
+      after: { groups: [{ id: 'g1', dir: 'h', gap: 24, fields: ['main_title', 'sub_copy'] }] },
+    })
+    await user.click(within(sec).getByRole('button', { name: /묶음 풀기/ }))
+    expect(lastOp()?.label).toBe('메인 배너 · 자동 간격 묶음 풀기')
+    expect(lastOp()?.after).not.toHaveProperty('groups')
+  }, 20000)
+})

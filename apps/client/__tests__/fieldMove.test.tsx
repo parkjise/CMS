@@ -2,8 +2,18 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { FieldMoveDrag } from '@/components/design/FieldMoveDrag'
 import { DESIGN_SOURCE } from '@/lib/designBridge'
-import { arrangeMoves, fitOffset, moveCss, parseTranslate, placeMove, readMoves } from '@/lib/fieldMove'
-import { fitMoves } from '@/components/design/MoveFit'
+import {
+  arrangeMoves,
+  fitOffset,
+  groupFits,
+  moveCss,
+  parseGroupMark,
+  parseTranslate,
+  placeMove,
+  readGroups,
+  readMoves,
+} from '@/lib/fieldMove'
+import { fitGroups, fitMoves } from '@/components/design/MoveFit'
 import { sectionStyleCss } from '@/lib/widgetStyle'
 
 // 템플릿 안 글 · 버튼 옮기기 (T-384a, 스튜디오 기획 2장 2번)
@@ -375,5 +385,102 @@ describe('여러 개 줄 맞추기 · 같은 간격 · 함께 끌기 (T-408a)', 
     post.mockClear()
     send(JSON.stringify({ fields: ['main_title', 'sub_copy'], action: 'spin' }), 'arrange', SID)
     expect(post).not.toHaveBeenCalled()
+  })
+})
+
+describe('자동 간격 묶음 (T-408b)', () => {
+  const g = { id: 'g1', dir: 'v', gap: 24, fields: ['main_title', 'sub_copy'] }
+
+  it('저장 값 검사 — 모양이 틀린 묶음 · 칸은 빼고, 칸 하나는 묶음 하나에만', () => {
+    expect(readGroups([g])).toEqual([g])
+    expect(
+      readGroups([
+        g,
+        { id: 'g2', dir: 'h', gap: 0, fields: ['main_title', 'cta', 'x"]{}'] },
+        { id: 'BAD', dir: 'v', gap: 1, fields: ['a', 'b'] },
+        { id: 'g3', dir: 'v', gap: 401, fields: ['a', 'b'] },
+      ]),
+    ).toEqual([g])
+    expect(readGroups('nope')).toEqual([])
+  })
+
+  it('CSS — 묶인 칸에 표시와 보정 자리, 옮긴 거리와 더해진다 (휴대폰도)', () => {
+    const css = moveCss(SID, { main_title: { pc: { x: 10, y: 0 } } }, ROOT, '(max-width: 767px)', [g])
+    expect(css).toContain(
+      `[data-section-id="${SID}"][data-field="main_title"]{--cms-group:"g1:0:v:24";translate:calc(10px + var(--group-x, 0px)) calc(0px + var(--group-y, 0px)) !important}`,
+    )
+    expect(css).toContain(`[data-field="sub_copy"]{--cms-group:"g1:1:v:24";translate:calc(0px + var(--group-x, 0px))`)
+    expect(css).toContain('calc(100vw * 10 / 1440 + var(--move-fit-x, 0px) + var(--group-x, 0px))')
+    // 묶음 없으면 예전 그대로
+    expect(moveCss(SID, { main_title: { pc: { x: 10, y: 0 } } }, ROOT, '(max-width: 767px)')).toContain(
+      '[data-field="main_title"]{translate:10px 0px !important}',
+    )
+    expect(parseGroupMark('"g1:1:v:24"')).toEqual({ id: 'g1', index: 1, dir: 'v', gap: 24 })
+    expect(parseGroupMark('"g1:1:v:999"')).toBeNull()
+  })
+
+  it('계산 — 맨 앞 칸은 제자리, 다음 칸을 앞 칸 끝 + 간격에, 숨긴 칸은 건너뛴다', () => {
+    const r = (left: number, top: number, width: number, height: number) => ({ left, top, width, height })
+    expect(
+      groupFits(
+        [
+          { index: 2, rect: r(0, 300, 100, 20) },
+          { index: 0, rect: r(0, 100, 100, 40) },
+          { index: 1, rect: r(0, 0, 0, 0) },
+        ],
+        'v',
+        24,
+      ),
+    ).toEqual([
+      { index: 0, x: 0, y: 0 },
+      { index: 2, x: 0, y: 140 + 24 - 300 },
+    ])
+    expect(groupFits([{ index: 0, rect: r(0, 0, 50, 10) }, { index: 1, rect: r(90, 0, 50, 10) }], 'h', 10)).toEqual([
+      { index: 0, x: 0, y: 0 },
+      { index: 1, x: -30, y: 0 },
+    ])
+  })
+
+  it('홈페이지가 그린 뒤 재서 보정 스타일시트를 단다 — 글이 길어지면 다시 맞춘다', () => {
+    document.body.innerHTML = `
+      <h2 data-section-id="${SID}" data-field="main_title" style='--cms-group:"g1:0:v:20"'>제목</h2>
+      <p data-section-id="${SID}" data-field="sub_copy" style='--cms-group:"g1:1:v:20"'>부제</p>`
+    const [title, sub] = Array.from(document.querySelectorAll<HTMLElement>('[data-field]'))
+    let titleHeight = 40
+    title.getBoundingClientRect = () => rect(0, 100, 200, titleHeight)
+    sub.getBoundingClientRect = () => rect(0, 200, 200, 30)
+    fitGroups(document)
+    const tag = () => document.getElementById('cms-group-fit')?.textContent
+    expect(tag()).toBe(`[data-section-id="${SID}"][data-field="sub_copy"]{--group-x:0px;--group-y:-40px}`)
+    titleHeight = 120
+    fitGroups(document)
+    expect(tag()).toBe(`[data-section-id="${SID}"][data-field="sub_copy"]{--group-x:0px;--group-y:40px}`)
+    document.getElementById('cms-group-fit')?.remove()
+    document.body.innerHTML = ''
+  })
+})
+
+describe('묶인 칸 끌기 (T-408b)', () => {
+  it('하나를 끌면 묶음 전체가 같이, 보낼 거리에서는 간격 보정을 뺀다', () => {
+    const { post, title } = setup()
+    const sub = screen.getByText('부제')
+    title.style.setProperty('--cms-group', '"g1:0:v:20"')
+    sub.style.setProperty('--cms-group', '"g1:1:v:20"')
+    sub.style.setProperty('--group-y', '-30px')
+    sub.style.setProperty('translate', '0px -30px')
+    fireEvent.pointerDown(title, { button: 0, clientX: 150, clientY: 120 })
+    act(() => {
+      fireEvent.pointerMove(document, { clientX: 130, clientY: 80 })
+    })
+    expect(sub.style.getPropertyValue('translate')).toBe('-20px -70px')
+    fireEvent.pointerUp(document)
+    expect(JSON.parse(post.mock.calls.at(-1)![0].value)).toEqual({
+      device: 'pc',
+      action: 'drag',
+      moves: [
+        { field: 'main_title', x: -20, y: -40 },
+        { field: 'sub_copy', x: -20, y: -40 },
+      ],
+    })
   })
 })

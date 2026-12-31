@@ -23,6 +23,9 @@ PC 가 기본, 태블릿 · 휴대폰은 바꾼 칸만 덮어쓴다. 칸 이름 
 템플릿을 바꾸면 옮기지 않는다 (칸 자리가 템플릿마다 달라서, 2026-12-26 사용자 결정).
 
 얹은 자리 (T-384b, 스튜디오 기획 2장 2번 — 섹션 위에 얹는 요소)
+`groups` = [{"id", "dir": "v"|"h", "gap", "fields": [칸 경로…]}]
+— 자동 간격 묶음 (T-408b).
+홈페이지가 그린 뒤 재서 칸 사이를 gap 으로 맞춘다. 템플릿을 바꾸면 move 와 함께 지운다.
 `place` = {"pc": {"x", "y", "w", "h"}, "mobile": {...}} — 하위 블록
 (parent_section_id)에만 의미가 있다. 상위 섹션 왼쪽 위에서 잰 px(PC 는 1440
 캔버스 기준), w · h 는 없으면 내용만큼.
@@ -198,6 +201,43 @@ class FieldMove(BaseModel):
     mobile: MoveOffset | None = None
 
 
+GROUP_MAX = 20  # 블록마다 자동 간격 묶음 수
+GROUP_FIELDS_MAX = 20  # 묶음마다 칸 수
+GROUP_GAP_MAX = 400  # px — 관리자 간격 입력칸과 같다
+_GROUP_ID = re.compile(r"^[a-z0-9]{1,24}$")
+
+
+class FieldGroup(BaseModel):
+    """자동 간격 묶음 (T-408b) — 숨기거나 글이 길어져도 칸 사이를 gap 으로 지킨다.
+
+    fields 순서대로 놓는다 (맨 앞 칸은 제자리). 칸 하나는 묶음 하나에만.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: str
+    dir: Literal["v", "h"]
+    gap: int = Field(ge=0, le=GROUP_GAP_MAX)
+    fields: list[str] = Field(min_length=2, max_length=GROUP_FIELDS_MAX)
+
+    @field_validator("id")
+    @classmethod
+    def _id(cls, value: str) -> str:
+        if not _GROUP_ID.match(value):
+            raise ValueError("묶음 이름 형식이 올바르지 않습니다.")
+        return value
+
+    @field_validator("fields")
+    @classmethod
+    def _fields(cls, value: list[str]) -> list[str]:
+        for path in value:
+            if not _FIELD_PATH.match(path):
+                raise ValueError("글자 칸 이름 형식이 올바르지 않습니다.")
+        if len(set(value)) != len(value):
+            raise ValueError("묶음에 같은 칸이 두 번 들어 있어요.")
+        return value
+
+
 PLACE_LEFT = 1440  # px — 가로는 PC 캔버스 폭 안
 PLACE_TOP = 4000  # px — 세로는 섹션이 늘어나니 넉넉히
 PLACE_MIN_SIZE = 16
@@ -334,6 +374,7 @@ class SectionStyle(BaseModel):
     mobile: DeviceStyle | None = None
     text: dict[str, TextStyle] | None = None
     move: dict[str, FieldMove] | None = None
+    groups: list[FieldGroup] | None = Field(None, max_length=GROUP_MAX)
     place: Place | None = None
     link: dict[str, ElementLink] | None = None
     look: str | None = None
@@ -356,6 +397,20 @@ class SectionStyle(BaseModel):
     @classmethod
     def _move(cls, value: dict[str, FieldMove] | None) -> dict[str, FieldMove] | None:
         _check_paths(value, MOVE_MAX, "옮긴 글")
+        return value
+
+    @field_validator("groups")
+    @classmethod
+    def _groups(cls, value: list[FieldGroup] | None) -> list[FieldGroup] | None:
+        seen_ids: set[str] = set()
+        seen_fields: set[str] = set()
+        for group in value or []:
+            if group.id in seen_ids:
+                raise ValueError("같은 이름의 묶음이 두 개예요.")
+            seen_ids.add(group.id)
+            if seen_fields & set(group.fields):
+                raise ValueError("칸 하나는 묶음 하나에만 넣을 수 있어요.")
+            seen_fields.update(group.fields)
         return value
 
     @field_validator("link")
@@ -400,6 +455,8 @@ class SectionStyle(BaseModel):
                 move[path] = kept_move
         if move:
             out["move"] = move
+        if self.groups:
+            out["groups"] = [g.model_dump() for g in self.groups]
         if self.place is not None:
             place = self.place.model_dump(exclude_none=True)
             if place:
