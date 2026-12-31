@@ -288,11 +288,11 @@ export interface SwitchStyleMove {
   label: string
   kept_count: number
   dropped: {
-    /** 글자 스타일(T-378b)은 기기 대신 'text', key 는 칸 경로 */
-    device: 'pc' | 'tablet' | 'mobile' | 'text'
+    /** 글자 스타일(T-378b) · 옮긴 거리 · 링크 · 자동 간격 묶음 · 모양 · 애니메이션(T-409)은 기기 대신 그 이름, key 는 칸 경로 */
+    device: 'pc' | 'tablet' | 'mobile' | 'text' | 'move' | 'link' | 'groups' | 'look' | 'anim'
     key: string
-    /** shape: 블록 모양이 다름 · code: 새 템플릿이 안 쓰는 칸 · contrast: 배경 대비 · invalid: 형식 */
-    reason: 'shape' | 'code' | 'contrast' | 'invalid' | 'text'
+    /** shape: 블록 모양이 다름 · code: 새 템플릿이 안 쓰는 칸 · contrast: 배경 대비 · invalid: 형식 · 나머지는 device 와 같은 이름 */
+    reason: 'shape' | 'code' | 'contrast' | 'invalid' | 'text' | 'move' | 'link' | 'groups' | 'look' | 'anim'
     message: string
   }[]
 }

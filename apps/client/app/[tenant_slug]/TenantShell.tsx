@@ -8,6 +8,8 @@ import MemberInitializer from '@/components/member/MemberInitializer'
 import { memberEnabled } from '@/lib/publicSite.types'
 import { RestoreDraftDialog } from '@/components/layout/RestoreDraftDialog'
 import { MoveFit } from '@/components/design/MoveFit'
+import { FieldAnim } from '@/components/design/FieldAnim'
+import { ANIM_BOOT_JS } from '@/lib/fieldAnim'
 
 function getSiteUrl(): string {
   return process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'
@@ -96,12 +98,16 @@ export default async function TenantShell({ children, params }: Props) {
           }}
         />
       )}
+      {/* 애니메이션 (T-409) — 그리기 전에 켠다. 화면 그리기가 꺼진 방문자 · 움직임 줄이기는 처음부터 다 보인다 */}
+      <script dangerouslySetInnerHTML={{ __html: ANIM_BOOT_JS }} />
       <AuthInitializer tenantId={site?.tenant.id ?? null} />
       {memberEnabled(site) && <MemberInitializer slug={tenant_slug} />}
       {children}
       <RestoreDraftDialog />
       {/* 옮긴 글을 휴대폰 화면에 맞춘다 (T-384a) */}
       <MoveFit />
+      {/* 애니메이션 (T-409) */}
+      <FieldAnim />
     </>
   )
 }

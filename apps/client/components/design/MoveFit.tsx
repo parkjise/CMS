@@ -1,14 +1,13 @@
 'use client'
 
 import { useEffect } from 'react'
+import { layoutRect } from '@/lib/fieldAnim'
 import { fitOffset, groupFits, isMobileWidth, parseGroupMark, parseTranslate, type Rect } from '@/lib/fieldMove'
 
 const FIELD = '[data-field][data-section-id]'
 
-const rectOf = (el: Element): Rect => {
-  const r = el.getBoundingClientRect()
-  return { left: r.left, top: r.top, width: r.width, height: r.height }
-}
+// 애니메이션 중이어도 원래 자리로 잰다 (T-409)
+const rectOf = (el: Element): Rect => layoutRect(el)
 
 const TAG_ID = 'cms-move-fit'
 const GROUP_TAG_ID = 'cms-group-fit'

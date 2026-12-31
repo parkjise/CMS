@@ -10,6 +10,7 @@
  * 사진+글 줄 `data-style-media-row` · 버튼 `data-style-button`(인라인 편집 버튼은 `data-editable="button"`).
  */
 import { type FieldMove, moveCss } from '@/lib/fieldMove'
+import { animCss } from '@/lib/fieldAnim'
 import type { Place } from '@/lib/placeBox'
 import type { ElementLink } from '@/lib/elementLinks'
 
@@ -97,6 +98,8 @@ export type SectionStyle = Partial<Record<StyleDevice, DeviceStyle>> & {
   look?: string
   /** 요소 링크 (T-417) — lib/elementLinks.ts, 칸 경로마다 가는 곳 */
   link?: Record<string, ElementLink>
+  /** 애니메이션 (T-409) — 검사는 lib/fieldAnim.ts readAnims, "*" 는 블록 전체 */
+  anim?: unknown
 }
 
 /** 글꼴 — 새로 내려받지 않고 기기에 있는 글꼴로 (명조는 없으면 기본 명조) */
@@ -360,7 +363,6 @@ export function sectionStyleCss(
     parts.push(media ? `@media ${media}{${css}}` : css)
   }
   parts.push(textCss(sectionId, (style as SectionStyle).text))
-  // 옮긴 글 · 버튼 (T-384a)
   // 옮긴 글 · 버튼 (T-384a) · 자동 간격 묶음 (T-408b)
   parts.push(
     moveCss(
@@ -371,5 +373,7 @@ export function sectionStyleCss(
       (style as SectionStyle).groups,
     ),
   )
+  // 애니메이션 (T-409)
+  parts.push(animCss(sectionId, (style as SectionStyle).anim, target.root))
   return parts.join('')
 }

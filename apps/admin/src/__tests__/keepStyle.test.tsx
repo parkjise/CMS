@@ -59,6 +59,14 @@ const styles: SwitchStyleMove[] = [
         reason: 'text',
         message: '글자마다 정한 글꼴 · 크기 · 색은 새 템플릿 글 칸과 달라 옮기지 않아요',
       },
+      // 애니메이션 (T-409) — 다른 종류 블록이면 칸 애니메이션은 못 옮김
+      {
+        device: 'anim',
+        key: 'slides.0.title',
+        reason: 'anim',
+        message: '글 · 사진 애니메이션은 블록 모양이 달라 옮기지 않아요',
+      },
+      { device: 'link', key: 'slides.0.title', reason: 'link', message: '글 · 사진에 단 링크는 새 템플릿에서 다시 달아요' },
     ],
   },
   { section_id: 's2', page_key: 'home', page_title: '홈', label: '소개', kept_count: 2, dropped: [] },
@@ -130,6 +138,10 @@ describe('내가 정한 디자인 유지 (T-373)', () => {
     expect(
       screen.getByText('글자 슬라이드 1 · 제목 — 글자마다 정한 글꼴 · 크기 · 색은 새 템플릿 글 칸과 달라 옮기지 않아요'),
     ).toBeInTheDocument()
+    expect(
+      screen.getByText('애니메이션 슬라이드 1 · 제목 — 글 · 사진 애니메이션은 블록 모양이 달라 옮기지 않아요'),
+    ).toBeInTheDocument()
+    expect(screen.getByText('링크 슬라이드 1 · 제목 — 글 · 사진에 단 링크는 새 템플릿에서 다시 달아요')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: '적용하기' }))
     expect(onConfirm).toHaveBeenCalledWith('keep', true)
   })

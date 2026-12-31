@@ -45,6 +45,8 @@ export type SectionStyle = Partial<Record<StyleDevice, DeviceStyle>> & {
   look?: string
   /** 요소 링크 (T-417) — lib/elementLink.ts, 칸 경로마다 가는 곳 */
   link?: Record<string, import('@/lib/elementLink').ElementLink>
+  /** 애니메이션 (T-409) — 칸 경로 또는 '*'(블록 전체), 창은 T-409b */
+  anim?: Record<string, Record<string, unknown>>
 }
 export type StyleKey = keyof DeviceStyle
 type StyleValue = DeviceStyle[StyleKey]

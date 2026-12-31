@@ -311,3 +311,19 @@ body.edit-mode .section-controls:focus-within {
 [data-element-link] {
   cursor: pointer;
 }
+
+/* 애니메이션 (T-409) — 나타날 때 10가지. 칸에 다는 규칙은 lib/fieldAnim.ts (html.cms-anim-on 일 때만).
+   투명도는 filter 로 — 요소 투명도(opacity) · 옮긴 거리(translate)와 겹치지 않게. --cms-d 는 거리 (짧게 0.5 · 길게 1.8) */
+@keyframes cms-fx-fade { from { filter: opacity(0); } }
+@keyframes cms-fx-up { from { filter: opacity(0); transform: translateY(calc(26px * var(--cms-d, 1))); } }
+@keyframes cms-fx-down { from { filter: opacity(0); transform: translateY(calc(-26px * var(--cms-d, 1))); } }
+@keyframes cms-fx-left { from { filter: opacity(0); transform: translateX(calc(-36px * var(--cms-d, 1))); } }
+@keyframes cms-fx-right { from { filter: opacity(0); transform: translateX(calc(36px * var(--cms-d, 1))); } }
+@keyframes cms-fx-zoom { from { filter: opacity(0); transform: scale(calc(1 - 0.2 * var(--cms-d, 1))); } }
+@keyframes cms-fx-blur { from { filter: opacity(0) blur(calc(10px * var(--cms-d, 1))); } }
+@keyframes cms-fx-flip { from { filter: opacity(0); transform: perspective(400px) rotateX(calc(70deg * min(var(--cms-d, 1), 1))); } }
+@keyframes cms-fx-type { from { clip-path: inset(0 100% 0 0); } }
+@keyframes cms-fx-pop {
+  0% { filter: opacity(0); transform: scale(calc(1 - 0.4 * min(var(--cms-d, 1), 1))); }
+  70% { transform: scale(1.06); }
+}
