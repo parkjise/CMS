@@ -185,3 +185,53 @@ export function parseTranslate(raw: string | null | undefined): MoveOffset {
   const px = (v: string) => (Number.isFinite(parseFloat(v)) ? Math.round(parseFloat(v)) : 0)
   return { x: px(x), y: px(y) }
 }
+
+/** 여러 칸 줄 맞추기 · 같은 간격 (T-408a) — 왼 · 가운데 · 오른 · 위 · 가운데 · 아래, 세로로 · 가로로 같은 간격 */
+export type ArrangeAction = 'l' | 'c' | 'r' | 't' | 'm' | 'b' | 'v' | 'h'
+export const ARRANGE_ACTIONS: ReadonlySet<string> = new Set(['l', 'c', 'r', 't', 'm', 'b', 'v', 'h'])
+/** 같은 간격 최대(px) — 관리자 입력칸과 같다 */
+export const ARRANGE_GAP_MAX = 400
+
+export interface ArrangeItem {
+  field: string
+  /** 지금 상자 (옮긴 거리 포함) */
+  rect: Rect
+  /** 지금 옮긴 거리 */
+  offset: MoveOffset
+}
+
+/**
+ * 여러 칸을 맞춘 뒤의 옮긴 거리 — 상자를 바꾼 만큼 지금 거리에 더한다.
+ * 줄 맞추기는 고른 칸 전체 틀의 그 줄로, 같은 간격은 위(왼쪽)에 있는 칸부터 차례로 —
+ * 맨 앞 칸은 그 자리에 두고 다음 칸을 앞 칸 끝 + 간격에 놓는다
+ */
+export function arrangeMoves(items: ArrangeItem[], action: ArrangeAction, gap = 24): { field: string; x: number; y: number }[] {
+  if (items.length < 2) return []
+  const L = Math.min(...items.map((i) => i.rect.left))
+  const R = Math.max(...items.map((i) => i.rect.left + i.rect.width))
+  const T = Math.min(...items.map((i) => i.rect.top))
+  const B = Math.max(...items.map((i) => i.rect.top + i.rect.height))
+  const limit = (v: number) => Math.max(-MOVE_LIMIT, Math.min(MOVE_LIMIT, Math.round(v)))
+  const shift = (i: ArrangeItem, dx: number, dy: number) => ({ field: i.field, x: limit(i.offset.x + dx), y: limit(i.offset.y + dy) })
+  if (action === 'v' || action === 'h') {
+    const vertical = action === 'v'
+    const space = Math.max(0, Math.min(ARRANGE_GAP_MAX, Math.round(gap)))
+    const sorted = [...items].sort((a, b) => (vertical ? a.rect.top - b.rect.top : a.rect.left - b.rect.left))
+    let cur = vertical ? sorted[0].rect.top : sorted[0].rect.left
+    return sorted.map((i) => {
+      const at = vertical ? i.rect.top : i.rect.left
+      const out = vertical ? shift(i, 0, cur - at) : shift(i, cur - at, 0)
+      cur += (vertical ? i.rect.height : i.rect.width) + space
+      return out
+    })
+  }
+  return items.map((i) => {
+    const { left, top, width, height } = i.rect
+    if (action === 'l') return shift(i, L - left, 0)
+    if (action === 'r') return shift(i, R - (left + width), 0)
+    if (action === 'c') return shift(i, (L + R) / 2 - (left + width / 2), 0)
+    if (action === 't') return shift(i, 0, T - top)
+    if (action === 'b') return shift(i, 0, B - (top + height))
+    return shift(i, 0, (T + B) / 2 - (top + height / 2))
+  })
+}

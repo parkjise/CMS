@@ -3,7 +3,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { type DesignMessage, type DesignTarget, designMessage, editKindOf, parseDesignMessage, sameTarget } from '@/lib/designBridge'
 import { DRAG_THRESHOLD, overlapsOther } from '@/lib/floatingDrag'
-import { type Guide, isMobileWidth, parseTranslate, placeMove, type Rect } from '@/lib/fieldMove'
+import {
+  ARRANGE_ACTIONS,
+  type ArrangeAction,
+  arrangeMoves,
+  type Guide,
+  isMobileWidth,
+  parseTranslate,
+  placeMove,
+  type Rect,
+} from '@/lib/fieldMove'
 
 interface Props {
   /** 관리자가 고칠 수 있다고 알렸는지 (mode 'edit') */
@@ -14,6 +23,15 @@ interface Props {
   post: (msg: DesignMessage) => void
   /** 고르지 않은 글을 끌었을 때 — 캔버스 선택을 그 글로 (관리자에게도 알린다) */
   onSelect?: (target: DesignTarget) => void
+  /** Shift 로 여러 개 고른 칸 (T-408a) — 그중 하나를 끌면 다 같이 움직인다 */
+  multi?: { sectionId: string; fields: string[] } | null
+}
+
+/** 여러 칸을 같이 끌 때 한 칸 */
+interface Member {
+  el: HTMLElement
+  field: string
+  start: { x: number; y: number }
 }
 
 interface Dragging {
@@ -27,6 +45,8 @@ interface Dragging {
   others: Rect[]
   moved: boolean
   last: { x: number; y: number }
+  /** 여러 개를 같이 끌면 — 그 칸들 (base 는 전체 틀, start 는 0) */
+  members?: Member[]
 }
 
 const MOVING = 'data-design-moving'
@@ -66,6 +86,41 @@ function prepare(el: HTMLElement, target: DesignTarget) {
   return { start, base, section: rectOf(section), others }
 }
 
+/** 여러 개 고른 칸 중 옮길 수 있는 것 — 사진 · 얹은 요소 안 글은 빼고, 화면에 있는 것만 */
+function movableMembers(doc: Document, sectionId: string, fields: string[]): Member[] {
+  const out: Member[] = []
+  for (const field of fields) {
+    const el = fieldElement(doc, { sectionId, field })
+    if (!el || el.closest('[data-placed]') || editKindOf(el)?.kind === 'image') continue
+    const r = rectOf(el)
+    if (r.width <= 0 && r.height <= 0) continue
+    out.push({ el, field, start: currentOffset(el) })
+  }
+  return out
+}
+
+const unionRect = (rects: Rect[]): Rect => {
+  const left = Math.min(...rects.map((r) => r.left))
+  const top = Math.min(...rects.map((r) => r.top))
+  const right = Math.max(...rects.map((r) => r.left + r.width))
+  const bottom = Math.max(...rects.map((r) => r.top + r.height))
+  return { left, top, width: right - left, height: bottom - top }
+}
+
+/** 여러 칸 함께 옮기기 준비 — 전체 틀을 한 상자처럼 (섹션 안에 머물고 다른 글 줄에 붙는다) */
+function prepareGroup(doc: Document, sectionId: string, fields: string[]) {
+  const members = movableMembers(doc, sectionId, fields)
+  if (members.length < 2) return null
+  const section = sectionOf(members[0].el, sectionId)
+  if (!section) return null
+  const inGroup = (o: HTMLElement) => members.some((m) => m.el === o || m.el.contains(o) || o.contains(m.el))
+  const others = Array.from(section.querySelectorAll<HTMLElement>('[data-field][data-section-id]'))
+    .filter((o) => !inGroup(o))
+    .map(rectOf)
+    .filter((r) => r.width > 0 && r.height > 0)
+  return { members, base: unionRect(members.map((m) => rectOf(m.el))), section: rectOf(section), others }
+}
+
 const deviceNow = (): 'pc' | 'mobile' => (isMobileWidth(document.documentElement.clientWidth) ? 'mobile' : 'pc')
 
 /**
@@ -74,7 +129,9 @@ const deviceNow = (): 'pc' | 'mobile' => (isMobileWidth(document.documentElement
  * 끄는 동안 옮긴 거리를 보여 주고, 놓으면 거리를 관리자에 보내 초안에 저장한다.
  * 화살표 1px · Shift 10px. 사진은 옮기지 않는다.
  */
-export function FieldMoveDrag({ editable, selected, adminOrigin, post, onSelect }: Props) {
+export function FieldMoveDrag({ editable, selected, adminOrigin, post, onSelect, multi = null }: Props) {
+  const multiRef = useRef(multi)
+  multiRef.current = multi
   const onSelectRef = useRef(onSelect)
   onSelectRef.current = onSelect
   const [on, setOn] = useState(false)
@@ -90,6 +147,32 @@ export function FieldMoveDrag({ editable, selected, adminOrigin, post, onSelect 
       if (e.origin !== adminOrigin) return
       const msg = parseDesignMessage(e.data)
       if (msg?.type === 'move') setOn(msg.value === 'on')
+      // 줄 맞추기 · 같은 간격 (T-408a) — 지금 상자로 재서 옮긴 거리를 한 번에 돌려보낸다
+      if (msg?.type === 'arrange' && msg.sectionId && msg.value) {
+        let req: { fields?: unknown; action?: unknown; gap?: unknown } = {}
+        try {
+          req = JSON.parse(msg.value)
+        } catch {
+          return
+        }
+        const fields = Array.isArray(req.fields) ? req.fields.filter((f): f is string => typeof f === 'string').slice(0, 50) : []
+        if (typeof req.action !== 'string' || !ARRANGE_ACTIONS.has(req.action)) return
+        const action = req.action as ArrangeAction
+        const members = movableMembers(document, msg.sectionId, fields)
+        const moves = arrangeMoves(
+          members.map((m) => ({ field: m.field, rect: rectOf(m.el), offset: m.start })),
+          action,
+          typeof req.gap === 'number' ? req.gap : undefined,
+        )
+        for (const m of moves) {
+          const el = members.find((x) => x.field === m.field)?.el
+          if (el) {
+            el.setAttribute(MOVING, '')
+            el.style.setProperty('translate', `${m.x}px ${m.y}px`, 'important')
+          }
+        }
+        post(designMessage('moves', msg.sectionId, null, { value: JSON.stringify({ device: deviceNow(), action, moves }) }))
+      }
       if (msg?.type === 'style' && msg.sectionId) {
         document
           .querySelectorAll<HTMLElement>(`[${MOVING}][data-section-id="${q(msg.sectionId)}"]`)
@@ -101,7 +184,7 @@ export function FieldMoveDrag({ editable, selected, adminOrigin, post, onSelect 
     }
     window.addEventListener('message', onMessage)
     return () => window.removeEventListener('message', onMessage)
-  }, [adminOrigin])
+  }, [adminOrigin, post])
 
   useEffect(() => {
     if (!active) return
@@ -113,6 +196,21 @@ export function FieldMoveDrag({ editable, selected, adminOrigin, post, onSelect 
     const hold = (el: HTMLElement, x: number, y: number) => {
       el.setAttribute(MOVING, '')
       el.style.setProperty('translate', `${x}px ${y}px`, 'important')
+    }
+    const sendMany = (sectionId: string, members: Member[], dx: number, dy: number) =>
+      post(
+        designMessage('moves', sectionId, null, {
+          value: JSON.stringify({
+            device: deviceNow(),
+            action: 'drag',
+            moves: members.map((m) => ({ field: m.field, x: m.start.x + dx, y: m.start.y + dy })),
+          }),
+        }),
+      )
+    /** 누른 칸이 여러 개 고른 것 중 하나면 그 묶음 */
+    const groupOf = (sectionId: string, field: string) => {
+      const m = multiRef.current
+      return m && m.sectionId === sectionId && m.fields.length > 1 && m.fields.includes(field) ? m : null
     }
 
     const onDown = (e: PointerEvent) => {
@@ -126,6 +224,14 @@ export function FieldMoveDrag({ editable, selected, adminOrigin, post, onSelect 
       const field = el.getAttribute('data-field')
       if (!sectionId || !field) return
       const target: DesignTarget = { sectionId, field }
+      // 여러 개 고른 것 중 하나 — 다 같이 (T-408a)
+      const group = groupOf(sectionId, field)
+      const many = group ? prepareGroup(document, sectionId, group.fields) : null
+      if (many) {
+        const { members, ...box } = many
+        drag = { el, target, px: e.clientX, py: e.clientY, ...box, start: { x: 0, y: 0 }, members, moved: false, last: { x: 0, y: 0 } }
+        return
+      }
       const ready = prepare(el, target)
       if (!ready) return
       drag = { el, target, px: e.clientX, py: e.clientY, ...ready, moved: false, last: ready.start }
@@ -145,7 +251,8 @@ export function FieldMoveDrag({ editable, selected, adminOrigin, post, onSelect 
       e.preventDefault()
       const next = placeMove(drag.base, drag.section, drag.others, drag.start.x + dx, drag.start.y + dy)
       drag.last = { x: next.x, y: next.y }
-      hold(drag.el, next.x, next.y)
+      if (drag.members) for (const m of drag.members) hold(m.el, m.start.x + next.x, m.start.y + next.y)
+      else hold(drag.el, next.x, next.y)
       const box = { ...drag.base, left: drag.base.left + next.x, top: drag.base.top + next.y }
       // 다른 글과 겹치면 빨갛게 알린다 (기획 2장 5번 — 놓는 것은 막지 않고 고객이 보고 정한다)
       setView({ box, x: next.x, y: next.y, guides: next.guides, overlap: overlapsOther(box, drag.others) })
@@ -164,6 +271,10 @@ export function FieldMoveDrag({ editable, selected, adminOrigin, post, onSelect 
       }
       window.addEventListener('click', swallow, { capture: true, once: true })
       window.setTimeout(() => window.removeEventListener('click', swallow, true), 300)
+      if (done.members) {
+        sendMany(done.target.sectionId, done.members, done.last.x, done.last.y)
+        return
+      }
       if (!sameTarget(selectedRef.current, done.target)) onSelectRef.current?.(done.target)
       send(done.target, done.last.x, done.last.y)
     }
@@ -181,12 +292,22 @@ export function FieldMoveDrag({ editable, selected, adminOrigin, post, onSelect 
       const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]
       if (!step || !target?.field || e.altKey || e.metaKey || e.ctrlKey) return
       if ((e.target as Element | null)?.closest?.('[data-design-editing], input, textarea, select')) return
+      const size = e.shiftKey ? 10 : 1
+      // 여러 개 고름 — 다 같이 (T-408a)
+      const group = groupOf(target.sectionId, target.field)
+      const many = group ? prepareGroup(document, target.sectionId, group.fields) : null
+      if (many) {
+        e.preventDefault()
+        const next = placeMove(many.base, many.section, [], step[0] * size, step[1] * size)
+        for (const m of many.members) hold(m.el, m.start.x + next.x, m.start.y + next.y)
+        sendMany(target.sectionId, many.members, next.x, next.y)
+        return
+      }
       const el = fieldElement(document, target)
       if (!el || el.closest('[data-placed]') || editKindOf(el)?.kind === 'image') return
       const ready = prepare(el, target)
       if (!ready) return
       e.preventDefault()
-      const size = e.shiftKey ? 10 : 1
       const next = placeMove(ready.base, ready.section, [], ready.start.x + step[0] * size, ready.start.y + step[1] * size)
       hold(el, next.x, next.y)
       send(target, next.x, next.y)

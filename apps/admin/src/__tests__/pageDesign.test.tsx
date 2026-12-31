@@ -3825,3 +3825,147 @@ describe('작은 도구 (T-407, 스튜디오 기획 16.4 · 목업 copyBtns · �
     expect(await screen.findByRole('dialog', { name: '단축키 모음' })).toBeInTheDocument()
   }, 15000)
 })
+
+describe('여러 개 고르기 (T-408a, 스튜디오 기획 16.3 · 목업 multiPanel)', () => {
+  const ready = async () => {
+    act(() => {
+      useDesignStore.getState().setSurface('board')
+      useDesignStore.getState().setView('pc')
+      useDesignStore.setState({ designClip: null, multi: [] })
+    })
+    renderAt('/admin/pages/about/design')
+    const frame = await canvas()
+    const post = vi.spyOn(frame.contentWindow!, 'postMessage')
+    fromCanvas(frame, designMessage('ready'))
+    return { frame, post }
+  }
+  const lastOp = () =>
+    useDesignSessionStore.getState().past.at(-1)?.op as { label: string; after: Record<string, unknown> } | undefined
+  const hero = () =>
+    section('hero', {
+      label: '메인 배너',
+      settings: [setting('main_title', '안녕하세요'), setting('sub_copy', '소개'), setting('cta_text', '문의')],
+      style: { text: { main_title: { pc: { color: '#ff0000', size: 40 } } } },
+    })
+
+  it('Shift 로 더하고 빼면 "N개 고름" 칸 — 캔버스에 목록을 알리고, 줄 맞추기 · 같은 간격 · 함께 끈 거리를 한 번에 저장', async () => {
+    templateRenderer = 'code'
+    templateCode = 'TPL_OLIVA'
+    sections = [hero(), INTRO]
+    const user = userEvent.setup()
+    const { frame, post } = await ready()
+    fromCanvas(frame, designMessage('select', 'hero', 'main_title'))
+    fromCanvas(frame, designMessage('multi', 'hero', 'sub_copy'))
+    await user.click(screen.getByRole('tab', { name: '모양' }))
+    const panel = await screen.findByTestId('multi-design')
+    expect(within(panel).getByText('2개 고름')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(
+        designMessage('multi', 'hero', null, { value: JSON.stringify(['main_title', 'sub_copy']) }),
+        CLIENT
+      )
+    )
+    // 하나 더 · 레이어 목록에서도 Shift 로 고른 줄
+    fromCanvas(frame, designMessage('multi', 'hero', 'cta_text'))
+    expect(await within(panel).findByText('3개 고름')).toBeInTheDocument()
+
+    // 왼쪽 맞춤 — 캔버스가 재도록 요청
+    await user.click(within(panel).getByRole('button', { name: '왼쪽 맞춤' }))
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(
+        designMessage('arrange', 'hero', null, {
+          value: JSON.stringify({ fields: ['main_title', 'sub_copy', 'cta_text'], action: 'l' }),
+        }),
+        CLIENT
+      )
+    )
+    fromCanvas(
+      frame,
+      designMessage('moves', 'hero', null, {
+        value: JSON.stringify({
+          device: 'pc',
+          action: 'l',
+          moves: [
+            { field: 'sub_copy', x: -30, y: 0 },
+            { field: 'cta_text', x: -12, y: 0 },
+          ],
+        }),
+      })
+    )
+    expect(lastOp()).toMatchObject({
+      label: '메인 배너 · 2개 왼쪽 맞춤',
+      after: { move: { sub_copy: { pc: { x: -30, y: 0 } }, cta_text: { pc: { x: -12, y: 0 } } } },
+    })
+    // 같은 간격 — 가로 · 40px
+    await user.click(within(panel).getByRole('button', { name: '가로로' }))
+    const gap = within(panel).getByLabelText('간격')
+    await user.clear(gap)
+    await user.type(gap, '40')
+    await user.click(within(panel).getByRole('button', { name: /지금 한 번 맞추기/ }))
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(
+        designMessage('arrange', 'hero', null, {
+          value: JSON.stringify({ fields: ['main_title', 'sub_copy', 'cta_text'], action: 'h', gap: 40 }),
+        }),
+        CLIENT
+      )
+    )
+    // 빼기 — 2개 아래면 하나 고르기로
+    fromCanvas(frame, designMessage('multi', 'hero', 'cta_text'))
+    fromCanvas(frame, designMessage('multi', 'hero', 'sub_copy'))
+    await waitFor(() => expect(screen.queryByTestId('multi-design')).toBeNull())
+    expect(useDesignStore.getState().exactField).toBe('main_title')
+    // 다른 섹션 칸은 그 칸 하나만
+    fromCanvas(frame, designMessage('multi', 'hero', 'sub_copy'))
+    fromCanvas(frame, designMessage('multi', 'intro', 'main_title'))
+    expect(useDesignStore.getState().multi).toEqual([])
+    expect(useDesignStore.getState().selection.sectionId).toBe('intro')
+  }, 20000)
+
+  it('레이어 목록에서도 Shift 로 — 고른 줄이 둘 다 파랗다', async () => {
+    templateRenderer = 'code'
+    templateCode = 'TPL_OLIVA'
+    sections = [hero(), INTRO]
+    const user = userEvent.setup()
+    await ready()
+    const tree = screen.getByRole('tree')
+    await user.click(within(tree).getByRole('button', { name: /^메인 배너$/ }))
+    await user.click(await within(tree).findByRole('button', { name: '메인 제목' }))
+    await user.keyboard('{Shift>}')
+    await user.click(within(tree).getByRole('button', { name: '서브 문구' }))
+    await user.keyboard('{/Shift}')
+    expect(useDesignStore.getState().multi).toEqual(['main_title', 'sub_copy'])
+    const rows = within(tree).getAllByRole('treeitem', { selected: true }).map((r) => r.textContent)
+    expect(rows.some((t) => t?.includes('안녕하세요'))).toBe(true)
+    expect(rows.some((t) => t?.includes('소개'))).toBe(true)
+  }, 20000)
+
+  it('옮기기를 안 켠 템플릿은 줄 맞추기를 막고, 디자인 붙이기는 고른 칸마다 한 번에', async () => {
+    templateRenderer = 'theme'
+    templateCode = 'TPL_THEME'
+    sections = [hero(), INTRO]
+    const user = userEvent.setup()
+    const { frame } = await ready()
+    fromCanvas(frame, designMessage('select', 'hero', 'main_title'))
+    await user.click(screen.getByRole('tab', { name: '모양' }))
+    await user.click(within(await screen.findByTestId('element-design')).getByRole('button', { name: '디자인 복사' }))
+    fromCanvas(frame, designMessage('select', 'hero', 'sub_copy'))
+    fromCanvas(frame, designMessage('multi', 'hero', 'cta_text'))
+    const panel = await screen.findByTestId('multi-design')
+    expect(within(panel).getByRole('button', { name: '왼쪽 맞춤' })).toBeDisabled()
+    expect(within(panel).getByText(/아직 글을 옮길 수 없어서/)).toBeInTheDocument()
+    await user.click(within(panel).getByRole('button', { name: '고른 요소에 디자인 붙이기' }))
+    expect(lastOp()).toMatchObject({
+      label: '메인 배너 · 2개 디자인 붙임',
+      after: {
+        text: {
+          sub_copy: { pc: { color: '#ff0000', size: 40 } },
+          cta_text: { pc: { color: '#ff0000', size: 40 } },
+        },
+      },
+    })
+    // Esc — 다 풀기
+    fromCanvas(frame, designMessage('key', null, null, { value: 'escape' }))
+    await waitFor(() => expect(useDesignStore.getState().multi).toEqual([]))
+  }, 20000)
+})

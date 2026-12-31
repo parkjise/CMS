@@ -53,6 +53,49 @@ export function parseMove(value: string | null | undefined): (MoveOffset & { dev
   }
 }
 
+/** 여러 칸 줄 맞추기 · 같은 간격 · 함께 끌기 이름 (T-408a) — 캔버스가 돌려준 action */
+export type MovesAction = 'drag' | 'l' | 'c' | 'r' | 't' | 'm' | 'b' | 'v' | 'h'
+const MOVES_ACTIONS = new Set(['drag', 'l', 'c', 'r', 't', 'm', 'b', 'v', 'h'])
+const FIELD_PATH = /^[a-z][a-z0-9_]{0,59}(?:\.\d{1,3}(?:\.[a-z][a-z0-9_]{0,59})?)?$/
+
+/** 캔버스가 보낸 여러 칸 거리 (T-408a) — 모양이 틀린 칸은 빼고, 하나도 없으면 null */
+export function parseMoves(
+  value: string | null | undefined
+): { device: MoveDevice; action: MovesAction; moves: (MoveOffset & { field: string })[] } | null {
+  try {
+    const raw = JSON.parse(value ?? '') as Record<string, unknown>
+    if (typeof raw.action !== 'string' || !MOVES_ACTIONS.has(raw.action) || !Array.isArray(raw.moves)) return null
+    const moves = raw.moves
+      .slice(0, 50)
+      .filter(
+        (m): m is MoveOffset & { field: string } =>
+          Boolean(m) &&
+          typeof m.field === 'string' &&
+          FIELD_PATH.test(m.field) &&
+          offsetOk(m.x) &&
+          offsetOk(m.y)
+      )
+      .map((m) => ({ field: m.field, x: m.x, y: m.y }))
+    if (moves.length === 0) return null
+    return { device: raw.device === 'mobile' ? 'mobile' : 'pc', action: raw.action as MovesAction, moves }
+  } catch {
+    return null
+  }
+}
+
+/** 여러 칸 이름 — 되돌리기 기록 · 알림에 */
+export const MOVES_LABEL: Record<MovesAction, string> = {
+  drag: '옮김',
+  l: '왼쪽 맞춤',
+  c: '가운데 맞춤',
+  r: '오른쪽 맞춤',
+  t: '위 맞춤',
+  m: '가운데 줄 맞춤',
+  b: '아래 맞춤',
+  v: '세로 같은 간격',
+  h: '가로 같은 간격',
+}
+
 /**
  * 한 칸 한 기기 거리를 바꾼 새 디자인 — null 이면 그 기기 거리를 지운다
  * (PC 는 원래 자리, 휴대폰은 PC 거리를 줄여서 따라가기). 빈 칸 · 빈 move 는 뺀다

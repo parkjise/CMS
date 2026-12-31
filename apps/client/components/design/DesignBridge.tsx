@@ -76,13 +76,20 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
     section: Box | null
     flash: Box | null
     review: Box[]
+    /** Shift 로 여러 개 고른 칸들과 전체 틀 (T-408a) */
+    multi: Box[]
+    multiAll: Box | null
   }>({
     hover: null,
     selected: null,
     section: null,
     flash: null,
     review: [],
+    multi: [],
+    multiAll: null,
   })
+  // 여러 개 고름 (T-408a) — 관리자가 알려 준 목록, 2개 이상일 때만
+  const [multi, setMulti] = useState<{ sectionId: string; fields: string[] } | null>(null)
   // 확인 필요 블록 (T-396b) — 관리자가 보낸 섹션 id 들, 노란 테두리
   const [review, setReview] = useState<string[]>([])
 
@@ -163,9 +170,20 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
         return
       }
       const target = resolveTarget(e.target as Element | null)
+      // Shift — 고른 것에 더하거나 빼기 (T-408a). 무엇을 고를지는 관리자가 정해 'multi' 로 알려 준다
+      if (e.shiftKey && target?.field) {
+        post(designMessage('multi', target.sectionId, target.field))
+        return
+      }
       setLockedPick(null)
       setSelected(target)
       post(designMessage('select', target?.sectionId ?? null, target?.field ?? null))
+    }
+    // Shift 로 누를 때 브라우저가 그 사이 글자를 긁어 고르지 않게 (T-408a)
+    const noShiftSelect = (e: MouseEvent) => {
+      if (!e.shiftKey || e.button !== 0) return
+      if ((e.target as Element | null)?.closest?.('[data-design-editing]')) return
+      e.preventDefault()
     }
     const block = (e: Event) => {
       e.preventDefault()
@@ -263,9 +281,29 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
         else routerRef.current.refresh()
         return
       }
+      // 관리자가 정한 여러 개 고름 (T-408a) — 2개 미만이면 그 하나(또는 섹션)를 고른다
+      if (msg?.type === 'multi') {
+        let fields: string[] = []
+        try {
+          const raw = JSON.parse(msg.value ?? '[]')
+          if (Array.isArray(raw)) fields = raw.filter((f): f is string => typeof f === 'string').slice(0, 50)
+        } catch {
+          fields = []
+        }
+        if (msg.sectionId && fields.length > 1) {
+          setMulti({ sectionId: msg.sectionId, fields })
+          setSelected({ sectionId: msg.sectionId, field: fields[0] })
+        } else {
+          setMulti(null)
+          setSelected(msg.sectionId ? { sectionId: msg.sectionId, field: msg.field } : null)
+        }
+        setLockedPick(null)
+        return
+      }
       if (msg?.type !== 'select') return
       const target = msg.sectionId ? { sectionId: msg.sectionId, field: msg.field } : null
       setLockedPick(null)
+      setMulti(null)
       setSelected(target)
       if (target) {
         const el = targetElements(document, target)[0]
@@ -293,6 +331,7 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
     window.addEventListener('blur', offAlt)
     document.addEventListener('keydown', onKey)
     document.addEventListener('click', onClick, true)
+    document.addEventListener('mousedown', noShiftSelect, true)
     document.addEventListener('submit', block, true)
     document.addEventListener('auxclick', block, true)
     document.addEventListener('mouseover', onOver)
@@ -303,6 +342,7 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
     return () => {
       unfreeze()
       document.removeEventListener('mousemove', onMove)
+      document.removeEventListener('mousedown', noShiftSelect, true)
       window.removeEventListener('scroll', onScroll)
       window.clearTimeout(flashTimer.current)
       document.removeEventListener('keydown', onAlt)
@@ -357,13 +397,22 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
           section: alt && selected?.field ? boxOf({ sectionId: selected.sectionId, field: null }) : null,
           flash: flash ? boxOf({ sectionId: flash, field: null }) : null,
           review: review.map((id) => boxOf({ sectionId: id, field: null })).filter((b): b is Box => b !== null),
+          multi: multi
+            ? multi.fields.map((field) => boxOf({ sectionId: multi.sectionId, field })).filter((b): b is Box => b !== null)
+            : [],
+          multiAll: null as Box | null,
+        }
+        if (next.multi.length > 1) {
+          next.multiAll = unionBox(next.multi.map((b) => ({ ...b, right: b.left + b.width, bottom: b.top + b.height })))
         }
         return sameBox(prev.hover, next.hover) &&
           sameBox(prev.selected, next.selected) &&
           sameBox(prev.section, next.section) &&
           sameBox(prev.flash, next.flash) &&
           prev.review.length === next.review.length &&
-          prev.review.every((b, i) => sameBox(b, next.review[i]))
+          prev.review.every((b, i) => sameBox(b, next.review[i])) &&
+          prev.multi.length === next.multi.length &&
+          prev.multi.every((b, i) => sameBox(b, next.multi[i]))
           ? prev
           : next
       })
@@ -376,7 +425,7 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
     }
     tick()
     return () => window.cancelAnimationFrame(frame)
-  }, [framed, hover, selected, flash, review, lockedPick, alt])
+  }, [framed, hover, selected, flash, review, lockedPick, alt, multi])
 
   if (!framed) return null
   return (
@@ -390,7 +439,13 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
       {alt && boxes.selected && (boxes.hover ?? boxes.section) && (
         <Distances from={boxes.selected} to={(boxes.hover ?? boxes.section) as Box} zoom={zoom} />
       )}
-      {boxes.selected && selected && (
+      {/* 여러 개 고름 (T-408a) — 칸마다 파란 테두리, 전체에 큰 틀 하나 */}
+      {boxes.multiAll &&
+        boxes.multi.map((box, i) => <Outline key={i} box={box} kind="selected" zoom={zoom} multi />)}
+      {boxes.multiAll && (
+        <Outline box={boxes.multiAll} kind="selected" zoom={zoom} label={`${boxes.multi.length}개 고름`} multi />
+      )}
+      {!boxes.multiAll && boxes.selected && selected && (
         <Outline
           box={boxes.selected}
           kind="selected"
@@ -410,6 +465,7 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
         selected={selected}
         adminOrigin={adminOrigin}
         post={post}
+        multi={multi}
         onSelect={(target) => {
           setSelected(target)
           post(designMessage('select', target.sectionId, target.field))
@@ -497,12 +553,15 @@ function Outline({
   label,
   zoom = 1,
   locked = false,
+  multi = false,
 }: {
   box: Box
   kind: 'hover' | 'selected'
   label?: string
   zoom?: number
   locked?: boolean
+  /** 여러 개 고름 (T-408a) — 크기 손잡이 없이 */
+  multi?: boolean
 }) {
   const selected = kind === 'selected'
   const k = 1 / zoom
@@ -513,6 +572,7 @@ function Outline({
     <div
       aria-hidden
       data-design-outline={kind}
+      data-design-multi={multi ? '' : undefined}
       className="pointer-events-none fixed z-[2147483646]"
       // 위치 · 선 굵기는 요소 · 확대 비율마다 계산한 값 그대로 (Tailwind 로 표현할 수 없는 값)
       style={{
@@ -543,6 +603,7 @@ function Outline({
       )}
       {selected &&
         !locked &&
+        !multi &&
         CORNERS.map((c) => (
           <i
             key={`${c.x}-${c.y}`}
