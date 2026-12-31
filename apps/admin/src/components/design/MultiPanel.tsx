@@ -2,11 +2,14 @@ import { type ReactNode, useState } from 'react'
 import type { DraftSection } from '@/hooks/usePageDraft'
 import { useFreeMove } from '@/hooks/useFreeMove'
 import { pathLabel } from '@/lib/fieldPath'
+import { makeGroup, sharedGroup } from '@/lib/fieldGroup'
 import { isMovableField } from '@/lib/fieldMove'
+import type { SectionStyle } from '@/lib/styleSchema'
 import { useDesignStore } from '@/stores/designStore'
 import { NumIn, Seg } from './ElementDesignPanel'
 import { I } from './elementIcons'
 import { Sec } from './elementPanelParts'
+import { GroupSec } from './GroupSec'
 
 const icon = (d: ReactNode) => (
   <svg
@@ -76,6 +79,8 @@ const M = {
 interface MultiPanelProps {
   section: DraftSection
   fields: string[]
+  style: SectionStyle
+  onChange: (after: SectionStyle, key: string, label: string) => void
 }
 
 /**
@@ -83,7 +88,7 @@ interface MultiPanelProps {
  * 줄 맞추기 · 같은 간격은 옮기기를 켠 템플릿에서 글 · 버튼만 (사진 · 연결한 목록 칸은 제자리).
  * 디자인 붙이기는 고른 칸마다 — 종류가 맞는 모양만.
  */
-export function MultiPanel({ section, fields }: MultiPanelProps) {
+export function MultiPanel({ section, fields, style, onChange }: MultiPanelProps) {
   const clip = useDesignStore((s) => s.designClip)
   const requestArrange = useDesignStore((s) => s.requestArrange)
   const freeMove = useFreeMove()
@@ -93,6 +98,20 @@ export function MultiPanel({ section, fields }: MultiPanelProps) {
   const canArrange = freeMove && movable.length > 1
   const arrange = (action: string, space?: number) =>
     requestArrange(section.id, movable, action, space)
+  const group = sharedGroup(style, fields)
+  // 묶기 (T-408b) — 지금 판에 보이는 차례대로(세로면 위부터, 가로면 왼쪽부터)
+  const makeGroupNow = () => {
+    const { boardLayouts, device } = useDesignStore.getState()
+    const boxes = boardLayouts[device === 'mobile' ? 'mobile' : 'pc']?.fields ?? []
+    const at = (f: string) => {
+      const box = boxes.find((b) => b.sectionId === section.id && b.field === f)?.box
+      return box ? (dir === 'v' ? box.top : box.left) : 0
+    }
+    const ordered = [...movable].sort((a, b) => at(a) - at(b))
+    const after = makeGroup(style, ordered, dir, gap)
+    if (after)
+      onChange(after, 'groups', `${section.label} · ${ordered.length}개 자동 간격으로 묶음`)
+  }
 
   return (
     <div className="fg-panel -mx-4 -mt-4" data-testid="multi-design">
@@ -201,6 +220,25 @@ export function MultiPanel({ section, fields }: MultiPanelProps) {
           <span>지금 한 번 맞추기</span>
         </button>
       </Sec>
+      {group ? (
+        <GroupSec section={section} group={group} style={style} onChange={onChange} />
+      ) : (
+        <Sec title="자동 간격으로 묶기">
+          <button
+            type="button"
+            className="fg-btn blue"
+            disabled={!canArrange}
+            style={canArrange ? undefined : { opacity: 0.45 }}
+            onClick={makeGroupNow}
+          >
+            <span>묶기</span>
+          </button>
+          <p className="fg-note" style={{ marginTop: 6 }}>
+            위 방향 · 간격으로 묶어요. 묶으면 하나를 숨기거나 글이 길어져도 나머지가 저절로 같은
+            간격을 지켜요.
+          </p>
+        </Sec>
+      )}
       {!canArrange && (
         <p className="fg-note px-4 pb-3">
           {freeMove

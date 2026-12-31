@@ -92,7 +92,7 @@ export function StyleControls({ pageId, section, renderer = 'theme' }: StyleCont
   if (multi.length > 1 && selectedSection === section.id) {
     return (
       <fieldset disabled={!canEdit} className="min-w-0">
-        <MultiPanel section={section} fields={multi} />
+        <MultiPanel section={section} fields={multi} style={style} onChange={changeStyle} />
       </fieldset>
     )
   }

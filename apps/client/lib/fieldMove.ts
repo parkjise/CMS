@@ -54,11 +54,17 @@ export function readMoves(move: unknown): Record<string, FieldMove> {
 const FIT_X = 'var(--move-fit-x, 0px)'
 const FIT_Y = 'var(--move-fit-y, 0px)'
 
+/** 자동 간격 묶음 보정 (T-408b) — 홈페이지가 재서 머리 스타일시트로 준다 (`GroupFit`) */
+const GROUP_X = 'var(--group-x, 0px)'
+const GROUP_Y = 'var(--group-y, 0px)'
 /** 휴대폰 거리 — 따로 정한 값, 없으면 PC 거리를 화면 폭 비율로 (CSS 식). 화면에 맞춘 보정을 더한다 */
-const mobileRule = (entry: FieldMove): string | null => {
-  if (entry.mobile) return `translate:calc(${entry.mobile.x}px + ${FIT_X}) calc(${entry.mobile.y}px + ${FIT_Y}) !important`
+const mobileRule = (entry: FieldMove, grouped = false): string | null => {
+  const gx = grouped ? ` + ${GROUP_X}` : ''
+  const gy = grouped ? ` + ${GROUP_Y}` : ''
+  if (entry.mobile)
+    return `translate:calc(${entry.mobile.x}px + ${FIT_X}${gx}) calc(${entry.mobile.y}px + ${FIT_Y}${gy}) !important`
   if (!entry.pc) return null
-  const scaled = (v: number, fit: string) => `calc(100vw * ${v} / ${MOVE_BASE_WIDTH} + ${fit})`
+  const scaled = (v: number, fit: string) => `calc(100vw * ${v} / ${MOVE_BASE_WIDTH} + ${fit}${fit === FIT_X ? gx : gy})`
   // PC 를 따라 자동으로 줄어든 글 — 겹치면 피해도 된다는 표시
   return `translate:${scaled(entry.pc.x, FIT_X)} ${scaled(entry.pc.y, FIT_Y)} !important;--move-auto:1`
 }
@@ -67,15 +73,23 @@ const mobileRule = (entry: FieldMove): string | null => {
  * 옮긴 거리 스타일시트. root 는 섹션 맨 바깥 선택자 — 가로로 넘친 부분을 자른다.
  * 템플릿 SCSS 보다 앞서게 !important (스튜디오가 끄는 동안은 요소에 직접 !important 로 덮는다)
  */
-export function moveCss(sectionId: string, move: unknown, root: string, mobileMedia: string): string {
+export function moveCss(sectionId: string, move: unknown, root: string, mobileMedia: string, groups?: unknown): string {
   if (!SECTION_ID.test(sectionId)) return ''
   const moves = readMoves(move)
+  // 자동 간격 묶음 (T-408b) — 칸마다 묶음 표시(--cms-group)와 보정 자리(--group-x · y)를 단다
+  const marks = groupMarks(readGroups(groups))
   const pcRules: string[] = []
   const mobileRules: string[] = []
-  for (const [path, entry] of Object.entries(moves)) {
+  for (const path of new Set([...Object.keys(moves), ...marks.keys()])) {
+    const entry = moves[path] ?? {}
+    const mark = marks.get(path)
     const sel = `[data-section-id="${sectionId}"][data-field="${path}"]`
-    if (entry.pc) pcRules.push(`${sel}{translate:${entry.pc.x}px ${entry.pc.y}px !important}`)
-    const small = mobileRule(entry)
+    if (mark) {
+      const x = entry.pc?.x ?? 0
+      const y = entry.pc?.y ?? 0
+      pcRules.push(`${sel}{--cms-group:"${mark}";translate:calc(${x}px + ${GROUP_X}) calc(${y}px + ${GROUP_Y}) !important}`)
+    } else if (entry.pc) pcRules.push(`${sel}{translate:${entry.pc.x}px ${entry.pc.y}px !important}`)
+    const small = mobileRule(entry, Boolean(mark))
     if (small) mobileRules.push(`${sel}{${small}}`)
   }
   if (!pcRules.length && !mobileRules.length) return ''
@@ -234,4 +248,84 @@ export function arrangeMoves(items: ArrangeItem[], action: ArrangeAction, gap = 
     if (action === 'b') return shift(i, 0, B - (top + height))
     return shift(i, 0, (T + B) / 2 - (top + height / 2))
   })
+}
+
+/**
+ * 자동 간격 묶음 (T-408b, 스튜디오 기획 16.3) — `style.groups = [{ id, dir, gap, fields }]`.
+ * 서버 `schemas/section_style.py` FieldGroup · 관리자 `lib/fieldGroup.ts` 와 같은 모양.
+ * 그린 뒤 `GroupFit` 이 재서 fields 순서대로 앞 칸 끝 + gap 에 다음 칸을 놓는다 — 숨긴 칸은 건너뛰고,
+ * 글이 길어져도 다음 칸이 따라 내려간다. 저장 값은 그대로, 보정은 `--group-x` · `--group-y` 로만
+ */
+export interface FieldGroup {
+  id: string
+  dir: 'v' | 'h'
+  gap: number
+  fields: string[]
+}
+const GROUP_ID = /^[a-z0-9]{1,24}$/
+export const GROUP_GAP_MAX = 400
+
+/** 저장된 묶음을 검사해 쓸 수 있는 것만 — 칸 이름이 CSS 선택자 · 표시 글에 그대로 들어간다 */
+export function readGroups(raw: unknown): FieldGroup[] {
+  if (!Array.isArray(raw)) return []
+  const seen = new Set<string>()
+  const out: FieldGroup[] = []
+  for (const g of raw.slice(0, 20)) {
+    if (!g || typeof g !== 'object') continue
+    const { id, dir, gap, fields } = g as Record<string, unknown>
+    if (typeof id !== 'string' || !GROUP_ID.test(id) || (dir !== 'v' && dir !== 'h')) continue
+    if (typeof gap !== 'number' || !Number.isInteger(gap) || gap < 0 || gap > GROUP_GAP_MAX || !Array.isArray(fields)) continue
+    const ok = fields.filter((f): f is string => typeof f === 'string' && FIELD_PATH.test(f) && !seen.has(f)).slice(0, 20)
+    if (ok.length < 2) continue
+    ok.forEach((f) => seen.add(f))
+    out.push({ id, dir, gap, fields: ok })
+  }
+  return out
+}
+
+/** 칸 → 묶음 표시 "id:차례:방향:간격" */
+function groupMarks(groups: FieldGroup[]): Map<string, string> {
+  const marks = new Map<string, string>()
+  for (const g of groups) g.fields.forEach((f, i) => marks.set(f, `${g.id}:${i}:${g.dir}:${g.gap}`))
+  return marks
+}
+
+/** 표시 글 → 묶음 자리 — 모양이 틀리면 null */
+export function parseGroupMark(raw: string): { id: string; index: number; dir: 'v' | 'h'; gap: number } | null {
+  const m = /^"?([a-z0-9]{1,24}):(\d{1,2}):([vh]):(\d{1,3})"?$/.exec(raw.trim())
+  if (!m) return null
+  const gap = Number(m[4])
+  return gap > GROUP_GAP_MAX ? null : { id: m[1], index: Number(m[2]), dir: m[3] as 'v' | 'h', gap }
+}
+
+/**
+ * 묶음 보정 계산 — 칸마다 지금 상자(보정 뺀 자리). 맨 앞 보이는 칸은 제자리, 다음 칸은 앞 칸 끝 + gap
+ * 이 되도록 옮길 거리. 크기가 0 인 칸(숨김)은 건너뛴다
+ */
+export function groupFits(
+  members: { index: number; rect: Rect }[],
+  dir: 'v' | 'h',
+  gap: number,
+): { index: number; x: number; y: number }[] {
+  const shown = members.filter((m) => m.rect.width > 0 && m.rect.height > 0).sort((a, b) => a.index - b.index)
+  const out: { index: number; x: number; y: number }[] = []
+  let end: number | null = null
+  for (const m of shown) {
+    const start = dir === 'v' ? m.rect.top : m.rect.left
+    const size = dir === 'v' ? m.rect.height : m.rect.width
+    const shift: number = end === null ? 0 : Math.round(end + gap - start)
+    out.push({ index: m.index, x: dir === 'h' ? shift : 0, y: dir === 'v' ? shift : 0 })
+    end = start + shift + size
+  }
+  return out
+}
+
+/** 그 칸이 든 자동 간격 묶음의 칸들 (T-408b) — 묶인 칸을 끌면 묶음 전체가 같이 */
+export function groupFieldsOf(doc: Document, el: HTMLElement, sectionId: string): string[] {
+  const mark = parseGroupMark(getComputedStyle(el).getPropertyValue('--cms-group'))
+  if (!mark) return []
+  return Array.from(doc.querySelectorAll<HTMLElement>(`[data-section-id="${sectionId.replace(/["\\]/g, '')}"][data-field]`))
+    .filter((o) => parseGroupMark(getComputedStyle(o).getPropertyValue('--cms-group'))?.id === mark.id)
+    .map((o) => o.getAttribute('data-field') ?? '')
+    .filter((f, i, all) => f && all.indexOf(f) === i)
 }

@@ -95,7 +95,11 @@ class TestChangeLook:
         self, client: AsyncClient, auth_headers, two_code_templates
     ):
         intro = await _intro(client, auth_headers, two_code_templates)
-        moved = {"move": {"title": {"pc": {"x": 40, "y": 0}}}, "pc": {"gap": 8}}
+        moved = {
+            "move": {"title": {"pc": {"x": 40, "y": 0}}},
+            "groups": [{"id": "g1", "dir": "h", "gap": 0, "fields": ["title", "desc"]}],
+            "pc": {"gap": 8},
+        }
         resp = await client.put(
             f"/api/v1/sections/{intro}/style",
             json={"style": moved},
@@ -108,7 +112,8 @@ class TestChangeLook:
         style = await _style(intro)
         assert style["look"] == "split"
         # 칸 자리가 달라져 옮긴 거리는 지우고, 다른 디자인 값은 그대로
-        assert "move" not in style and style["pc"] == {"gap": 8}
+        assert "move" not in style and "groups" not in style
+        assert style["pc"] == {"gap": 8}
         assert await _setting(intro, "image_url") == SAMPLE
 
     async def test_list_sample_is_json(

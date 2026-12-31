@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { freezeCanvas, revealSlide } from '@/lib/canvasFreeze'
 import { FieldMoveDrag } from '@/components/design/FieldMoveDrag'
+import { groupFieldsOf } from '@/lib/fieldMove'
 import { PlacedDrag } from '@/components/design/PlacedDrag'
 import { livePlaceCss } from '@/lib/placeBox'
 import { FloatingDrag } from '@/components/design/FloatingDrag'
@@ -79,6 +80,8 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
     /** Shift 로 여러 개 고른 칸들과 전체 틀 (T-408a) */
     multi: Box[]
     multiAll: Box | null
+    /** 고른 칸이 든 자동 간격 묶음 전체 틀 (T-408b) — 보라색 점선 */
+    group: Box | null
   }>({
     hover: null,
     selected: null,
@@ -87,7 +90,10 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
     review: [],
     multi: [],
     multiAll: null,
+    group: null,
   })
+  // 고른 칸이 든 자동 간격 묶음의 칸들 (T-408b) — 고를 때 · 디자인이 바뀔 때 다시 찾는다 (매 화면마다 재지 않게)
+  const [groupFields, setGroupFields] = useState<string[]>([])
   // 여러 개 고름 (T-408a) — 관리자가 알려 준 목록, 2개 이상일 때만
   const [multi, setMulti] = useState<{ sectionId: string; fields: string[] } | null>(null)
   // 확인 필요 블록 (T-396b) — 관리자가 보낸 섹션 id 들, 노란 테두리
@@ -401,6 +407,15 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
             ? multi.fields.map((field) => boxOf({ sectionId: multi.sectionId, field })).filter((b): b is Box => b !== null)
             : [],
           multiAll: null as Box | null,
+          group:
+            selected && groupFields.length > 1
+              ? unionBox(
+                  groupFields
+                    .map((field) => boxOf({ sectionId: selected.sectionId, field }))
+                    .filter((b): b is Box => b !== null)
+                    .map((b) => ({ ...b, right: b.left + b.width, bottom: b.top + b.height })),
+                )
+              : null,
         }
         if (next.multi.length > 1) {
           next.multiAll = unionBox(next.multi.map((b) => ({ ...b, right: b.left + b.width, bottom: b.top + b.height })))
@@ -411,6 +426,7 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
           sameBox(prev.flash, next.flash) &&
           prev.review.length === next.review.length &&
           prev.review.every((b, i) => sameBox(b, next.review[i])) &&
+          sameBox(prev.group, next.group) &&
           prev.multi.length === next.multi.length &&
           prev.multi.every((b, i) => sameBox(b, next.multi[i]))
           ? prev
@@ -425,7 +441,29 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
     }
     tick()
     return () => window.cancelAnimationFrame(frame)
-  }, [framed, hover, selected, flash, review, lockedPick, alt, multi])
+  }, [framed, hover, selected, flash, review, lockedPick, alt, multi, groupFields])
+
+  // 자동 간격 묶음 찾기 (T-408b) — 고른 칸이 바뀔 때, 관리자가 디자인을 보낸 뒤(스타일이 붙은 다음 화면)
+  useEffect(() => {
+    if (!framed) return
+    let frame = 0
+    const find = () => {
+      const el = selected?.field ? (targetElements(document, selected)[0] as HTMLElement | undefined) : undefined
+      const next = el && selected ? groupFieldsOf(document, el, selected.sectionId) : []
+      setGroupFields((prev) => (prev.join('|') === next.join('|') ? prev : next))
+    }
+    find()
+    const onMessage = (e: MessageEvent) => {
+      if (parseDesignMessage(e.data)?.type !== 'style') return
+      window.cancelAnimationFrame(frame)
+      frame = window.requestAnimationFrame(find)
+    }
+    window.addEventListener('message', onMessage)
+    return () => {
+      window.cancelAnimationFrame(frame)
+      window.removeEventListener('message', onMessage)
+    }
+  }, [framed, selected])
 
   if (!framed) return null
   return (
@@ -439,6 +477,8 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
       {alt && boxes.selected && (boxes.hover ?? boxes.section) && (
         <Distances from={boxes.selected} to={(boxes.hover ?? boxes.section) as Box} zoom={zoom} />
       )}
+      {/* 자동 간격 묶음 (T-408b) — 고른 칸이 든 묶음을 보라색 점선으로 */}
+      {boxes.group && <GroupOutline box={boxes.group} zoom={zoom} />}
       {/* 여러 개 고름 (T-408a) — 칸마다 파란 테두리, 전체에 큰 틀 하나 */}
       {boxes.multiAll &&
         boxes.multi.map((box, i) => <Outline key={i} box={box} kind="selected" zoom={zoom} multi />)}
@@ -617,6 +657,34 @@ function Outline({
             }}
           />
         ))}
+    </div>
+  )
+}
+
+/** 자동 간격 묶음 틀 (T-408b, 목업 보라색 점선) */
+function GroupOutline({ box, zoom = 1 }: { box: Box; zoom?: number }) {
+  const k = 1 / zoom
+  const pad = 4 * k
+  return (
+    <div
+      aria-hidden
+      data-design-group=""
+      className="pointer-events-none fixed z-[2147483645]"
+      // 위치 · 선 굵기는 요소 · 확대 비율마다 계산한 값 (Tailwind 로 표현할 수 없는 값)
+      style={{
+        top: box.top - pad,
+        left: box.left - pad,
+        width: box.width + pad * 2,
+        height: box.height + pad * 2,
+        outline: `${1.5 * k}px dashed #9747ff`,
+      }}
+    >
+      <span
+        className="absolute right-0 whitespace-nowrap rounded bg-[#9747ff] px-1.5 py-0.5 text-[11px] font-medium leading-4 text-white"
+        style={{ bottom: '100%', marginBottom: 4 * k, transform: `scale(${k})`, transformOrigin: 'bottom right' }}
+      >
+        자동 간격 묶음
+      </span>
     </div>
   )
 }

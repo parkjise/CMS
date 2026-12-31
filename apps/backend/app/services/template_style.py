@@ -60,6 +60,8 @@ REASON_MOVE = "move"
 REASON_LOOK = "look"
 # 요소 링크 (T-417) — 칸 이름이 템플릿마다 달라 새 템플릿에서는 다시 정한다
 REASON_LINK = "link"
+# 자동 간격 묶음 (T-408b) — 칸 이름 · 자리가 템플릿마다 달라 옮긴 거리처럼 풀린다
+REASON_GROUP = "groups"
 REASON_MESSAGES = {
     REASON_SHAPE: "블록 모양이 달라 옮기지 않아요",
     REASON_CODE: "새 템플릿이 쓰지 않는 칸이에요",
@@ -71,6 +73,7 @@ REASON_MESSAGES = {
     REASON_MOVE: "옮긴 글 · 버튼은 새 템플릿의 원래 자리에 놓여요",
     REASON_LOOK: "고른 블록 모양은 새 템플릿의 기본 모양으로 바뀌어요",
     REASON_LINK: "글 · 사진에 단 링크는 새 템플릿에서 다시 달아요",
+    REASON_GROUP: "자동 간격 묶음은 새 템플릿에서 풀려요",
 }
 
 
@@ -148,6 +151,8 @@ def compute(
         dropped.append(_dropped("move", path, REASON_MOVE))
     for path in clean.get("link") or {}:
         dropped.append(_dropped("link", path, REASON_LINK))
+    for group in clean.get("groups") or []:
+        dropped.append(_dropped("groups", group["id"], REASON_GROUP))
     if clean.get("look"):
         dropped.append(_dropped("look", clean["look"], REASON_LOOK))
     return out, dropped
@@ -230,7 +235,8 @@ async def apply_moves(db: AsyncSession, tenant_id: UUID, moves: list[StyleMove])
 
 
 async def clear_moves(db: AsyncSession, tenant_id: UUID, ids: list[UUID]) -> int:
-    """되살린 블록의 옮긴 거리 · 고른 모양을 지운다 (T-384a · T-387) — 예전 템플릿으로
+    """되살린 블록의 옮긴 거리 · 자동 간격 묶음 · 고른 모양을 지운다
+    (T-384a · T-387 · T-408b) — 예전 템플릿으로
     돌아가도 원래 자리 · 기본 모양.
 
     다른 템플릿을 쓰는 동안 그 칸 자리와 맞춰 볼 수 없었으니 겹침 · 넘침을 피한다
@@ -246,9 +252,9 @@ async def clear_moves(db: AsyncSession, tenant_id: UUID, ids: list[UUID]) -> int
     count = 0
     for section in rows:
         style = section.style or {}
-        if "move" in style or "look" in style:
+        if "move" in style or "look" in style or "groups" in style:
             section.style = {
-                k: v for k, v in style.items() if k not in ("move", "look")
+                k: v for k, v in style.items() if k not in ("move", "look", "groups")
             }
             count += 1
     await db.flush()
@@ -282,6 +288,7 @@ def value_count(style: dict[str, Any] | None) -> int:
             if isinstance(values := style.get(part), dict)
         )
         + (1 if style.get("look") else 0)
+        + (len(groups) if isinstance(groups := style.get("groups"), list) else 0)
     )
 
 

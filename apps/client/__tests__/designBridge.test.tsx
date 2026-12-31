@@ -815,3 +815,43 @@ describe('여러 개 고르기 (T-408a)', () => {
     }
   })
 })
+
+describe('자동 간격 묶음 틀 (T-408b)', () => {
+  it('묶인 칸을 고르면 묶음 전체에 보라색 점선', async () => {
+    const realParent = window.parent
+    Object.defineProperty(window, 'parent', { value: { postMessage: vi.fn() }, configurable: true })
+    document.body.innerHTML = `
+      <div data-section-wrapper="s1">
+        <h2 data-editable="text" data-field="main_title" data-section-id="s1" style='--cms-group:"g1:0:v:20"'>제목</h2>
+        <p data-editable="text" data-field="sub_copy" data-section-id="s1" style='--cms-group:"g1:1:v:20"'>부제</p>
+        <p data-editable="text" data-field="other" data-section-id="s1">다른 글</p>
+      </div>`
+    const rect = (l: number, t: number, w: number, h: number) =>
+      ({ left: l, top: t, width: w, height: h, right: l + w, bottom: t + h }) as DOMRect
+    const [title, sub, other] = Array.from(document.querySelectorAll<HTMLElement>('[data-field]'))
+    title.getBoundingClientRect = () => rect(100, 50, 200, 40)
+    sub.getBoundingClientRect = () => rect(100, 110, 300, 30)
+    other.getBoundingClientRect = () => rect(100, 300, 100, 30)
+    title.scrollIntoView = () => {}
+    other.scrollIntoView = () => {}
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => window.setTimeout(() => cb(0), 5))
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => window.clearTimeout(id))
+    const select = (field: string) =>
+      act(() => {
+        window.dispatchEvent(new MessageEvent('message', { origin: ADMIN, data: designMessage('select', 's1', field) }))
+      })
+    try {
+      render(<DesignBridge adminUrl={ADMIN} />)
+      select('main_title')
+      await vi.waitFor(() => expect(document.querySelector('[data-design-group]')).not.toBeNull())
+      const frame = document.querySelector<HTMLElement>('[data-design-group]')!
+      expect(frame.textContent).toBe('자동 간격 묶음')
+      expect(frame.style.height).toBe(`${90 + 8}px`)
+      select('other')
+      await vi.waitFor(() => expect(document.querySelector('[data-design-group]')).toBeNull())
+    } finally {
+      vi.unstubAllGlobals()
+      Object.defineProperty(window, 'parent', { value: realParent, configurable: true })
+    }
+  })
+})

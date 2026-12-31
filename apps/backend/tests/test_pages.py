@@ -1984,6 +1984,49 @@ class TestSectionStyle:
         found = next(s for s in public["data"]["sections"] if s["id"] == sid)
         assert found["style"]["move"]["main_title"]["pc"] == {"x": 24, "y": -12}
 
+    async def test_field_groups_saved_and_checked(
+        self, client: AsyncClient, auth_headers: dict, pages_on: dict
+    ):
+        """자동 간격 묶음 (T-408b) — 저장 · 공개, 칸 하나는 묶음 하나에만, 간격 0~400"""
+        page = (await _create(client, auth_headers, "about")).json()["data"]
+        sid = await _add_section(pages_on["id"], "about")
+        groups = [
+            {"id": "g1", "dir": "v", "gap": 24, "fields": ["main_title", "sub_copy"]},
+            {"id": "g2", "dir": "h", "gap": 0, "fields": ["items.0.title", "cta"]},
+        ]
+        url = f"/api/v1/sections/{sid}/style"
+        resp = await client.put(
+            url, headers=auth_headers, json={"style": {"groups": groups}}
+        )
+        assert resp.status_code == 200, resp.text
+        draft = (
+            await client.get(f"{_URL}/{page['id']}/draft", headers=auth_headers)
+        ).json()["data"]
+        assert draft["sections"][0]["style"] == {"groups": groups}
+        await publish_all(pages_on["id"])
+        public = (await client.get(f"/api/public/site/{pages_on['slug']}")).json()
+        found = next(s for s in public["data"]["sections"] if s["id"] == sid)
+        assert found["style"]["groups"] == groups
+
+        bad = [
+            # 칸 하나가 두 묶음에
+            [groups[0], {**groups[1], "fields": ["main_title", "cta"]}],
+            # 같은 이름
+            [groups[0], {**groups[1], "id": "g1"}],
+            # 칸 하나뿐 · 같은 칸 두 번 · 간격 너무 큼 · 방향 · 이름 · 칸 이름 형식
+            [{**groups[0], "fields": ["main_title"]}],
+            [{**groups[0], "fields": ["main_title", "main_title"]}],
+            [{**groups[0], "gap": 401}],
+            [{**groups[0], "dir": "d"}],
+            [{**groups[0], "id": "G-1"}],
+            [{**groups[0], "fields": ["main_title", 'x"]{}']}],
+        ]
+        for value in bad:
+            resp = await client.put(
+                url, headers=auth_headers, json={"style": {"groups": value}}
+            )
+            assert resp.status_code in (400, 422), value
+
     async def test_place_saved_and_public(
         self, client: AsyncClient, auth_headers: dict, pages_on: dict
     ):

@@ -36,6 +36,8 @@ import { useDesignStore } from '@/stores/designStore'
 import { useFreeMove } from '@/hooks/useFreeMove'
 import './elementPanel.css'
 import { I } from './elementIcons'
+import { groupOf } from '@/lib/fieldGroup'
+import { GroupSec } from './GroupSec'
 
 /** 목업 아이콘 (board.js I) — 선 굵기 · 크기 같게 */
 /** 목업 PAL — 템플릿 색이 있으면 앞에 */
@@ -106,6 +108,7 @@ export function ElementDesignPanel({
   const set = (key: keyof TextPcStyle, value: unknown, what: string) =>
     onChange(setTextValue(style, field, 'pc', key, value), `text.${field}.${key}`, label(what))
   const has = Object.keys(entry).length > 0
+  const group = groupOf(style, field)
   const kindIcon = kind === 'image' ? I.img : kind === 'button' ? I.btn : I.T
 
   return (
@@ -165,6 +168,8 @@ export function ElementDesignPanel({
       </div>
 
       {placed && <div className="fg-sec">{placed}</div>}
+      {/* 자동 간격 묶음 (T-408b) — 묶인 요소면 */}
+      {group && <GroupSec section={section} group={group} style={style} onChange={onChange} />}
       {/* 링크 (T-417b) — 목업처럼 글 · 버튼은 위쪽, 사진은 효과 뒤 */}
       {kind !== 'image' && (
         <LinkSec pageId={pageId} section={section} field={field} kind={kind} style={style} onChange={onChange} />
