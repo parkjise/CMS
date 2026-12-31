@@ -1,10 +1,12 @@
 import type { ElementBox, TextPcStyle, TextStyleEntry } from '@/lib/textStyle'
+import type { ElementHover } from '@/lib/fieldHover'
 import type { SectionStyle } from '@/lib/styleSchema'
 
 /**
  * 디자인만 복사 · 붙이기 (T-407, 스튜디오 기획 16.4 작은 도구 · 목업 copyDesign) —
  * 한 요소의 모양(`style.text[칸]`)을 다른 요소에. 글 · 위치(style.move) · 크기(w · h) · 링크는 옮기지 않는다.
  * 글 모양은 글 · 버튼끼리, 사진 맞춤은 사진끼리, 여백 · 배경 · 모서리 · 테두리 · 투명도는 서로.
+ * 애니메이션(`style.anim[칸]`, T-409) · 마우스 올렸을 때(`style.hover[칸]`, T-410)도 서로 (목업 DESIGN_KEYS).
  */
 export type ClipKind = 'text' | 'image'
 
@@ -14,6 +16,8 @@ export interface DesignClip {
   label: string
   pc: Partial<TextPcStyle>
   mobile: Partial<ElementBox>
+  anim?: Record<string, unknown>
+  hover?: ElementHover
 }
 
 const SHARED_KEYS = ['margin', 'padding', 'opacity', 'bg', 'radius', 'border'] as const
@@ -54,8 +58,17 @@ export function copyDesign(
   const entry = style.text?.[field]
   const pc = pick(entry?.pc, pcKeys(kind))
   const mobile = pick(entry?.mobile, mobileKeys(kind))
-  if (!Object.keys(pc).length && !Object.keys(mobile).length) return null
-  return { kind, label, pc, mobile }
+  const anim = style.anim?.[field]
+  const hover = style.hover?.[field]
+  if (!Object.keys(pc).length && !Object.keys(mobile).length && !anim && !hover) return null
+  return {
+    kind,
+    label,
+    pc,
+    mobile,
+    ...(anim ? { anim: structuredClone(anim) } : {}),
+    ...(hover ? { hover: { ...hover } } : {}),
+  }
 }
 
 /** 붙일 수 있는 값만 — 글 모양은 글끼리, 사진 맞춤은 사진끼리 */
@@ -75,10 +88,17 @@ export function pasteDesign(
   clip: DesignClip
 ): SectionStyle | null {
   const { pc, mobile } = usable(clip, kind)
-  if (!Object.keys(pc).length && !Object.keys(mobile).length) return null
-  const entry: TextStyleEntry = style.text?.[field] ?? {}
-  const next: TextStyleEntry = { ...entry }
-  if (Object.keys(pc).length) next.pc = { ...entry.pc, ...pc }
-  if (Object.keys(mobile).length) next.mobile = { ...entry.mobile, ...mobile }
-  return { ...style, text: { ...style.text, [field]: next } }
+  const hasBox = Object.keys(pc).length > 0 || Object.keys(mobile).length > 0
+  if (!hasBox && !clip.anim && !clip.hover) return null
+  let out: SectionStyle = { ...style }
+  if (hasBox) {
+    const entry: TextStyleEntry = style.text?.[field] ?? {}
+    const next: TextStyleEntry = { ...entry }
+    if (Object.keys(pc).length) next.pc = { ...entry.pc, ...pc }
+    if (Object.keys(mobile).length) next.mobile = { ...entry.mobile, ...mobile }
+    out = { ...out, text: { ...style.text, [field]: next } }
+  }
+  if (clip.anim) out = { ...out, anim: { ...style.anim, [field]: structuredClone(clip.anim) } }
+  if (clip.hover) out = { ...out, hover: { ...style.hover, [field]: { ...clip.hover } } }
+  return out
 }

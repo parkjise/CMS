@@ -945,6 +945,13 @@ function DesignFrame({
     post(designMessage('popup', null, popupIdOf(floatingTarget)))
   }, [ready, floatingTarget, post])
 
+  // 판에서 마우스 올렸을 때 모습 보기 (T-410) — 두 기기 캔버스 모두
+  const hoverView = useDesignStore((s) => s.hoverView)
+  useEffect(() => {
+    if (!ready) return
+    post(designMessage('hoverView', hoverView?.sectionId ?? null, hoverView?.field ?? null))
+  }, [ready, hoverView, post])
+
   // 줄 맞추기 · 같은 간격 (T-408a) — 고치는 기기 캔버스만 재서 돌려준다
   const arrangeRequest = useDesignStore((s) => s.arrangeRequest)
   const editingDevice = useDesignStore((s) => s.device)

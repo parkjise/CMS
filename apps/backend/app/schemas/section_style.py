@@ -38,6 +38,12 @@ dist · repeat. 스크롤에 맞춰(scroll): sfx 6가지 · amt(%) · sdir · sm
 종류에 안 쓰는 값은 저장하지 않는다. 같은 블록이면 템플릿을 바꿔도 옮긴다(16.9).
 AI 디자인 명령으로는 바꾸지 않는다 (2026-12-31 사용자 결정).
 
+마우스 올렸을 때 (T-410, 스튜디오 기획 16.3)
+`hover` = {칸 경로: {"lift": 0~40px, "scale": 100~120%, "shadow", "darken": 0~40%}}.
+홈페이지는 마우스가 있는 기기에서만. 같은 블록이면 템플릿을 바꿔도 옮긴다
+(애니메이션과 같음).
+AI 디자인 명령으로는 바꾸지 않는다 (2026-12-31 사용자 결정).
+
 요소 링크 (T-417, 스튜디오 기획 16.3-1)
 `link` = {칸 경로: {"kind": ..., 그 종류에 쓰는 값}} — 글 · 사진 · 버튼 전체를 누르면
 가는 곳. 종류 8가지: page(페이지 키) · anchor(이 페이지 섹션 id) · url(다른 사이트,
@@ -266,6 +272,20 @@ class Place(BaseModel):
     mobile: PlaceBox | None = None
 
 
+HOVER_MAX = 60
+
+
+class ElementHover(BaseModel):
+    """마우스 올렸을 때 모양 (T-410) — 떠오르기 · 커지기 · 그림자 · 진하게."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    lift: int = Field(0, ge=0, le=40)
+    scale: int = Field(100, ge=100, le=120)
+    shadow: bool = False
+    darken: int = Field(0, ge=0, le=40)
+
+
 ANIM_MAX = 60
 ANIM_ALL = "*"  # 블록 전체 (섹션)
 ANIM_FX = ("fade", "up", "down", "left", "right", "zoom", "blur", "flip", "type", "pop")
@@ -434,6 +454,7 @@ class SectionStyle(BaseModel):
     place: Place | None = None
     link: dict[str, ElementLink] | None = None
     anim: dict[str, ElementAnim] | None = None
+    hover: dict[str, ElementHover] | None = None
     look: str | None = None
     # 확인 필요 칸 (T-395 처음 만들기 · 14.3) — "*" 는 블록 전체.
     # 디자인 저장으로는 바뀌지 않는다 (지우기는 T-396 [확인했어요])
@@ -492,6 +513,14 @@ class SectionStyle(BaseModel):
             )
         return value
 
+    @field_validator("hover")
+    @classmethod
+    def _hover(
+        cls, value: dict[str, ElementHover] | None
+    ) -> dict[str, ElementHover] | None:
+        _check_paths(value, HOVER_MAX, "마우스 올렸을 때 모양")
+        return value
+
     def stored(self) -> dict:
         """저장할 모양 — 빈 칸 · 빈 기기는 뺀다."""
         out: dict = {}
@@ -536,6 +565,8 @@ class SectionStyle(BaseModel):
             out["link"] = {path: link.stored() for path, link in self.link.items()}
         if self.anim:
             out["anim"] = {path: anim.stored() for path, anim in self.anim.items()}
+        if self.hover:
+            out["hover"] = {path: h.model_dump() for path, h in self.hover.items()}
         if self.look:
             out["look"] = self.look
         if self.review:

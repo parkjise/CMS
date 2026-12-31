@@ -11,6 +11,7 @@
  */
 import { type FieldMove, moveCss } from '@/lib/fieldMove'
 import { animCss } from '@/lib/fieldAnim'
+import { hoverCss } from '@/lib/fieldHover'
 import type { Place } from '@/lib/placeBox'
 import type { ElementLink } from '@/lib/elementLinks'
 
@@ -100,6 +101,8 @@ export type SectionStyle = Partial<Record<StyleDevice, DeviceStyle>> & {
   link?: Record<string, ElementLink>
   /** 애니메이션 (T-409) — 검사는 lib/fieldAnim.ts readAnims, "*" 는 블록 전체 */
   anim?: unknown
+  /** 마우스 올렸을 때 모양 (T-410) — lib/fieldHover.ts */
+  hover?: unknown
 }
 
 /** 글꼴 — 새로 내려받지 않고 기기에 있는 글꼴로 (명조는 없으면 기본 명조) */
@@ -375,5 +378,7 @@ export function sectionStyleCss(
   )
   // 애니메이션 (T-409)
   parts.push(animCss(sectionId, (style as SectionStyle).anim, target.root))
+  // 마우스 올렸을 때 (T-410) — 스크롤 효과가 있는 칸은 그 움직임이 먼저
+  parts.push(hoverCss(sectionId, (style as SectionStyle).hover, (style as SectionStyle).anim))
   return parts.join('')
 }

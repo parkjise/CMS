@@ -151,9 +151,14 @@ class TestBlockCommands:
                     "block": intro,
                     "style": {"anim": {"title": {"kind": "enter", "fx": "up"}}},
                 },
+                {
+                    "op": "set_style",
+                    "block": intro,
+                    "style": {"hover": {"title": {"lift": 6}}},
+                },
             )
         )
-        assert [r["ok"] for r in results] == [False] * 8
+        assert [r["ok"] for r in results] == [False] * 9
         assert "없는 칸" in results[0]["reason"]
         assert "이하" in results[1]["reason"]
         assert results[3]["reason"] == studio_command.MSG_STYLE
@@ -163,6 +168,8 @@ class TestBlockCommands:
         assert results[6]["reason"] == studio_command.MSG_STYLE_LOCKED
         # 애니메이션도 사람이 고른다 (T-409, 2026-12-31 사용자 결정)
         assert results[7]["reason"] == studio_command.MSG_STYLE_LOCKED
+        # 마우스 올렸을 때 모양도 (T-410)
+        assert results[8]["reason"] == studio_command.MSG_STYLE_LOCKED
 
     async def test_look_uses_template_looks(
         self, client, auth_headers, two_code_templates, monkeypatch

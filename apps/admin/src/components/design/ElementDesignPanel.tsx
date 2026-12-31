@@ -39,6 +39,7 @@ import { I } from './elementIcons'
 import { groupOf } from '@/lib/fieldGroup'
 import { GroupSec } from './GroupSec'
 import { AnimSec } from './AnimSec'
+import { HoverSec } from './HoverSec'
 
 /** 목업 아이콘 (board.js I) — 선 굵기 · 크기 같게 */
 /** 목업 PAL — 템플릿 색이 있으면 앞에 */
@@ -355,6 +356,15 @@ export function ElementDesignPanel({
         part={part}
         onChange={onChange}
         sectionLabel={section.label}
+      />
+      {/* 마우스 올렸을 때 (T-410) */}
+      <HoverSec
+        sectionId={section.id}
+        path={field}
+        name={name}
+        sectionLabel={section.label}
+        style={style}
+        onChange={onChange}
       />
       {/* 애니메이션 (T-409b) — 모든 요소 같은 단추 */}
       <AnimSec
