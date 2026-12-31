@@ -26,6 +26,7 @@ import { isPlacedSection } from '@/lib/placeBox'
 import { isMovableField } from '@/lib/fieldMove'
 import { useFreeMove } from '@/hooks/useFreeMove'
 import { MultiPanel } from './MultiPanel'
+import { AnimSec } from './AnimSec'
 
 interface StyleControlsProps {
   pageId: string
@@ -120,6 +121,17 @@ export function StyleControls({ pageId, section, renderer = 'theme' }: StyleCont
       {moveField && <MoveControls section={section} field={moveField} style={style} onChange={changeStyle} />}
       {placed && <PlaceControls section={section} style={style} onChange={changeStyle} />}
       <LayoutIcons style={style} onChange={changeStyle} />
+      {/* 섹션 전체 애니메이션 (T-409b) — 저장은 style.anim["*"] */}
+      <div className="fg-panel overflow-hidden rounded-md border border-slate-200">
+        <AnimSec
+          path="*"
+          name={`섹션 · ${section.label}`}
+          sectionLabel={section.label}
+          sample={section.label}
+          style={style}
+          onChange={changeStyle}
+        />
+      </div>
       <p className="rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-600">
         <span className="font-semibold text-slate-800">{DEVICE_LABEL[device]}</span> 값을 고치고 있어요.
         {device === 'pc'

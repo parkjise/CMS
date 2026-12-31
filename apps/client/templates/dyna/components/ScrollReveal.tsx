@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { ownAnimMark } from '@/lib/fieldAnim'
 
 // 목업 assets/js/scroll-reveal.js 대상 (메인 + 서브: 사업 소개)
 const SELECTORS = [
@@ -42,7 +43,7 @@ export function ScrollReveal({ templateKey }: { templateKey: string }) {
     const ctx = gsap.context(() => {
       root.querySelectorAll(SELECTORS.join(', ')).forEach((el) => {
         // 고객이 애니메이션을 고른 칸은 그 효과만 (T-409, 2026-12-31 사용자 결정)
-        if (getComputedStyle(el).getPropertyValue('--cms-anim').trim()) return
+        if (ownAnimMark(el)) return
         gsap.fromTo(
           el,
           { y: 36, autoAlpha: 0 },

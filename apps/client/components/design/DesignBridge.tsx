@@ -1,5 +1,6 @@
 'use client'
 
+import { AnimBadges } from './AnimBadges'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { freezeCanvas, revealSlide } from '@/lib/canvasFreeze'
@@ -470,6 +471,8 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
     <>
       {/* 판에서 글 안 링크는 파란 밑줄 (T-417c, 목업) */}
       <style>{BOARD_LINK_CSS}</style>
+      {/* 애니메이션 표시 (T-409b) — 판에서는 움직이지 않고 ✦ · ↕ 만 */}
+      <AnimBadges zoom={zoom} />
       {boxes.review.map((box, i) => (
         <ReviewOutline key={i} box={box} />
       ))}

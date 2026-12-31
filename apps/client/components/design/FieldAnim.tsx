@@ -8,6 +8,7 @@ import {
   type ScrollAnim,
   MOBILE_SCROLL_RATIO,
   layoutRect,
+  ownAnimMark,
   parseAnimMark,
   scrollFrame,
   scrollProgress,
@@ -36,7 +37,7 @@ export function findAnimated(doc: Document): { el: HTMLElement; anim: ElementAni
   if (!view) return []
   const out: { el: HTMLElement; anim: ElementAnim }[] = []
   for (const el of Array.from(doc.querySelectorAll<HTMLElement>(CANDIDATES))) {
-    const anim = parseAnimMark(view.getComputedStyle(el).getPropertyValue('--cms-anim'))
+    const anim = parseAnimMark(ownAnimMark(el))
     if (anim) out.push({ el, anim })
   }
   return out
@@ -66,7 +67,7 @@ export function startFieldAnim(doc: Document): () => void {
           (entries) => {
             for (const e of entries) {
               const el = e.target as HTMLElement
-              const anim = parseAnimMark(view.getComputedStyle(el).getPropertyValue('--cms-anim'))
+              const anim = parseAnimMark(ownAnimMark(el))
               if (e.isIntersecting) {
                 el.classList.add(IN)
                 if (anim?.kind === 'enter' && anim.repeat === 'once') io?.unobserve(el)

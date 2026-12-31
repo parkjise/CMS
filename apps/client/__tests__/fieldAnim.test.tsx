@@ -12,6 +12,7 @@ import {
   type ScrollAnim,
 } from '@/lib/fieldAnim'
 import { findAnimated, startFieldAnim } from '@/components/design/FieldAnim'
+import { ownAnimMark } from '@/lib/fieldAnim'
 import { sectionStyleCss } from '@/lib/widgetStyle'
 
 const SID = '11111111-2222-3333-4444-555555555555'
@@ -325,5 +326,19 @@ describe('애니메이션을 뺀 자리 (자동 간격 묶음 · 휴대폰 맞�
     }
     expect(layoutRect(a)).toEqual({ left: 10, top: 100, width: 200, height: 40 })
     expect(layoutRect(b)).toEqual({ left: 10, top: 126, width: 200, height: 40 })
+  })
+})
+
+describe('직접 단 표시만 (T-409b)', () => {
+  it('블록 전체 효과가 안쪽 글로 물려 내려온 값은 빼고, 따로 단 값은 쓴다', () => {
+    const mark = '"scroll fadein 40 up 1"'
+    document.body.innerHTML = `
+      <section data-section-root="${SID}" style='--cms-anim:${mark}'>
+        <h2 data-section-id="${SID}" data-field="title" style='--cms-anim:${mark}'>물려받음</h2>
+        <p data-section-id="${SID}" data-field="desc" style='--cms-anim:"enter up view 700 0 out mid once"'>따로</p>
+      </section>`
+    expect(ownAnimMark(document.querySelector('section') as Element)).toBe(mark)
+    expect(ownAnimMark(document.querySelector('h2') as Element)).toBe('')
+    expect(findAnimated(document).map((x) => x.el.tagName)).toEqual(['SECTION', 'P'])
   })
 })
