@@ -94,7 +94,7 @@ describe('애니메이션 스타일시트', () => {
     const sel = `[data-section-id="${SID}"][data-field="main_title"]`
     expect(css).toContain(`${sel}{--cms-anim:"enter up view 900 200 out long once"}`)
     expect(css).toContain(
-      `@media (prefers-reduced-motion:no-preference){html.cms-anim-on ${sel}{--cms-d:1.8;animation:cms-fx-up 900ms ease-out 200ms both !important;animation-play-state:paused !important}`
+      `@media (prefers-reduced-motion:no-preference){html.cms-anim-on ${sel}{--cms-d:1.8;animation:cms-fx-up 900ms ease-out 200ms backwards !important;animation-play-state:paused !important}`
     )
     expect(css).toContain(`html.cms-anim-on ${sel}.cms-in{animation-play-state:running !important}`)
     expect(css).toContain(`html.cms-anim-on ${sel}.cms-reset{animation:none !important}`)
@@ -108,7 +108,7 @@ describe('애니메이션 스타일시트', () => {
     )
     expect(css).toContain(`${ROOT}{--cms-anim:"enter zoom hover 700 0 bounce mid once"}`)
     expect(css).toContain(
-      `html.cms-anim-on ${ROOT}:hover{animation:cms-fx-zoom 700ms cubic-bezier(.34,1.56,.64,1) 0ms both !important}`
+      `html.cms-anim-on ${ROOT}:hover{animation:cms-fx-zoom 700ms cubic-bezier(.34,1.56,.64,1) 0ms backwards !important}`
     )
     expect(css).not.toContain('paused')
   })

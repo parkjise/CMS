@@ -314,6 +314,7 @@ body.edit-mode .section-controls:focus-within {
 
 /* 애니메이션 표시는 안쪽 요소로 물려 내려가지 않게 (T-409b — 블록 전체 효과가 안의 글 · 사진에 붙지 않게) */
 @property --cms-anim { syntax: '*'; inherits: false; }
+@property --cms-hover { syntax: '*'; inherits: false; }
 
 /* 애니메이션 (T-409) — 나타날 때 10가지. 칸에 다는 규칙은 lib/fieldAnim.ts (html.cms-anim-on 일 때만).
    투명도는 filter 로 — 요소 투명도(opacity) · 옮긴 거리(translate)와 겹치지 않게. --cms-d 는 거리 (짧게 0.5 · 길게 1.8) */

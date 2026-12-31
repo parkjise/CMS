@@ -22,6 +22,7 @@ const PART_LABEL: Record<string, string> = {
   link: '링크',
   look: '블록 모양',
   anim: '애니메이션',
+  hover: '마우스 올렸을 때',
 }
 const deviceLabel = (device: string): string =>
   PART_LABEL[device] ?? DEVICE_LABEL[device as StyleDevice] ?? device
@@ -29,7 +30,7 @@ const deviceLabel = (device: string): string =>
 const keyLabel = (device: string, key: string): string =>
   device === 'anim' && key === '*'
     ? '블록 전체'
-    : device === 'text' || device === 'move' || device === 'link' || device === 'anim'
+    : device === 'text' || device === 'move' || device === 'link' || device === 'anim' || device === 'hover'
       ? pathLabel(key)
       : device === 'groups'
         ? '묶음'

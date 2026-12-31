@@ -64,6 +64,8 @@ REASON_LINK = "link"
 REASON_GROUP = "groups"
 # 글 · 사진 애니메이션 — 칸 이름이 같은 같은 종류 블록끼리만 (T-409)
 REASON_ANIM = "anim"
+# 마우스 올렸을 때 모양 — 애니메이션 칸과 같은 규칙 (T-410)
+REASON_HOVER = "hover"
 REASON_MESSAGES = {
     REASON_SHAPE: "블록 모양이 달라 옮기지 않아요",
     REASON_CODE: "새 템플릿이 쓰지 않는 칸이에요",
@@ -77,6 +79,7 @@ REASON_MESSAGES = {
     REASON_LINK: "글 · 사진에 단 링크는 새 템플릿에서 다시 달아요",
     REASON_GROUP: "자동 간격 묶음은 새 템플릿에서 풀려요",
     REASON_ANIM: "글 · 사진 애니메이션은 블록 모양이 달라 옮기지 않아요",
+    REASON_HOVER: "마우스 올렸을 때 모양은 블록 모양이 달라 옮기지 않아요",
 }
 
 
@@ -168,6 +171,14 @@ def compute(
             dropped.append(_dropped("anim", path, REASON_ANIM))
     if anim:
         out["anim"] = anim
+    hover: dict[str, Any] = {}
+    for path, value in (clean.get("hover") or {}).items():
+        if source_type == target_type:
+            hover[path] = value
+        else:
+            dropped.append(_dropped("hover", path, REASON_HOVER))
+    if hover:
+        out["hover"] = hover
     return out, dropped
 
 
@@ -297,7 +308,7 @@ def value_count(style: dict[str, Any] | None) -> int:
         )
         + sum(
             len(values)
-            for part in ("text", "move", "link", "anim")
+            for part in ("text", "move", "link", "anim", "hover")
             if isinstance(values := style.get(part), dict)
         )
         + (1 if style.get("look") else 0)

@@ -2120,6 +2120,46 @@ class TestSectionStyle:
             )
             assert resp.status_code in (400, 422), value
 
+    async def test_field_hover_saved_and_checked(
+        self, client: AsyncClient, auth_headers: dict, pages_on: dict
+    ):
+        """마우스 올렸을 때 (T-410) — 4가지, 빈 값은 기본"""
+        page = (await _create(client, auth_headers, "about")).json()["data"]
+        sid = await _add_section(pages_on["id"], "about")
+        url = f"/api/v1/sections/{sid}/style"
+        sent = {"main_title": {"lift": 6, "scale": 102, "shadow": True, "darken": 8}}
+        sent["items.0.image"] = {"scale": 110}
+        resp = await client.put(
+            url, headers=auth_headers, json={"style": {"hover": sent}}
+        )
+        assert resp.status_code == 200, resp.text
+        want = {
+            "main_title": {"lift": 6, "scale": 102, "shadow": True, "darken": 8},
+            "items.0.image": {"lift": 0, "scale": 110, "shadow": False, "darken": 0},
+        }
+        draft = (
+            await client.get(f"{_URL}/{page['id']}/draft", headers=auth_headers)
+        ).json()["data"]
+        assert draft["sections"][0]["style"] == {"hover": want}
+        await publish_all(pages_on["id"])
+        public = (await client.get(f"/api/public/site/{pages_on['slug']}")).json()
+        found = next(s for s in public["data"]["sections"] if s["id"] == sid)
+        assert found["style"]["hover"] == want
+        bad = [
+            {"main_title": {"lift": 41}},
+            {"main_title": {"lift": -1}},
+            {"main_title": {"scale": 99}},
+            {"main_title": {"scale": 121}},
+            {"main_title": {"darken": 50}},
+            {"main_title": {"rotate": 5}},
+            {'x"]{}': {"lift": 6}},
+        ]
+        for value in bad:
+            resp = await client.put(
+                url, headers=auth_headers, json={"style": {"hover": value}}
+            )
+            assert resp.status_code in (400, 422), value
+
     async def test_place_saved_and_public(
         self, client: AsyncClient, auth_headers: dict, pages_on: dict
     ):

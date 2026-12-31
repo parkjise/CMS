@@ -45,6 +45,25 @@ describe('디자인만 복사 · 붙이기 (T-407)', () => {
     expect(clip.pc.margin).toEqual({ t: 8 })
   })
 
+  it('애니메이션 · 마우스 올렸을 때도 옮긴다 — 글 ↔ 사진 서로, 그것만 있어도 복사 (T-410)', () => {
+    const fx = {
+      anim: { title: { kind: 'enter', fx: 'pop', dur: 700 } },
+      hover: { title: { lift: 6, scale: 102, shadow: true, darken: 8 } },
+    } as unknown as SectionStyle
+    const clip = copyDesign(fx, 'title', 'text', '제목')!
+    expect(clip.pc).toEqual({})
+    const pasted = pasteDesign({ hover: { other: { lift: 2, scale: 100, shadow: false, darken: 0 } } }, 'img', 'image', clip)!
+    expect(pasted.anim).toEqual({ img: { kind: 'enter', fx: 'pop', dur: 700 } })
+    expect(pasted.hover).toEqual({
+      other: { lift: 2, scale: 100, shadow: false, darken: 0 },
+      img: { lift: 6, scale: 102, shadow: true, darken: 8 },
+    })
+    expect(pasted.text).toBeUndefined()
+    // 붙인 값은 복사본
+    ;(pasted.hover!.img as { lift: number }).lift = 30
+    expect(clip.hover!.lift).toBe(6)
+  })
+
   it('단축키 — 맥 Option 글자(ç · √)도 자판 자리로, ⌘ / 는 모음', () => {
     const base = { metaKey: true, ctrlKey: false, shiftKey: false, altKey: true }
     expect(designKeyOf({ ...base, key: 'ç', code: 'KeyC' })).toBe('copyDesign')

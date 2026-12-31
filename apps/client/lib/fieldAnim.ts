@@ -163,7 +163,8 @@ const MOTION = '@media (prefers-reduced-motion:no-preference)'
 export const fxKeyframes = (fx: AnimFx): string => `cms-fx-${fx}`
 
 function enterCss(sel: string, a: EnterAnim): string {
-  const run = `${fxKeyframes(a.fx)} ${a.dur}ms ${ANIM_EASE_CSS[a.ease]} ${a.delay}ms both`
+  // backwards — 기다리는 동안 첫 장면, 끝나면 효과를 놓아 마우스 올렸을 때 모양(T-410)이 부드럽게 바뀐다
+  const run = `${fxKeyframes(a.fx)} ${a.dur}ms ${ANIM_EASE_CSS[a.ease]} ${a.delay}ms backwards`
   const dist = `--cms-d:${ANIM_DIST_SCALE[a.dist]}`
   if (a.trigger === 'hover') {
     // 마우스를 올릴 때마다 — 평소에는 그대로 보인다
@@ -257,15 +258,20 @@ export const scrollProgress = (top: number, height: number, viewport: number): n
  * 값이 부모에서 내려오지 않으니 그대로 쓴다
  */
 export function ownAnimMark(el: Element): string {
+  return ownMark(el, '--cms-anim')
+}
+
+/** 표시 CSS 변수를 직접 단 값만 (애니메이션 · 마우스 올렸을 때 T-410 이 같이 쓴다) */
+export function ownMark(el: Element, prop: string): string {
   const view = el.ownerDocument.defaultView
   if (!view) return ''
-  const own = view.getComputedStyle(el).getPropertyValue('--cms-anim').trim()
+  const own = view.getComputedStyle(el).getPropertyValue(prop).trim()
   if (!own) return ''
   const parent = el.parentElement
   if (
     parent &&
     !inheritsOff(view) &&
-    view.getComputedStyle(parent).getPropertyValue('--cms-anim').trim() === own
+    view.getComputedStyle(parent).getPropertyValue(prop).trim() === own
   )
     return ''
   return own

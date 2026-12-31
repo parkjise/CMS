@@ -225,6 +225,23 @@ class TestRules:
             ("anim", "main_title", "anim")
         ]
 
+    def test_hover_carried_for_same_block(self):
+        """마우스 올렸을 때 (T-410) — 같은 종류 블록이면 옮기고, 아니면 안내"""
+        hover = {"main_title": {"lift": 6, "scale": 102, "shadow": True, "darken": 8}}
+        style, dropped = template_style.compute(
+            {"hover": hover}, "HERO_BANNER", "HERO_BANNER"
+        )
+        assert style == {"hover": hover}
+        assert dropped == []
+        assert template_style.value_count({"hover": hover}) == 1
+        style, dropped = template_style.compute(
+            {"hover": hover}, "HERO_BANNER", "INTRO_TEXT"
+        )
+        assert style == {}
+        assert [(d["device"], d["key"], d["reason"]) for d in dropped] == [
+            ("hover", "main_title", "hover")
+        ]
+
     def test_links_are_not_carried(self):
         """요소 링크 (T-417) — 칸 이름이 템플릿마다 달라 새 템플릿에서 다시 단다"""
         link = {"main_title": {"kind": "page", "page": "about"}}

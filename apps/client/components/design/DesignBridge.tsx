@@ -1,6 +1,7 @@
 'use client'
 
 import { AnimBadges } from './AnimBadges'
+import { CANVAS_ATTR, HOVER_ON } from '@/lib/fieldHover'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { freezeCanvas, revealSlide } from '@/lib/canvasFreeze'
@@ -147,6 +148,8 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
     if (expired) return
     // 캔버스는 고치는 곳 — 슬라이드 · 애니메이션 · 영상을 멈춘다 (미리보기는 그대로)
     const unfreeze = freezeCanvas(document)
+    // 판에서는 마우스를 올려도 '올렸을 때 모양'을 바꾸지 않는다 (T-410, lib/fieldHover)
+    document.documentElement.setAttribute(CANVAS_ATTR, '')
     // 글자색 견본 — 이 템플릿 색 (T-378b)
     post(designMessage('palette', null, null, { value: JSON.stringify(templatePalette(document)) }))
 
@@ -288,6 +291,14 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
         else routerRef.current.refresh()
         return
       }
+      // 판에서 마우스 올렸을 때 모습 보기 (T-410) — 그 칸만 cms-hover-on
+      if (msg?.type === 'hoverView') {
+        for (const el of Array.from(document.querySelectorAll(`.${HOVER_ON}`))) el.classList.remove(HOVER_ON)
+        if (msg.sectionId && msg.field) {
+          for (const el of targetElements(document, { sectionId: msg.sectionId, field: msg.field })) el.classList.add(HOVER_ON)
+        }
+        return
+      }
       // 관리자가 정한 여러 개 고름 (T-408a) — 2개 미만이면 그 하나(또는 섹션)를 고른다
       if (msg?.type === 'multi') {
         let fields: string[] = []
@@ -348,6 +359,7 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
     window.addEventListener('message', onMessage)
     return () => {
       unfreeze()
+      document.documentElement.removeAttribute(CANVAS_ATTR)
       document.removeEventListener('mousemove', onMove)
       document.removeEventListener('mousedown', noShiftSelect, true)
       window.removeEventListener('scroll', onScroll)

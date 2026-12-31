@@ -66,6 +66,8 @@ export type DesignMessageType =
   | 'arrange'
   // 캔버스 → 관리자: 여러 칸을 한 번에 옮긴 거리 (sectionId, value = {device, action, moves: [{field, x, y}]} JSON, T-408a)
   | 'moves'
+  // 관리자 → 캔버스: 판에서 마우스 올렸을 때 모습 보기 (T-410, sectionId · field, 둘 다 없으면 끄기)
+  | 'hoverView'
 
 export interface DesignMessage {
   source: typeof DESIGN_SOURCE
@@ -110,6 +112,7 @@ const TYPES: ReadonlySet<string> = new Set([
   'multi',
   'arrange',
   'moves',
+  'hoverView',
 ])
 
 /** 고친 글자 최대 길이 — 서버 목록 칸 한도(20000)와 같게, 넘으면 받지 않는다 */

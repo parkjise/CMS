@@ -76,7 +76,7 @@ const POST_COUNT = 'post_count'
 const PART_LABEL = { header: '헤더', footer: '푸터' } as const
 
 /** 디자인에서 말로 바꾸지 않는 값 — 모양은 따로, 옮긴 거리 · 얹은 자리 · 자동 간격 묶음 · 링크 · 애니메이션은 사람이 (T-417 · T-408b · T-409) */
-const NOT_STYLE = new Set(['look', 'move', 'groups', 'place', 'link', 'anim'])
+const NOT_STYLE = new Set(['look', 'move', 'groups', 'place', 'link', 'anim', 'hover'])
 const DEVICES = new Set<string>(['pc', 'tablet', 'mobile'])
 const TEXT_PROP: Record<string, string> = {
   font: '글꼴',
