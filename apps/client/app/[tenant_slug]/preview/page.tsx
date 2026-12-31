@@ -21,6 +21,8 @@ import { PreviewDeviceFrame, PreviewDeviceSwitch } from '@/components/preview/Pr
 import { previewDevice } from '@/lib/previewDevice'
 import { CodeTemplateRenderer } from '@/templates/CodeTemplateRenderer'
 import { findCodeTemplate } from '@/templates/registry'
+import { isLoginId } from '@/templates/shared/login/registry'
+import { isGnbId } from '@/templates/shared/gnb/registry'
 
 interface Props {
   params: Promise<{ tenant_slug: string }>
@@ -28,6 +30,8 @@ interface Props {
 }
 
 type PreviewQuery = {
+  login?: string
+  gnb?: string
   tpl?: string
   draft?: string
   content?: string
@@ -127,12 +131,16 @@ async function previewContent(tenant_slug: string, query: PreviewQuery) {
     // 새 게시판은 내 콘텐츠 미리보기에서만 — 샘플 미리보기는 디자인 원본 (T-140-B)
     const board =
       content === 'mine' ? tenantSite.boards?.find((b) => boardPageKey(b.slug) === pageKey) : undefined
-    if (!board && !codeTemplate.manifest.pages.some((p) => p.key === pageKey)) {
+    const custom = content === 'mine' && routePages(tenantSite).some(p => p.page_key === pageKey)
+    if (!board && !custom && !codeTemplate.manifest.pages.some((p) => p.key === pageKey)) {
       notFound()
     }
-    const previewQuery = `tpl=${encodeURIComponent(tpl)}${content === 'mine' ? '&content=mine' : ''}`
+    const gnbVariant = isGnbId(query.gnb) ? query.gnb : undefined
+    const loginVariant = isLoginId(query.login) ? query.login : undefined
+    const templateQuery = `tpl=${encodeURIComponent(tpl)}${gnbVariant ? '&gnb='+gnbVariant : ''}${loginVariant ? '&login=' + loginVariant : ''}`
+    const previewQuery = templateQuery + (content === 'mine' ? '&content=mine' : '')
     // 예시 내용 / 내 내용 전환 — 같은 페이지에서 내용만 바꾼다 (T-317)
-    const home = `/${encodeURIComponent(tenant_slug)}/preview?tpl=${encodeURIComponent(tpl)}`
+    const home = `/${encodeURIComponent(tenant_slug)}/preview?${templateQuery}`
     const base = pageKey !== 'home' ? `${home}&page=${encodeURIComponent(pageKey)}` : home
     const applied =
       tenantSite.template?.code?.toLowerCase() === codeTemplate.manifest.id.toLowerCase()
@@ -144,12 +152,14 @@ async function previewContent(tenant_slug: string, query: PreviewQuery) {
           contentLinks={{
             current: content === 'mine' ? 'mine' : 'sample',
             // 새 게시판은 예시에 없다 — 예시 홈으로
-            sampleHref: board ? home : base,
+            sampleHref: board || custom ? home : base,
             mineHref: `${base}&content=mine`,
           }}
         />
         <CodeTemplateRenderer
           entry={codeTemplate}
+          loginVariant={loginVariant}
+          gnbVariant={gnbVariant}
           site={tenantSite}
           tenantSlug={tenant_slug}
           pageKey={pageKey}

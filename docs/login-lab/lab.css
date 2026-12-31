@@ -1,0 +1,236 @@
+body:has(.ll-root) {
+  margin: 0;
+  background: #f2f3f7;
+}
+body:has(.ll-root dialog[open]) {
+  overflow: hidden;
+}
+.mast:has(.mast-tabs) .mast-tabs {
+  min-width: 0;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+.ll-root,
+.ll-root dialog {
+  font:
+    14px/1.5 Arial,
+    'Apple SD Gothic Neo',
+    sans-serif;
+  color: #202336;
+  background: #f2f3f7;
+}
+.ll-root,
+.ll-root * {
+  box-sizing: border-box;
+}
+.ll-root {
+  max-width: 1440px;
+  padding: 40px 4%;
+  margin: auto;
+}
+.ll-root strong {
+  color: #5943c7;
+  font-size: 13px;
+  letter-spacing: 1px;
+}
+.ll-top,
+.ll-bar,
+.ll-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ll-top {
+  margin-bottom: 26px;
+}
+.ll-top > div:first-child {
+  margin-right: auto;
+}
+.ll-top h1,
+.ll-meta h2 {
+  margin: 4px 0;
+  font-size: 30px;
+  letter-spacing: -1px;
+}
+.ll-top small {
+  font-size: 17px;
+  color: #777b92;
+}
+.ll-root :is(.ll-top, .ll-bar, .ll-controls, .ll-edit) button {
+  font:
+    600 13px Arial,
+    sans-serif;
+  border: 1px solid #dddfea;
+  background: white;
+  color: #373853;
+  border-radius: 8px;
+  cursor: pointer;
+  padding: 10px 13px;
+}
+.ll-root :is(.ll-top, .ll-bar, .ll-controls, .ll-edit) button:is(:hover, [aria-pressed='true']),
+.ll-item > .ll-controls button:first-child {
+  background: #5140bd;
+  color: white;
+}
+.ll-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+.ll-item {
+  background: white;
+  border-radius: 18px;
+  border: 1px solid #dfe0e9;
+  overflow: hidden;
+}
+.ll-meta,
+.ll-item > .ll-controls {
+  padding: 20px;
+}
+.ll-meta h2 {
+  font-size: 22px;
+}
+.ll-meta p {
+  margin: 5px 0 12px;
+  color: #606278;
+}
+.ll-meta a {
+  color: #5346b5;
+  text-decoration: none;
+  font-size: 13px;
+}
+.ll-compare {
+  padding: 0 18px 18px;
+  background: #e9ebf1;
+}
+.ll-label {
+  font-weight: bold;
+  padding: 14px 0 8px;
+  overflow-wrap: anywhere;
+}
+.ll-shot,
+.ll-frame {
+  display: block;
+  width: 100%;
+  margin: auto;
+  overflow: hidden;
+  background: white;
+}
+.ll-live {
+  position: relative;
+}
+.ll-live > button {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+.ll-live span {
+  position: absolute;
+  bottom: 14px;
+  right: 14px;
+  border-radius: 50px;
+  background: #171b29df;
+  color: white;
+  font-weight: bold;
+  padding: 9px 14px;
+}
+.ll-live:hover span {
+  background: #5140bd;
+}
+.ll-item > .ll-controls button:last-child {
+  margin-left: auto;
+  color: #ae3841;
+  background: #fff;
+}
+.ll-root dialog {
+  padding: 0;
+  border: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-height: none;
+  max-width: none;
+  overflow: auto;
+}
+.ll-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: white;
+  padding: 12px 2%;
+  box-shadow: 0 1px 4px #13132c12;
+}
+.ll-bar .ll-controls {
+  margin: auto;
+}
+.ll-note {
+  text-align: center;
+  background: #f1efff;
+  color: #524392;
+  font-size: 13px;
+  padding: 8px;
+}
+.ll-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+.ll-split {
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 18px;
+  padding: 18px;
+}
+.ll-edit {
+  display: grid;
+  gap: 14px;
+  background: white;
+  border-radius: 14px;
+  padding: 20px;
+  overflow: hidden;
+}
+.ll-edit label {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+}
+.ll-edit input {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #dddfea;
+  border-radius: 6px;
+  padding: 6px;
+  font-size: 14px;
+  height: 36px;
+}
+@media (max-width: 800px) {
+  .ll-grid,
+  .ll-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ll-root {
+    padding: 20px 10px;
+  }
+  .ll-root :is(.ll-bar, .ll-controls) button {
+    padding: 9px 7px;
+  }
+  .ll-bar,
+  .ll-controls {
+    gap: 4px;
+  }
+  .ll-edit {
+    order: 2;
+  }
+  .ll-bar .ll-controls {
+    order: 3;
+    width: 100%;
+  }
+  .ll-split {
+    padding: 4px;
+  }
+  .ll-compare {
+    padding: 0 8px 8px;
+  }
+}

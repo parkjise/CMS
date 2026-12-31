@@ -22,6 +22,8 @@ export interface CodeSectionProps {
 
 /** 템플릿 루트 컴포넌트가 받는 props */
 export interface CodeTemplateProps {
+  /** 선택한 공통 GNB. 지정하지 않은 템플릿은 자체 헤더를 유지한다. */
+  headerSlot?: ReactNode
   site: PublicSite
   tenantSlug: string
   /** 고객 도메인으로 접속 — 링크에 slug 를 넣지 않는다 (T-137) */

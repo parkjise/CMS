@@ -1,6 +1,8 @@
 // 아이콘 — 공용 축소본 (공용 화면이 쓴다)
 import '../shared/styles/remixicon-subset.css'
 import './styles/index.scss'
+import { isSharedSectionId } from '../shared/sections/registry'
+import { TenantSection } from '../shared/sections/TenantSection'
 import { CommonBlock } from '../shared/common/CommonBlock'
 import { snsShown } from '../shared/snsDisplay'
 
@@ -97,6 +99,7 @@ const toNavLinks = (links: MenuLink[]): LumaNavLink[] =>
  * 공지 · 새 게시판 · 회원 · 약관 화면은 공용 화면(templates/shared)에 이 템플릿 색 · 글꼴.
  */
 export default function LumaTemplate({
+  headerSlot,
   site,
   tenantSlug,
   pageKey,
@@ -200,6 +203,10 @@ export default function LumaTemplate({
   const hrefOfPage = (key: string): string | undefined => (pageKeys.has(key) ? hrefFor(key) : undefined)
 
   const renderBlock = (props: CodeSectionProps): ReactNode => {
+    const variant = getString(props.section.settings, 'section_variant')
+    if (isSharedSectionId(variant)) {
+      return <TenantSection {...props} variant={variant} previewQuery={previewQuery} onCustomDomain={noSlug} />
+    }
     switch (getString(props.section.settings, 'layout')) {
       case 'quick-info':
         return <QuickInfo {...props} weekly={weeklyFor(props.editable)} />
@@ -356,7 +363,7 @@ export default function LumaTemplate({
       <a className="skip-link" href="#main">
         본문 바로가기
       </a>
-      <Header
+      {headerSlot ?? <Header
         brandName={siteInfo.brand_name}
         brandSub={siteInfo.brand_sub ?? ''}
         logoUrl={siteInfo.logo_url || undefined}
@@ -369,7 +376,7 @@ export default function LumaTemplate({
         overlay={onHome && !member && !policy && !board && !locked}
         look={withBar || headerLook !== 'bar' ? headerLook : 'basic'}
         barText={firstHours ? `${firstHours.days} ${firstHours.time}` : undefined}
-      />
+      />}
 
       <main className={`luma-main${onHome ? '' : ' luma-main--sub'}`} id="main" tabIndex={-1}>
         {location && <SubLocation homeHref={home} primary={location.primary} secondary={location.secondary} />}

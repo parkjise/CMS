@@ -1,0 +1,485 @@
+.tsh-root {
+  position: relative;
+  container-type: inline-size;
+  --tsh-bg: #ffffff;
+  --tsh-fg: #111827;
+  --tsh-muted: #5b6370;
+  --tsh-accent: #c87b65;
+  --tsh-border: rgba(17, 24, 39, 0.1);
+  background: var(--tsh-bg);
+  color: var(--tsh-fg);
+  font-family: 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+  overflow-x: clip;
+}
+
+.tsh-shapes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.tsh-shapes svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.tsh-word-wrap {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+
+.tsh-word {
+  display: inline-block;
+  will-change: transform, opacity;
+}
+
+.tsh-inner {
+  position: relative;
+  z-index: 1;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: clamp(32px, 5cqw, 64px) clamp(16px, 4cqw, 40px);
+}
+
+.tsh-crumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--tsh-muted);
+  margin: 0 0 18px;
+}
+
+.tsh-crumb a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.tsh-crumb a:hover {
+  text-decoration: underline;
+}
+
+.tsh-eyebrow {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--tsh-accent);
+  margin-bottom: 10px;
+}
+
+/* SUBHERO001: 대형 장식 영문 타이틀 + 우측 서브타이틀 + 와이드 배너 */
+.tsh-v1-display {
+  margin: 0;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(32px, 6.2cqw, 82px);
+  font-weight: 400;
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+  color: var(--tsh-accent);
+  word-break: keep-all;
+}
+
+.tsh-v1-meta {
+  margin-top: clamp(18px, 3cqw, 28px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.tsh-v1-copy {
+  margin-left: auto;
+  text-align: right;
+  max-width: 480px;
+}
+
+.tsh-v1-copy h1 {
+  margin: 0 0 6px;
+  font-size: clamp(20px, 2.4cqw, 28px);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.tsh-v1-copy p {
+  margin: 0;
+  font-size: 14.5px;
+  color: var(--tsh-muted);
+  line-height: 1.6;
+}
+
+.tsh-v1-banner {
+  margin-top: clamp(24px, 3.5cqw, 40px);
+  border-radius: 14px;
+  overflow: hidden;
+  aspect-ratio: 16 / 6;
+  background: #f3f4f6;
+}
+
+.tsh-v1-banner img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+@container (max-width: 720px) {
+  .tsh-v1-copy {
+    margin-left: 0;
+    text-align: left;
+  }
+  .tsh-v1-banner {
+    aspect-ratio: 16 / 9;
+  }
+}
+
+/* SUBHERO002: 파스텔 그라데이션 + 기하학 라인 + 중앙 정렬 + 서브 탭 */
+.tsh-v2 {
+  position: relative;
+  background: linear-gradient(125deg, #c6f1f7 0%, #e7f6d5 52%, #fef4be 100%);
+  text-align: center;
+}
+
+.tsh-v2::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(#111827 2px, transparent 2px),
+    linear-gradient(135deg, transparent 49.6%, rgba(17, 24, 39, 0.14) 50%, transparent 50.4%);
+  background-size: 180px 180px, 100% 100%;
+  background-position: 24px 36px, 0 0;
+  pointer-events: none;
+  opacity: 0.45;
+}
+
+.tsh-v2 .tsh-inner {
+  position: relative;
+  z-index: 1;
+  padding-block: clamp(48px, 8cqw, 92px);
+}
+
+.tsh-v2 .tsh-crumb {
+  justify-content: center;
+}
+
+.tsh-v2 h1 {
+  margin: 0 0 14px;
+  font-size: clamp(28px, 4.4cqw, 52px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.tsh-v2-sub {
+  margin: 0 auto;
+  max-width: 560px;
+  font-size: clamp(14.5px, 1.5cqw, 17px);
+  line-height: 1.65;
+  color: #374151;
+}
+
+.tsh-v2-tabs {
+  margin-top: 26px;
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.tsh-v2-tab {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 600;
+  border: 1px solid rgba(17, 24, 39, 0.16);
+  background: rgba(255, 255, 255, 0.72);
+  color: #111827;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.tsh-v2-tab[aria-current='page'],
+.tsh-v2-tab.is-active {
+  background: #111827;
+  color: #ffffff;
+  border-color: #111827;
+}
+
+/* SUBHERO003: 풀블리드 파노라마 사진 + 캡션 + 미니멀 타이틀 바 */
+.tsh-v3-media {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  aspect-ratio: 16 / 6.5;
+  min-height: 240px;
+  max-height: 520px;
+  background: #e5e7eb;
+  overflow: hidden;
+}
+
+.tsh-v3-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.tsh-v3-body {
+  position: relative;
+  z-index: 1;
+  padding: clamp(20px, 3cqw, 32px) clamp(16px, 4cqw, 40px);
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid var(--tsh-border);
+}
+
+.tsh-v3-body h1 {
+  margin: 0;
+  font-size: clamp(24px, 3.2cqw, 40px);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.tsh-v3-caption {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--tsh-muted);
+  max-width: 460px;
+  line-height: 1.5;
+}
+
+/* SUBHERO004: 다크 테크 대형 좌측 헤드라인 + 라운드 프레임 */
+.tsh-v4 {
+  --tsh-bg: #08090a;
+  --tsh-fg: #f7f8f8;
+  --tsh-muted: #9ba1a6;
+  --tsh-accent: #818cf8;
+  --tsh-border: rgba(255, 255, 255, 0.12);
+}
+
+.tsh-v4 h1 {
+  margin: 0 0 14px;
+  max-width: 780px;
+  font-size: clamp(28px, 4.8cqw, 56px);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  word-break: keep-all;
+}
+
+.tsh-v4-sub {
+  margin: 0 0 28px;
+  max-width: 580px;
+  font-size: clamp(14.5px, 1.5cqw, 17px);
+  line-height: 1.6;
+  color: var(--tsh-muted);
+}
+
+.tsh-v4-frame {
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--tsh-border);
+  aspect-ratio: 16 / 6.5;
+  background: #141619;
+}
+
+.tsh-v4-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* SUBHERO005: 대각선 가이드 + 미니멀 중앙 선언문 + 서브 링크 */
+.tsh-v5 {
+  --tsh-accent: #635bff;
+}
+
+.tsh-v5 .tsh-inner {
+  text-align: center;
+  padding-block: clamp(44px, 7cqw, 84px);
+}
+
+.tsh-v5 .tsh-crumb {
+  justify-content: center;
+}
+
+.tsh-v5-emblem {
+  width: 240px;
+  max-width: 80%;
+  margin: 0 auto 26px;
+  padding: 20px 0;
+  border-top: 1px solid rgba(99, 91, 255, 0.28);
+  border-bottom: 1px solid rgba(99, 91, 255, 0.28);
+  transform: rotate(-6deg);
+}
+
+.tsh-v5-emblem span {
+  display: inline-block;
+  transform: rotate(6deg);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--tsh-accent);
+}
+
+.tsh-v5 h1 {
+  margin: 0 auto 14px;
+  max-width: 720px;
+  font-size: clamp(26px, 3.8cqw, 44px);
+  font-weight: 700;
+  line-height: 1.24;
+  letter-spacing: -0.025em;
+  word-break: keep-all;
+}
+
+.tsh-v5-sub {
+  margin: 0 auto 24px;
+  max-width: 580px;
+  font-size: 15.5px;
+  line-height: 1.7;
+  color: var(--tsh-muted);
+}
+
+.tsh-v5-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-radius: 999px;
+  background: var(--tsh-accent);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tsh-v2-tab,
+  .tsh-v5-emblem {
+    transition: none;
+  }
+}
+
+/* SUBHERO006: 웰스바이오 풀블리드 + 블러 글래스 브레드크럼 + 라임 필 서브 탭 */
+.tsh-v6 {
+  --tsh-bg: #ffffff;
+  --tsh-fg: #111827;
+  --tsh-accent: #e2e812;
+}
+
+.tsh-v6-hero {
+  position: relative;
+  min-height: clamp(320px, 38cqw, 440px);
+  background: #0f2942;
+  color: #ffffff;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+}
+
+.tsh-v6-hero > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.tsh-v6-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(95deg, rgba(8, 22, 38, 0.72) 0%, rgba(8, 22, 38, 0.35) 60%, rgba(8, 22, 38, 0.25) 100%);
+}
+
+.tsh-v6-hero .tsh-inner {
+  width: 100%;
+  padding-block: clamp(44px, 6cqw, 72px) clamp(28px, 4cqw, 44px);
+}
+
+.tsh-v6-hero h1 {
+  margin: 0 0 10px;
+  font-size: clamp(28px, 4cqw, 48px);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.tsh-v6-sub {
+  margin: 0 0 24px;
+  max-width: 520px;
+  font-size: clamp(14px, 1.4cqw, 16px);
+  color: rgba(255, 255, 255, 0.88);
+  line-height: 1.6;
+}
+
+.tsh-v6-glass {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 18px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-size: 13px;
+  color: #ffffff;
+}
+
+.tsh-v6-glass a {
+  color: rgba(255, 255, 255, 0.88);
+  text-decoration: none;
+}
+
+.tsh-v6-tabs-wrap {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px clamp(16px, 4cqw, 40px) 24px;
+}
+
+.tsh-v6-tabs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  background: #f8fafc;
+  border-radius: 14px;
+  padding: 4px;
+  gap: 4px;
+}
+
+.tsh-v6-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 16px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #64748b;
+  text-decoration: none;
+  text-align: center;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.tsh-v6-tab.is-active,
+.tsh-v6-tab[aria-current='page'] {
+  background: var(--tsh-accent);
+  color: #111827;
+  font-weight: 700;
+}

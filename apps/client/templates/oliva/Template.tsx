@@ -1,6 +1,8 @@
 // 아이콘 — 공용 축소본 (공용 화면이 쓴다, T-302)
 import '../shared/styles/remixicon-subset.css'
 import './styles/index.scss'
+import { isSharedSectionId } from '../shared/sections/registry'
+import { TenantSection } from '../shared/sections/TenantSection'
 import { CommonBlock } from '../shared/common/CommonBlock'
 import { snsShown } from '../shared/snsDisplay'
 
@@ -101,6 +103,7 @@ const flatten = (links: MenuLink[]): OlivaNavLink[] =>
  * 공지 · 새 게시판 · 회원 · 약관 화면은 공용 화면(templates/shared)에 이 템플릿 색 · 글꼴.
  */
 export default function OlivaTemplate({
+  headerSlot,
   site,
   tenantSlug,
   pageKey,
@@ -174,6 +177,10 @@ export default function OlivaTemplate({
   )
 
   const renderBlock = (props: CodeSectionProps): ReactNode => {
+    const variant = getString(props.section.settings, 'section_variant')
+    if (isSharedSectionId(variant)) {
+      return <TenantSection {...props} variant={variant} previewQuery={previewQuery} onCustomDomain={noSlug} />
+    }
     switch (getString(props.section.settings, 'layout')) {
       // 메인 (T-303)
       case 'service-bar':
@@ -331,7 +338,7 @@ export default function OlivaTemplate({
       <a className="skip-link" href="#main">
         본문 바로가기
       </a>
-      <Header
+      {headerSlot ?? <Header
         brandName={siteInfo.brand_name}
         brandSub={siteInfo.brand_sub ?? ''}
         homeHref={hrefFor('home')}
@@ -341,7 +348,7 @@ export default function OlivaTemplate({
         hours={hoursSummary || siteInfo.hours_note}
         phone={siteInfo.phone}
         look={chromeLook(olivaLooks, 'header', site.site_settings?.floating_layout)}
-      />
+      />}
 
       <main className={`oliva-main${pageKey === 'home' ? '' : ' oliva-main--sub'}`} id="main" tabIndex={-1}>
         {/* 디자인 탭 값 (T-274) — 섹션을 감싸지 않는 템플릿이라 본문 맨 앞에 모아 둔다 */}

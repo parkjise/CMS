@@ -1,0 +1,102 @@
+[
+  {
+    "id": "BUTTON001",
+    "name": "솔리드 필 모던 (Solid Pill)",
+    "desc": "둥근 알약형 기본 버튼. 호버 시 미세 상승과 우측 화살표 슬라이드",
+    "label": "자세히 보기",
+    "bg": "#111827",
+    "fg": "#ffffff",
+    "accent": "#5340c8",
+    "darkCanvas": false
+  },
+  {
+    "id": "BUTTON002",
+    "name": "언더라인 스윕 에디토리얼",
+    "desc": "텍스트 링크에 하단 강조 라인이 좌측에서 전체 폭으로 확장",
+    "label": "브랜드 스토리",
+    "bg": "transparent",
+    "fg": "#111827",
+    "accent": "#e11d48",
+    "darkCanvas": false
+  },
+  {
+    "id": "BUTTON003",
+    "name": "네오 브루탈리즘 오프셋",
+    "desc": "굵은 테두리와 하드 섀도우가 눌림 시 물리적으로 이동",
+    "label": "무료 체험 시작",
+    "bg": "#facc15",
+    "fg": "#111827",
+    "accent": "#facc15",
+    "darkCanvas": false
+  },
+  {
+    "id": "BUTTON004",
+    "name": "글라스모피즘 블러",
+    "desc": "어두운 배경 위 반투명 프로스트 글래스와 상단 하이라이트 라인",
+    "label": "솔루션 살펴보기",
+    "bg": "rgba(255,255,255,0.16)",
+    "fg": "#ffffff",
+    "accent": "#38bdf8",
+    "darkCanvas": true
+  },
+  {
+    "id": "BUTTON005",
+    "name": "다크 글로우 보더",
+    "desc": "딥 다크 서피스 위에 호버 시 방사형 인디고 네온 글로우 발광",
+    "label": "AI 워크스페이스",
+    "bg": "#0d1017",
+    "fg": "#f8fafc",
+    "accent": "#818cf8",
+    "darkCanvas": true
+  },
+  {
+    "id": "BUTTON006",
+    "name": "스플릿 아이콘 캡슐",
+    "desc": "라벨 우측 원형 아이콘 배지가 호버 시 45도 회전 및 확대",
+    "label": "상담 예약하기",
+    "bg": "#0f172a",
+    "fg": "#ffffff",
+    "accent": "#e2e812",
+    "darkCanvas": false
+  },
+  {
+    "id": "BUTTON007",
+    "name": "스윕 필 반전",
+    "desc": "아웃라인 상태에서 호버 시 배경색이 아래에서 위로 채워지며 색상 반전",
+    "label": "포트폴리오",
+    "bg": "#ffffff",
+    "fg": "#111827",
+    "accent": "#111827",
+    "darkCanvas": false
+  },
+  {
+    "id": "BUTTON008",
+    "name": "소프트 텍타일 필",
+    "desc": "파스텔 틴트 배경에 눌림 시 탄성 축소(scale 0.96) 및 선택 상태 전환",
+    "label": "공지 등록",
+    "bg": "#eef2ff",
+    "fg": "#3730a3",
+    "accent": "#3730a3",
+    "darkCanvas": false
+  },
+  {
+    "id": "BUTTON009",
+    "name": "코너 브래킷 테크",
+    "desc": "양 모서리 ㄱ/ㄴ 브래킷 라인이 호버 시 안쪽으로 조여드는 테크 스타일",
+    "label": "시스템 상태",
+    "bg": "#f8fafc",
+    "fg": "#0f172a",
+    "accent": "#0284c7",
+    "darkCanvas": false
+  },
+  {
+    "id": "BUTTON010",
+    "name": "그라데이션 보더 링",
+    "desc": "다크 내부 서피스와 멀티컬러 그라데이션 외곽 링 결합",
+    "label": "프로 플랜 시작",
+    "bg": "#111318",
+    "fg": "#ffffff",
+    "accent": "#ec4899",
+    "darkCanvas": true
+  }
+]

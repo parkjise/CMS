@@ -1,0 +1,169 @@
+[
+  {
+    "id": 29149,
+    "url": "https://web.pixelartworksxlab.workers.dev/hylock-sensors/",
+    "name": "하이로크센서스",
+    "type": "플로팅 바",
+    "brand": "AXON FORGE",
+    "items": ["브랜드", "개발 사례", "솔루션", "인사이트", "기술지원"],
+    "actions": ["상담 신청", "자료 받기"],
+    "desc": "상단 18px에 떠 있는 반투명 바와 두 개의 행동 버튼",
+    "note": "메뉴에 마우스를 올리면 배경이 밝아집니다.",
+    "color": "#080b10",
+    "subs": []
+  },
+  {
+    "id": 29136,
+    "url": "https://lapiel.co.kr/",
+    "name": "라피엘한의원",
+    "type": "전체 펼침",
+    "brand": "결온",
+    "items": ["몸돌봄", "마음쉼", "수면", "식이", "일상회복", "공간 안내"],
+    "actions": ["방문 신청", "상담 연결"],
+    "desc": "56px 바에 균등한 6열과 예약 버튼을 배치",
+    "note": "첫 메뉴에서 여섯 열이 한꺼번에 열립니다.",
+    "color": "#ebdfd3",
+    "subs": [
+      "자세 교정,체형 점검,맞춤 운동,회복 일지",
+      "호흡 훈련,명상 과정,감정 기록",
+      "수면 점검,숙면 코칭,환경 개선",
+      "영양 분석,식단 설계,제철 식재료",
+      "걷기 모임,생활 습관,회복 워크숍",
+      "돌봄 철학,팀 이야기,방문 안내"
+    ]
+  },
+  {
+    "id": 29130,
+    "url": "https://b.kakao.com/views/jjordytown",
+    "name": "쬬르디타운",
+    "type": "스티커 버튼",
+    "brand": "몽글섬",
+    "items": ["섬 둘러보기", "우리 소식", "놀러 가기"],
+    "actions": [],
+    "desc": "오른쪽에 두꺼운 외곽선과 단단한 그림자의 버튼 세 개",
+    "note": "버튼을 눌렀을 때 그림자가 줄어드는 효과를 추가했습니다.",
+    "color": "#fff8dc",
+    "subs": []
+  },
+  {
+    "id": 29099,
+    "url": "https://www.thehealskin.co.kr/",
+    "name": "더힐피부과 신사",
+    "type": "중앙 워드마크",
+    "brand": "ROVE",
+    "items": ["Our House", "Retreat", "Rooms", "Dining", "Journal"],
+    "actions": ["MY STAY", "한국어"],
+    "desc": "로고는 가운데 고정하고 메뉴와 로그인은 양 끝에 배치",
+    "note": "왼쪽 메뉴 버튼을 누르면 큰 영문 링크가 펼쳐집니다.",
+    "color": "#efe0cf",
+    "subs": []
+  },
+  {
+    "id": 29084,
+    "url": "https://kr-gsb.skku.edu/",
+    "name": "성균관대 SKK GSB",
+    "type": "대학형 드롭다운",
+    "brand": "NOA LAB",
+    "items": ["Learning Paths", "Mentors", "Apply", "Stories", "Campus", "Network", "Studio"],
+    "actions": ["Get Started"],
+    "desc": "140px 헤더에 긴 영문 메뉴와 사각형 지원 버튼 배치",
+    "note": "첫 메뉴 아래에 흰색 목록이 열립니다.",
+    "color": "#ffffff",
+    "subs": [
+      "Design Track,Motion Lab,Art Direction,Visual Systems",
+      "Meet the Team,Guest Artists",
+      "How to Join,Tuition",
+      "Student Work,New Releases",
+      "Spaces,Directions",
+      "Community,Partners",
+      "Our Mission,Reach Us"
+    ]
+  },
+  {
+    "id": 29095,
+    "url": "https://www.cj.net/",
+    "name": "CJ그룹",
+    "type": "가로 서브 메뉴",
+    "brand": "FOLD",
+    "items": ["우리의 시작", "함께하는 변화", "일하는 방식", "저널"],
+    "actions": [],
+    "desc": "투명 배경에 중앙 메뉴와 오른쪽 검색 아이콘 배치",
+    "note": "상위 메뉴 아래에 한 줄짜리 보조 메뉴가 나타납니다.",
+    "color": "#101937",
+    "subs": [
+      "철학,스튜디오,협력사,거점",
+      "자원 순환,지역 프로젝트,활동 기록",
+      "팀 문화,열린 자리,지원 절차"
+    ]
+  },
+  {
+    "id": 29096,
+    "url": "https://www.posco-inc.com/",
+    "name": "포스코홀딩스",
+    "type": "독립형 패널",
+    "brand": "arco",
+    "items": ["기업 정보", "발자취", "미래 전략", "주주 소식"],
+    "actions": ["문의하기", "파트너존"],
+    "desc": "중앙 메뉴와 보조 링크 사이에 넓은 여백 확보",
+    "note": "선택한 항목을 강조하고 아래에 작은 패널을 띄웁니다.",
+    "color": "#3a3331",
+    "subs": [
+      "가치 체계,조직 구성,핵심 역량",
+      "주요 연혁,디지털 전시",
+      "청정 전력,순환 경제,기술 로드맵",
+      "주주 안내,실적 발표,정기 보고서"
+    ]
+  },
+  {
+    "id": 29170,
+    "url": "https://whale.naver.com/ko/",
+    "name": "네이버 웨일",
+    "type": "좌측 밀집형",
+    "brand": "orbit note",
+    "items": ["둘러보기", "사용법", "확장 기능", "커뮤니티"],
+    "actions": ["무료로 시작"],
+    "desc": "로고 옆에 작은 메뉴를 모으고 다운로드 버튼은 우측 고정",
+    "note": "메뉴에 마우스를 올리면 둥근 면이 나타납니다.",
+    "color": "#01020d",
+    "subs": []
+  },
+  {
+    "id": 28951,
+    "url": "https://icorecorp.com/",
+    "name": "아이코어",
+    "type": "제품 메가 메뉴",
+    "brand": "luno",
+    "items": ["기기", "문서", "도움말", "매거진", "브랜드", "파트너"],
+    "actions": [],
+    "desc": "중앙 메뉴와 소셜 링크, 언어 전환을 분리",
+    "note": "제품 소개와 링크, 제품 카드 네 개를 함께 펼칩니다. 제품 사진은 도형으로 대체했습니다.",
+    "color": "#ffffff",
+    "subs": ["Halo,Prism,Beam,Arc"]
+  },
+  {
+    "id": 29086,
+    "url": "https://www.chinhung.co.kr/",
+    "name": "진흥기업",
+    "type": "미니멀 메뉴",
+    "brand": "NORTH FIELD",
+    "items": ["우리 이야기", "주요 작품", "스튜디오 소식", "함께하기"],
+    "actions": [],
+    "desc": "사진 위 양끝에 로고와 메뉴 아이콘만 표시",
+    "note": "원본에서 흰색 바 전환을 확인했습니다. 펼침 목록은 예시로 구성했습니다.",
+    "color": "#24352e",
+    "subs": []
+  },
+  {
+    "id": 29999,
+    "url": "https://www.wellsbio.net/",
+    "name": "웰스바이오",
+    "type": "바이오 다크 글래스 + 라임 언어 토글",
+    "brand": "NovaBio",
+    "items": ["회사소개", "제품안내", "핵심기술", "미디어룸", "고객지원"],
+    "actions": ["SHOP", "KR / EN"],
+    "desc": "투명 다크 글래스 바 위에 중앙 메뉴와 SHOP 다크 필, #e2e812 라임 옐로우 언어 토글 배치",
+    "note": "웰스바이오 상단 헤더의 투명 다크 그라데이션과 우측 SHOP·라임 언어 버튼을 공용 GNB011로 구현했습니다.",
+    "color": "#0b1622",
+    "subs": ["기업개요,비전,연혁,오시는 길", "바이오센서,분자진단,면역진단,웰니스", "R&D 센터,특허·인증", "보도자료,홍보영상", "고객문의,자료실"]
+  }
+]
