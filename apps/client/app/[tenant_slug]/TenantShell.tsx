@@ -8,6 +8,7 @@ import MemberInitializer from '@/components/member/MemberInitializer'
 import { memberEnabled } from '@/lib/publicSite.types'
 import { RestoreDraftDialog } from '@/components/layout/RestoreDraftDialog'
 import { MoveFit } from '@/components/design/MoveFit'
+import { CardSlides } from '@/components/design/CardSlides'
 import { FieldAnim } from '@/components/design/FieldAnim'
 import { ANIM_BOOT_JS } from '@/lib/fieldAnim'
 
@@ -108,6 +109,7 @@ export default async function TenantShell({ children, params }: Props) {
       <MoveFit />
       {/* 애니메이션 (T-409) */}
       <FieldAnim />
+      <CardSlides />
     </>
   )
 }

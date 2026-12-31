@@ -42,7 +42,7 @@ export interface DeviceStyle {
   gapY?: number
   cardPad?: number
   cardBg?: string
-  listMode?: 'grid' | 'list'
+  listMode?: 'grid' | 'list' | 'slide'
   mediaPosition?: 'left' | 'right'
   mediaRatio?: '1:1' | '4:3' | '3:2' | '16:9' | '3:4'
   accent?: string
@@ -303,15 +303,32 @@ function rules({ root, hide, important }: Target, s: DeviceStyle): string[] {
   if (lh !== null) add(`${root} p`, [`line-height:${lh}`])
 
   // 세로 목록(T-411)은 한 줄에 하나 — 열 수보다 앞선다
-  const list = oneOf(s.listMode, ['grid', 'list'] as const) === 'list'
+  const mode = oneOf(s.listMode, ['grid', 'list', 'slide'] as const)
+  const list = mode === 'list'
   const columns = list ? 1 : num(s.columns, 1, 6)
   const gap = num(s.gap, 0, 80)
   const gapY = num(s.gapY, 0, 80)
+  if (mode === 'slide') {
+    // 슬라이드(T-411c) — 가로 한 줄, 한 번에 보일 수 = 칸 수. 움직임은 lib/cardSlide 가 붙인다.
+    // 템플릿 원래 슬라이드(data-style-slider)는 건드리지 않는다
+    const per = Math.round(columns ?? 1)
+    const space = gap ?? 24
+    const g = `${root} [data-style-grid]:not([data-style-slider])`
+    out.push(
+      `${g}{--cms-slide:1;--cms-per:${per};display:flex !important;flex-wrap:nowrap !important;` +
+        `grid-template-columns:none !important;gap:${space}px !important;position:relative;overflow-x:auto !important;` +
+        'overflow-y:hidden !important;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}',
+      `${g}::-webkit-scrollbar{display:none}`,
+      `${g} > *{flex:0 0 calc((100% - ${space * (per - 1)}px) / ${per}) !important;max-width:none !important;` +
+        'min-width:0 !important;scroll-snap-align:start}'
+    )
+  }
+  // 슬라이드면 칸 수 · 간격은 위 규칙이 쓴다
   add(`${root} [data-style-grid]`, [
     // 코드형 목록은 flex 인 곳이 있어 열 수를 주면 grid 로 바꾼다
-    columns !== null && important ? 'display:grid' : null,
-    columns !== null ? `grid-template-columns:repeat(${Math.round(columns)},minmax(0,1fr))` : null,
-    gap !== null ? `gap:${gap}px` : null,
+    columns !== null && important && mode !== 'slide' ? 'display:grid' : null,
+    columns !== null && mode !== 'slide' ? `grid-template-columns:repeat(${Math.round(columns)},minmax(0,1fr))` : null,
+    gap !== null && mode !== 'slide' ? `gap:${gap}px` : null,
     // 줄 사이만 따로 (T-411) — gap 다음이라 줄 사이는 이 값
     gapY !== null ? `row-gap:${gapY}px` : null,
   ])

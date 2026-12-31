@@ -36,7 +36,7 @@ import { DEFAULT_POPUP_LAYOUT } from '@cms/types'
 import { FLOATING_KEYS, droppedBox, placementFromBox, popupIdOf, popupTarget, setPlacement } from '@/lib/floatingStudio'
 import { useAuthStore } from '@/stores/authStore'
 import { type DesignDevice, type LookPreview, useDesignStore } from '@/stores/designStore'
-import { parseCardField } from '@/lib/cardGroup'
+import { parseCardField, parseNativeSlider } from '@/lib/cardGroup'
 import { LOOK_PREVIEW_DELAY_MS, withLookParam } from '@/lib/looks'
 import { CanvasToolbar } from '@/components/design/CanvasToolbar'
 import { BoardOverlay } from '@/components/design/BoardOverlay'
@@ -848,6 +848,8 @@ function DesignFrame({
           device,
           msg.field,
         )
+        // 템플릿 원래 슬라이드 (T-411c) — 고를 때마다 새로 (select 가 지운 뒤)
+        useDesignStore.getState().setNativeSlider(parseNativeSlider(msg.value))
       }
     }
     const handleEdit = (sectionId: string, field: string, msg: DesignMessage) => {

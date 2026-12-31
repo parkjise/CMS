@@ -2165,11 +2165,41 @@ class TestSectionStyle:
             await client.get(f"{_URL}/{page['id']}/draft", headers=auth_headers)
         ).json()["data"]
         assert draft["sections"][0]["style"] == {}
+        # 슬라이드 (T-411c) — 기기마다 배치, 넘기기는 묶음 값
+        resp = await client.put(
+            url,
+            headers=auth_headers,
+            json={
+                "style": {
+                    "mobile": {"listMode": "slide", "columns": 1},
+                    "cards": {"slide": {"fx": "fade", "auto": 5, "dots": False}},
+                }
+            },
+        )
+        assert resp.status_code == 200, resp.text
+        draft = (
+            await client.get(f"{_URL}/{page['id']}/draft", headers=auth_headers)
+        ).json()["data"]
+        got = draft["sections"][0]["style"]
+        assert got["mobile"] == {"listMode": "slide", "columns": 1}
+        assert got["cards"] == {
+            "slide": {
+                "fx": "fade",
+                "auto": 5,
+                "arrows": True,
+                "dots": False,
+                "loop": True,
+                "drag": True,
+            }
+        }
         bad = [
             {"pc": {"gapY": 81}},
             {"pc": {"cardPad": 65}},
             {"pc": {"cardBg": "red"}},
-            {"pc": {"listMode": "slide"}},
+            {"pc": {"listMode": "carousel"}},
+            {"cards": {"slide": {"fx": "zoom"}}},
+            {"cards": {"slide": {"auto": 16}}},
+            {"cards": {"slide": {"speed": 3}}},
             {"cards": {"anim": {"kind": "scroll", "sfx": "grow"}}},
             {"cards": {"gap": 10}},
             {"card": {"50": {"hidden": True}}},

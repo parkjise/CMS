@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import type { FloatingKey } from '@cms/types'
 import { type DesignSelection, PAGE_SELECTION } from '@/lib/designTree'
-import { parseCardField } from '@/lib/cardGroup'
+import { type NativeSlider, parseCardField } from '@/lib/cardGroup'
 import type { BoardLayout } from '@/lib/boardLayout'
 
 export type DesignDevice = 'pc' | 'tablet' | 'mobile'
@@ -68,6 +68,9 @@ interface DesignState {
   /** 판에서 마우스 올렸을 때 모습 보기 (T-410) — 이 칸만, 다른 것을 고르면 꺼진다 */
   hoverView: { sectionId: string; field: string } | null
   setHoverView: (target: { sectionId: string; field: string } | null) => void
+  /** 판에서 고른 카드 묶음이 템플릿 원래 슬라이드면 (T-411c) — 그 슬라이드 설정만 보여 준다 */
+  nativeSlider: NativeSlider | null
+  setNativeSlider: (slider: NativeSlider | null) => void
   /** 선택을 바꾼 곳 — 캔버스에서 누른 선택은 캔버스로 되돌려 스크롤하지 않는다 */
   selectedFrom: 'tree' | 'canvas'
   /** 캔버스에서 누른 선택이 온 화면 — 나란히 볼 때 다른 화면에는 선택을 알려 준다 */
@@ -244,6 +247,8 @@ export const useDesignStore = create<DesignState>()((set, get) => ({
   floatingTarget: null,
   hoverView: null,
   setHoverView: (hoverView) => set({ hoverView }),
+  nativeSlider: null,
+  setNativeSlider: (nativeSlider) => set({ nativeSlider }),
   // 떠 있는 요소를 고르면 블록 선택은 페이지로 — 오른쪽 패널이 하나만 보여 준다
   setFloatingTarget: (floatingTarget) =>
     set(
@@ -347,6 +352,7 @@ export const useDesignStore = create<DesignState>()((set, get) => ({
             selection,
             floatingTarget: null,
             hoverView: null,
+            nativeSlider: null,
             ...(s.multi.length ? { multi: NO_MULTI } : {}),
             selectedFrom: from,
             selectedFrame: frame,
@@ -416,6 +422,7 @@ export const useDesignStore = create<DesignState>()((set, get) => ({
       selection: PAGE_SELECTION,
       floatingTarget: null,
       hoverView: null,
+      nativeSlider: null,
       exactField: null,
       selectedFrom: 'tree',
       selectedFrame: null,
