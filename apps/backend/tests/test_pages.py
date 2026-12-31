@@ -2120,6 +2120,67 @@ class TestSectionStyle:
             )
             assert resp.status_code in (400, 422), value
 
+    async def test_cards_saved_and_checked(
+        self, client: AsyncClient, auth_headers: dict, pages_on: dict
+    ):
+        """카드 묶음 (T-411) — 배치 · 간격 · 채우기, 묶음 효과, 카드 하나"""
+        page = (await _create(client, auth_headers, "about")).json()["data"]
+        sid = await _add_section(pages_on["id"], "about")
+        url = f"/api/v1/sections/{sid}/style"
+        sent = {
+            "pc": {"columns": 3, "gapY": 24, "cardPad": 16, "cardBg": "#ffffff80"},
+            "mobile": {"listMode": "list"},
+            "cards": {
+                "hover": {"lift": 6},
+                "anim": {"kind": "enter", "fx": "up"},
+                "gap": 200,
+            },
+            "card": {"0": {"bg": "#f1f5f9", "radius": 12}, "3": {"hidden": True}},
+        }
+        resp = await client.put(url, headers=auth_headers, json={"style": sent})
+        assert resp.status_code == 200, resp.text
+        draft = (
+            await client.get(f"{_URL}/{page['id']}/draft", headers=auth_headers)
+        ).json()["data"]
+        got = draft["sections"][0]["style"]
+        assert got["pc"] == sent["pc"]
+        assert got["mobile"] == {"listMode": "list"}
+        assert got["cards"]["hover"] == {
+            "lift": 6,
+            "scale": 100,
+            "shadow": False,
+            "darken": 0,
+        }
+        assert got["cards"]["anim"]["fx"] == "up"
+        assert got["cards"]["stagger"] is True and got["cards"]["gap"] == 200
+        assert got["card"] == sent["card"]
+        # 효과 없는 묶음 · 빈 카드는 저장하지 않는다
+        resp = await client.put(
+            url,
+            headers=auth_headers,
+            json={"style": {"cards": {"gap": 200}, "card": {"1": {}}}},
+        )
+        assert resp.status_code == 200
+        draft = (
+            await client.get(f"{_URL}/{page['id']}/draft", headers=auth_headers)
+        ).json()["data"]
+        assert draft["sections"][0]["style"] == {}
+        bad = [
+            {"pc": {"gapY": 81}},
+            {"pc": {"cardPad": 65}},
+            {"pc": {"cardBg": "red"}},
+            {"pc": {"listMode": "slide"}},
+            {"cards": {"anim": {"kind": "scroll", "sfx": "grow"}}},
+            {"cards": {"gap": 10}},
+            {"card": {"50": {"hidden": True}}},
+            {"card": {"01": {"hidden": True}}},
+            {"card": {"x": {"hidden": True}}},
+            {"card": {"0": {"radius": 99}}},
+        ]
+        for value in bad:
+            resp = await client.put(url, headers=auth_headers, json={"style": value})
+            assert resp.status_code in (400, 422), value
+
     async def test_field_hover_saved_and_checked(
         self, client: AsyncClient, auth_headers: dict, pages_on: dict
     ):

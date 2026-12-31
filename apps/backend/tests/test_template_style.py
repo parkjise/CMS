@@ -225,6 +225,25 @@ class TestRules:
             ("anim", "main_title", "anim")
         ]
 
+    def test_cards_carried_for_same_block(self):
+        """카드 묶음 (T-411) — 같은 종류 블록이면 옮기고, 아니면 안내"""
+        style = {
+            "pc": {"columns": 3, "gapY": 24, "cardPad": 16, "listMode": "grid"},
+            "cards": {"hover": {"lift": 6, "scale": 102, "shadow": True, "darken": 8}},
+            "card": {"1": {"hidden": True}},
+        }
+        out, dropped = template_style.compute(style, "SERVICES", "SERVICES")
+        assert out == style
+        assert dropped == []
+        assert template_style.value_count(style) == 6
+        out, dropped = template_style.compute(style, "SERVICES", "INTRO_TEXT")
+        assert out == {}
+        assert {(d["device"], d["reason"]) for d in dropped} == {
+            ("pc", "shape"),
+            ("cards", "cards"),
+            ("card", "cards"),
+        }
+
     def test_hover_carried_for_same_block(self):
         """마우스 올렸을 때 (T-410) — 같은 종류 블록이면 옮기고, 아니면 안내"""
         hover = {"main_title": {"lift": 6, "scale": 102, "shadow": True, "darken": 8}}

@@ -23,6 +23,8 @@ const PART_LABEL: Record<string, string> = {
   look: '블록 모양',
   anim: '애니메이션',
   hover: '마우스 올렸을 때',
+  cards: '카드 묶음',
+  card: '카드 하나',
 }
 const deviceLabel = (device: string): string =>
   PART_LABEL[device] ?? DEVICE_LABEL[device as StyleDevice] ?? device
@@ -34,6 +36,8 @@ const keyLabel = (device: string, key: string): string =>
       ? pathLabel(key)
       : device === 'groups'
         ? '묶음'
+        : device === 'cards' || device === 'card'
+          ? '카드'
         : fieldLabel(key)
 
 /**

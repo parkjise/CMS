@@ -15,8 +15,9 @@ import {
 } from '@/lib/fieldAnim'
 
 /** 애니메이션이 달릴 수 있는 곳 — 글 · 사진 · 버튼 칸, 블록 맨 바깥 (테마형 · 코드형) */
+// 카드 묶음(T-411)은 목록(data-style-grid) 의 카드 하나하나
 const CANDIDATES =
-  '[data-section-id][data-field], [data-section-root], [data-section-wrapper] > section'
+  '[data-section-id][data-field], [data-section-root], [data-section-wrapper] > section, [data-style-grid] > *'
 const ON = 'cms-anim-on'
 const READY = 'cms-anim-ready'
 const IN = 'cms-in'

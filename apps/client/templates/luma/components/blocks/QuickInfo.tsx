@@ -56,7 +56,7 @@ export function QuickInfo({ weekly, ...props }: Props) {
   return (
     <section data-section-root={section.id} className="luma-quick" aria-label="진료정보 퀵패널">
       <div className="luma-container">
-        <ul className="luma-quick__list">
+        <ul data-style-grid className="luma-quick__list">
           {items.map((it, i) => {
             const plain = item('infos', i, 'status', 'span', 'luma-quick__status', `${i + 1}번 상태`)
             // 요일별 운영시간이 있으면 '진료시간' 칸은 오늘 기준 글자 (편집 중에는 대신 보일 글자를 고친다)

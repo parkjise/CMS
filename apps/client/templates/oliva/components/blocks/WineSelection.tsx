@@ -31,7 +31,7 @@ export function WineSelection({ section, editable }: CodeSectionProps) {
           <TemplateText section={section} editable={editable} field="title" as="h2" id={titleId} className="oliva-wine__title" multiline maxLength={60} />
           <TemplateText section={section} editable={editable} field="description" as="p" className="oliva-wine__desc" multiline maxLength={300} />
           {wines.length > 0 && (
-            <div className="oliva-wine__list">
+            <div data-style-grid className="oliva-wine__list">
               {wines.map((w, i) => (
                 <div className="oliva-wine-item" key={`${w.name_it}-${i}`}>
                   <TemplateListText section={section} editable={editable} field="wines" index={i} itemKey="name_it" as="span" className="oliva-wine-item__name-it" lang="it" maxLength={20} label={`${i + 1}번 와인 종류`} />

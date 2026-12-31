@@ -35,7 +35,7 @@ export function HandmadeStory({ section, editable }: CodeSectionProps) {
           {principles.length > 0 && (
             <>
               <div className="oliva-story__divider" />
-              <div className="oliva-story__principles">
+              <div data-style-grid className="oliva-story__principles">
                 {principles.map((p, i) => (
                   <div className="oliva-principle" key={`${p.label}-${i}`}>
                     <TemplateListText section={section} editable={editable} field="principles" index={i} itemKey="label" as="p" className="oliva-principle__label" maxLength={10} label={`${i + 1}번 원칙`} />
