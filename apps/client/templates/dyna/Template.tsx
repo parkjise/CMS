@@ -17,6 +17,7 @@ import {
 } from '../shared/contracts'
 import { dynaManifest } from './manifest'
 import { Footer } from './components/Footer'
+import { headerDesign } from '../shared/headerDesign'
 import { chromeLook } from '../shared/looks'
 import { dynaLooks } from './looks'
 import { Header, type AllMenuInfo, type HeaderLink } from './components/Header'
@@ -461,6 +462,12 @@ export default function DynaTemplate({
     }
   }
 
+  // 헤더 디자인 (T-413a) — 숨길 페이지 · 안내 띠 · CSS
+  const header = headerDesign(site.site_settings?.floating_layout, 'dyna', {
+    pageKey,
+    toPage: (key) => (pageKeys.has(key) ? hrefFor(key) : undefined),
+  })
+
   return (
     <>
       {/* 웹폰트는 CSS → 폰트 파일 두 단계라 미리 연결해 둔다 */}
@@ -468,17 +475,22 @@ export default function DynaTemplate({
       {/* 웹폰트 CSS 는 첫 화면을 막지 않게 — 미리 받고 화면을 그린 뒤 적용 (T-125) */}
       <DeferredStylesheets hrefs={FONT_URLS} />
 
-      <Header
-        brandName={siteInfo.brand_name}
-        logoUrl={siteInfo.logo_url}
-        homeHref={hrefFor('home')}
-        menu={menu}
-        account={account}
-        tenantSlug={tenantSlug}
-        memberEnabled={memberEnabled(site)}
-        allMenu={allMenu}
-        look={chromeLook(dynaLooks, 'header', site.site_settings?.floating_layout)}
-      />
+      {header.css}
+      {!header.hidden && (
+        <Header
+          brandName={siteInfo.brand_name}
+          logoUrl={siteInfo.logo_url}
+          homeHref={hrefFor('home')}
+          menu={menu}
+          account={account}
+          tenantSlug={tenantSlug}
+          memberEnabled={memberEnabled(site)}
+          allMenu={allMenu}
+          look={chromeLook(dynaLooks, 'header', site.site_settings?.floating_layout)}
+          notice={header.notice}
+          styleAttrs={header.attrs}
+        />
+      )}
 
       <main className={`main${pageKey === 'home' ? '' : ' main--sub'}`} id="main" tabIndex={-1}>
         {/* 디자인 탭 값 (T-274, G-2) — 섹션을 감싸지 않는 템플릿이라 본문 맨 앞에 모아 둔다(섹션 사이에 두면 '다음 섹션' 규칙이 깨진다) */}

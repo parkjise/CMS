@@ -58,6 +58,7 @@ class TestFloatingDraft:
                 "consult_link": None,
                 "quick_menu": None,
                 "chrome": None,
+                "header": None,
             },
             "published": None,
             "has_draft": False,
@@ -369,3 +370,73 @@ class TestQuickMenuButtons:
         # 직접 링크는 여러 개 된다
         links = [{"key": "link", "label": str(i), "href": "/x"} for i in range(3)]
         await _save(client, auth_headers, self._body(buttons=links))
+
+
+class TestHeaderStyle:
+    """헤더 디자인 (T-413a) — 초안 · 발행, 값 검사, 템플릿을 바꿔도 남기"""
+
+    async def test_header_saved_drafted_and_published(
+        self, client: AsyncClient, auth_headers: dict, test_tenant: dict
+    ):
+        header = {
+            "place": "above",
+            "sticky": False,
+            "scrolledBg": "#ffffffee",
+            "scrolledShadow": True,
+            "shape": "full",
+            "height": 72,
+            "mobileHeight": 56,
+            "margin": 0,
+            "bg": "#112233",
+            "color": "#ffffff",
+            "menuColor": "#ffcc00",
+            "line": True,
+            "shadow": "sm",
+            "logoHeight": 40,
+            "menuAlign": "center",
+            "notice": {
+                "text": "  1월  휴무   안내 ",
+                "bg": "#000",
+                "href": "page:notice",
+            },
+            "mobileMenu": "full",
+            "anim": "down",
+            "hiddenPages": ["about", "about", "company/history"],
+        }
+        view = await _save(
+            client, auth_headers, {"layout": {**_layout(), "header": header}}
+        )
+        got = view["layout"]["header"]
+        assert got["notice"]["text"] == "1월 휴무 안내"
+        assert got["hiddenPages"] == ["about", "company/history"]
+        assert got["menuAlign"] == "center"
+        site = await _public(client, test_tenant["slug"])
+        assert (site["site_settings"] or {}).get("floating_layout") is None
+        resp = await client.post(f"{URL}/publish", headers=auth_headers)
+        assert resp.json()["data"] == {"changed": True}
+        site = await _public(client, test_tenant["slug"])
+        assert site["site_settings"]["floating_layout"]["header"]["bg"] == "#112233"
+
+    async def test_header_validation(self, client: AsyncClient, auth_headers: dict):
+        bad = [
+            {"place": "float"},
+            {"height": 20},
+            {"mobileHeight": 200},
+            {"margin": 100},
+            {"bg": "red"},
+            {"menuColor": "#12"},
+            {"shape": "circle"},
+            {"logoHeight": 500},
+            {"notice": {"text": "가" * 81}},
+            {"notice": {"text": "a", "href": "javascript:alert(1)"}},
+            {"mobileMenu": "drop"},
+            {"hiddenPages": ["../x"]},
+            {"unknown": 1},
+        ]
+        for value in bad:
+            resp = await client.put(
+                URL,
+                json={"layout": {**_layout(), "header": value}},
+                headers=auth_headers,
+            )
+            assert resp.status_code in (400, 422), value

@@ -14,6 +14,8 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from app.schemas.section_style import check_look_key
 
+_COLOR = re.compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")
+
 # 사업체마다 팝업 수 한도 — 홈페이지에 한꺼번에 넘기는 장수 (schemas/popup 도 씀)
 MAX_POPUPS = 20
 # 가장자리에서 거리 — px 는 화면 밖으로 크게 넘지 않게, % 는 0 ~ 100
@@ -164,6 +166,107 @@ class ChromeLooks(BaseModel):
         return check_look_key(value)
 
 
+MSG_COLOR = "색은 #RRGGBB 또는 #RRGGBBAA 로 넣어 주세요."
+MSG_NOTICE_LINK = "안내 띠 링크는 사이트 페이지나 https:// 주소만 쓸 수 있어요."
+HEADER_HEIGHT = (40, 160)
+HEADER_MOBILE_HEIGHT = (40, 120)
+HEADER_MARGIN_MAX = 60
+HEADER_LOGO = (16, 120)
+MAX_NOTICE_TEXT = 80
+
+
+def _color(value: str | None) -> str | None:
+    if value is None or value == "":
+        return None
+    if not _COLOR.match(value):
+        raise ValueError(MSG_COLOR)
+    return value
+
+
+class HeaderNotice(BaseModel):
+    """헤더 위 안내 띠 (T-413a) — 글이 비면 띠 없음."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    text: str = Field(default="", max_length=MAX_NOTICE_TEXT)
+    bg: str | None = None
+    color: str | None = None
+    href: str | None = Field(default=None, max_length=500)
+
+    @field_validator("text")
+    @classmethod
+    def _text(cls, value: str) -> str:
+        return " ".join(value.split())
+
+    @field_validator("bg", "color")
+    @classmethod
+    def _colors(cls, value: str | None) -> str | None:
+        return _color(value)
+
+    @field_validator("href")
+    @classmethod
+    def _href(cls, value: str | None) -> str | None:
+        if value is None or not value.strip():
+            return None
+        if not _SITE_LINK.match(value.strip()):
+            raise ValueError(MSG_NOTICE_LINK)
+        return value.strip()
+
+
+class HeaderStyle(BaseModel):
+    """헤더 디자인 (T-413a, 스튜디오 기획 16.6) — 사이트 공통, 비운 값은 템플릿 처음 값.
+
+    템플릿을 바꿔도 남는다 (모양 이름 `chrome` 과 달리). 템플릿이 못 하는 칸은
+    홈페이지가 무시하고 스튜디오가 흐리게 보여 준다.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    # 메인 비주얼과 겹치기 · 위로 넣기
+    place: Literal["overlap", "above"] | None = None
+    # 스크롤해도 따라오기
+    sticky: bool | None = None
+    # 스크롤한 뒤 배경 · 그림자
+    scrolledBg: str | None = None
+    scrolledShadow: bool | None = None
+    # 둥근 띠 · 가장자리까지 · 안쪽 폭
+    shape: Literal["pill", "full", "inner"] | None = None
+    height: int | None = Field(None, ge=HEADER_HEIGHT[0], le=HEADER_HEIGHT[1])
+    mobileHeight: int | None = Field(
+        None, ge=HEADER_MOBILE_HEIGHT[0], le=HEADER_MOBILE_HEIGHT[1]
+    )
+    # 바깥 여백 (위 · 양옆)
+    margin: int | None = Field(None, ge=0, le=HEADER_MARGIN_MAX)
+    bg: str | None = None
+    color: str | None = None
+    menuColor: str | None = None
+    # 아래 선
+    line: bool | None = None
+    shadow: Literal["none", "sm", "md"] | None = None
+    logoHeight: int | None = Field(None, ge=HEADER_LOGO[0], le=HEADER_LOGO[1])
+    menuAlign: Literal["left", "center", "right"] | None = None
+    notice: HeaderNotice | None = None
+    # 휴대폰 메뉴 — 옆에서 · 위에서 · 전체 화면
+    mobileMenu: Literal["side", "top", "full"] | None = None
+    # 처음 나타날 때
+    anim: Literal["none", "fade", "down"] | None = None
+    # 헤더를 숨길 페이지 (페이지 주소)
+    hiddenPages: list[str] = Field(default_factory=list, max_length=MAX_HIDDEN_PAGES)
+
+    @field_validator("scrolledBg", "bg", "color", "menuColor")
+    @classmethod
+    def _colors(cls, value: str | None) -> str | None:
+        return _color(value)
+
+    @field_validator("hiddenPages")
+    @classmethod
+    def _pages(cls, value: list[str]) -> list[str]:
+        for key in value:
+            if len(key) > 100 or not _PAGE_KEY.match(key):
+                raise ValueError(MSG_PAGE_KEY)
+        return list(dict.fromkeys(value))
+
+
 class FloatingLayout(BaseModel):
     """사이트 공통 — 페이지마다 다르게 하지 않는다 (기획 5.1 6번)."""
 
@@ -178,6 +281,8 @@ class FloatingLayout(BaseModel):
     quick_menu: QuickMenuConfig | None = None
     # 헤더 · 푸터 모양 (T-387) — 템플릿을 바꾸면 지운다 (되돌리면 돌아온다)
     chrome: ChromeLooks | None = None
+    # 헤더 디자인 (T-413a) — 템플릿을 바꿔도 남는다
+    header: HeaderStyle | None = None
 
     @field_validator("consult_link")
     @classmethod

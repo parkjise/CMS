@@ -1,5 +1,6 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 
@@ -32,6 +33,10 @@ interface HeaderProps {
   look?: string
   /** 위 안내 띠 왼쪽 글 — 첫 진료 시간 줄 */
   barText?: string
+  /** 위 안내 띠 (T-413a) — 있으면 모양 '위 안내 띠'의 영업시간 띠 대신 */
+  notice?: ReactNode
+  /** 헤더 디자인 표시 (T-413a, shared/headerStyle) */
+  styleAttrs?: Record<string, string>
 }
 
 const external = (link: LumaNavLink) => (link.newWindow ? { target: '_blank', rel: 'noopener noreferrer' } : {})
@@ -54,6 +59,8 @@ export function Header({
   currentHref,
   overlay,
   look = 'basic',
+  notice,
+  styleAttrs,
   barText,
 }: HeaderProps) {
   const [scrolled, setScrolled] = useState(false)
@@ -111,11 +118,15 @@ export function Header({
       className={classes}
       id="header"
       ref={headerRef}
+      {...styleAttrs}
+      // 실제로 스크롤했을 때만 — is-scrolled 는 겹치지 않는 헤더에서 늘 붙는다 (헤더 디자인 '스크롤한 뒤')
+      data-scrolled={scrolled ? '' : undefined}
       onBlur={(e) => {
         if (!headerRef.current?.contains(e.relatedTarget as Node | null)) setOpenIndex(null)
       }}
     >
-      {look === 'bar' && (
+      {notice}
+      {!notice && look === 'bar' && (
         // 위 안내 띠 (T-387c) — 헤더 높이에 들어간다(본문 여백 --header-h 도 같이 늘어남). 휴대폰은 전화만
         <div className={`luma-header__bar${phone ? '' : ' luma-header__bar--hours-only'}`}>
           {barText && <span className="luma-header__bar-hours">{barText}</span>}
