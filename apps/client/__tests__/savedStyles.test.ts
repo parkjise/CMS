@@ -135,3 +135,37 @@ describe('연결한 글 · 버튼', () => {
     expect(css).not.toContain('var(--cms')
   })
 })
+
+describe('판 — 지금 모양 재기 · 바로 보이기 (T-414b)', () => {
+  it('글 · 버튼 칸 모양을 잰다 — 사진 · 빈 칸은 뺀다', async () => {
+    const { measureLooks } = await import('@/lib/boardLooks')
+    document.body.innerHTML = `
+      <div data-template="dyna">
+        <h2 data-section-id="${ID}" data-field="title" style="font-size:40px;font-weight:700;line-height:48px;letter-spacing:-1px;color:rgb(17, 17, 17)">큰 제목</h2>
+        <a data-section-id="${ID}" data-field="cta" data-editable="button" style="background-color:rgb(29, 78, 216)">문의하기</a>
+        <img data-section-id="${ID}" data-field="image" alt="" />
+        <p data-section-id="${ID}" data-field="empty"></p>
+      </div>`
+    // jsdom 은 자리를 계산하지 않는다 — 보이는 것으로
+    const rect = { width: 100, height: 20, top: 0, left: 0, right: 100, bottom: 20, x: 0, y: 0, toJSON: () => ({}) }
+    for (const el of Array.from(document.querySelectorAll('[data-field]'))) el.getBoundingClientRect = () => rect as DOMRect
+    const looks = measureLooks(document)
+    expect(looks.texts).toHaveLength(2)
+    expect(looks.texts[0]).toMatchObject({ kind: 'text', tag: 'h2', size: 40, weight: 700, lh: 48, ls: -1, color: '#111111' })
+    expect(looks.texts[1]).toMatchObject({ kind: 'button', bg: '#1d4ed8' })
+  })
+
+  it('저장한 스타일 태그를 만들고, 바꾸고, 틀린 값이면 비운다', async () => {
+    const { applySavedStyles } = await import('@/lib/boardLooks')
+    document.body.innerHTML = '<div data-template="dyna"><main></main></div>'
+    applySavedStyles(document, JSON.stringify(STYLES))
+    const tag = document.querySelector('style[data-saved-styles]')
+    expect(tag?.parentElement?.getAttribute('data-template')).toBe('dyna')
+    expect(tag?.textContent).toContain('--cms-c1:#1d4ed8')
+    applySavedStyles(document, JSON.stringify({ ...STYLES, colors: [{ ...STYLES.colors[0], value: '#000000' }] }))
+    expect(document.querySelectorAll('style[data-saved-styles]')).toHaveLength(1)
+    expect(tag?.textContent).toContain('--cms-c1:#000000')
+    applySavedStyles(document, '{not json')
+    expect(tag?.textContent).toBe('')
+  })
+})

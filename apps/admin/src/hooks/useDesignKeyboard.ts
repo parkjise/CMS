@@ -11,6 +11,9 @@ import type { SectionStyle } from '@/lib/styleSchema'
 import { isTextField, toggleBold, toggleTextFlag } from '@/lib/textStyle'
 import { useFeatureStore } from '@/stores/featureStore'
 import { toast } from '@cms/ui'
+import { useQueryClient } from '@tanstack/react-query'
+import { SAVED_STYLES_KEY, type SavedStylesView } from '@/hooks/useSavedStyles'
+import { detachPreset } from '@/lib/savedStyles'
 import { type ClipKind, copyDesign, pasteDesign } from '@/lib/designClip'
 import { isImageField } from '@/lib/textStyle'
 
@@ -77,6 +80,7 @@ export function useDesignKeyboard(pageId: string, pageKey: string, sections: Dra
   const canMove = useFeatureStore((s) => s.isEnabled('DRAG_SECTION_ORDER')) && canEdit
   const limits = useSectionLimits(pageKey)
   const setKeyHandler = useDesignStore((s) => s.setKeyHandler)
+  const queryClient = useQueryClient()
 
   const run = useCallback(
     (command: string) => {
@@ -84,9 +88,10 @@ export function useDesignKeyboard(pageId: string, pageKey: string, sections: Dra
       // 미리보기 중에는 편집 단축키를 막는다 (T-376)
       if (dialog || previewing) return
       const section = sections.find((s) => s.id === selection.sectionId)
-      // 공통 영역 판이 열려 있으면 되돌리기는 그 판 값부터 (T-413c) — 블록 기록과 따로 둔다
+      // 공통 영역 판(T-413c) · 저장한 스타일 칸(T-414b)이 보이면 되돌리기는 그 값부터 — 블록 기록과 따로 둔다.
+      // 둘 다 보이는 동안만 기록을 걸어 두고, 더 없으면(false) 블록 되돌리기로
       const chrome = useDesignStore.getState().chromeHistory
-      if (chrome && useDesignStore.getState().chromePart && (command === 'undo' || command === 'redo')) {
+      if (chrome && (command === 'undo' || command === 'redo')) {
         if (command === 'undo' ? chrome.undo() : chrome.redo()) return
       }
       if (command === 'escape') select(PAGE_SELECTION)
@@ -173,8 +178,11 @@ export function useDesignKeyboard(pageId: string, pageKey: string, sections: Dra
             key: `text.${exactField}.${command}`,
             label: `${section.label} · ${pathLabel(exactField)} ${command === 'bold' ? '굵게' : '기울임'}`,
             before,
+            // 굵게는 글자 스타일의 굵기 — 연결한 글이면 지금 모양을 옮겨 적고 연결을 푼다 (T-414b)
             after:
-              command === 'bold' ? toggleBold(before, exactField) : toggleTextFlag(before, exactField, command),
+              command === 'bold'
+                ? toggleBold(detachPreset(before, exactField, queryClient.getQueryData<SavedStylesView>(SAVED_STYLES_KEY)?.styles ?? null), exactField)
+                : toggleTextFlag(before, exactField, command),
           },
           { reload: false },
         )
@@ -187,7 +195,7 @@ export function useDesignKeyboard(pageId: string, pageKey: string, sections: Dra
         if (deletable) void flush().then((ok) => ok && requestDelete(section.id))
       }
     },
-    [sections, canEdit, canMove, limits.data, undo, redo, apply, flush],
+    [sections, canEdit, canMove, limits.data, undo, redo, apply, flush, queryClient],
   )
 
   useEffect(() => {

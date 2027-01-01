@@ -2729,6 +2729,65 @@ describe('배치 아이콘 · 글자 스타일 (T-378b)', () => {
     await waitFor(() => expect(styleWrites().length).toBeGreaterThan(0), { timeout: 3000 })
   }, 15000)
 
+  it('저장한 스타일 연결 (T-414b) — 글자 스타일 · 저장한 색 고르기, 따로 고치면 지금 모양을 옮겨 적고 풀기', async () => {
+    const user = userEvent.setup()
+    const STYLES = {
+      colors: [
+        { id: 'c1', name: '주 색', value: '#e11d48' },
+        { id: 'c2', name: '제목 색', value: '#0f172a' },
+        { id: 'c3', name: '본문 색', value: '#333333' },
+        { id: 'c4', name: '바탕 색', value: '#ffffff' },
+      ],
+      texts: [
+        { id: 'title', name: '큰 제목', font: 'serif', size: 56, mobileSize: 32, weight: 800, lineHeight: 64, letterSpacing: -1, color: '@c2' },
+        { id: 'heading', name: '중간 제목', font: 'sans', size: 36, mobileSize: 24, weight: 700, lineHeight: 46, letterSpacing: 0, color: '@c2' },
+        { id: 'body', name: '본문', font: 'sans', size: 16, mobileSize: 15, weight: 400, lineHeight: 26, letterSpacing: 0, color: '#333333' },
+        { id: 'small', name: '작은 글', font: 'sans', size: 13, mobileSize: 12, weight: 400, lineHeight: 20, letterSpacing: 0, color: '#666666' },
+      ],
+    }
+    server.use(
+      http.get(`${BASE}/v1/site-settings/saved-styles`, () =>
+        HttpResponse.json({ success: true, data: { styles: STYLES, published: null, has_draft: false, usage: { heading: 3, c1: 2 } } })
+      )
+    )
+    const { frame, post } = await ready()
+    fromCanvas(frame, designMessage('select', 'hero', 'main_title'))
+    await user.click(screen.getByRole('tab', { name: '모양' }))
+    const panel = await screen.findByTestId('element-design')
+    const text = within(panel).getByRole('region', { name: '글자' })
+    // 판에도 저장한 스타일을 보낸다 — 고치는 대로 바로
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith(designMessage('savedStyles', null, null, { value: JSON.stringify(STYLES) }), CLIENT)
+    )
+
+    await user.selectOptions(await within(text).findByRole('combobox', { name: '글자 스타일' }), 'heading')
+    expect(lastOp()?.after).toEqual({ text: { main_title: { pc: { preset: 'heading' } } } })
+    expect(within(text).getByText('3곳에서 씀')).toBeInTheDocument()
+    // 연결한 글은 스타일 값이 보인다
+    expect(within(text).getByLabelText('크기 (PC)')).toHaveValue(36)
+
+    // 크기를 따로 고치면 — 스타일 값을 옮겨 적고 연결을 푼다
+    const size = within(text).getByLabelText('크기 (PC)')
+    await user.clear(size)
+    await user.type(size, '40')
+    expect(lastOp()?.after).toEqual({
+      text: {
+        main_title: {
+          pc: { font: 'sans', size: 40, weight: 700, lineHeight: 46, letterSpacing: 0, color: '@c2' },
+          mobile: { size: 24 },
+        },
+      },
+    })
+    expect(toastInfo).toHaveBeenCalledWith(expect.stringContaining("'중간 제목' 스타일 연결을 풀고"))
+
+    // 저장한 색 견본 — 글자색을 저장한 색에 연결
+    const fill = within(panel).getByRole('region', { name: '채우기' })
+    await user.click(within(fill).getByRole('button', { name: '글자색 저장한 색 주 색' }))
+    expect((lastOp()?.after.text as Record<string, { pc: object }>).main_title.pc).toMatchObject({ color: '@c1' })
+    expect(within(fill).getByText(/저장한 색 '주 색'을 써요 — 그 색을 고치면 2곳이/)).toBeInTheDocument()
+    await waitFor(() => expect(styleWrites().length).toBeGreaterThan(0), { timeout: 3000 })
+  }, 15000)
+
   it('사진 칸은 사진 요소 칸, 목록 묶음은 블록 디자인 칸', async () => {
     const user = userEvent.setup()
     sections = [

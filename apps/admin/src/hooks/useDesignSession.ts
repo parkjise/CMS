@@ -3,6 +3,7 @@ import { type QueryClient, useQueryClient } from '@tanstack/react-query'
 import { api } from '@/lib/api'
 import { type PageDraft, pageDraftKey } from '@/hooks/usePageDraft'
 import { PAGES_KEY } from '@/hooks/usePages'
+import { SAVED_STYLES_KEY } from '@/hooks/useSavedStyles'
 import { type DesignOp, type Direction, type PendingWrites, applyToDraft, isNoop } from '@/lib/designOps'
 import { pickErrorMessage } from '@/lib/errorMessages'
 import { useDesignSessionStore } from '@/stores/designSessionStore'
@@ -66,6 +67,8 @@ async function flushOnce(queryClient: QueryClient, pageId: string): Promise<void
     return
   }
   useDesignSessionStore.getState().saveSucceeded()
+  // 저장한 스타일 쓰는 곳 수 (T-414b) — 글 · 버튼 연결이 바뀌었을 수 있다
+  if (Object.keys(writes.styles).length) void queryClient.invalidateQueries({ queryKey: SAVED_STYLES_KEY })
   for (const id of new Set([...Object.keys(writes.fields), ...Object.keys(writes.visibility)])) {
     void queryClient.invalidateQueries({ queryKey: ['section', id] })
   }

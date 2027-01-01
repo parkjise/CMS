@@ -35,6 +35,9 @@ import type { StyleChange } from '@/components/design/TextStyleControls'
 import { useDesignStore } from '@/stores/designStore'
 import { useFreeMove } from '@/hooks/useFreeMove'
 import './elementPanel.css'
+import { useSavedStyles } from '@/hooks/useSavedStyles'
+import { PresetRow, SavedColorChips } from './SavedStyleLinks'
+import { detachNote, useLinkedStyle } from '@/hooks/useLinkedStyle'
 import { I } from './elementIcons'
 import { groupOf } from '@/lib/fieldGroup'
 import { GroupSec } from './GroupSec'
@@ -109,6 +112,26 @@ export function ElementDesignPanel({
   const label = (what: string) => `${section.label} · ${name} ${what}`
   const set = (key: keyof TextPcStyle, value: unknown, what: string) =>
     onChange(setTextValue(style, field, 'pc', key, value), `text.${field}.${key}`, label(what))
+  // 저장한 스타일 (T-414b) — 글자 스타일에 연결한 글의 글자색은 스타일 색. 고치면 이 글만 연결이 풀린다
+  const saved = useSavedStyles().data
+  const linked = useLinkedStyle(style, field, saved?.styles ?? null)
+  const shownPc: TextPcStyle = textEntryOf(linked.shown, field).pc ?? {}
+  const setColor = (key: 'color' | 'bg', value: unknown, what: string) => {
+    const base = key === 'color' ? linked.shown : style
+    if (key === 'color') detachNote(linked.preset, saved?.styles ?? null)
+    onChange(setTextValue(base, field, 'pc', key, value), `text.${field}.${key}`, label(what))
+  }
+  const colorValue = (key: 'color' | 'bg') => linked.resolve(key === 'color' ? shownPc.color : pc.bg)
+  const chips = (key: 'color' | 'bg', what: string) =>
+    saved?.styles ? (
+      <SavedColorChips
+        label={what}
+        value={key === 'color' ? shownPc.color : pc.bg}
+        styles={saved.styles}
+        usage={saved.usage}
+        onPick={(v) => setColor(key, v, what)}
+      />
+    ) : null
   const has = Object.keys(entry).length > 0
   const group = groupOf(style, field)
   const kindIcon = kind === 'image' ? I.img : kind === 'button' ? I.btn : I.T
@@ -252,17 +275,19 @@ export function ElementDesignPanel({
             <>
               <Sec title="채우기">
                 <div className="fg-lb">버튼 색</div>
-                <Fill label="버튼 색" value={pc.bg} onChange={(v) => set('bg', v, '버튼 색')} />
+                <Fill label="버튼 색" value={colorValue('bg')} onChange={(v) => setColor('bg', v, '버튼 색')} />
+                {chips('bg', '버튼 색')}
                 <div className="fg-lb" style={{ marginTop: 10 }}>
                   글자색
                 </div>
                 <Fill
                   label="글자색"
-                  value={pc.color}
+                  value={colorValue('color')}
                   palette={false}
-                  onReset={() => set('color', undefined, '글자색')}
-                  onChange={(v) => set('color', v, '글자색')}
+                  onReset={() => setColor('color', undefined, '글자색')}
+                  onChange={(v) => setColor('color', v, '글자색')}
                 />
+                {chips('color', '글자색')}
               </Sec>
               <Sec title="모서리">
                 <div className="fg-row">
@@ -285,12 +310,13 @@ export function ElementDesignPanel({
                 <div className="fg-lb">글자색</div>
                 <Fill
                   label="글자색"
-                  value={pc.color}
+                  value={colorValue('color')}
                   opacity={pc.opacity}
                   onOpacity={(v) => set('opacity', v === 100 ? undefined : v, '투명도')}
-                  onReset={() => set('color', undefined, '글자색')}
-                  onChange={(v) => set('color', v, '글자색')}
+                  onReset={() => setColor('color', undefined, '글자색')}
+                  onChange={(v) => setColor('color', v, '글자색')}
                 />
+                {chips('color', '글자색')}
               </Sec>
               <Sec
                 title="글 뒤 배경"
@@ -320,10 +346,11 @@ export function ElementDesignPanel({
                   <>
                     <Fill
                       label="글 뒤 배경"
-                      value={pc.bg}
+                      value={colorValue('bg')}
                       alphaInput
-                      onChange={(v) => set('bg', v, '글 뒤 배경')}
+                      onChange={(v) => setColor('bg', v, '글 뒤 배경')}
                     />
+                    {chips('bg', '글 뒤 배경')}
                     <div className="fg-row" style={{ marginTop: 8 }}>
                       <NumIn
                         label="모서리"
@@ -609,8 +636,8 @@ function LayoutSec({
 function TypeSec({
   section,
   field,
-  style,
-  onChange,
+  style: linkedStyle,
+  onChange: onLinkedChange,
 }: {
   section: DraftSection
   field: string
@@ -620,12 +647,23 @@ function TypeSec({
   const device = useDesignStore((s) => s.device)
   const mobile = device === 'mobile'
   const part = mobile ? 'mobile' : 'pc'
+  // 저장한 스타일 (T-414b) — 연결한 글은 스타일 값이 보이고, 고치면 그 값을 옮겨 적고 연결을 푼다
+  const saved = useSavedStyles().data
+  const linked = useLinkedStyle(linkedStyle, field, saved?.styles ?? null)
+  const style = linked.shown
+  const onChange: StyleChange = (next, key, what) => {
+    detachNote(linked.preset, saved?.styles ?? null)
+    onLinkedChange(next, key, what)
+  }
   const entry = textEntryOf(style, field)
   const pc: TextPcStyle = entry.pc ?? {}
   const name = pathLabel(field)
   const label = (what: string) => `${section.label} · ${name} ${what}`
   const set = (key: keyof TextPcStyle, value: unknown, what: string) =>
     onChange(setTextValue(style, field, 'pc', key, value), `text.${field}.${key}`, label(what))
+  // 정렬 · 기울임은 글자 스타일에 없다 — 연결 그대로
+  const setKeep = (key: keyof TextPcStyle, value: unknown, what: string) =>
+    onLinkedChange(setTextValue(linkedStyle, field, 'pc', key, value), `text.${field}.${key}`, label(what))
   const size = mobile ? entry.mobile?.size : pc.size
   const auto = mobileSizeOf(entry)
   const weight =
@@ -640,6 +678,15 @@ function TypeSec({
 
   return (
     <Sec title="글자">
+      {saved?.styles && (
+        <PresetRow
+          field={field}
+          style={linkedStyle}
+          styles={saved.styles}
+          usage={saved.usage}
+          onChange={(next, what) => onLinkedChange(next, `text.${field}.preset`, label(what))}
+        />
+      )}
       <div className="fg-row one">
         <label className="fg-in fg-sel">
           <select
@@ -735,7 +782,7 @@ function TypeSec({
             ['center', I.center, '가운데 정렬'],
             ['right', I.right, '오른쪽 정렬'],
           ]}
-          onPick={(v) => set('align', pc.align === v ? undefined : v, '정렬')}
+          onPick={(v) => setKeep('align', pc.align === v ? undefined : v, '정렬')}
         />
         <div className="fg-seg" role="group" aria-label="글자 모양">
           <button
@@ -755,8 +802,8 @@ function TypeSec({
             aria-pressed={pc.italic === true}
             className={pc.italic ? 'on' : ''}
             onClick={() =>
-              onChange(
-                toggleTextFlag(style, field, 'italic'),
+              onLinkedChange(
+                toggleTextFlag(linkedStyle, field, 'italic'),
                 `text.${field}.italic`,
                 label('기울임')
               )

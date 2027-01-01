@@ -6,6 +6,8 @@ import { type CheckIssue, type PageCheck, usePublishCheck } from '@/hooks/usePag
 import { usePublishPages } from '@/hooks/usePublish'
 import { useFloatingLayout, usePublishFloating } from '@/hooks/useFloatingLayout'
 import { usePermissions } from '@/hooks/usePermissions'
+import { SAVED_STYLES_KEY, useSavedStyles } from '@/hooks/useSavedStyles'
+import { useQueryClient } from '@tanstack/react-query'
 import { pickErrorMessage } from '@/lib/errorMessages'
 
 /**
@@ -14,6 +16,7 @@ import { pickErrorMessage } from '@/lib/errorMessages'
  * 스튜디오(`withFloating`)는 떠 있는 요소 초안도 함께 공개한다 — 위치 쓰기는 관리자만 (T-379 · T-380c).
  */
 export const FLOATING_CHANGED_NOTE = '떠 있는 요소 위치 변경됨 — 모든 페이지에 함께 공개돼요'
+export const SAVED_STYLES_CHANGED_NOTE = '저장한 스타일(색 · 글자 스타일) 변경됨 — 모든 페이지에 함께 공개돼요'
 
 export function usePublishFlow(
   page: Page,
@@ -28,13 +31,22 @@ export function usePublishFlow(
   const { isAdmin } = usePermissions()
   const floating = useFloatingLayout({ enabled: withFloating && isAdmin })
   const publishFloating = usePublishFloating()
-  const floatingPending = withFloating && isAdmin && floating.data?.has_draft === true
+  // 저장한 스타일 초안(T-414b)도 떠 있는 요소 발행에 함께 탄다 — 떠 있는 요소 값이 그대로여도
+  const saved = useSavedStyles({ enabled: withFloating && isAdmin })
+  const stylesPending = withFloating && isAdmin && saved.data?.has_draft === true
+  const floatingPending = (withFloating && isAdmin && floating.data?.has_draft === true) || stylesPending
+  // 서버의 떠 있는 요소 초안 표시는 저장한 스타일 초안도 센다 — 위치가 실제로 바뀐 때만 그 안내
+  const layoutChanged =
+    floating.data?.has_draft === true &&
+    (!stylesPending || JSON.stringify(floating.data.layout) !== JSON.stringify(floating.data.published ?? floating.data.layout))
+  const queryClient = useQueryClient()
   const [check, setCheck] = useState<PageCheck | null>(null)
 
   const publishNow = async () => {
     try {
       const done = await publish.mutateAsync([page.page_key])
       const floated = floatingPending ? await publishFloating.mutateAsync() : false
+      if (stylesPending) void queryClient.invalidateQueries({ queryKey: SAVED_STYLES_KEY })
       setCheck(null)
       toast.success(
         done.length || floated
@@ -73,7 +85,10 @@ export function usePublishFlow(
       onPublish={publishNow}
       onClose={() => setCheck(null)}
       publishing={publish.isPending || publishFloating.isPending}
-      notes={floatingPending ? [FLOATING_CHANGED_NOTE] : []}
+      notes={[
+        ...(floatingPending && layoutChanged ? [FLOATING_CHANGED_NOTE] : []),
+        ...(stylesPending ? [SAVED_STYLES_CHANGED_NOTE] : []),
+      ]}
       onIssue={
         onIssue &&
         ((issue: CheckIssue) => {

@@ -1,3 +1,4 @@
+import type { BoardLooks } from '@/lib/savedStyles'
 import { create } from 'zustand'
 import type { FloatingKey } from '@cms/types'
 import { type DesignSelection, PAGE_SELECTION } from '@/lib/designTree'
@@ -121,6 +122,9 @@ interface DesignState {
   setPalette: (palette: string[]) => void
   /** 디자인 판이 잰 자리 (T-406b) — 요소 디자인 칸의 크기 · 섹션에 붙이기에 쓴다 */
   boardLayouts: Partial<Record<DesignDevice, BoardLayout>>
+  /** 디자인 판이 잰 지금 글자 · 색 모양 (T-414b) — 저장한 스타일을 처음 뽑는다 */
+  boardLooks: Partial<Record<DesignDevice, BoardLooks>>
+  setBoardLooks: (device: DesignDevice, looks: BoardLooks | null) => void
   setBoardLayout: (device: DesignDevice, layout: BoardLayout | null) => void
   /** 디자인 라이브러리 [크게 보기] 창 (T-378e) */
   libraryOpen: boolean
@@ -304,6 +308,14 @@ export const useDesignStore = create<DesignState>()((set, get) => ({
   palette: [],
   setPalette: (palette) => set({ palette }),
   boardLayouts: {},
+  boardLooks: {},
+  setBoardLooks: (device, looks) =>
+    set((s) => {
+      const next = { ...s.boardLooks }
+      if (looks) next[device] = looks
+      else delete next[device]
+      return { boardLooks: next }
+    }),
   setBoardLayout: (device, layout) =>
     set((s) => {
       const next = { ...s.boardLayouts }

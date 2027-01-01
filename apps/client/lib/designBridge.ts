@@ -68,6 +68,10 @@ export type DesignMessageType =
   | 'moves'
   // 관리자 → 캔버스: 판에서 마우스 올렸을 때 모습 보기 (T-410, sectionId · field, 둘 다 없으면 끄기)
   | 'hoverView'
+  // 캔버스 → 관리자: 지금 글자 · 색 모양 (value = BoardLooks JSON, T-414b) — 저장한 스타일을 처음 뽑는다
+  | 'looks'
+  // 관리자 → 캔버스: 저장한 스타일 바로 보이기 (value = SavedStyles JSON, T-414b) — 저장 전에도 판에 그 값으로
+  | 'savedStyles'
 
 export interface DesignMessage {
   source: typeof DESIGN_SOURCE
@@ -113,6 +117,8 @@ const TYPES: ReadonlySet<string> = new Set([
   'arrange',
   'moves',
   'hoverView',
+  'looks',
+  'savedStyles',
 ])
 
 /** 고친 글자 최대 길이 — 서버 목록 칸 한도(20000)와 같게, 넘으면 받지 않는다 */
@@ -138,7 +144,7 @@ export function parseDesignMessage(data: unknown): DesignMessage | null {
   const text = (v: unknown) => (typeof v === 'string' && v.length > 0 && v.length <= 200 ? v : null)
   const extra: Pick<DesignMessage, 'value' | 'urlField' | 'format'> = {}
   // 판 자리(layout)는 칸이 많아 길다 — 그것만 더 받는다
-  const limit = msg.type === 'layout' ? MAX_LAYOUT_VALUE : MAX_EDIT_VALUE
+  const limit = msg.type === 'layout' || msg.type === 'looks' ? MAX_LAYOUT_VALUE : MAX_EDIT_VALUE
   if (typeof msg.value === 'string' && msg.value.length <= limit) extra.value = msg.value
   if (text(msg.urlField)) extra.urlField = text(msg.urlField)
   if (msg.format === 'rich' || msg.format === 'plain') extra.format = msg.format
@@ -612,7 +618,7 @@ const PALETTE_VARS = [
   '--color-text-primary',
 ]
 
-const toHex = (rgb: string): string | null => {
+export const toHex = (rgb: string): string | null => {
   const m = rgb.match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)$/)
   if (!m || (m[4] !== undefined && Number(m[4]) < 0.5)) return null
   return `#${[m[1], m[2], m[3]].map((n) => Number(n).toString(16).padStart(2, '0')).join('')}`

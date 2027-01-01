@@ -28,6 +28,7 @@ import { DataConnectionPanel } from '@/components/design/DataConnectionPanel'
 import { StyleControls } from '@/components/design/StyleControls'
 import { useSelectedElement } from '@/hooks/useSelectedElement'
 import { LookPicker } from '@/components/design/LookPicker'
+import { SavedStylesPanel } from './SavedStylesPanel'
 import { ChromeLookPicker } from '@/components/design/ChromeLookPicker'
 import { ChromeArea } from '@/components/design/ChromeArea'
 import { SaveDesignButton } from '@/components/design/SaveDesignButton'
@@ -123,6 +124,8 @@ export function InspectorPanel({ page, sections }: InspectorPanelProps) {
                 목록의 ⚙ 에서 바꿔요.
               </p>
             </div>
+            {/* 저장한 스타일 (T-414b) — 코드형 템플릿만 (홈페이지가 코드형에서 그린다) */}
+            {isCodeTemplate && <SavedStylesPanel />}
             {isCodeTemplate && (
               // 헤더 · 푸터 고르기 자체의 위 여백 · 선은 빼고 이 칸에 맞춘다
               <div className="p-4 [&>section]:mt-0 [&>section]:border-t-0 [&>section]:pt-0">
