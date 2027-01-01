@@ -154,6 +154,8 @@ export interface BoardSection {
   type: string | null
   box: Box
   slides?: { count: number; current: number }
+  /** 슬라이드 설정 (T-412b) — 고칠 수 있는 값 · 템플릿 처음 값 (스튜디오 창이 보여 준다) */
+  slideshow?: { show: string[]; base: Record<string, unknown> }
 }
 
 export interface BoardLayout {
@@ -241,6 +243,8 @@ export function measureBoard(doc: Document, viewport: number): BoardLayout {
     // 스와이퍼가 아닌 슬라이드 (T-412, 올리바 메인 사진) — 장 [data-slide], 지금 장 .is-active
     const own = main ? null : ownSlides(el)
     if (own) section.slides = own
+    const show = slideshowInfo(el)
+    if (show) section.slideshow = show
     sections.push(section)
   }
 
@@ -279,6 +283,21 @@ export function measureBoard(doc: Document, viewport: number): BoardLayout {
     footer: footerBox && visible(footerBox) ? footerBox : null,
     floating,
   }
+}
+
+/** 섹션 슬라이드 설정 표시 (T-412b) — `data-style-slideshow` 고칠 수 있는 값 · `data-slide-base` 처음 값 */
+function slideshowInfo(root: Element): BoardSection['slideshow'] | null {
+  const boxEl = root.querySelector('[data-style-slideshow]')
+  if (!boxEl) return null
+  const show = (boxEl.getAttribute('data-style-slideshow') ?? '').split(/\s+/).filter(Boolean).slice(0, 20)
+  let base: Record<string, unknown> = {}
+  try {
+    const raw = JSON.parse(boxEl.getAttribute('data-slide-base') ?? '{}') as unknown
+    if (raw && typeof raw === 'object') base = raw as Record<string, unknown>
+  } catch {
+    base = {}
+  }
+  return show.length ? { show, base } : null
 }
 
 function ownSlides(root: Element): { count: number; current: number } | null {
