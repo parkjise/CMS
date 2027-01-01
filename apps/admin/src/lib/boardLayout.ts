@@ -15,6 +15,8 @@ export interface BoardSectionBox {
   type: string | null
   box: BoardBox
   slides?: { count: number; current: number }
+  /** 슬라이드 설정 (T-412b) — 고칠 수 있는 값 · 템플릿 처음 값 */
+  slideshow?: { show: SlideshowKey[]; base: Slideshow; list?: string }
 }
 
 export interface BoardFieldBox {
@@ -36,6 +38,8 @@ export interface BoardLayout {
   footer: BoardBox | null
   floating: { key: string; box: BoardBox }[]
 }
+
+import { type Slideshow, type SlideshowKey, parseSlideshowInfo } from '@/lib/slideshow'
 
 const MAX_SECTIONS = 300
 const MAX_FIELDS = 3000
@@ -90,6 +94,8 @@ export function parseBoardLayout(value: string | null | undefined): BoardLayout 
     if (count !== undefined && count > 1 && current !== undefined) {
       item.slides = { count, current: Math.min(current, count - 1) }
     }
+    const show = parseSlideshowInfo(r.slideshow)
+    if (show) item.slideshow = show
     sections.push(item)
   }
 

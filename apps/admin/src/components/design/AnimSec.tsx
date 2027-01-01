@@ -123,6 +123,8 @@ interface AnimDialogProps {
   onApply: (anim: ElementAnim | null, many?: ManyAnim) => void
   /** 카드 묶음(T-411b) — 나타날 때만, 카드마다 차례로 · 한 장씩 늦게 */
   many?: ManyAnim
+  /** 차례로 칸 이름 (T-412b 슬라이드 글) — 없으면 카드 */
+  manyWords?: { stagger: string; gap: string }
 }
 
 export interface ManyAnim {
@@ -142,6 +144,7 @@ export function AnimDialog({
   onClose,
   onApply,
   many,
+  manyWords = { stagger: '카드가 차례로 나타나기', gap: '한 장씩 늦게' },
 }: AnimDialogProps) {
   const [d, setD] = useState<Draft>(() => ({
     ...draftOf(current),
@@ -319,7 +322,7 @@ export function AnimDialog({
                 {m && (
                   <div style={{ marginTop: 8 }}>
                     <Tog
-                      label="카드가 차례로 나타나기"
+                      label={manyWords.stagger}
                       on={m.stagger}
                       onToggle={() => {
                         setM({ ...m, stagger: !m.stagger })
@@ -330,7 +333,7 @@ export function AnimDialog({
                       <div className="fg-range">
                         <input
                           type="range"
-                          aria-label="한 장씩 늦게 막대"
+                          aria-label={`${manyWords.gap} 막대`}
                           min={40}
                           max={400}
                           step={20}
@@ -341,7 +344,7 @@ export function AnimDialog({
                           }}
                         />
                         <NumIn
-                          label="한 장씩 늦게"
+                          label={manyWords.gap}
                           unit="ms"
                           value={m.gap}
                           min={40}

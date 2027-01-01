@@ -30,6 +30,8 @@ export interface DeviceStyle {
   cardPad?: number
   cardBg?: string
   listMode?: 'grid' | 'list' | 'slide'
+  /** 슬라이드 높이 (T-412) — 0 은 화면 가득, 240~1200px */
+  slideHeight?: number
   mediaPosition?: 'left' | 'right'
   mediaRatio?: '1:1' | '4:3' | '3:2' | '16:9' | '3:4'
   accent?: string
@@ -57,6 +59,8 @@ export type SectionStyle = Partial<Record<StyleDevice, DeviceStyle>> & {
   /** 카드 묶음 효과 · 카드 하나 (T-411) — lib/cardGroup.ts */
   cards?: import('@/lib/cardGroup').CardsStyle
   card?: Record<string, import('@/lib/cardGroup').CardStyle>
+  /** 섹션 슬라이드 설정 (T-412) — lib/slideshow.ts */
+  slideshow?: import('@/lib/slideshow').Slideshow
 }
 export type StyleKey = keyof DeviceStyle
 type StyleValue = DeviceStyle[StyleKey]

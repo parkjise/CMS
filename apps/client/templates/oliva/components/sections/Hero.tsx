@@ -136,7 +136,7 @@ export function Hero({ section, editable }: CodeSectionProps) {
             className="oliva-hero__slider"
             aria-roledescription="carousel"
             aria-label="대표 사진"
-            data-style-slideshow="fx speed auto pause drag loop arrows pager play text height"
+            data-style-slideshow="fx speed auto pause drag loop arrows pager play text height" data-slide-base={JSON.stringify(DEFAULTS)} data-slide-list="hero_photos"
             data-slide-fx={set.fx}
             style={{ '--cms-slide-speed': `${set.speed}ms` } as React.CSSProperties}
             onMouseEnter={() => setPaused(true)}

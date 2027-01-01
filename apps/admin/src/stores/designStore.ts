@@ -88,6 +88,9 @@ interface DesignState {
   /** 위 막대 확대 펼침에서 고른 것 — seq 가 바뀌면 캔버스가 따른다 (in · out · 숫자 = 그 배율) */
   zoomRequest: { kind: 'in' | 'out' | number; seq: number } | null
   requestZoom: (kind: 'in' | 'out' | number) => void
+  /** 판에서 섹션 슬라이드를 그 장으로 (T-405b 판 단추 · T-412c 장 목록) */
+  slideRequest: { sectionId: string; index: number; seq: number } | null
+  requestSlide: (sectionId: string, index: number) => void
   /** 왼쪽 [페이지] ⚙ 로 연 페이지 설정 창 (T-405c) — 그 페이지 주소 키, 닫으면 null */
   pageSettingsFor: string | null
   setPageSettingsFor: (pageKey: string | null) => void
@@ -266,6 +269,9 @@ export const useDesignStore = create<DesignState>()((set, get) => ({
   setCanvasZoom: (canvasZoom) => set({ canvasZoom }),
   zoomRequest: null,
   requestZoom: (kind) => set((s) => ({ zoomRequest: { kind, seq: (s.zoomRequest?.seq ?? 0) + 1 } })),
+  slideRequest: null,
+  requestSlide: (sectionId, index) =>
+    set((s) => ({ slideRequest: { sectionId, index, seq: (s.slideRequest?.seq ?? 0) + 1 } })),
   pageSettingsFor: null,
   // 창을 닫거나 다른 페이지 설정으로 — 저장 안 한 글이 있으면 먼저 묻는다
   setPageSettingsFor: (pageSettingsFor) =>

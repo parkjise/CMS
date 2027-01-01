@@ -28,6 +28,8 @@ import { useFreeMove } from '@/hooks/useFreeMove'
 import { MultiPanel } from './MultiPanel'
 import { AnimSec } from './AnimSec'
 import { CardsPanel } from './CardsPanel'
+import { SlideshowSec } from './SlideshowSec'
+import { useSlideshowInfo } from '@/hooks/useSlideshowInfo'
 import { parseCardField } from '@/lib/cardGroup'
 
 interface StyleControlsProps {
@@ -92,6 +94,8 @@ export function StyleControls({ pageId, section, renderer = 'theme' }: StyleCont
   const selectedSection = useDesignStore((s) => s.selection.sectionId)
   // 글 · 사진 · 버튼 하나를 골랐으면 그 요소 디자인 칸만 (T-406b, 목업 오른쪽 칸)
   const element = useSelectedElement(section)
+  // 장이 여러 개인 섹션 (T-412b) — 판이 보낸 슬라이드 표시가 있으면
+  const slideshow = useSlideshowInfo(section.id)
   if (multi.length > 1 && selectedSection === section.id) {
     return (
       <fieldset disabled={!canEdit} className="min-w-0">
@@ -132,6 +136,7 @@ export function StyleControls({ pageId, section, renderer = 'theme' }: StyleCont
       {moveField && <MoveControls section={section} field={moveField} style={style} onChange={changeStyle} />}
       {placed && <PlaceControls section={section} style={style} onChange={changeStyle} />}
       <LayoutIcons style={style} onChange={changeStyle} />
+      {slideshow && <SlideshowSec pageId={pageId} section={section} style={style} onChange={changeStyle} info={slideshow} />}
       {/* 섹션 전체 애니메이션 (T-409b) — 저장은 style.anim["*"] */}
       <div className="fg-panel overflow-hidden rounded-md border border-slate-200">
         <AnimSec

@@ -139,3 +139,8 @@
 /* 카드 묶음 미리보기 (T-411b) — 카드 3장 나란히 */
 .fg-anim .smpMany { display: flex; gap: 10px; align-items: center; justify-content: center; }
 .fg-anim .smpMany .smp { font-size: 12px; padding: 10px 12px; }
+/* 슬라이드 효과 6가지 (T-412b) */
+.fg-panel .fg-fxs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin-bottom: 8px; }
+.fg-panel .fg-fxs button { height: 26px; border-radius: 5px; background: #f5f5f5; color: #555; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fg-panel .fg-fxs button:hover { color: #1e1e1e; }
+.fg-panel .fg-fxs button.on { background: #fff; color: #0d99ff; box-shadow: 0 0 0 1px #0d99ff; }

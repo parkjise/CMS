@@ -233,6 +233,9 @@ describe('올리바 메인 사진', () => {
     const layout = measureBoard(document, 900)
     const sec = layout.sections.find((s) => s.id === item.section.id)
     expect(sec?.slides).toEqual({ count: 2, current: 0 })
+    // 스튜디오 창이 쓸 고칠 수 있는 값 · 처음 값 (T-412b)
+    expect(sec?.slideshow?.show).toContain('fx')
+    expect(sec?.slideshow?.base).toMatchObject({ fx: 'fade', arrows: 'none', pager: 'dots' })
     act(() => {
       expect(showSlide(document, item.section.id, 1)).toBe(true)
     })

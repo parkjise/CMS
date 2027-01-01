@@ -297,9 +297,10 @@ export function CanvasFrame({ pageId, pageKey, pageTitle, sections }: CanvasFram
   }, [])
 
   // 판의 슬라이드 단추 (T-405b) — 나란히 볼 때 두 판 모두 그 장으로
-  const [slideRequest, setSlideRequest] = useState<{ sectionId: string; index: number; seq: number } | null>(null)
+  // 장 목록(T-412c)도 같은 요청으로
+  const slideRequest = useDesignStore((s) => s.slideRequest)
   const onSlide = useCallback((sectionId: string, index: number) => {
-    setSlideRequest((r) => ({ sectionId, index, seq: (r?.seq ?? 0) + 1 }))
+    useDesignStore.getState().requestSlide(sectionId, index)
   }, [])
 
   // 레이어에서 고른 섹션이 판 밖이면 그쪽으로 옮긴다 (판 안은 스크롤이 없다)
