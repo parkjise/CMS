@@ -315,6 +315,23 @@ body.edit-mode .section-controls:focus-within {
 /* 애니메이션 표시는 안쪽 요소로 물려 내려가지 않게 (T-409b — 블록 전체 효과가 안의 글 · 사진에 붙지 않게) */
 @property --cms-anim { syntax: '*'; inherits: false; }
 @property --cms-hover { syntax: '*'; inherits: false; }
+/* 슬라이드 설정 (T-412) — 천천히 다가가기 */
+@keyframes cms-kenburns { from { transform: scale(1); } to { transform: scale(1.12); } }
+/* 스와이퍼가 아닌 슬라이드(올리바) 효과 — 장은 겹쳐 있고 지금 장만 .is-active, 막 떠난 장은 .is-prev */
+[data-style-slideshow][data-slide-fx] [data-slide] {
+  transition-property: opacity, visibility, transform !important;
+  transition-duration: var(--cms-slide-speed, 0.9s) !important;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-slide-fx="slide"] [data-slide]:not(.is-active) { transform: translateX(100%); opacity: 1 !important; }
+  [data-slide-fx="slide"] [data-slide].is-prev { transform: translateX(-100%); }
+  [data-slide-fx="zoom"] [data-slide]:not(.is-active) { transform: scale(1.15); }
+  [data-slide-fx="cover"] [data-slide]:not(.is-active) { transform: translateY(100%); opacity: 1 !important; z-index: 2; }
+  [data-slide-fx="cover"] [data-slide].is-prev { transform: none; z-index: 1; visibility: visible !important; }
+  [data-slide-fx="cover"] [data-slide].is-active { z-index: 3; }
+  [data-slide-fx="flip"] [data-slide]:not(.is-active) { transform: perspective(1200px) rotateY(-90deg); }
+  [data-slide-fx="flip"] [data-slide].is-prev { transform: perspective(1200px) rotateY(90deg); }
+}
 /* 카드 묶음 슬라이드 (T-411c) — 표시는 목록에만 (안쪽 목록이 물려받지 않게) */
 @property --cms-slide { syntax: '*'; inherits: false; }
 @property --cms-per { syntax: '*'; inherits: false; }

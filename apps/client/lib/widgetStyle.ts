@@ -12,6 +12,7 @@
 import { type FieldMove, moveCss } from '@/lib/fieldMove'
 import { animCss } from '@/lib/fieldAnim'
 import { hoverCss } from '@/lib/fieldHover'
+import { slideshowCss } from '@/lib/slideshow'
 import { cardsCss } from '@/lib/cardGroup'
 import type { Place } from '@/lib/placeBox'
 import type { ElementLink } from '@/lib/elementLinks'
@@ -43,6 +44,8 @@ export interface DeviceStyle {
   cardPad?: number
   cardBg?: string
   listMode?: 'grid' | 'list' | 'slide'
+  /** 슬라이드 높이 (T-412) — 0 은 화면 가득 */
+  slideHeight?: number
   mediaPosition?: 'left' | 'right'
   mediaRatio?: '1:1' | '4:3' | '3:2' | '16:9' | '3:4'
   accent?: string
@@ -333,6 +336,14 @@ function rules({ root, hide, important }: Target, s: DeviceStyle): string[] {
     gapY !== null ? `row-gap:${gapY}px` : null,
   ])
 
+  // 슬라이드 높이 (T-412) — 0 은 화면 가득, 아니면 240~1200px
+  const slideHeight = num(s.slideHeight, 0, 1200)
+  if (slideHeight !== null && (slideHeight === 0 || slideHeight >= 240)) {
+    out.push(
+      `${root} [data-style-slideshow]{height:${slideHeight === 0 ? '100svh' : `${Math.round(slideHeight)}px`} !important;` +
+        'min-height:0 !important;max-height:none !important}'
+    )
+  }
   const limit = num(s.limit, 1, 24)
   if (limit !== null) add(`${root} [data-style-grid] > :nth-child(n+${Math.round(limit) + 1})`, ['display:none'])
 
@@ -417,5 +428,6 @@ export function sectionStyleCss(
   parts.push(hoverCss(sectionId, (style as SectionStyle).hover, (style as SectionStyle).anim))
   // 카드 묶음 (T-411)
   parts.push(cardsCss((style as SectionStyle).cards, (style as SectionStyle).card, target.root))
+  parts.push(slideshowCss(target.root, style))
   return parts.join('')
 }

@@ -273,3 +273,89 @@
     color: var(--color-text-muted);
   }
 }
+
+// 슬라이드 설정 (T-412) — 화살표 · 숫자 · 진행 막대 · 재생 단추. 처음엔 숨김(점만),
+// 고객이 고르면 lib/slideshow 가 보이게 한다 ('아래 모아서'는 왼쪽 아래, '양옆'은 사진 양옆)
+.oliva-hero__arrow {
+  position: absolute;
+  bottom: 18px;
+  z-index: 10;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 50%;
+  background: rgba(30, 38, 28, 0.45);
+  color: #fff;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+
+  &--prev {
+    left: 24px;
+  }
+
+  &--next {
+    left: 70px;
+  }
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+}
+
+.oliva-hero__pager {
+  position: absolute;
+  top: 22px;
+  right: 24px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #fff;
+  font-size: 13px;
+}
+
+.oliva-hero__count,
+.oliva-hero__bar,
+.oliva-hero__play {
+  display: none;
+}
+
+.oliva-hero__count {
+  padding: 4px 10px;
+  border-radius: 20px;
+  background: rgba(30, 38, 28, 0.45);
+}
+
+.oliva-hero__bar {
+  width: 90px;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.35);
+  overflow: hidden;
+
+  i {
+    display: block;
+    height: 100%;
+    background: #fff;
+    transition: width 0.4s ease;
+  }
+}
+
+.oliva-hero__play {
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(30, 38, 28, 0.45);
+  color: #fff;
+  font-size: 11px;
+  cursor: pointer;
+}

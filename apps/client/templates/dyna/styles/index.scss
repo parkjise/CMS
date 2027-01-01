@@ -18,6 +18,9 @@
   @include meta.load-css('../../../node_modules/swiper/swiper.css');
   @include meta.load-css('../../../node_modules/swiper/modules/pagination.css');
   @include meta.load-css('../../../node_modules/swiper/modules/thumbs.css');
+  // 슬라이드 설정 효과 (T-412)
+  @include meta.load-css('../../../node_modules/swiper/modules/effect-fade.css');
+  @include meta.load-css('../../../node_modules/swiper/modules/effect-creative.css');
 }
 
 @layer template {

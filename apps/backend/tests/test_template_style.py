@@ -257,6 +257,25 @@ class TestRules:
             ("card", "cards"),
         }
 
+    def test_slideshow_carried_for_same_block(self):
+        """슬라이드 설정 (T-412) — 같은 종류 블록이면 옮기고, 아니면 안내"""
+        style = {
+            "pc": {"slideHeight": 0},
+            "mobile": {"slideHeight": 520},
+            "slideshow": {"fx": "fade", "auto": 4, "pager": "number"},
+        }
+        out, dropped = template_style.compute(style, "HERO_BANNER", "HERO_BANNER")
+        assert out == style
+        assert dropped == []
+        assert template_style.value_count(style) == 5
+        out, dropped = template_style.compute(style, "HERO_BANNER", "INTRO_TEXT")
+        assert out == {}
+        assert {(d["device"], d["reason"]) for d in dropped} == {
+            ("pc", "shape"),
+            ("mobile", "shape"),
+            ("slideshow", "slideshow"),
+        }
+
     def test_hover_carried_for_same_block(self):
         """마우스 올렸을 때 (T-410) — 같은 종류 블록이면 옮기고, 아니면 안내"""
         hover = {"main_title": {"lift": 6, "scale": 102, "shadow": True, "darken": 8}}

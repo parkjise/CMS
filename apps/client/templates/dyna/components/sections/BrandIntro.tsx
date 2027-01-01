@@ -4,6 +4,7 @@ import { memo, useEffect, useRef } from 'react'
 import { useDesignCanvas } from '@/lib/designCanvas'
 import Swiper from 'swiper'
 import { A11y, Autoplay } from 'swiper/modules'
+import { type SlideshowDefaults, readSlideshow, withDefaults } from '@/lib/slideshow'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { getJson } from '@/lib/sectionSettings'
@@ -20,6 +21,21 @@ const LOOKS = dynaLooks.blocks.INTRO
 interface GalleryImage {
   image_url: string
   alt: string
+  /** 이 장 숨기기 (T-412 장 목록) */
+  hidden?: boolean
+}
+
+/** 템플릿 처음 값 (T-412) — 부채꼴로 3초마다 */
+const DEFAULTS: SlideshowDefaults = {
+  fx: 'slide',
+  speed: 700,
+  auto: 3,
+  pause: true,
+  drag: true,
+  loop: true,
+  arrows: 'none',
+  pager: 'none',
+  play: false,
 }
 interface Feature {
   name: string
@@ -35,9 +51,13 @@ interface GalleryProps {
   section: PublicSection
   editable: boolean
   images: GalleryImage[]
+  /** 장마다 원래 칸 번호 (숨긴 장을 빼도 편집은 제 칸으로) */
+  at: number[]
 }
 
-const Gallery = memo(function Gallery({ section, editable, images }: GalleryProps) {
+const Gallery = memo(function Gallery({ section, editable, images, at }: GalleryProps) {
+  const set = withDefaults(readSlideshow(section.style), DEFAULTS)
+  const setKey = `${set.speed}|${set.auto}|${set.pause}|${set.drag}|${set.loop}`
   const viewportRef = useRef<HTMLDivElement>(null)
   const swiperRef = useRef<Swiper | null>(null)
   // 스튜디오 캔버스 안에서는 저절로 돌거나 끌려 넘어가지 않게 (사진을 고르거나 끌 때)
@@ -59,16 +79,19 @@ const Gallery = memo(function Gallery({ section, editable, images }: GalleryProp
     }
     const swiper = new Swiper(viewportRef.current, {
       modules: [A11y, Autoplay],
+      // 슬라이드 설정 (T-412) — 부채꼴 모양은 템플릿 그대로, 넘기기만 고객 값
       initialSlide: 1,
       slidesPerView: 1,
       centeredSlides: true,
       spaceBetween: '25%',
       watchSlidesProgress: true,
-      loop: true,
+      loop: set.loop,
       loopAdditionalSlides: 3,
-      speed: 700,
-      grabCursor: true,
-      autoplay: { delay: 3000, disableOnInteraction: false, pauseOnMouseEnter: true },
+      speed: set.speed,
+      grabCursor: set.drag,
+      allowTouchMove: set.drag,
+      autoplay:
+        set.auto > 0 ? { delay: set.auto * 1000, disableOnInteraction: false, pauseOnMouseEnter: set.pause } : false,
       a11y: { prevSlideMessage: '이전 이미지', nextSlideMessage: '다음 이미지', slideLabelMessage: '' },
       on: {
         init: updateCards,
@@ -83,22 +106,23 @@ const Gallery = memo(function Gallery({ section, editable, images }: GalleryProp
     })
     swiperRef.current = swiper
     if (inCanvasRef.current) {
-      swiper.autoplay.stop()
+      swiper.autoplay?.stop()
       swiper.allowTouchMove = false
     }
     return () => {
       swiper.destroy(true, true)
       swiperRef.current = null
     }
-  }, [images.length])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 설정은 setKey 로 묶어 본다
+  }, [images.length, setKey])
 
   useEffect(() => {
     const swiper = swiperRef.current
     if (!swiper) return
-    swiper.allowTouchMove = !inCanvas
-    if (inCanvas) swiper.autoplay.stop()
-    else swiper.autoplay.start()
-  }, [inCanvas])
+    swiper.allowTouchMove = !inCanvas && set.drag
+    if (inCanvas) swiper.autoplay?.stop()
+    else if (set.auto > 0) swiper.autoplay?.start()
+  }, [inCanvas, setKey, set.drag, set.auto])
 
   const repeated = Array.from({ length: REPEAT }, () => images).flat()
 
@@ -106,6 +130,7 @@ const Gallery = memo(function Gallery({ section, editable, images }: GalleryProp
     <div className="brand-intro__gallery">
       <div
         className="brand-intro__gallery-viewport swiper"
+        data-style-slideshow="speed auto pause drag loop"
         role="region"
         aria-label="브랜드 이미지 갤러리"
         ref={viewportRef}
@@ -123,7 +148,7 @@ const Gallery = memo(function Gallery({ section, editable, images }: GalleryProp
                   section={section}
                   // 무한 흐름용 반복 카드는 바꾼 사진만 보여 주고 버튼은 원래 카드에만 (T-125-B)
                   editable={editable && i < images.length}
-                  item={{ field: 'gallery', index: i % images.length }}
+                  item={{ field: 'gallery', index: at[i % images.length] }}
                   className="brand-intro__gallery-image"
                   sizes="(min-width: 768px) 40vw, 80vw"
                   maxWidth={1200}
@@ -178,6 +203,9 @@ function StaticGallery({ section, editable, count }: StaticGalleryProps) {
 export function BrandIntro({ section, editable }: CodeSectionProps) {
   const sectionRef = useRef<HTMLElement>(null)
   const gallery = getJson<GalleryImage[]>(section.settings, 'gallery', [])
+  // 숨긴 장은 빼고 (T-412)
+  const galleryAt = gallery.map((_, i) => i).filter((i) => gallery[i].hidden !== true)
+  const shownGallery = galleryAt.map((i) => gallery[i])
   const features = getJson<Feature[]>(section.settings, 'features', [])
   const look = blockLook(dynaLooks, section)
   const turning = look === LOOKS.default
@@ -244,7 +272,9 @@ export function BrandIntro({ section, editable }: CodeSectionProps) {
         )}
       </div>
 
-      {turning && gallery.length > 0 && <Gallery section={section} editable={editable} images={gallery} />}
+      {turning && shownGallery.length > 0 && (
+        <Gallery section={section} editable={editable} images={shownGallery} at={galleryAt} />
+      )}
 
       <div className="brand-intro__signature">
         <TemplateText
