@@ -15,6 +15,7 @@ import { FloatingDrag } from '@/components/design/FloatingDrag'
 import { useDesignCanvas } from '@/lib/designCanvas'
 import { sectionStyleCss } from '@/lib/widgetStyle'
 import { BasicHandles } from './BasicHandles'
+import { applySavedStyles, measureLooks } from '@/lib/boardLooks'
 import {
   applyLiveStyle,
   insertSlots,
@@ -75,6 +76,9 @@ const boxOf = (target: DesignTarget | null): Box | null =>
  * (Enter · 바깥 누름 = 저장, Esc = 취소, 여러 줄 칸은 Shift+Enter 줄바꿈),
  * 사진 · 버튼은 관리자에게 바꾸기 창을 열어 달라고 보낸다.
  */
+/** 판이 준비된 뒤 글자 모양을 재기까지 (T-414b) — 글꼴 · 늦게 붙는 스타일을 기다린다 */
+const LOOKS_DELAY_MS = 900
+
 export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBLIC_ADMIN_URL }: Props) {
   const [hover, setHover] = useState<DesignTarget | null>(null)
   const [selected, setSelected] = useState<DesignTarget | null>(null)
@@ -161,6 +165,11 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
     document.documentElement.setAttribute(CANVAS_ATTR, '')
     // 글자색 견본 — 이 템플릿 색 (T-378b)
     post(designMessage('palette', null, null, { value: JSON.stringify(templatePalette(document)) }))
+    // 지금 글자 · 색 모양 (T-414b) — 글꼴 · 늦게 붙는 스타일이 자리 잡은 뒤 한 번
+    const looksTimer = window.setTimeout(
+      () => post(designMessage('looks', null, null, { value: JSON.stringify(measureLooks(document)) })),
+      LOOKS_DELAY_MS,
+    )
 
     const onClick = (e: MouseEvent) => {
       // 고치는 중인 글자 · 글 일부 링크 막대 안 클릭은 그대로 (T-417c)
@@ -289,6 +298,8 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
           if (el.getAttribute('data-field') === msg.field) el.textContent = msg.value ?? ''
         }
       }
+      // 저장한 스타일 (T-414b) — 저장 전에도 판에 그 값으로
+      if (msg?.type === 'savedStyles') applySavedStyles(document, msg.value ?? null)
       if (msg?.type === 'style' && msg.sectionId) {
         let style: unknown = null
         try {
@@ -379,6 +390,7 @@ export function DesignBridge({ expired = false, adminUrl = process.env.NEXT_PUBL
     document.documentElement.addEventListener('mouseleave', onLeave)
     window.addEventListener('message', onMessage)
     return () => {
+      window.clearTimeout(looksTimer)
       unfreeze()
       document.documentElement.removeAttribute(CANVAS_ATTR)
       document.removeEventListener('mousemove', onMove)

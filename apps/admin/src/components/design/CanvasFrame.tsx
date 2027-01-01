@@ -33,6 +33,8 @@ import { buildDesignCanvasUrl, clientOrigin } from '@/lib/previewUrl'
 import type { FloatingKey } from '@cms/types'
 import { useFloatingEditor } from '@/hooks/useFloatingLayout'
 import { DEFAULT_POPUP_LAYOUT } from '@cms/types'
+import { parseBoardLooks } from '@/lib/savedStyles'
+import { useSavedStyles } from '@/hooks/useSavedStyles'
 import { FLOATING_KEYS, droppedBox, placementFromBox, popupIdOf, popupTarget, setPlacement } from '@/lib/floatingStudio'
 import { useAuthStore } from '@/stores/authStore'
 import { type DesignDevice, type LookPreview, useDesignStore } from '@/stores/designStore'
@@ -843,6 +845,8 @@ function DesignFrame({
       }
       // 템플릿 색 — 글자색 견본 (T-378b)
       if (msg.type === 'palette') useDesignStore.getState().setPalette(paletteOf(msg.value))
+      // 지금 글자 · 색 모양 — 저장한 스타일 처음 뽑기 (T-414b)
+      if (msg.type === 'looks') useDesignStore.getState().setBoardLooks(device, parseBoardLooks(msg.value))
       if (msg.type === 'select') {
         // 나란히 볼 때 누른 화면이 고치는 기기가 된다 (태블릿은 PC 값을 따른다)
         if (view === 'both') setDevice(device)
@@ -953,6 +957,14 @@ function DesignFrame({
   }, [ready, floatingTarget, post])
 
   // 판에서 마우스 올렸을 때 모습 보기 (T-410) — 두 기기 캔버스 모두
+  // 저장한 스타일 (T-414b) — 고치는 대로 판에 바로 (저장 전에도). 준비되면 지금 값부터
+  const savedView = useSavedStyles().data
+  // 아직 못 읽었으면 보내지 않는다 — 홈페이지가 그린 값을 비우지 않게
+  const savedJson = savedView === undefined ? null : savedView.styles ? JSON.stringify(savedView.styles) : ''
+  useEffect(() => {
+    if (ready && savedJson !== null) post(designMessage('savedStyles', null, null, { value: savedJson }))
+  }, [ready, savedJson, post])
+
   const hoverView = useDesignStore((s) => s.hoverView)
   useEffect(() => {
     if (!ready) return

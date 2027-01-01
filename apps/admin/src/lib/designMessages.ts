@@ -54,6 +54,9 @@ export type DesignMessageType =
   | 'moves'
   // 관리자 → 캔버스: 판에서 마우스 올렸을 때 모습 보기 (T-410, sectionId · field, 둘 다 없으면 끄기)
   | 'hoverView'
+  // 캔버스 → 관리자: 지금 글자 · 색 모양 (T-414b) · 관리자 → 캔버스: 저장한 스타일 바로 보이기
+  | 'looks'
+  | 'savedStyles'
 
 export interface DesignMessage {
   source: typeof DESIGN_SOURCE
@@ -96,6 +99,8 @@ const TYPES: ReadonlySet<string> = new Set([
   'arrange',
   'moves',
   'hoverView',
+  'looks',
+  'savedStyles',
 ])
 
 export const MAX_EDIT_VALUE = 20000
@@ -119,7 +124,7 @@ export function parseDesignMessage(data: unknown): DesignMessage | null {
   const text = (v: unknown) => (typeof v === 'string' && v.length > 0 && v.length <= 200 ? v : null)
   const extra: Pick<DesignMessage, 'value' | 'urlField' | 'format'> = {}
   // 판 자리(layout)는 칸이 많아 길다 — 그것만 더 받는다
-  const limit = msg.type === 'layout' ? MAX_LAYOUT_VALUE : MAX_EDIT_VALUE
+  const limit = msg.type === 'layout' || msg.type === 'looks' ? MAX_LAYOUT_VALUE : MAX_EDIT_VALUE
   if (typeof msg.value === 'string' && msg.value.length <= limit) extra.value = msg.value
   if (text(msg.urlField)) extra.urlField = text(msg.urlField)
   if (msg.format === 'rich' || msg.format === 'plain') extra.format = msg.format

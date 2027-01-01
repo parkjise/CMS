@@ -1,6 +1,7 @@
 import type { DraftSection } from '@/hooks/usePageDraft'
 import { isImageKey } from '@/components/content/forms/listValue'
 import { readField } from '@/lib/fieldPath'
+import type { SavedTextId } from '@cms/types'
 import type { SectionStyle } from '@/lib/styleSchema'
 
 /**
@@ -41,6 +42,8 @@ export interface TextPcStyle extends ElementBox {
   border?: boolean
   fit?: 'cover' | 'contain'
   ratioLock?: boolean
+  /** 저장한 글자 스타일 연결 (T-414) — lib/savedStyles.ts */
+  preset?: SavedTextId
 }
 export interface TextStyleEntry {
   pc?: TextPcStyle
