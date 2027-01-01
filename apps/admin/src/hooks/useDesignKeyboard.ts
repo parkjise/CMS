@@ -84,6 +84,11 @@ export function useDesignKeyboard(pageId: string, pageKey: string, sections: Dra
       // 미리보기 중에는 편집 단축키를 막는다 (T-376)
       if (dialog || previewing) return
       const section = sections.find((s) => s.id === selection.sectionId)
+      // 공통 영역 판이 열려 있으면 되돌리기는 그 판 값부터 (T-413c) — 블록 기록과 따로 둔다
+      const chrome = useDesignStore.getState().chromeHistory
+      if (chrome && useDesignStore.getState().chromePart && (command === 'undo' || command === 'redo')) {
+        if (command === 'undo' ? chrome.undo() : chrome.redo()) return
+      }
       if (command === 'escape') select(PAGE_SELECTION)
       if (command === 'shortcuts') useDesignStore.getState().setShortcutsOpen(true)
       if (command === 'copyDesign') {

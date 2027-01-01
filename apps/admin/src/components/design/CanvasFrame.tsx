@@ -142,6 +142,7 @@ export function CanvasFrame({ pageId, pageKey, pageTitle, sections }: CanvasFram
   // 판 모드 홈페이지가 보낸 자리 — 기기마다
   const [boardLayouts, setBoardLayouts] = useState<Partial<Record<DesignDevice, BoardLayout>>>({})
   const selection = useDesignStore((s) => s.selection)
+  const chromePart = useDesignStore((s) => s.chromePart)
   const selectedFrom = useDesignStore((s) => s.selectedFrom)
 
   const devices = framesOf(view)
@@ -465,6 +466,8 @@ export function CanvasFrame({ pageId, pageKey, pageTitle, sections }: CanvasFram
                     onSelect={(id) => useDesignStore.getState().select({ sectionId: id, field: null }, 'tree')}
                     onSlide={onSlide}
                     linkBadge={linkBadge}
+                    onChrome={(part) => useDesignStore.getState().openChrome(part)}
+                    chromePart={chromePart}
                   />
                 )}
               </div>

@@ -37,6 +37,8 @@ export interface BoardLayout {
   header: BoardBox | null
   footer: BoardBox | null
   floating: { key: string; box: BoardBox }[]
+  /** 헤더 · 푸터 디자인에서 이 템플릿이 하는 칸 (T-413c) — 모르면 null(모두 된다고 본다) */
+  supports?: { header: string[] | null; footer: string[] | null }
 }
 
 import { type Slideshow, type SlideshowKey, parseSlideshowInfo } from '@/lib/slideshow'
@@ -123,7 +125,20 @@ export function parseBoardLayout(value: string | null | undefined): BoardLayout 
     if (key && box) floating.push({ key, box })
   }
 
-  return { width, height, viewport, sections, fields, header: boxOf(d.header), footer: boxOf(d.footer), floating }
+  const sup = (d.supports ?? {}) as Record<string, unknown>
+  const words = (v: unknown): string[] | null =>
+    Array.isArray(v) ? v.filter((w): w is string => typeof w === 'string' && /^[a-zA-Z]{1,30}$/.test(w)).slice(0, 40) : null
+  return {
+    width,
+    height,
+    viewport,
+    sections,
+    fields,
+    header: boxOf(d.header),
+    footer: boxOf(d.footer),
+    floating,
+    supports: { header: words(sup.header), footer: words(sup.footer) },
+  }
 }
 
 /** 섹션 크기 글 — "1440 × 900" */

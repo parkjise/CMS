@@ -168,6 +168,8 @@ export interface BoardLayout {
   header: Box | null
   footer: Box | null
   floating: { key: string; box: Box }[]
+  /** 헤더 · 푸터 디자인에서 이 템플릿이 하는 칸 (T-413c, `data-header-supports` · `data-footer-supports`) */
+  supports: { header: string[] | null; footer: string[] | null }
 }
 
 /** 화면 기준 상자 → 페이지 기준 (스크롤 더함), 소수 한 자리 */
@@ -282,7 +284,16 @@ export function measureBoard(doc: Document, viewport: number): BoardLayout {
     header: headerBox && visible(headerBox) ? headerBox : null,
     footer: footerBox && visible(footerBox) ? footerBox : null,
     floating,
+    supports: {
+      header: supportsOf(doc.querySelector('[data-header-supports]')),
+      footer: supportsOf(doc.querySelector('[data-footer-supports]')),
+    },
   }
+}
+
+const supportsOf = (el: Element | null): string[] | null => {
+  const raw = el?.getAttribute('data-header-supports') ?? el?.getAttribute('data-footer-supports')
+  return raw === null || raw === undefined ? null : raw.split(/\s+/).filter(Boolean)
 }
 
 /** 섹션 슬라이드 설정 표시 (T-412b) — `data-style-slideshow` 고칠 수 있는 값 · `data-slide-base` 처음 값 */

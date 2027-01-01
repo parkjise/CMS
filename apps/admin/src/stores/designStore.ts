@@ -21,6 +21,8 @@ export type CanvasSurface = 'board' | 'live'
 export type RightView = 'page' | 'design'
 /** 고른 떠 있는 요소 — 팝업은 `popup:{id}` (T-381) */
 export type FloatingTarget = FloatingKey | `popup:${string}`
+/** 공통 영역 판 (T-413c, 기획 16.6) — 모든 페이지가 같이 쓰는 칸 */
+export type ChromePart = 'header' | 'footer' | 'dock'
 /** 왼쪽 세로 메뉴 7개 (T-377, 목업 RAIL) */
 export type LeftPanel = 'pages' | 'design' | 'elem' | 'layers' | 'media' | 'ai' | 'admin'
 
@@ -65,6 +67,13 @@ interface DesignState {
   /** 고른 떠 있는 요소 (T-380c) — 있으면 오른쪽 패널이 그 요소 설정을 보여 준다 */
   floatingTarget: FloatingTarget | null
   setFloatingTarget: (key: FloatingTarget | null) => void
+  /** 공통 영역 판 (T-413c) — 열려 있으면 오른쪽 패널이 헤더 · 푸터 · 떠 있는 버튼 설정을 보여 준다 */
+  chromePart: ChromePart | null
+  openChrome: (part: ChromePart) => void
+  closeChrome: () => void
+  /** 공통 영역이 열린 동안 ⌘Z · ⇧⌘Z 를 받는 곳 — 되돌린 게 있으면 true */
+  chromeHistory: { undo: () => boolean; redo: () => boolean } | null
+  setChromeHistory: (history: { undo: () => boolean; redo: () => boolean } | null) => void
   /** 판에서 마우스 올렸을 때 모습 보기 (T-410) — 이 칸만, 다른 것을 고르면 꺼진다 */
   hoverView: { sectionId: string; field: string } | null
   setHoverView: (target: { sectionId: string; field: string } | null) => void
@@ -248,6 +257,12 @@ const isCardPick = (selection: DesignSelection, exactField: string | null | unde
 export const useDesignStore = create<DesignState>()((set, get) => ({
   selection: PAGE_SELECTION,
   floatingTarget: null,
+  chromePart: null,
+  openChrome: (chromePart) =>
+    set({ chromePart, selection: PAGE_SELECTION, floatingTarget: null, exactField: null, multi: NO_MULTI, hoverView: null }),
+  closeChrome: () => set({ chromePart: null }),
+  chromeHistory: null,
+  setChromeHistory: (chromeHistory) => set({ chromeHistory }),
   hoverView: null,
   setHoverView: (hoverView) => set({ hoverView }),
   nativeSlider: null,
@@ -256,7 +271,7 @@ export const useDesignStore = create<DesignState>()((set, get) => ({
   setFloatingTarget: (floatingTarget) =>
     set(
       floatingTarget
-        ? { floatingTarget, selection: PAGE_SELECTION, exactField: null, multi: NO_MULTI, hoverView: null }
+        ? { floatingTarget, chromePart: null, selection: PAGE_SELECTION, exactField: null, multi: NO_MULTI, hoverView: null }
         : { floatingTarget }
     ),
   selectedFrom: 'tree',
@@ -357,6 +372,8 @@ export const useDesignStore = create<DesignState>()((set, get) => ({
         : {
             selection,
             floatingTarget: null,
+            // 섹션 · 페이지를 고르면 공통 영역 판을 닫는다
+            chromePart: null,
             hoverView: null,
             nativeSlider: null,
             ...(s.multi.length ? { multi: NO_MULTI } : {}),
@@ -427,6 +444,7 @@ export const useDesignStore = create<DesignState>()((set, get) => ({
     set((s) => ({
       selection: PAGE_SELECTION,
       floatingTarget: null,
+      chromePart: null,
       hoverView: null,
       nativeSlider: null,
       exactField: null,

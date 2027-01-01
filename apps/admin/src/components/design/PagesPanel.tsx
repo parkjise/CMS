@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { ChromeAreaList } from './ChromeAreaList'
 import { Link, useNavigate } from 'react-router'
 import {
   DndContext,
@@ -178,6 +179,7 @@ export function PagesPanel({ currentKey }: { currentKey: string }) {
 
   return (
     <div className="flex min-h-full flex-col px-1.5 pb-3">
+      <ChromeAreaList />
       <div className="flex h-8 items-center px-2.5 text-xs font-semibold text-slate-500">
         <span className="flex-1">{count}개 페이지</span>
         {canAdd && (

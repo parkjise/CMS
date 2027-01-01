@@ -29,6 +29,7 @@ import { StyleControls } from '@/components/design/StyleControls'
 import { useSelectedElement } from '@/hooks/useSelectedElement'
 import { LookPicker } from '@/components/design/LookPicker'
 import { ChromeLookPicker } from '@/components/design/ChromeLookPicker'
+import { ChromeArea } from '@/components/design/ChromeArea'
 import { SaveDesignButton } from '@/components/design/SaveDesignButton'
 import { BoundItemPanel } from '@/components/design/BoundItemPanel'
 import { BoardPostsNotice } from '@/components/design/BoardPostsNotice'
@@ -66,10 +67,20 @@ export function InspectorPanel({ page, sections }: InspectorPanelProps) {
   const isCodeTemplate = current?.renderer === 'code'
   const pageView = !section
   const floatingTarget = useDesignStore((s) => s.floatingTarget)
+  const chromePart = useDesignStore((s) => s.chromePart)
   // 요소 하나를 골랐으면 디자인 탭은 그 요소 칸만 (T-406b)
   const element = useSelectedElement(section)
   // 카드 묶음 · 카드 하나(T-411b)를 고르면 블록 모양 고르기는 숨긴다
   const cardPicked = parseCardField(useDesignStore((st) => st.exactField)) !== null
+
+  // 공통 영역 판 (T-413c) — 헤더 · 푸터 · 떠 있는 버튼
+  if (chromePart) {
+    return (
+      <aside aria-label="속성" className="flex h-full flex-col bg-white">
+        <ChromeArea />
+      </aside>
+    )
+  }
 
   // 떠 있는 요소를 골랐으면 그 설정 (T-380c)
   if (floatingTarget) {

@@ -186,6 +186,14 @@ describe('자리 재기', () => {
     expect(layout.floating).toEqual([{ key: 'quick_menu', box: { top: 780, left: 1340, width: 60, height: 60 } }])
   })
 
+  it('헤더 · 푸터가 하는 디자인 칸을 알린다 (T-413c) — 없으면 null', () => {
+    slideDoc()
+    expect(measureBoard(document, 900).supports).toEqual({ header: null, footer: null })
+    document.getElementById('hd')!.setAttribute('data-header-supports', 'bg color  height')
+    document.getElementById('ft')!.setAttribute('data-footer-supports', '')
+    expect(measureBoard(document, 900).supports).toEqual({ header: ['bg', 'color', 'height'], footer: [] })
+  })
+
   it('슬라이드 장 바꾸기 — 돌려 보기면 진짜 번호로, 없는 장 · 없는 섹션은 false', () => {
     const sw = slideDoc()
     expect(showSlide(document, 's1', 2)).toBe(true)
