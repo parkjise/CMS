@@ -161,9 +161,22 @@ class TestBlockCommands:
                     "block": intro,
                     "style": {"card": {"0": {"hidden": True}}},
                 },
+                # 슬라이드 설정 · 높이도 사람이 고른다 (T-412)
+                {
+                    "op": "set_style",
+                    "block": intro,
+                    "style": {"slideshow": {"fx": "fade"}},
+                },
+                {
+                    "op": "set_style",
+                    "block": intro,
+                    "style": {"pc": {"slideHeight": 600}},
+                },
             )
         )
-        assert [r["ok"] for r in results] == [False] * 10
+        assert [r["ok"] for r in results] == [False] * 12
+        assert results[10]["reason"] == studio_command.MSG_STYLE_LOCKED
+        assert results[11]["reason"] == studio_command.MSG_STYLE_LOCKED
         assert "없는 칸" in results[0]["reason"]
         assert "이하" in results[1]["reason"]
         assert results[3]["reason"] == studio_command.MSG_STYLE

@@ -3,7 +3,8 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import { useDesignCanvas } from '@/lib/designCanvas'
 import Swiper from 'swiper'
-import { A11y, Autoplay, Navigation, Pagination } from 'swiper/modules'
+import { A11y, Autoplay, EffectCreative, EffectFade, Navigation, Pagination } from 'swiper/modules'
+import { type SlideshowDefaults, readSlideshow, swiperEffect, withDefaults } from '@/lib/slideshow'
 import { gsap } from 'gsap'
 import { getJson } from '@/lib/sectionSettings'
 import { ImageEditButtons, TemplateImage } from '../../../shared/TemplateImage'
@@ -22,23 +23,48 @@ interface HeroSlide {
   copy_secondary?: string
   /** 배경 동영상 주소 (mp4, 목업 hero-slider--video) — 있으면 사진 위에 겹쳐 재생, 사진은 첫 화면 · 대체 화면 */
   video_url?: string
+  /** 이 장 숨기기 (T-412 장 목록) */
+  hidden?: boolean
+}
+
+/** 템플릿 처음 값 (T-412) — 옆으로 밀기 · 5초 · 화살표는 아래 모아서 */
+const DEFAULTS: SlideshowDefaults = {
+  fx: 'slide',
+  speed: 600,
+  auto: 5,
+  pause: true,
+  drag: true,
+  loop: true,
+  arrows: 'bottom',
+  pager: 'dots',
+  play: true,
 }
 
 // 슬라이드 목록은 Swiper 가 DOM 순서를 바꾸므로(loop) 상태 변경 때 다시 그리지 않게 분리
 // 사진은 TemplateImage 가 바꾼 값(저장 전)을 스스로 읽어 그 <img> 만 바꾼다 — 슬라이드 목록은 그대로
-const HeroTrack = memo(function HeroTrack({ section, slides }: { section: PublicSection; slides: HeroSlide[] }) {
+const HeroTrack = memo(function HeroTrack({
+  section,
+  slides,
+  at,
+}: {
+  section: PublicSection
+  slides: HeroSlide[]
+  /** 장마다 원래 칸 번호 (숨긴 장을 빼도 편집은 제 칸으로) */
+  at: number[]
+}) {
   return (
     <div className="hero-slider__track swiper-wrapper">
       {slides.map((slide, i) => (
         <div
           className={`hero-slider__slide swiper-slide${slide.video_url ? ' hero-slider__slide--video' : ''}`}
-          key={`${slide.image_url}-${i}`}
+          key={`${slide.image_url}-${at[i]}`}
+          data-slide=""
         >
           <TemplateImage
             section={section}
             // 편집 버튼은 슬라이드 위 글자 · 조작 영역에 가리지 않게 아래 layout 에 (지금 슬라이드)
             editable={false}
-            item={{ field: 'slides', index: i }}
+            item={{ field: 'slides', index: at[i] }}
             mobileKey="mobile_image_url"
             className="hero-slider__image"
             sizes="100vw"
@@ -72,7 +98,17 @@ const HeroTrack = memo(function HeroTrack({ section, slides }: { section: Public
  * 슬라이드 추가 · 순서는 관리자(AD-02)에서, 사진 · 글자는 편집 모드에서도 바꾼다 (T-125-B · E)
  */
 export function HeroSlider({ section, editable }: CodeSectionProps) {
-  const slides = getJson<HeroSlide[]>(section.settings, 'slides', [])
+  // 숨긴 장은 빼고 (T-412) — 칸 번호(편집)는 원래 자리로
+  const all = getJson<HeroSlide[]>(section.settings, 'slides', [])
+  const visibleAt = all.map((_, i) => i).filter((i) => all[i].hidden !== true)
+  const slides = visibleAt.map((i) => all[i])
+  const atKey = visibleAt.join(',')
+  const own = readSlideshow(section.style)
+  const ownText = !!own.text
+  const set = withDefaults(own, DEFAULTS)
+  // 바꾸면 스와이퍼를 새로 만든다
+  const setKey = `${set.fx}|${set.speed}|${set.auto}|${set.pause}|${set.drag}|${set.loop}`
+  const [changed, setChanged] = useState(false)
   const viewportRef = useRef<HTMLDivElement>(null)
   const bulletsRef = useRef<HTMLDivElement>(null)
   const prevRef = useRef<HTMLButtonElement>(null)
@@ -99,16 +135,26 @@ export function HeroSlider({ section, editable }: CodeSectionProps) {
       })
     }
     const swiper = new Swiper(viewportRef.current, {
-      modules: [A11y, Autoplay, Navigation, Pagination],
+      modules: [A11y, Autoplay, EffectCreative, EffectFade, Navigation, Pagination],
       slidesPerView: 1,
-      loop: slides.length > 2,
-      speed: 600,
-      autoplay: { delay: 5000, disableOnInteraction: false, pauseOnMouseEnter: true },
+      loop: set.loop && slides.length > 2,
+      rewind: set.loop && slides.length === 2,
+      speed: set.speed,
+      ...swiperEffect(set.fx),
+      allowTouchMove: set.drag,
+      autoplay:
+        set.auto > 0
+          ? { delay: set.auto * 1000, disableOnInteraction: false, pauseOnMouseEnter: set.pause }
+          : false,
       pagination: { el: bulletsRef.current, clickable: true },
       navigation: { prevEl: prevRef.current, nextEl: nextRef.current },
       on: {
         init: syncVideos,
-        slideChange: (s) => setIndex(s.realIndex),
+        slideChange: (s) => {
+          setIndex(s.realIndex)
+          // 처음 켜질 때(끝없이 돌기 준비)도 불린다 — 첫 장이 아닐 때부터 바뀐 것으로
+          if (s.realIndex !== 0) setChanged(true)
+        },
         slideChangeTransitionEnd: syncVideos,
         autoplayTimeLeft: (_s, _time, ratio) => {
           if (fillRef.current) fillRef.current.style.transform = `scaleX(${1 - ratio})`
@@ -121,10 +167,10 @@ export function HeroSlider({ section, editable }: CodeSectionProps) {
     // 메인 팝업이 떠 있는 동안은 멈추고, 닫히면 다시 (목업 mainPopupGate, T-299)
     const onPopup = (open: boolean) => {
       if (open) {
-        swiper.autoplay.stop()
+        swiper.autoplay?.stop()
         swiper.slides.forEach((slide) => slide.querySelector('video')?.pause())
       } else if (!editingRef.current) {
-        swiper.autoplay.start()
+        if (set.auto > 0) swiper.autoplay?.start()
         syncVideos(swiper)
       }
     }
@@ -135,7 +181,8 @@ export function HeroSlider({ section, editable }: CodeSectionProps) {
       swiper.destroy(true, true)
       swiperRef.current = null
     }
-  }, [slides.length])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 설정은 setKey 로 묶어 본다
+  }, [slides.length, atKey, setKey])
 
   // 편집 모드에서는 저절로 넘어가거나 끌려 넘어가지 않게 — 글자를 고치는 도중 슬라이드가 바뀌지 않도록 (T-125-E)
   // 스튜디오 캔버스 안에서도 — 고르려던 글이 다음 장으로 바뀌거나 글을 끌 때 슬라이드가 넘어가지 않게
@@ -145,11 +192,11 @@ export function HeroSlider({ section, editable }: CodeSectionProps) {
     const swiper = swiperRef.current
     if (!swiper) return
     editingRef.current = isEditing
-    swiper.allowTouchMove = !isEditing
-    if (isEditing) swiper.autoplay.stop()
+    swiper.allowTouchMove = !isEditing && set.drag
+    if (isEditing) swiper.autoplay?.stop()
     // 팝업이 떠 있으면 닫힐 때 다시 움직인다 (T-299)
-    else if (!popupGate.isOpen()) swiper.autoplay.start()
-  }, [isEditing, slides.length])
+    else if (!popupGate.isOpen() && set.auto > 0) swiper.autoplay?.start()
+  }, [isEditing, slides.length, setKey, set.drag, set.auto])
 
   // 슬라이드가 바뀌면 카피를 아래에서 위로 차례로 등장
   // 첫 화면 카피는 바로 보이게 둔다 — 숨겼다 나타내면 첫 화면 표시(LCP)가 애니메이션만큼 늦어진다 (T-125)
@@ -161,6 +208,8 @@ export function HeroSlider({ section, editable }: CodeSectionProps) {
     }
     const panel = contentRefs.current[index]
     if (!panel) return
+    // 고객이 고른 글 움직임(T-412)은 lib/slideshow 가 CSS 로 — 템플릿 움직임은 쉰다
+    if (ownText) return
     const els = panel.querySelectorAll(
       '.hero-slider__title, .hero-slider__copy-line--primary, .hero-slider__copy-line--secondary',
     )
@@ -170,39 +219,46 @@ export function HeroSlider({ section, editable }: CodeSectionProps) {
       { y: 30, autoAlpha: 0 },
       { y: 0, autoAlpha: 1, duration: 0.6, stagger: 0.6, ease: 'power2.out', overwrite: true },
     )
-  }, [index])
+  }, [index, ownText])
 
   if (slides.length === 0) return null
 
   const toggleAutoplay = () => {
     const swiper = swiperRef.current
     if (!swiper) return
-    if (swiper.autoplay.running) swiper.autoplay.stop()
-    else swiper.autoplay.start()
+    if (swiper.autoplay?.running) swiper.autoplay.stop()
+    else if (set.auto > 0) swiper.autoplay?.start()
   }
   const autoplayLabel = running ? '자동 재생 정지' : '자동 재생 시작'
 
   return (
-    <section data-section-root={section.id} className="hero-slider" aria-roledescription="carousel" aria-label="메인 비주얼">
-      <div className="hero-slider__viewport swiper" ref={viewportRef}>
-        <HeroTrack section={section} slides={slides} />
+    <section
+      data-section-root={section.id}
+      className="hero-slider"
+      aria-roledescription="carousel"
+      aria-label="메인 비주얼"
+      data-slide-changed={changed ? '' : undefined}
+    >
+      <div className="hero-slider__viewport swiper" ref={viewportRef} data-style-slideshow="fx speed auto pause drag loop arrows pager play text height">
+        <HeroTrack section={section} slides={slides} at={visibleAt} />
 
         <div className="hero-slider__layout">
           <ImageEditButtons
             section={section}
             editable={editable}
-            item={{ field: 'slides', index }}
+            item={{ field: 'slides', index: visibleAt[index] ?? index }}
             mobileKey="mobile_image_url"
             context="hero"
             label={`${index + 1}번 슬라이드 사진 변경`}
             className="tpl-image-edit-group--below-header"
           />
-          <div className="hero-slider__bullets" ref={bulletsRef} />
+          <div className="hero-slider__bullets" ref={bulletsRef} data-slide-pager="dots" />
 
           {slides.map((slide, i) => (
             <div
               className="hero-slider__content"
-              key={`content-${i}`}
+              key={`content-${visibleAt[i]}`}
+              data-slide-panel=""
               hidden={i !== index}
               ref={(el) => {
                 contentRefs.current[i] = el
@@ -212,8 +268,9 @@ export function HeroSlider({ section, editable }: CodeSectionProps) {
                 section={section}
                 editable={editable}
                 field="slides"
-                index={i}
+                index={visibleAt[i]}
                 itemKey="title"
+                slideText={1}
                 as="h2"
                 className="hero-slider__title"
                 maxLength={40}
@@ -225,8 +282,9 @@ export function HeroSlider({ section, editable }: CodeSectionProps) {
                     section={section}
                     editable={editable}
                     field="slides"
-                    index={i}
+                    index={visibleAt[i]}
                     itemKey="copy_primary"
+                    slideText={2}
                     className="hero-slider__copy-line hero-slider__copy-line--primary"
                     maxLength={40}
                     label={`${i + 1}번 슬라이드 영문 카피 1`}
@@ -235,8 +293,9 @@ export function HeroSlider({ section, editable }: CodeSectionProps) {
                     section={section}
                     editable={editable}
                     field="slides"
-                    index={i}
+                    index={visibleAt[i]}
                     itemKey="copy_secondary"
+                    slideText={3}
                     className="hero-slider__copy-line hero-slider__copy-line--secondary"
                     maxLength={40}
                     label={`${i + 1}번 슬라이드 영문 카피 2`}
@@ -248,16 +307,21 @@ export function HeroSlider({ section, editable }: CodeSectionProps) {
 
           <div className="hero-slider__controls">
             {/* 진행 표시: 장식용 (슬라이드 위치는 Swiper a11y 가 안내) */}
-            <div className="hero-slider__progress" aria-hidden="true">
-              <strong className="hero-slider__progress-current">{index + 1}</strong>
-              <span className="hero-slider__progress-track">
+            <div className="hero-slider__progress" aria-hidden="true" data-slide-pager="number bar">
+              <strong className="hero-slider__progress-current" data-slide-pager="number">
+                {index + 1}
+              </strong>
+              <span className="hero-slider__progress-track" data-slide-pager="bar">
                 <span className="hero-slider__progress-fill" ref={fillRef} />
               </span>
-              <span className="hero-slider__progress-total">{slides.length}</span>
+              <span className="hero-slider__progress-total" data-slide-pager="number" data-slide-total="">
+                {slides.length}
+              </span>
             </div>
             <button
               className="hero-slider__button hero-slider__button--autoplay"
               type="button"
+              data-slide-play=""
               aria-label={autoplayLabel}
               title={autoplayLabel}
               onClick={toggleAutoplay}
@@ -268,6 +332,7 @@ export function HeroSlider({ section, editable }: CodeSectionProps) {
               className="hero-slider__button hero-slider__button--prev"
               type="button"
               aria-label="이전 슬라이드"
+              data-slide-arrow="prev"
               ref={prevRef}
             >
               <i className="ri-arrow-left-s-line" aria-hidden="true" />
@@ -276,6 +341,7 @@ export function HeroSlider({ section, editable }: CodeSectionProps) {
               className="hero-slider__button hero-slider__button--next"
               type="button"
               aria-label="다음 슬라이드"
+              data-slide-arrow="next"
               ref={nextRef}
             >
               <i className="ri-arrow-right-s-line" aria-hidden="true" />

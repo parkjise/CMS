@@ -12,7 +12,7 @@ vi.mock('swiper', () => ({
     destroy = vi.fn()
   },
 }))
-vi.mock('swiper/modules', () => ({ A11y: {}, Autoplay: {}, Pagination: {} }))
+vi.mock('swiper/modules', () => ({ EffectCreative: {}, EffectFade: {}, A11y: {}, Autoplay: {}, Pagination: {} }))
 
 import { MainPopup } from '@/templates/shared/popup/MainPopup'
 import { SitePopup } from '@/components/layout/SitePopup'

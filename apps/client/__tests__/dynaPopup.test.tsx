@@ -17,7 +17,7 @@ vi.mock('swiper', () => ({
     }
   },
 }))
-vi.mock('swiper/modules', () => ({ A11y: {}, Autoplay: {}, Navigation: {}, Pagination: {} }))
+vi.mock('swiper/modules', () => ({ EffectCreative: {}, EffectFade: {}, A11y: {}, Autoplay: {}, Navigation: {}, Pagination: {} }))
 vi.mock('gsap', () => ({ gsap: { fromTo: vi.fn() } }))
 
 import { MainPopup, hiddenKey } from '@/templates/shared/popup/MainPopup'

@@ -72,6 +72,9 @@ _HEX_ALPHA = re.compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")
 _IMAGE = re.compile(r"^(?:https?://|/)[^\s\"'()<>\\;{}]{1,499}$")
 
 
+SLIDE_HEIGHT = (240, 1200)
+
+
 class DeviceStyle(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -105,6 +108,8 @@ class DeviceStyle(BaseModel):
     cardBg: str | None = None
     # 슬라이드(T-411c) — 한 번에 보일 수는 columns
     listMode: Literal["grid", "list", "slide"] | None = None
+    # 슬라이드 높이 (T-412, 스튜디오 기획 16.4) — 0 은 화면 가득, 아니면 px
+    slideHeight: int | None = Field(None, ge=0, le=SLIDE_HEIGHT[1])
     # 사진 + 글 배치
     mediaPosition: Literal["left", "right"] | None = None
     mediaRatio: Literal["1:1", "4:3", "3:2", "16:9", "3:4"] | None = None
@@ -119,6 +124,13 @@ class DeviceStyle(BaseModel):
     def _color(cls, value: str | None) -> str | None:
         if value is not None and not _HEX.match(value):
             raise ValueError("색은 #RRGGBB 형식이어야 합니다.")
+        return value
+
+    @field_validator("slideHeight")
+    @classmethod
+    def _slide_height(cls, value: int | None) -> int | None:
+        if value is not None and value != 0 and value < SLIDE_HEIGHT[0]:
+            raise ValueError(f"슬라이드 높이는 {SLIDE_HEIGHT[0]}px 부터예요.")
         return value
 
     @field_validator("cardBg")
@@ -538,6 +550,53 @@ class CardStyle(BaseModel):
 _CARD_INDEX = re.compile(r"^(?:0|[1-9]\d?)$")
 
 
+SLIDE_SPEED = (200, 2000)
+SLIDE_TEXT_GAP = (0, 800)
+
+
+class Slideshow(BaseModel):
+    """장이 여러 개인 섹션 슬라이드 설정 (T-412, 스튜디오 기획 16.4).
+
+    비운 값은 템플릿 처음 값을 쓴다 — 다이나 메인 비주얼 · 브랜드 소개 사진 ·
+    올리바 메인 사진이 읽는다.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    # 옆으로 밀기 · 서서히 · 커지며 · 아래에서 덮기 · 돌려 넘기기 · 천천히 다가가기
+    fx: Literal["slide", "fade", "zoom", "cover", "flip", "kenburns"] | None = None
+    # 넘어가는 빠르기 (ms)
+    speed: int | None = Field(None, ge=SLIDE_SPEED[0], le=SLIDE_SPEED[1])
+    # 저절로 넘기기 — 몇 초마다, 0 은 끔
+    auto: int | None = Field(None, ge=0, le=SLIDE_AUTO_MAX)
+    # 마우스 올리면 멈추기
+    pause: bool | None = None
+    drag: bool | None = None
+    # 끝나면 처음으로
+    loop: bool | None = None
+    arrows: Literal["none", "side", "bottom"] | None = None
+    # 몇 번째인지 — 점 · 숫자 1/3 · 진행 막대
+    pager: Literal["none", "dots", "number", "bar"] | None = None
+    # 재생 · 멈춤 단추
+    play: bool | None = None
+    # 장이 바뀔 때 글 움직임 — 제목 · 설명 · 단추 차례로 (나타날 때 효과만)
+    text: ElementAnim | None = None
+    textGap: int | None = Field(None, ge=SLIDE_TEXT_GAP[0], le=SLIDE_TEXT_GAP[1])
+
+    @field_validator("text")
+    @classmethod
+    def _enter(cls, value: ElementAnim | None) -> ElementAnim | None:
+        if value is not None and value.kind != "enter":
+            raise ValueError("장이 바뀔 때 글은 나타날 때 효과만 써요.")
+        return value
+
+    def stored(self) -> dict:
+        out = self.model_dump(exclude_none=True, exclude={"text"})
+        if self.text:
+            out["text"] = self.text.stored()
+        return out
+
+
 class SectionStyle(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -553,6 +612,7 @@ class SectionStyle(BaseModel):
     hover: dict[str, ElementHover] | None = None
     cards: CardsStyle | None = None
     card: dict[str, CardStyle] | None = None
+    slideshow: Slideshow | None = None
     look: str | None = None
     # 확인 필요 칸 (T-395 처음 만들기 · 14.3) — "*" 는 블록 전체.
     # 디자인 저장으로는 바뀌지 않는다 (지우기는 T-396 [확인했어요])
@@ -682,6 +742,8 @@ class SectionStyle(BaseModel):
         }
         if card:
             out["card"] = card
+        if self.slideshow and (show := self.slideshow.stored()):
+            out["slideshow"] = show
         if self.look:
             out["look"] = self.look
         if self.review:

@@ -11,8 +11,7 @@ vi.mock('swiper', () => ({
     autoplay = { running: true, start: vi.fn(), stop: vi.fn() }
   },
 }))
-vi.mock('swiper/modules', () => ({
-  A11y: {}, Autoplay: {}, Keyboard: {}, Navigation: {}, Pagination: {}, Thumbs: {},
+vi.mock('swiper/modules', () => ({ EffectCreative: {}, EffectFade: {}, A11y: {}, Autoplay: {}, Keyboard: {}, Navigation: {}, Pagination: {}, Thumbs: {},
 }))
 vi.mock('gsap', () => ({
   gsap: { fromTo: vi.fn(), registerPlugin: vi.fn(), context: () => ({ revert: vi.fn() }) },

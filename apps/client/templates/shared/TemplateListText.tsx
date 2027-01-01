@@ -46,6 +46,8 @@ interface Props {
    * 템플릿이 표시 모양을 정한다 (올리바 'oliva-mark')
    */
   markClass?: string
+  /** 장이 바뀔 때 몇 번째로 움직일 글 (T-412 슬라이드 설정 — lib/slideshow) */
+  slideText?: 1 | 2 | 3 | 4
 }
 
 /** '이름 †' → '이름' + 작은 † — 표시가 없으면 글자 그대로 */
@@ -88,6 +90,7 @@ export function TemplateListText({
   multiline = false,
   boldMarks = false,
   markClass,
+  slideText,
 }: Props) {
   const isEditing = useEditStore(selectEditingUi)
   const { value: raw } = useFieldDraft(section, field)
@@ -119,7 +122,7 @@ export function TemplateListText({
   // 데이터 연결로 채운 목록은 고치지 않는다 (T-310)
   if (!editable || !isEditing || isBoundField(section, field)) {
     return value ? (
-      <Tag className={className} lang={lang} data-field={dataField} data-section-id={section.id}>
+      <Tag className={className} lang={lang} data-field={dataField} data-section-id={section.id} data-slide-text={slideText}>
         {shown}
       </Tag>
     ) : null
@@ -169,6 +172,7 @@ export function TemplateListText({
       data-editable="text"
       data-field={dataField}
       data-section-id={section.id}
+      data-slide-text={slideText}
       className={[className, editing ? 'editing' : '', overLimit ? 'over-limit' : '', multiline && editing ? 'u-pre-line' : '']
         .filter(Boolean)
         .join(' ')}

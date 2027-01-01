@@ -55,8 +55,21 @@ GALLERY_FIELD = "gallery_items"
 # 디자인 바꾸기로 바꾸지 않는 값 — 모양은 모양 바꾸기, 자리는 사람이 끌어서,
 # 링크는 사람이 고른다 (T-417)
 STYLE_LOCKED = frozenset(
-    {"look", "move", "groups", "place", "link", "anim", "hover", "cards", "card"}
+    {
+        "look",
+        "move",
+        "groups",
+        "place",
+        "link",
+        "anim",
+        "hover",
+        "cards",
+        "card",
+        "slideshow",
+    }
 )
+# 기기 값 중 AI 가 바꾸지 않는 것 — 슬라이드 높이 (T-412)
+DEVICE_LOCKED = frozenset({"slideHeight"})
 
 # AI 가 하지 않는 일 (기획 14.2) — 명령 이름 → 화면에 보일 이름
 FORBIDDEN: dict[str, str] = {
@@ -82,7 +95,7 @@ MSG_STALE = "블록이 그 사이 바뀌었어요. 다시 요청해 주세요."
 MSG_NO_FIELD = "이 블록에 없는 칸이에요: {key}"
 MSG_STYLE_LOCKED = (
     "모양 · 옮긴 자리 · 얹은 자리 · 링크 · 애니메이션 · 마우스 올렸을 때 모양 · "
-    "카드 묶음 효과 · 카드 하나 디자인은 디자인 바꾸기로 바꾸지 않아요."
+    "카드 묶음 효과 · 카드 하나 디자인 · 슬라이드 설정은 디자인 바꾸기로 바꾸지 않아요."
 )
 MSG_STYLE = "디자인 값이 올바르지 않아요."
 MSG_NESTED = "위쪽 블록끼리만 순서를 바꿀 수 있어요."
@@ -269,7 +282,9 @@ async def _set_fields(ctx: _Ctx, cmd: SetFields, section: Section) -> Any:
 
 
 def _set_style(ctx: _Ctx, cmd: SetStyle, section: Section) -> Any:
-    if STYLE_LOCKED & cmd.style.keys():
+    if STYLE_LOCKED & cmd.style.keys() or any(
+        isinstance(v, dict) and DEVICE_LOCKED & v.keys() for v in cmd.style.values()
+    ):
         raise _Reject(MSG_STYLE_LOCKED)
     base = ctx.styles.get(section.id, dict(section.style or {}))
     try:

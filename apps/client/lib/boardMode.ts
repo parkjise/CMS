@@ -8,6 +8,7 @@
  * 그래서 화면 높이는 정한 값(PC 900 · 휴대폰 844)으로 바꾸고, 붙은 요소는 첫 화면 안 제자리에 둔다.
  * 멈춤(애니메이션 · 자동 넘김 · 영상)은 캔버스 멈추기(`canvasFreeze`)를 그대로 쓴다.
  */
+import { SLIDESHOW_SHOW_EVENT } from '@/lib/slideshow'
 import { type Box, topSections } from '@/lib/designBridge'
 
 /** 판 기본 화면 높이 — 기기 폭이 좁으면 휴대폰 */
@@ -237,6 +238,9 @@ export function measureBoard(doc: Document, viewport: number): BoardLayout {
       const current = sw?.params?.loop ? (sw.realIndex ?? 0) : (sw?.activeIndex ?? 0)
       section.slides = { count, current: Math.min(Math.max(0, current), count - 1) }
     }
+    // 스와이퍼가 아닌 슬라이드 (T-412, 올리바 메인 사진) — 장 [data-slide], 지금 장 .is-active
+    const own = main ? null : ownSlides(el)
+    if (own) section.slides = own
     sections.push(section)
   }
 
@@ -277,6 +281,17 @@ export function measureBoard(doc: Document, viewport: number): BoardLayout {
   }
 }
 
+function ownSlides(root: Element): { count: number; current: number } | null {
+  for (const box of Array.from(root.querySelectorAll('[data-style-slideshow]'))) {
+    if (box.matches('.swiper, .swiper-container')) continue
+    const slides = Array.from(box.querySelectorAll('[data-slide]'))
+    if (slides.length < 2) continue
+    const current = Math.max(0, slides.findIndex((s) => s.classList.contains('is-active')))
+    return { count: slides.length, current }
+  }
+  return null
+}
+
 /** 섹션의 슬라이드를 그 장으로 (0부터) — 바꿨으면 true */
 export function showSlide(doc: Document, sectionId: string, index: number): boolean {
   const id = sectionId.replace(/["\\]/g, '')
@@ -284,7 +299,13 @@ export function showSlide(doc: Document, sectionId: string, index: number): bool
   if (!root || !Number.isInteger(index) || index < 0) return false
   const container = Array.from(root.querySelectorAll('.swiper, .swiper-container')).find((s) => realSlides(s).length > 1)
   const sw = swiperOf(container ?? null)
-  if (!container || !sw) return false
+  if (!container || !sw) {
+    // 스와이퍼가 아닌 슬라이드 (T-412) — 템플릿이 장 바꾸기 소식을 듣는다
+    const own = ownSlides(root)
+    if (!own || index >= own.count) return false
+    doc.dispatchEvent(new CustomEvent(SLIDESHOW_SHOW_EVENT, { detail: { sectionId, index } }))
+    return true
+  }
   const count = realSlides(container).length
   if (index >= count) return false
   if (sw.params?.loop && sw.slideToLoop) sw.slideToLoop(index, 0)

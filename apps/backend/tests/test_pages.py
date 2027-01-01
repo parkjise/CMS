@@ -2211,6 +2211,65 @@ class TestSectionStyle:
             resp = await client.put(url, headers=auth_headers, json={"style": value})
             assert resp.status_code in (400, 422), value
 
+    async def test_slideshow_saved_and_checked(
+        self, client: AsyncClient, auth_headers: dict, pages_on: dict
+    ):
+        """슬라이드 설정 (T-412) — 비운 값은 템플릿 처음 값, 높이 0 은 화면 가득"""
+        page = (await _create(client, auth_headers, "about")).json()["data"]
+        sid = await _add_section(pages_on["id"], "about")
+        url = f"/api/v1/sections/{sid}/style"
+        sent = {
+            "pc": {"slideHeight": 0},
+            "mobile": {"slideHeight": 480},
+            "slideshow": {
+                "fx": "kenburns",
+                "speed": 900,
+                "auto": 6,
+                "pause": False,
+                "arrows": "side",
+                "pager": "bar",
+                "play": False,
+                "text": {"kind": "enter", "fx": "up"},
+                "textGap": 200,
+            },
+        }
+        resp = await client.put(url, headers=auth_headers, json={"style": sent})
+        assert resp.status_code == 200, resp.text
+        draft = (
+            await client.get(f"{_URL}/{page['id']}/draft", headers=auth_headers)
+        ).json()["data"]
+        got = draft["sections"][0]["style"]
+        assert got["pc"] == {"slideHeight": 0}
+        assert got["mobile"] == {"slideHeight": 480}
+        show = got["slideshow"]
+        assert show["fx"] == "kenburns" and show["textGap"] == 200
+        assert show["text"]["fx"] == "up"
+        assert "loop" not in show and "drag" not in show
+        # 빈 설정은 저장하지 않는다
+        resp = await client.put(
+            url, headers=auth_headers, json={"style": {"slideshow": {}}}
+        )
+        assert resp.status_code == 200
+        draft = (
+            await client.get(f"{_URL}/{page['id']}/draft", headers=auth_headers)
+        ).json()["data"]
+        assert draft["sections"][0]["style"] == {}
+        bad = [
+            {"pc": {"slideHeight": 100}},
+            {"pc": {"slideHeight": 1300}},
+            {"slideshow": {"fx": "cube"}},
+            {"slideshow": {"speed": 100}},
+            {"slideshow": {"auto": 16}},
+            {"slideshow": {"arrows": "top"}},
+            {"slideshow": {"pager": "thumbs"}},
+            {"slideshow": {"text": {"kind": "scroll", "sfx": "grow"}}},
+            {"slideshow": {"textGap": 900}},
+            {"slideshow": {"color": "red"}},
+        ]
+        for value in bad:
+            resp = await client.put(url, headers=auth_headers, json={"style": value})
+            assert resp.status_code in (400, 422), value
+
     async def test_field_hover_saved_and_checked(
         self, client: AsyncClient, auth_headers: dict, pages_on: dict
     ):
