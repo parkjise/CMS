@@ -13,6 +13,7 @@ import { codeSectionControls } from '@/lib/codeSectionControls'
 import { Fragment } from 'react'
 import { isPlaced, placeCss, readPlace } from '@/lib/placeBox'
 import { sectionStyleCss } from '@/lib/widgetStyle'
+import { savedStylesCss } from '@/lib/savedStyles'
 import { PlacedLayer } from '@/components/design/PlacedLayer'
 import { CommonBlock } from './shared/common/CommonBlock'
 import type { ResolvedSection } from './shared/contracts'
@@ -94,6 +95,7 @@ export async function CodeTemplateRenderer({
       })
     : null
   const overrideBody = preview ? '' : buildCssVarBody(site.template?.css_variables)
+  const savedCss = useSample ? '' : savedStylesCss(site.site_settings?.saved_styles)
 
   return (
     <div data-template={entry.manifest.key} data-template-version={entry.manifest.version}>
@@ -104,6 +106,8 @@ export async function CodeTemplateRenderer({
           __html: commonStyleCss(entry.manifest.key, commonStyleOf(entry.manifest)),
         }}
       />
+      {/* 저장한 스타일 (T-414) — 연결한 글 · 버튼이 따르는 사이트 전체 값 */}
+      {savedCss && <style data-saved-styles="" dangerouslySetInnerHTML={{ __html: savedCss }} />}
       {overrideBody && (
         <style
           dangerouslySetInnerHTML={{

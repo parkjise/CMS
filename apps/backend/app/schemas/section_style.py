@@ -44,6 +44,9 @@ AI 디자인 명령으로는 바꾸지 않는다 (2026-12-31 사용자 결정).
 (애니메이션과 같음).
 AI 디자인 명령으로는 바꾸지 않는다 (2026-12-31 사용자 결정).
 
+저장한 스타일 연결 (T-414, schemas/saved_styles)
+`text.{칸}.pc.color` · `bg` 에 "@c1"~"@c4", `preset` 에 글자 스타일 이름.
+
 요소 링크 (T-417, 스튜디오 기획 16.3-1)
 `link` = {칸 경로: {"kind": ..., 그 종류에 쓰는 값}} — 글 · 사진 · 버튼 전체를 누르면
 가는 곳. 종류 8가지: page(페이지 키) · anchor(이 페이지 섹션 id) · url(다른 사이트,
@@ -68,6 +71,8 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 _HEX = re.compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
 # 요소 색 (T-406) — 투명도까지 #RRGGBBAA
 _HEX_ALPHA = re.compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$")
+# 저장한 색 연결 (T-414, schemas/saved_styles)
+_SAVED_COLOR = re.compile(r"^@c[1-4]$")
 # 배경 사진 — http(s) 또는 사이트 안 경로, CSS url("") 을 깨는 글자 없이
 _IMAGE = re.compile(r"^(?:https?://|/)[^\s\"'()<>\\;{}]{1,499}$")
 
@@ -201,12 +206,18 @@ class TextPcStyle(DeviceBox):
     border: bool | None = None
     fit: Literal["cover", "contain"] | None = None
     ratioLock: bool | None = None
+    # 저장한 글자 스타일 연결 (T-414) — 크기 · 굵기 · 글꼴 · 줄 높이 ·
+    # 글자 사이 · 색을 따른다
+    preset: Literal["title", "heading", "body", "small"] | None = None
 
     @field_validator("color", "bg")
     @classmethod
     def _color(cls, value: str | None) -> str | None:
-        if value is not None and not _HEX_ALPHA.match(value):
-            raise ValueError("색은 #RRGGBB 또는 #RRGGBBAA 형식이어야 합니다.")
+        # 저장한 색 연결 (T-414) — "@c1" ~ "@c4"
+        if value is not None and not (
+            _HEX_ALPHA.match(value) or _SAVED_COLOR.match(value)
+        ):
+            raise ValueError("색은 #RRGGBB · #RRGGBBAA 또는 저장한 색이어야 합니다.")
         return value
 
 

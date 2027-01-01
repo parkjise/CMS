@@ -1,5 +1,7 @@
 """떠 있는 요소 위치 (T-379, 스튜디오 기획 5장 · 7장) — 초안 저장 · 버리기 · 공개.
 
+저장한 스타일 초안(T-414, services/saved_styles)도 여기서 같이 공개 · 버린다.
+
 퀵메뉴 · 떠 있는 버튼은 site_settings.floating_*, 팝업은 popups.layout_*.
 초안을 저장해도 공개 사이트는 그대로다 — [공개]를 눌러야 공개본으로 옮기고
 사이트 캐시를 비운다. 스튜디오 미리보기(초안 사이트)는 초안을 그린다.
@@ -19,7 +21,7 @@ from app.schemas.floating import (
     FloatingView,
     PopupLayout,
 )
-from app.services import code_layout, section_look, site_cache
+from app.services import code_layout, saved_styles, section_look, site_cache
 from app.services import popup as popup_service
 from app.services import site_settings as site_settings_service
 
@@ -57,8 +59,11 @@ def popup_layout(popup: Popup, draft: bool) -> PopupLayout | None:
 
 
 def _has_draft(setting: SiteSetting | None, popups: list[Popup]) -> bool:
-    return (setting is not None and setting.floating_draft is not None) or any(
-        p.layout_draft is not None for p in popups
+    # 저장한 스타일 초안(T-414)도 같은 [발행]으로 나간다
+    return (
+        (setting is not None and setting.floating_draft is not None)
+        or saved_styles.has_draft(setting)
+        or any(p.layout_draft is not None for p in popups)
     )
 
 
@@ -116,6 +121,7 @@ async def discard_draft(db: AsyncSession, tenant_id: UUID) -> FloatingView:
     setting = await site_settings_service.get_site_settings(db)
     if setting is not None:
         setting.floating_draft = None
+        saved_styles.discard_into(setting)
     for popup in await popup_service.list_popups(db, tenant_id):
         popup.layout_draft = None
     await db.commit()
@@ -131,6 +137,8 @@ async def publish(db: AsyncSession, tenant_id: UUID) -> bool:
         changed |= setting.floating_draft != setting.floating_layout
         setting.floating_layout = setting.floating_draft
         setting.floating_draft = None
+    if setting is not None:
+        changed |= saved_styles.publish_into(setting)
     for popup in await popup_service.list_popups(db, tenant_id):
         if popup.layout_draft is None:
             continue

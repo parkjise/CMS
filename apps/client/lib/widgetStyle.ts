@@ -9,6 +9,8 @@
  * 섹션 컴포넌트는 이 칸이 닿을 곳에 표시를 단다: 목록 `data-style-grid` · 카드 `data-style-card` ·
  * 사진+글 줄 `data-style-media-row` · 버튼 `data-style-button`(인라인 편집 버튼은 `data-editable="button"`).
  */
+import { type SavedColorId, type SavedTextId, SAVED_TEXT_IDS, isSavedColorLink } from '@cms/types'
+import { presetInherited, presetRules, savedColorVar, savedVar } from '@/lib/savedStyles'
 import { type FieldMove, moveCss } from '@/lib/fieldMove'
 import { animCss } from '@/lib/fieldAnim'
 import { hoverCss } from '@/lib/fieldHover'
@@ -90,6 +92,8 @@ export interface ElementPcStyle extends ElementBox {
   border?: boolean
   fit?: 'cover' | 'contain'
   ratioLock?: boolean
+  /** 저장한 글자 스타일 연결 (T-414) — lib/savedStyles.ts 의 CSS 값을 따른다 */
+  preset?: SavedTextId
 }
 export interface TextStyleEntry {
   pc?: ElementPcStyle
@@ -200,9 +204,15 @@ function textCss(sectionId: string, text: unknown): string {
     const pc = raw.pc ?? {}
     const own: string[] = []
     const inherited: string[] = []
+    // 저장한 글자 스타일 (T-414) — 먼저 두어 이 칸 값이 있으면 그 값이 이긴다
+    const preset = oneOf(pc.preset, SAVED_TEXT_IDS)
+    if (preset) {
+      own.push(...presetRules(preset))
+      inherited.push(...presetInherited(preset))
+    }
     const font = typeof pc.font === 'string' ? TEXT_FONTS[pc.font] : undefined
     if (font) inherited.push(`font-family:${font} !important`)
-    const c = colorA(pc.color)
+    const c = elementColor(pc.color)
     if (c) inherited.push(`color:${c} !important`, `-webkit-text-fill-color:${c} !important`)
     const size = num(pc.size, 10, 120)
     if (size !== null) own.push(`font-size:${size}px !important`)
@@ -219,7 +229,7 @@ function textCss(sectionId: string, text: unknown): string {
     if (align) own.push(`text-align:${align} !important`)
     const opacity = num(pc.opacity, 0, 100)
     if (opacity !== null) own.push(`opacity:${opacity / 100} !important`)
-    const bg = colorA(pc.bg)
+    const bg = elementColor(pc.bg)
     if (bg) own.push(`background-color:${bg} !important`)
     const radius = num(pc.radius, 0, 200)
     if (radius !== null) own.push(`border-radius:${radius}px !important`)
@@ -236,6 +246,7 @@ function textCss(sectionId: string, text: unknown): string {
     if (inherited.length) pcRules.push(`${sel},${sel} *{${inherited.join(';')}}`)
     const small = mobileTextSize(raw)
     const phone: string[] = []
+    if (preset) phone.push(`font-size:var(${savedVar(preset, 'msize')}) !important`)
     if (small !== null && num(small, 10, 120) !== null) phone.push(`font-size:${small}px !important`)
     phone.push(...boxRules(raw.mobile, lock))
     if (phone.length) mobileRules.push(`${sel}{${phone.join(';')}}`)
@@ -248,6 +259,9 @@ const num = (v: unknown, min: number, max: number): number | null =>
   typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? v : null
 const color = (v: unknown): string | null => (typeof v === 'string' && HEX.test(v) ? v : null)
 const colorA = (v: unknown): string | null => (typeof v === 'string' && HEX_ALPHA.test(v) ? v : null)
+/** 요소 색 — #RRGGBB(AA) 또는 저장한 색 연결 "@c1"~"@c4" (T-414) */
+const elementColor = (v: unknown): string | null =>
+  isSavedColorLink(v) ? `var(${savedColorVar(v.slice(1) as SavedColorId)})` : colorA(v)
 const oneOf = <T extends string>(v: unknown, values: readonly T[]): T | null =>
   typeof v === 'string' && (values as readonly string[]).includes(v) ? (v as T) : null
 

@@ -1,6 +1,7 @@
 import type { SectionStyle } from '@/lib/widgetStyle'
 import type {
   FloatingLayout,
+  SavedStyles,
   PopupLayout,
   PublicBoard,
   PublicFieldGroup,
@@ -129,6 +130,8 @@ export type PublicSiteSettings = Pick<SiteInfoFields, LegacySiteField> &
     hidden_fields?: PublicFieldGroup[]
     /** 떠 있는 요소 위치 (T-379) — 없으면 템플릿 기본 자리, 미리보기는 초안 */
     floating_layout?: FloatingLayout | null
+    /** 저장한 스타일 (T-414) — 비면 아직 안 만듦, 미리보기는 초안 */
+    saved_styles?: SavedStyles | null
   }
 
 /**

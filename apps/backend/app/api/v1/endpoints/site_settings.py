@@ -18,6 +18,7 @@ from app.schemas.popup import (
     PopupResponse,
     PopupUpdate,
 )
+from app.schemas.saved_styles import SavedStylesUpdate, SavedStylesView
 from app.schemas.site import (
     MenuResponse,
     MenuTreeUpdate,
@@ -33,6 +34,7 @@ from app.schemas.site import (
 from app.schemas.site_locale import SiteLocalesUpdate, SiteLocalesView
 from app.services import floating as floating_service
 from app.services import popup as popup_service
+from app.services import saved_styles as saved_styles_service
 from app.services import site_locale
 from app.services import site_policy as policy_service
 from app.services import site_settings as site_settings_service
@@ -373,3 +375,31 @@ async def publish_floating(
     await team_service.ensure_can_publish(db, current_user)
     changed = await floating_service.publish(db, tenant_id)
     return ApiResponse.ok(FloatingPublishResponse(changed=changed))
+
+
+# ── 저장한 스타일 (T-414, 스튜디오 기획 16.3) ──────────────────────────────
+# 발행 · 버리기는 떠 있는 요소와 같이 (/floating/publish · /floating/draft)
+
+
+@router.get("/saved-styles", response_model=ApiResponse[SavedStylesView])
+async def get_saved_styles(
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """스튜디오가 그릴 값(초안 우선) · 공개본 · 쓰는 곳 수.
+
+    아직 안 만들었으면 styles 가 null.
+    """
+    return ApiResponse.ok(await saved_styles_service.get_view(db, tenant_id))
+
+
+@router.put("/saved-styles", response_model=ApiResponse[SavedStylesView])
+async def save_saved_styles(
+    body: SavedStylesUpdate,
+    db: AsyncSession = Depends(get_db_with_rls),
+    current_user: User = Depends(get_current_user),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """고친 값을 초안으로 — [발행] 전까지 홈페이지는 그대로."""
+    return ApiResponse.ok(await saved_styles_service.save_draft(db, tenant_id, body))
