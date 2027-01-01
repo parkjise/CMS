@@ -67,6 +67,7 @@ from app.services import domain as domain_service
 from app.services import floating as floating_service
 from app.services import page as page_service
 from app.services import popup as popup_service
+from app.services import saved_styles as saved_styles_service
 from app.services import seo as seo_service
 from app.services import site_policy as policy_service
 from app.services import site_settings as site_settings_service
@@ -148,6 +149,7 @@ async def _public_site_settings(
             "menu_tree": tree,
             "menu_hidden": hidden,
             "floating_layout": floating_service.site_layout(setting, draft),
+            "saved_styles": saved_styles_service.site_styles(setting, draft),
         }
     )
 

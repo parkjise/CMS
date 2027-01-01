@@ -68,6 +68,11 @@ class SiteSetting(Base, TimestampMixin):
     # 비어 있으면 템플릿 기본 자리 (schemas/floating.FloatingLayout 모양)
     floating_layout: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     floating_draft: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    # 저장한 스타일 (T-414, 스튜디오 기획 16.3) — 색 4 · 글자 스타일 4,
+    # 공개본 · 발행 전 초안.
+    # 비어 있으면 아직 안 만듦 (schemas/saved_styles.SavedStyles 모양)
+    saved_styles: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    saved_styles_draft: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     # 이용약관 · 개인정보처리방침 (T-200) — 비어 있으면 기본 문안을 그때그때 만든다
     terms_body: Mapped[str | None] = mapped_column(Text, nullable=True)
     privacy_body: Mapped[str | None] = mapped_column(Text, nullable=True)
