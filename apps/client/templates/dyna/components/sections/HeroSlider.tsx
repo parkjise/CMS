@@ -239,7 +239,7 @@ export function HeroSlider({ section, editable }: CodeSectionProps) {
       aria-label="메인 비주얼"
       data-slide-changed={changed ? '' : undefined}
     >
-      <div className="hero-slider__viewport swiper" ref={viewportRef} data-style-slideshow="fx speed auto pause drag loop arrows pager play text height" data-slide-base={JSON.stringify(DEFAULTS)}>
+      <div className="hero-slider__viewport swiper" ref={viewportRef} data-style-slideshow="fx speed auto pause drag loop arrows pager play text height" data-slide-base={JSON.stringify(DEFAULTS)} data-slide-list="slides">
         <HeroTrack section={section} slides={slides} at={visibleAt} />
 
         <div className="hero-slider__layout">

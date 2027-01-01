@@ -24,12 +24,15 @@ import {
 import { useDesignStore } from '@/stores/designStore'
 import type { SlideshowInfo } from '@/hooks/useSlideshowInfo'
 import { AnimDialog } from './AnimSec'
+import { SlideList } from './SlideList'
 import { NumIn, Seg } from './ElementDesignPanel'
 import { I } from './elementIcons'
 import { Sec, Tog } from './elementPanelParts'
 import type { StyleChange } from './TextStyleControls'
 
 interface Props {
+  /** 장 목록(T-412c)이 저장할 페이지 — 없으면 장 목록을 그리지 않는다 */
+  pageId?: string
   section: DraftSection
   style: SectionStyle
   onChange: StyleChange
@@ -43,7 +46,7 @@ const FXS = Object.keys(FX_LABEL) as SlideshowFx[]
  * 슬라이드 설정 (T-412b, 기획 16.4) — 메인 비주얼처럼 장이 여러 개인 섹션의 디자인 칸.
  * 템플릿이 연 값만 보이고, 값은 고객 값이 없으면 템플릿 처음 값. 높이만 기기마다.
  */
-export function SlideshowSec({ section, style, onChange, info }: Props) {
+export function SlideshowSec({ pageId, section, style, onChange, info }: Props) {
   const device = useDesignStore((s) => s.device)
   const [textOpen, setTextOpen] = useState(false)
   const own = slideshowOf(style)
@@ -66,6 +69,7 @@ export function SlideshowSec({ section, style, onChange, info }: Props) {
       className="fg-panel overflow-hidden rounded-md border border-slate-200"
       data-testid="slideshow-design"
     >
+      {pageId && info.list && <SlideList pageId={pageId} section={section} field={info.list} />}
       {(has('fx') || has('speed') || has('auto') || has('pause') || has('drag') || has('loop')) && (
         <Sec title="슬라이드 넘기기">
           {has('fx') && (

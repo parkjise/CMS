@@ -16,7 +16,7 @@ export interface BoardSectionBox {
   box: BoardBox
   slides?: { count: number; current: number }
   /** 슬라이드 설정 (T-412b) — 고칠 수 있는 값 · 템플릿 처음 값 */
-  slideshow?: { show: SlideshowKey[]; base: Slideshow }
+  slideshow?: { show: SlideshowKey[]; base: Slideshow; list?: string }
 }
 
 export interface BoardFieldBox {

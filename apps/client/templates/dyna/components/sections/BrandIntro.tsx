@@ -130,7 +130,7 @@ const Gallery = memo(function Gallery({ section, editable, images, at }: Gallery
     <div className="brand-intro__gallery">
       <div
         className="brand-intro__gallery-viewport swiper"
-        data-style-slideshow="speed auto pause drag loop" data-slide-base={JSON.stringify(DEFAULTS)}
+        data-style-slideshow="speed auto pause drag loop" data-slide-base={JSON.stringify(DEFAULTS)} data-slide-list="gallery"
         role="region"
         aria-label="브랜드 이미지 갤러리"
         ref={viewportRef}

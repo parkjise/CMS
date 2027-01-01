@@ -94,14 +94,19 @@ export function readSlideshow(raw: unknown): Slideshow {
 }
 
 /** 판이 보낸 섹션 슬라이드 표시 → 고칠 수 있는 값 · 처음 값 */
-export function parseSlideshowInfo(raw: unknown): { show: SlideshowKey[]; base: Slideshow } | null {
+export function parseSlideshowInfo(
+  raw: unknown
+): { show: SlideshowKey[]; base: Slideshow; list?: string } | null {
   if (!raw || typeof raw !== 'object') return null
   const r = raw as Record<string, unknown>
   const show = Array.isArray(r.show)
     ? SLIDESHOW_KEYS.filter((k) => (r.show as unknown[]).includes(k))
     : []
   if (!show.length) return null
-  return { show, base: readSlideshow(r.base) }
+  const out: { show: SlideshowKey[]; base: Slideshow; list?: string } = { show, base: readSlideshow(r.base) }
+  // 장 목록 칸 이름 (T-412c)
+  if (typeof r.list === 'string' && /^[a-z_]{1,40}$/.test(r.list)) out.list = r.list
+  return out
 }
 
 export const slideshowOf = (style: SectionStyle | undefined): Slideshow =>

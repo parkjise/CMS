@@ -155,7 +155,7 @@ export interface BoardSection {
   box: Box
   slides?: { count: number; current: number }
   /** 슬라이드 설정 (T-412b) — 고칠 수 있는 값 · 템플릿 처음 값 (스튜디오 창이 보여 준다) */
-  slideshow?: { show: string[]; base: Record<string, unknown> }
+  slideshow?: { show: string[]; base: Record<string, unknown>; list?: string }
 }
 
 export interface BoardLayout {
@@ -297,7 +297,10 @@ function slideshowInfo(root: Element): BoardSection['slideshow'] | null {
   } catch {
     base = {}
   }
-  return show.length ? { show, base } : null
+  // 장 목록 칸 (T-412c) — 스튜디오 장 목록이 고친다
+  const list = boxEl.getAttribute('data-slide-list') ?? ''
+  if (!show.length) return null
+  return /^[a-z_]{1,40}$/.test(list) ? { show, base, list } : { show, base }
 }
 
 function ownSlides(root: Element): { count: number; current: number } | null {

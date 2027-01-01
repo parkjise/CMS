@@ -136,7 +136,7 @@ export function StyleControls({ pageId, section, renderer = 'theme' }: StyleCont
       {moveField && <MoveControls section={section} field={moveField} style={style} onChange={changeStyle} />}
       {placed && <PlaceControls section={section} style={style} onChange={changeStyle} />}
       <LayoutIcons style={style} onChange={changeStyle} />
-      {slideshow && <SlideshowSec section={section} style={style} onChange={changeStyle} info={slideshow} />}
+      {slideshow && <SlideshowSec pageId={pageId} section={section} style={style} onChange={changeStyle} info={slideshow} />}
       {/* 섹션 전체 애니메이션 (T-409b) — 저장은 style.anim["*"] */}
       <div className="fg-panel overflow-hidden rounded-md border border-slate-200">
         <AnimSec

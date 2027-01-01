@@ -4,6 +4,8 @@ import { useDesignStore } from '@/stores/designStore'
 export interface SlideshowInfo {
   show: SlideshowKey[]
   base: Slideshow
+  /** 장 목록 칸 (T-412c) — slides · hero_photos · gallery */
+  list?: string
 }
 
 /** 판이 보낸 그 섹션 슬라이드 표시 — 지금 기기 판을 먼저, 없으면 다른 기기 판 */
