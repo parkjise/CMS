@@ -31,7 +31,7 @@ import { menuLinks, type MenuLink } from '@/lib/menuTree'
 import { boardPageKey } from '@/lib/publicPosts'
 import { olivaManifest } from './manifest'
 import { olivaLooks } from './looks'
-import { headerDesign } from '../shared/headerDesign'
+import { footerDesign, headerDesign } from '../shared/headerDesign'
 import { chromeLook } from '../shared/looks'
 import { Header, type OlivaNavLink } from './components/Header'
 import { Footer } from './components/Footer'
@@ -326,6 +326,8 @@ export default function OlivaTemplate({
 
   // 헤더 디자인 (T-413a) — 숨길 페이지 · 안내 띠 · CSS (겹치기는 못 한다 — shared/headerStyle)
   const headerLook = chromeLook(olivaLooks, 'header', site.site_settings?.floating_layout)
+  // 푸터 · 떠 있는 버튼 묶음 디자인 (T-413b)
+  const footer = footerDesign(site.site_settings?.floating_layout, 'oliva')
   const header = headerDesign(site.site_settings?.floating_layout, 'oliva', {
     pageKey,
     bar: headerLook === 'bar',
@@ -425,7 +427,9 @@ export default function OlivaTemplate({
         />
       </main>
 
+      {footer.css}
       <Footer
+        styleAttrs={footer.attrs}
         sns={snsShown(site.sns_settings).footer ? site.sns_settings : null}
         brandName={siteInfo.brand_name}
         tagline={siteInfo.tagline}

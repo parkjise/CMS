@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { FloatingLayout, HeaderStyle } from '@cms/types'
 import HeaderNotice from './HeaderNotice'
+import { dockCss, footerCss, footerSupports, readDockStyle, readFooterStyle } from './footerStyle'
 import {
   headerCss,
   headerHidden,
@@ -48,5 +49,24 @@ export function headerDesign(
     notice:
       text && !hidden ? <HeaderNotice notice={text} href={noticeHref(text.href, toPage)} /> : null,
     attrs: { 'data-header-style': '', 'data-header-supports': headerSupports(tpl) },
+  }
+}
+
+export interface FooterDesign {
+  /** 푸터 · 떠 있는 버튼 묶음 <style> — 없으면 null */
+  css: ReactNode
+  /** 푸터 뿌리에 다는 표시 */
+  attrs: Record<string, string>
+}
+
+/** 푸터 · 떠 있는 버튼 묶음 디자인 (T-413b) — 템플릿이 한 번 부른다 */
+export function footerDesign(
+  layout: FloatingLayout | null | undefined,
+  tpl: HeaderTemplate
+): FooterDesign {
+  const css = footerCss(readFooterStyle(layout), tpl) + dockCss(readDockStyle(layout), tpl)
+  return {
+    css: css ? <style data-footer-css="">{css}</style> : null,
+    attrs: { 'data-footer-style': '', 'data-footer-supports': footerSupports(tpl) },
   }
 }

@@ -267,6 +267,49 @@ class HeaderStyle(BaseModel):
         return list(dict.fromkeys(value))
 
 
+FooterPart = Literal["terms", "company", "contact", "sns", "copyright"]
+DOCK_GAP_MAX = 40
+
+
+class FooterShow(BaseModel):
+    """푸터에 보일 것 (T-413b) — 비우면 보인다."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    terms: bool | None = None
+    company: bool | None = None
+    contact: bool | None = None
+    sns: bool | None = None
+    copyright: bool | None = None
+
+
+class FooterStyle(BaseModel):
+    """푸터 디자인 (T-413b, 스튜디오 기획 16.6) — 모양(여러 칸 · 한 줄)은 모양 이름
+    `chrome.footer` 그대로. 사이트 공통, 템플릿을 바꿔도 남는다."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    bg: str | None = None
+    color: str | None = None
+    show: FooterShow | None = None
+
+    @field_validator("bg", "color")
+    @classmethod
+    def _colors(cls, value: str | None) -> str | None:
+        return _color(value)
+
+
+class DockStyle(BaseModel):
+    """떠 있는 버튼 묶음 (T-413b) — 쪽은 지금 자리(`items.*.pc.x_edge`)로 정한다."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # 버튼 사이 간격
+    gap: int | None = Field(None, ge=0, le=DOCK_GAP_MAX)
+    # 휴대폰에서 아래 막대로 — 비우면 템플릿 처음 값
+    mobileBar: bool | None = None
+
+
 class FloatingLayout(BaseModel):
     """사이트 공통 — 페이지마다 다르게 하지 않는다 (기획 5.1 6번)."""
 
@@ -283,6 +326,9 @@ class FloatingLayout(BaseModel):
     chrome: ChromeLooks | None = None
     # 헤더 디자인 (T-413a) — 템플릿을 바꿔도 남는다
     header: HeaderStyle | None = None
+    # 푸터 · 떠 있는 버튼 묶음 디자인 (T-413b) — 템플릿을 바꿔도 남는다
+    footer: FooterStyle | None = None
+    dock: DockStyle | None = None
 
     @field_validator("consult_link")
     @classmethod

@@ -33,7 +33,7 @@ import { hasWeeklyHours } from '@/lib/siteHours'
 import { lumaManifest } from './manifest'
 import { Header, type LumaNavLink } from './components/Header'
 import { Footer } from './components/Footer'
-import { headerDesign } from '../shared/headerDesign'
+import { footerDesign, headerDesign } from '../shared/headerDesign'
 import { chromeLook } from '../shared/looks'
 import { lumaLooks } from './looks'
 import { siteHoursRows } from '../shared/siteHoursRows'
@@ -349,6 +349,8 @@ export default function LumaTemplate({
   // 위 안내 띠는 헤더 높이에 들어가 본문 여백(--header-h)도 같이 늘린다 — 띠에 쓸 글이 있을 때만
   const withBar = headerLook === 'bar' && Boolean(firstHours || siteInfo.phone)
   // 헤더 디자인 (T-413a) — 숨길 페이지 · 안내 띠 · CSS. 안내 띠도 헤더 높이에 들어간다
+  // 푸터 · 떠 있는 버튼 묶음 디자인 (T-413b)
+  const footer = footerDesign(site.site_settings?.floating_layout, 'luma')
   const header = headerDesign(site.site_settings?.floating_layout, 'luma', {
     pageKey,
     visual: onHome,
@@ -454,7 +456,9 @@ export default function LumaTemplate({
         />
       </main>
 
+      {footer.css}
       <Footer
+        styleAttrs={footer.attrs}
         look={chromeLook(lumaLooks, 'footer', site.site_settings?.floating_layout)}
         info={siteInfo}
         sns={snsShow.footer ? sns : null}
