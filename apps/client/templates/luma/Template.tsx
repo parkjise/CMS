@@ -33,6 +33,7 @@ import { hasWeeklyHours } from '@/lib/siteHours'
 import { lumaManifest } from './manifest'
 import { Header, type LumaNavLink } from './components/Header'
 import { Footer } from './components/Footer'
+import { headerDesign } from '../shared/headerDesign'
 import { chromeLook } from '../shared/looks'
 import { lumaLooks } from './looks'
 import { siteHoursRows } from '../shared/siteHoursRows'
@@ -347,29 +348,42 @@ export default function LumaTemplate({
   const firstHours = siteHoursRows(siteInfo)[0]
   // 위 안내 띠는 헤더 높이에 들어가 본문 여백(--header-h)도 같이 늘린다 — 띠에 쓸 글이 있을 때만
   const withBar = headerLook === 'bar' && Boolean(firstHours || siteInfo.phone)
-  const rootClass = [onHome ? '' : 'luma-sub-page', withBar ? 'luma-has-header-bar' : ''].filter(Boolean).join(' ')
+  // 헤더 디자인 (T-413a) — 숨길 페이지 · 안내 띠 · CSS. 안내 띠도 헤더 높이에 들어간다
+  const header = headerDesign(site.site_settings?.floating_layout, 'luma', {
+    pageKey,
+    visual: onHome,
+    bar: withBar,
+    toPage: (key) => (pageKeys.has(key) ? hrefFor(key) : undefined),
+  })
+  const withStrip = !header.hidden && (withBar || Boolean(header.notice))
+  const rootClass = [onHome ? '' : 'luma-sub-page', withStrip ? 'luma-has-header-bar' : ''].filter(Boolean).join(' ')
 
   return (
-    <div className={rootClass || undefined}>
+    <div className={rootClass || undefined} data-luma-root="">
+      {header.css}
       <DeferredStylesheets hrefs={FONT_URLS} />
 
       <a className="skip-link" href="#main">
         본문 바로가기
       </a>
-      <Header
-        brandName={siteInfo.brand_name}
-        brandSub={siteInfo.brand_sub ?? ''}
-        logoUrl={siteInfo.logo_url || undefined}
-        homeHref={home}
-        menu={menu}
-        reservationHref={bookingHref}
-        loginHref={memberEnabled(site) ? `${siteBase}/member/login` : undefined}
-        phone={siteInfo.phone}
-        currentHref={currentHref}
-        overlay={onHome && !member && !policy && !board && !locked}
-        look={withBar || headerLook !== 'bar' ? headerLook : 'basic'}
-        barText={firstHours ? `${firstHours.days} ${firstHours.time}` : undefined}
-      />
+      {!header.hidden && (
+        <Header
+          brandName={siteInfo.brand_name}
+          brandSub={siteInfo.brand_sub ?? ''}
+          logoUrl={siteInfo.logo_url || undefined}
+          homeHref={home}
+          menu={menu}
+          reservationHref={bookingHref}
+          loginHref={memberEnabled(site) ? `${siteBase}/member/login` : undefined}
+          phone={siteInfo.phone}
+          currentHref={currentHref}
+          overlay={onHome && !member && !policy && !board && !locked && header.style?.place !== 'above'}
+          look={withBar || headerLook !== 'bar' ? headerLook : 'basic'}
+          barText={firstHours ? `${firstHours.days} ${firstHours.time}` : undefined}
+          notice={header.notice}
+          styleAttrs={header.attrs}
+        />
+      )}
 
       <main className={`luma-main${onHome ? '' : ' luma-main--sub'}`} id="main" tabIndex={-1}>
         {location && <SubLocation homeHref={home} primary={location.primary} secondary={location.secondary} />}

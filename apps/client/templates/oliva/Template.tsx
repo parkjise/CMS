@@ -31,6 +31,7 @@ import { menuLinks, type MenuLink } from '@/lib/menuTree'
 import { boardPageKey } from '@/lib/publicPosts'
 import { olivaManifest } from './manifest'
 import { olivaLooks } from './looks'
+import { headerDesign } from '../shared/headerDesign'
 import { chromeLook } from '../shared/looks'
 import { Header, type OlivaNavLink } from './components/Header'
 import { Footer } from './components/Footer'
@@ -323,6 +324,14 @@ export default function OlivaTemplate({
     />
   )
 
+  // 헤더 디자인 (T-413a) — 숨길 페이지 · 안내 띠 · CSS (겹치기는 못 한다 — shared/headerStyle)
+  const headerLook = chromeLook(olivaLooks, 'header', site.site_settings?.floating_layout)
+  const header = headerDesign(site.site_settings?.floating_layout, 'oliva', {
+    pageKey,
+    bar: headerLook === 'bar',
+    toPage: (key) => (pageKeys.has(key) ? hrefFor(key) : undefined),
+  })
+
   return (
     <>
       <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -331,17 +340,22 @@ export default function OlivaTemplate({
       <a className="skip-link" href="#main">
         본문 바로가기
       </a>
-      <Header
-        brandName={siteInfo.brand_name}
-        brandSub={siteInfo.brand_sub ?? ''}
-        homeHref={hrefFor('home')}
-        menu={menu}
-        reservationHref={reservationHref}
-        currentHref={hrefFor(pageKey)}
-        hours={hoursSummary || siteInfo.hours_note}
-        phone={siteInfo.phone}
-        look={chromeLook(olivaLooks, 'header', site.site_settings?.floating_layout)}
-      />
+      {header.css}
+      {!header.hidden && (
+        <Header
+          brandName={siteInfo.brand_name}
+          brandSub={siteInfo.brand_sub ?? ''}
+          homeHref={hrefFor('home')}
+          menu={menu}
+          reservationHref={reservationHref}
+          currentHref={hrefFor(pageKey)}
+          hours={hoursSummary || siteInfo.hours_note}
+          phone={siteInfo.phone}
+          look={headerLook}
+          notice={header.notice}
+          styleAttrs={header.attrs}
+        />
+      )}
 
       <main className={`oliva-main${pageKey === 'home' ? '' : ' oliva-main--sub'}`} id="main" tabIndex={-1}>
         {/* 디자인 탭 값 (T-274) — 섹션을 감싸지 않는 템플릿이라 본문 맨 앞에 모아 둔다 */}

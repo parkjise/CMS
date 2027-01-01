@@ -1,5 +1,6 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import MemberAccountLinks from '@/components/member/MemberAccountLinks'
 import { useIsMember } from '@/lib/memberStore'
@@ -79,6 +80,10 @@ interface Props {
   allMenu: AllMenuInfo
   /** 모양 (T-387b) — bar: 위 안내 띠(영업시간 · 전화) · full: 가장자리까지 꽉 찬 띠 */
   look?: string
+  /** 위 안내 띠 (T-413a) — 있으면 헤더 모양 '위 안내 띠'의 영업시간 띠 대신 */
+  notice?: ReactNode
+  /** 헤더 디자인 표시 (T-413a, shared/headerStyle) */
+  styleAttrs?: Record<string, string>
 }
 
 const COLLAPSED = 'header--collapsed'
@@ -116,6 +121,8 @@ export function Header({
   memberEnabled = true,
   allMenu,
   look = 'basic',
+  notice,
+  styleAttrs,
 }: Props) {
   const [scrolled, setScrolled] = useState(false)
   const [open, setOpen] = useState(false)
@@ -190,7 +197,8 @@ export function Header({
         본문 바로가기
       </a>
 
-      {look === 'bar' && (firstHours || allMenu.phone) && (
+      {notice}
+      {!notice && look === 'bar' && (firstHours || allMenu.phone) && (
         // 위 안내 띠 (T-387b) — 스크롤하면 올라가고 메뉴 띠만 붙는다. 휴대폰은 전화만 (없으면 영업시간)
         <div className={`header-bar${allMenu.phone ? '' : ' header-bar--hours-only'}`}>
           <div className="page-container header-bar__inner">
@@ -212,6 +220,7 @@ export function Header({
         className={`header${lookMod}${scrolled ? ' header--scrolled' : ''}${collapsed ? ` ${COLLAPSED}` : ''}`}
         id="header"
         ref={headerRef}
+        {...styleAttrs}
       >
         <div className="header__inner" ref={innerRef}>
           <h1 className="header__logo">

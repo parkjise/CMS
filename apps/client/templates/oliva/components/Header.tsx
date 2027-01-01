@@ -1,5 +1,6 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { ArrowIcon } from './ArrowIcon'
@@ -24,6 +25,10 @@ interface HeaderProps {
   phone?: string
   /** 헤더 모양 (T-387a) — basic 기본 · center 가운데 로고 · bar 위 안내 띠 (shared/looks chromeLook) */
   look?: string
+  /** 위 안내 띠 (T-413a) — 있으면 모양 '위 안내 띠'의 영업시간 띠 대신 */
+  notice?: ReactNode
+  /** 헤더 디자인 표시 (T-413a, shared/headerStyle) */
+  styleAttrs?: Record<string, string>
 }
 
 /**
@@ -40,6 +45,8 @@ export function Header({
   hours,
   phone,
   look = 'basic',
+  notice,
+  styleAttrs,
 }: HeaderProps) {
   const [scrolled, setScrolled] = useState(false)
   const [open, setOpen] = useState(false)
@@ -72,8 +79,11 @@ export function Header({
     link.newWindow ? { target: '_blank', rel: 'noopener noreferrer' } : {}
 
   return (
-    <header className={`oliva-header${look !== 'basic' ? ` oliva-header--look-${look}` : ''}${scrolled ? ' is-scrolled' : ''}`}>
-      {look === 'bar' && (
+    <header className={`oliva-header${look !== 'basic' ? ` oliva-header--look-${look}` : ''}${scrolled ? ' is-scrolled' : ''}`}
+      {...styleAttrs}
+    >
+      {notice}
+      {!notice && look === 'bar' && (
         // 휴대폰은 전화만 — 전화가 없으면 영업시간을 남긴다
         <div className={`oliva-header__bar${phone ? '' : ' oliva-header__bar--hours-only'}`}>
           {hours && <span className="oliva-header__bar-hours">{hours}</span>}

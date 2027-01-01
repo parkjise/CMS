@@ -251,7 +251,12 @@ class TestTemplateSwitch:
         self, client: AsyncClient, auth_headers, two_code_templates
     ):
         await _apply(client, auth_headers, two_code_templates["a"], "keep")
-        body = {"layout": {"chrome": {"header": "center", "footer": "simple"}}}
+        body = {
+            "layout": {
+                "chrome": {"header": "center", "footer": "simple"},
+                "header": {"bg": "#123456", "hiddenPages": ["about"]},
+            }
+        }
         resp = await client.put(FLOATING, json=body, headers=auth_headers)
         assert resp.status_code == 200, resp.text
         assert (
@@ -261,6 +266,9 @@ class TestTemplateSwitch:
         await _apply_keep(client, auth_headers, two_code_templates["b"], False)
         view = (await client.get(FLOATING, headers=auth_headers)).json()["data"]
         assert view["layout"]["chrome"] is None
+        # 헤더 디자인(T-413a)은 사이트에 남는다
+        assert view["layout"]["header"]["bg"] == "#123456"
+        assert view["layout"]["header"]["hiddenPages"] == ["about"]
 
         resp = await client.post("/api/v1/templates/rollback", headers=auth_headers)
         assert resp.status_code == 200, resp.text

@@ -59,6 +59,47 @@ export interface FloatingLayout {
   quick_menu?: QuickMenuConfig | null
   /** 헤더 · 푸터 모양 (T-387) — 없으면 템플릿 기본 모양, 템플릿을 바꾸면 지워진다 */
   chrome?: ChromeLooks | null
+  /** 헤더 디자인 (T-413a) — 비운 칸은 템플릿 처음 값, 템플릿을 바꿔도 남는다 */
+  header?: HeaderStyle | null
+}
+
+/** 헤더 위 안내 띠 — 글이 비면 띠 없음 */
+export interface HeaderNotice {
+  text: string
+  bg?: string | null
+  color?: string | null
+  /** page:{주소} · https:// · 사이트 안 주소 */
+  href?: string | null
+}
+
+/** 헤더 디자인 (T-413a, 스튜디오 기획 16.6) — 사이트 공통 */
+export interface HeaderStyle {
+  /** 메인 비주얼과 겹치기 · 위로 넣기 */
+  place?: 'overlap' | 'above' | null
+  /** 스크롤해도 따라오기 */
+  sticky?: boolean | null
+  scrolledBg?: string | null
+  scrolledShadow?: boolean | null
+  /** 둥근 띠 · 가장자리까지 · 안쪽 폭 */
+  shape?: 'pill' | 'full' | 'inner' | null
+  height?: number | null
+  mobileHeight?: number | null
+  /** 바깥 여백 (위 · 양옆) */
+  margin?: number | null
+  bg?: string | null
+  color?: string | null
+  menuColor?: string | null
+  /** 아래 선 */
+  line?: boolean | null
+  shadow?: 'none' | 'sm' | 'md' | null
+  logoHeight?: number | null
+  menuAlign?: 'left' | 'center' | 'right' | null
+  notice?: HeaderNotice | null
+  /** 휴대폰 메뉴 — 옆에서 · 위에서 · 전체 화면 */
+  mobileMenu?: 'side' | 'top' | 'full' | null
+  anim?: 'none' | 'fade' | 'down' | null
+  /** 헤더를 숨길 페이지 주소 */
+  hiddenPages?: string[]
 }
 
 export interface ChromeLooks {
