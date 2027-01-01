@@ -17,7 +17,7 @@ import {
 } from '../shared/contracts'
 import { dynaManifest } from './manifest'
 import { Footer } from './components/Footer'
-import { headerDesign } from '../shared/headerDesign'
+import { footerDesign, headerDesign } from '../shared/headerDesign'
 import { chromeLook } from '../shared/looks'
 import { dynaLooks } from './looks'
 import { Header, type AllMenuInfo, type HeaderLink } from './components/Header'
@@ -463,6 +463,8 @@ export default function DynaTemplate({
   }
 
   // 헤더 디자인 (T-413a) — 숨길 페이지 · 안내 띠 · CSS
+  // 푸터 · 떠 있는 버튼 묶음 디자인 (T-413b)
+  const footer = footerDesign(site.site_settings?.floating_layout, 'dyna')
   const header = headerDesign(site.site_settings?.floating_layout, 'dyna', {
     pageKey,
     toPage: (key) => (pageKeys.has(key) ? hrefFor(key) : undefined),
@@ -600,7 +602,9 @@ export default function DynaTemplate({
         />
       </main>
 
+      {footer.css}
       <Footer
+        styleAttrs={footer.attrs}
         look={chromeLook(dynaLooks, 'footer', site.site_settings?.floating_layout)}
         contact={contactKey ? { href: hrefFor(contactKey), title: '온라인 문의' } : undefined}
         info={{

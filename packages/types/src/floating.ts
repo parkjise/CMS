@@ -61,6 +61,27 @@ export interface FloatingLayout {
   chrome?: ChromeLooks | null
   /** 헤더 디자인 (T-413a) — 비운 칸은 템플릿 처음 값, 템플릿을 바꿔도 남는다 */
   header?: HeaderStyle | null
+  /** 푸터 디자인 (T-413b) — 모양(여러 칸 · 한 줄)은 chrome.footer */
+  footer?: FooterStyle | null
+  /** 떠 있는 버튼 묶음 (T-413b) — 쪽은 items 자리로 */
+  dock?: DockStyle | null
+}
+
+export type FooterPart = 'terms' | 'company' | 'contact' | 'sns' | 'copyright'
+
+/** 푸터 디자인 (T-413b) — 비운 칸은 템플릿 처음 값, show 는 비우면 보인다 */
+export interface FooterStyle {
+  bg?: string | null
+  color?: string | null
+  show?: Partial<Record<FooterPart, boolean | null>> | null
+}
+
+/** 떠 있는 버튼 묶음 (T-413b) */
+export interface DockStyle {
+  /** 버튼 사이 간격 0 ~ 40 */
+  gap?: number | null
+  /** 휴대폰에서 아래 막대로 — 비우면 템플릿 처음 값 */
+  mobileBar?: boolean | null
 }
 
 /** 헤더 위 안내 띠 — 글이 비면 띠 없음 */

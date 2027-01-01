@@ -17,6 +17,8 @@ interface FooterProps {
   privacyUrl?: string
   /** 모양 (T-387c) — simple: 한 줄 간단 (아래 줄만) */
   look?: string
+  /** 푸터 디자인 표시 (T-413b, shared/footerStyle) */
+  styleAttrs?: Record<string, string>
 }
 
 const SNS = [
@@ -58,7 +60,7 @@ const SNS = [
  * 푸터 — 목업 components/footer.html (T-318a)
  * 연락처 · 운영 시간 · 사업자 정보는 관리자 공통 설정(사업체 정보), SNS 는 SNS 설정에서 — 값이 있는 것만.
  */
-export function Footer({ info, sns, menu, reservationHref, termsUrl, privacyUrl, look = 'basic' }: FooterProps) {
+export function Footer({ info, sns, menu, reservationHref, termsUrl, privacyUrl, look = 'basic', styleAttrs }: FooterProps) {
   const phone = info.phone
   const address = siteHidden(info, 'address') ? '' : info.address
   const hours = siteHoursRows(info)
@@ -75,7 +77,7 @@ export function Footer({ info, sns, menu, reservationHref, termsUrl, privacyUrl,
   ].filter(Boolean) as FooterLink[]
 
   return (
-    <footer className={`luma-footer${look === 'simple' ? ' luma-footer--look-simple' : ''}`}>
+    <footer className={`luma-footer${look === 'simple' ? ' luma-footer--look-simple' : ''}`} {...styleAttrs}>
       <div className="luma-container">
         <div className="luma-footer__top">
           {info.tagline && <p className="luma-footer__lead u-pre-line">{info.tagline}</p>}
@@ -88,7 +90,7 @@ export function Footer({ info, sns, menu, reservationHref, termsUrl, privacyUrl,
         </div>
         <div className="luma-footer__grid">
           {(phone || address) && (
-            <div className="luma-footer__col">
+            <div className="luma-footer__col" data-footer-part="contact">
               <h3>CONTACT</h3>
               {phone && (
                 <a href={`tel:${phone.replace(/[^0-9+]/g, '')}`} className="luma-footer__tel">
@@ -123,7 +125,7 @@ export function Footer({ info, sns, menu, reservationHref, termsUrl, privacyUrl,
             </div>
           )}
           {information.length > 0 && (
-            <div className="luma-footer__col">
+            <div className="luma-footer__col" data-footer-part="terms">
               <h3>INFORMATION</h3>
               <ul>
                 {information.map((link) => (
@@ -137,13 +139,13 @@ export function Footer({ info, sns, menu, reservationHref, termsUrl, privacyUrl,
         </div>
         <div className="luma-footer__bottom">
           <div className="luma-footer__legal">
-            {legal.length > 0 && <p>{legal.join(' · ')}</p>}
-            <p>
+            {legal.length > 0 && <p data-footer-part="company">{legal.join(' · ')}</p>}
+            <p data-footer-part="copyright">
               © {year} {info.brand_name}. All rights reserved.
             </p>
           </div>
           {snsLinks.length > 0 && (
-            <div className="luma-footer__sns">
+            <div className="luma-footer__sns" data-footer-part="sns">
               <ul className="luma-sns" aria-label="공식 SNS">
                 {snsLinks.map((s) => (
                   <li key={s.key}>

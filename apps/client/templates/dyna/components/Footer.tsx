@@ -6,6 +6,8 @@ interface Props {
   contact?: { href: string; title: string }
   /** 모양 (T-387b) — simple: 한 줄 간단 (약관 · 회사 정보만) */
   look?: string
+  /** 푸터 디자인 표시 (T-413b, shared/footerStyle) */
+  styleAttrs?: Record<string, string>
 }
 
 const external = { target: '_blank', rel: 'noopener' } as const
@@ -14,7 +16,7 @@ const external = { target: '_blank', rel: 'noopener' } as const
  * 푸터 — 목업 components/footer.html
  * 값은 사이트 공통 정보(siteInfo): 샘플 + 테넌트 상호·SNS (기획서 11.8)
  */
-export function Footer({ info, contact, look = 'basic' }: Props) {
+export function Footer({ info, contact, look = 'basic', styleAttrs }: Props) {
   const simple = look === 'simple'
   const year = new Date().getFullYear()
   const tel = info.phone?.replace(/[^0-9]/g, '')
@@ -28,10 +30,14 @@ export function Footer({ info, contact, look = 'basic' }: Props) {
   ].filter((l) => l.href)
 
   return (
-    <footer className={`footer${simple ? ' footer--look-simple' : ''}`} id="contact">
+    <footer className={`footer${simple ? ' footer--look-simple' : ''}`} id="contact" {...styleAttrs}>
       <div className="page-container footer__inner">
         {!simple && (info.phone || info.kakao_url || contact) && (
-          <section className="footer__block footer__block--contact" aria-labelledby="footer-contact-title">
+          <section
+            className="footer__block footer__block--contact"
+            aria-labelledby="footer-contact-title"
+            data-footer-part="contact"
+          >
             <h2 className="footer__title" id="footer-contact-title">
               대표 고객지원
             </h2>
@@ -118,7 +124,7 @@ export function Footer({ info, contact, look = 'basic' }: Props) {
         )}
 
         <div className="footer__block footer__block--legal">
-          <nav className="footer__policy" aria-label="약관 및 정책">
+          <nav className="footer__policy" aria-label="약관 및 정책" data-footer-part="terms">
             <ul className="footer__policy-list">
               <li>
                 <a className="footer__policy-link" href={info.terms_url}>
@@ -132,7 +138,7 @@ export function Footer({ info, contact, look = 'basic' }: Props) {
               </li>
             </ul>
           </nav>
-          <p className="footer__company">
+          <p className="footer__company" data-footer-part="company">
             <span className="footer__company-item">{info.company_name || info.brand_name}</span>
             {info.ceo && <span className="footer__company-item">대표자 {info.ceo}</span>}
             {info.business_number && (
@@ -155,7 +161,7 @@ export function Footer({ info, contact, look = 'basic' }: Props) {
               </span>
             )}
           </p>
-          <p className="footer__copyright">
+          <p className="footer__copyright" data-footer-part="copyright">
             <small>{info.copyright || `Copyright © ${year} ${info.brand_name}. All rights reserved.`}</small>
           </p>
         </div>

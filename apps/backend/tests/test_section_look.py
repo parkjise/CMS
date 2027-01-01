@@ -255,6 +255,8 @@ class TestTemplateSwitch:
             "layout": {
                 "chrome": {"header": "center", "footer": "simple"},
                 "header": {"bg": "#123456", "hiddenPages": ["about"]},
+                "footer": {"bg": "#222222"},
+                "dock": {"gap": 20},
             }
         }
         resp = await client.put(FLOATING, json=body, headers=auth_headers)
@@ -269,6 +271,8 @@ class TestTemplateSwitch:
         # 헤더 디자인(T-413a)은 사이트에 남는다
         assert view["layout"]["header"]["bg"] == "#123456"
         assert view["layout"]["header"]["hiddenPages"] == ["about"]
+        assert view["layout"]["footer"]["bg"] == "#222222"
+        assert view["layout"]["dock"]["gap"] == 20
 
         resp = await client.post("/api/v1/templates/rollback", headers=auth_headers)
         assert resp.status_code == 200, resp.text

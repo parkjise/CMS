@@ -59,6 +59,8 @@ class TestFloatingDraft:
                 "quick_menu": None,
                 "chrome": None,
                 "header": None,
+                "footer": None,
+                "dock": None,
             },
             "published": None,
             "has_draft": False,
@@ -438,5 +440,49 @@ class TestHeaderStyle:
                 URL,
                 json={"layout": {**_layout(), "header": value}},
                 headers=auth_headers,
+            )
+            assert resp.status_code in (400, 422), value
+
+
+class TestFooterDock:
+    """푸터 · 떠 있는 버튼 묶음 디자인 (T-413b)"""
+
+    async def test_saved_and_published(
+        self, client: AsyncClient, auth_headers: dict, test_tenant: dict
+    ):
+        body = {
+            "layout": {
+                **_layout(),
+                "footer": {
+                    "bg": "#101010",
+                    "color": "#eeeeee",
+                    "show": {"terms": False, "sns": True},
+                },
+                "dock": {"gap": 12, "mobileBar": False},
+            }
+        }
+        view = await _save(client, auth_headers, body)
+        assert view["layout"]["footer"]["show"]["terms"] is False
+        assert view["layout"]["footer"]["show"]["company"] is None
+        assert view["layout"]["dock"] == {"gap": 12, "mobileBar": False}
+        resp = await client.post(f"{URL}/publish", headers=auth_headers)
+        assert resp.json()["data"] == {"changed": True}
+        site = await _public(client, test_tenant["slug"])
+        floating = site["site_settings"]["floating_layout"]
+        assert floating["footer"]["bg"] == "#101010"
+        assert floating["dock"]["gap"] == 12
+
+    async def test_validation(self, client: AsyncClient, auth_headers: dict):
+        bad = [
+            {"footer": {"bg": "black"}},
+            {"footer": {"show": {"map": False}}},
+            {"footer": {"shape": "line"}},
+            {"dock": {"gap": 41}},
+            {"dock": {"gap": -1}},
+            {"dock": {"side": "left"}},
+        ]
+        for value in bad:
+            resp = await client.put(
+                URL, json={"layout": {**_layout(), **value}}, headers=auth_headers
             )
             assert resp.status_code in (400, 422), value
