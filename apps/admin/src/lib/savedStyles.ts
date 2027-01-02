@@ -417,14 +417,16 @@ export class EditHistory<T> {
   private lastKey: string | null = null
   private lastAt = 0
 
-  push(before: T, key: string, now = Date.now()): void {
+  /** 새 단계면 true, 바로 앞 고침과 묶였으면 false */
+  push(before: T, key: string, now = Date.now()): boolean {
     const merge = key === this.lastKey && now - this.lastAt < MERGE_MS && this.past.length > 0
     this.lastKey = key
     this.lastAt = now
     this.future = []
-    if (merge) return
+    if (merge) return false
     this.past.push(before)
     if (this.past.length > MAX_HISTORY) this.past.shift()
+    return true
   }
 
   undo(current: T): T | null {

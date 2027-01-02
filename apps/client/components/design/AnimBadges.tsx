@@ -135,11 +135,13 @@ export function AnimBadges({ zoom = 1 }: { zoom?: number }) {
             aria-hidden
             data-design-scene=""
             title="스크롤하면 이 장면으로 움직여요 — 판에서는 움직이지 않아요"
-            className="pointer-events-none fixed z-[2147483644] whitespace-nowrap rounded bg-[#7c3aed] px-1.5 py-1 text-[11px] font-semibold leading-none text-white shadow"
-            // 자리 · 크기는 요소 · 확대 비율마다 계산한 값 (Tailwind 로 표현할 수 없는 값)
+            className="pointer-events-none fixed z-[2147483644] overflow-hidden text-ellipsis whitespace-nowrap rounded bg-[#7c3aed] px-1.5 py-1 text-[11px] font-semibold leading-none text-white shadow"
+            // 자리 · 크기는 요소 · 확대 비율마다 계산한 값 (Tailwind 로 표현할 수 없는 값).
+            // 휴대폰 판처럼 좁은 섹션에서도 섹션 밖으로 잘리지 않게 섹션 폭 안으로 줄인다 (T-416 L3)
             style={{
               top: b.top + 16 * k,
               left: b.left + 16 * k,
+              maxWidth: Math.max(0, (b.width - 32 * k) / k),
               transform: `scale(${k})`,
               transformOrigin: 'top left',
             }}

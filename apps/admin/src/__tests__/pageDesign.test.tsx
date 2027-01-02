@@ -3235,7 +3235,6 @@ describe('디자인 판 (T-405b, 스튜디오 기획 16장)', () => {
 
   beforeEach(() => {
     act(() => {
-      useDesignStore.getState().setSurface('board')
       useDesignStore.getState().setView('pc')
     })
   })
@@ -3300,19 +3299,12 @@ describe('디자인 판 (T-405b, 스튜디오 기획 16장)', () => {
     await waitFor(() => expect(Number(world.dataset.zoom)).toBeGreaterThan(zoom))
   })
 
-  it('[실제 화면]을 고르면 예전 캔버스 — 판 표시 없이, 높이는 화면 한 칸', async () => {
-    const user = userEvent.setup()
+  it('가운데는 늘 디자인 판 — [디자인 판 | 실제 화면] 고르기는 없다 (T-416)', async () => {
     renderAt('/admin/pages/about/design')
     const frame = await canvas()
     expect(frame.getAttribute('src')).toContain('&board=1')
-    await user.click(screen.getByRole('radio', { name: '실제 화면' }))
-    await waitFor(() => expect(screen.getByTitle('회사 소개 편집 화면').getAttribute('src')).not.toContain('board=1'))
-    const live = screen.getByTitle('회사 소개 편집 화면') as HTMLIFrameElement
-    fromCanvas(live, layoutMsg(5200))
-    await new Promise((r) => setTimeout(r, 50))
-    expect((live.parentElement as HTMLElement).style.height).toBe('900px')
-    expect(screen.queryByTestId('board-overlay')).toBeNull()
-    expect(screen.getByRole('radio', { name: '실제 화면' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.queryByRole('radiogroup', { name: '가운데 화면' })).toBeNull()
+    expect(screen.queryByRole('radio', { name: '실제 화면' })).toBeNull()
   })
 })
 
@@ -3498,7 +3490,6 @@ describe('요소 디자인 칸 (T-406b, 스튜디오 기획 16.3 · 목업 오�
   it('사진 — 채우기 · 비율 고정(판이 잰 크기로 높이도) · 모서리 · 테두리 · 투명도, [바꾸기]는 사진 창', async () => {
     sections = [photoHero(), INTRO]
     act(() => {
-      useDesignStore.getState().setSurface('board')
       useDesignStore.getState().setView('pc')
     })
     const user = userEvent.setup()
@@ -3534,7 +3525,6 @@ describe('요소 디자인 칸 (T-406b, 스튜디오 기획 16.3 · 목업 오�
 
   it('버튼 — 판이 버튼이라고 알려 준 칸은 버튼 색 · 글자색 · 모서리', async () => {
     act(() => {
-      useDesignStore.getState().setSurface('board')
       useDesignStore.getState().setView('pc')
     })
     const user = userEvent.setup()
@@ -3558,7 +3548,6 @@ describe('요소 디자인 칸 (T-406b, 스튜디오 기획 16.3 · 목업 오�
     templateRenderer = 'code'
     templateCode = 'TPL_OLIVA'
     act(() => {
-      useDesignStore.getState().setSurface('board')
       useDesignStore.getState().setView('pc')
     })
     const user = userEvent.setup()
@@ -3581,7 +3570,6 @@ describe('요소 디자인 칸 (T-406b, 스튜디오 기획 16.3 · 목업 오�
 describe('링크 칸 (T-417b, 스튜디오 기획 16.3-1 · 목업 링크)', () => {
   const ready = async () => {
     act(() => {
-      useDesignStore.getState().setSurface('board')
       useDesignStore.getState().setView('pc')
     })
     renderAt('/admin/pages/about/design')
@@ -3819,7 +3807,6 @@ describe('링크 칸 (T-417b, 스튜디오 기획 16.3-1 · 목업 링크)', () 
 describe('작은 도구 (T-407, 스튜디오 기획 16.4 · 목업 copyBtns · 단축키 모음)', () => {
   const ready = async () => {
     act(() => {
-      useDesignStore.getState().setSurface('board')
       useDesignStore.getState().setView('pc')
       useDesignStore.setState({ designClip: null, shortcutsOpen: false })
     })
@@ -3888,7 +3875,6 @@ describe('작은 도구 (T-407, 스튜디오 기획 16.4 · 목업 copyBtns · �
 describe('여러 개 고르기 (T-408a, 스튜디오 기획 16.3 · 목업 multiPanel)', () => {
   const ready = async () => {
     act(() => {
-      useDesignStore.getState().setSurface('board')
       useDesignStore.getState().setView('pc')
       useDesignStore.setState({ designClip: null, multi: [] })
     })
@@ -4032,7 +4018,6 @@ describe('여러 개 고르기 (T-408a, 스튜디오 기획 16.3 · 목업 multi
 describe('자동 간격 묶음 (T-408b, 스튜디오 기획 16.3 · 목업 groupSec)', () => {
   const ready = async () => {
     act(() => {
-      useDesignStore.getState().setSurface('board')
       useDesignStore.getState().setView('pc')
       useDesignStore.setState({ designClip: null, multi: [] })
     })

@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
-import { registerPanelHistory } from '@/lib/panelHistory'
+import { useEffect, useState } from 'react'
+import { bindPanel, recordPanel } from '@/lib/panelHistory'
 import { ChevronDown, ChevronRight, RefreshCw } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from '@cms/ui'
@@ -10,7 +10,6 @@ import {
   useSavedStylesEditor,
 } from '@/hooks/useSavedStyles'
 import {
-  EditHistory,
   PREVIEW_FONTS,
   SAVED_LIMITS,
   SAVED_NAME_MAX,
@@ -27,16 +26,17 @@ import {
   usageText,
 } from '@/lib/savedStyles'
 import { TEXT_FONT_OPTIONS, WEIGHT_OPTIONS, parseHexInput } from '@/lib/textStyle'
-import { useDesignSessionStore } from '@/stores/designSessionStore'
 import { useDesignStore } from '@/stores/designStore'
 import { NumIn } from './ElementDesignPanel'
 import { Sec } from './elementPanelParts'
 import './elementPanel.css'
 
+const SAVED_PANEL = 'savedStyles'
+
 /**
  * 저장한 스타일 (T-414b, 스튜디오 기획 16.7-13) — 아무것도 안 골랐을 때 오른쪽 칸.
  * 색 4개 · 글자 스타일 4개. 처음엔 지금 디자인에서 뽑아 만들고, 고치면 연결한 글 · 버튼이 모든 페이지에서
- * 같이 바뀐다(판은 바로, 홈페이지는 [발행] 뒤). ⌘Z · ⇧⌘Z 는 이 칸이 보이는 동안 이 값부터.
+ * 같이 바뀐다(판은 바로, 홈페이지는 [발행] 뒤). ⌘Z · ⇧⌘Z 는 블록 · 다른 칸과 고친 차례대로.
  */
 export function SavedStylesPanel() {
   const canEdit = useCanEdit()
@@ -45,62 +45,32 @@ export function SavedStylesPanel() {
     (s) => s.boardLooks[s.device] ?? s.boardLooks.pc ?? s.boardLooks.mobile
   )
   const palette = useDesignStore((s) => s.palette)
-  const setChromeHistory = useDesignStore((s) => s.setChromeHistory)
   const { view, styles, usage, change } = useSavedStylesEditor({
     onError: () => toast.error('저장한 스타일을 저장하지 못했어요. 다시 시도해 주세요.'),
   })
-  const history = useRef(new EditHistory<SavedStyles>())
   const [open, setOpen] = useState<SavedTextId | null>(null)
   // 화면이 다시 그려지기 전에 연달아 바꾸거나 ⌘Z 를 눌러도 — 늘 지금 값에서
   const latest = () => queryClient.getQueryData<SavedStylesView>(SAVED_STYLES_KEY)?.styles ?? null
-  const latestRef = useRef(latest)
-  latestRef.current = latest
 
-  // 마지막으로 이 칸을 고친 뒤 블록을 또 고쳤으면 ⌘Z 는 블록부터 — 고친 차례대로 되돌린다
-  const blockMark = useRef(0)
-  const editedAt = useRef(0)
-  const blockSteps = () => useDesignSessionStore.getState().past.length
-  useEffect(
-    () =>
-      // 페이지 전체 움직임 칸과 ⌘Z 를 나눠 쓴다 (T-415b)
-      registerPanelHistory(
-        {
-          undo: () => {
-            if (blockSteps() > blockMark.current) return false
-            const cur = latestRef.current()
-            const prev = cur ? history.current.undo(cur) : null
-            if (prev) change(prev)
-            return Boolean(prev)
-          },
-          redo: () => {
-            const cur = latestRef.current()
-            const next = cur ? history.current.redo(cur) : null
-            if (next) change(next)
-            return Boolean(next)
-          },
-          lastAt: () => editedAt.current,
-          blockNewer: () => blockSteps() > blockMark.current,
-        },
-        setChromeHistory
-      ),
-    [change, setChromeHistory]
-  )
+  // ⌘Z 기록은 칸 밖에 — 섹션을 골라 이 칸이 닫혀도, 블록 · 다른 칸과 고친 차례대로 (T-416 H3)
+  useEffect(() => {
+    bindPanel<SavedStyles>(SAVED_PANEL, {
+      latest: () => queryClient.getQueryData<SavedStylesView>(SAVED_STYLES_KEY)?.styles ?? null,
+      apply: change,
+    })
+  }, [change, queryClient])
 
   if (view.isLoading) return null
   const put = (key: string, edit: (cur: SavedStyles) => SavedStyles) => {
     const cur = latest()
     if (!canEdit || !cur) return
-    history.current.push(cur, key)
-    blockMark.current = blockSteps()
-    editedAt.current = Date.now()
+    recordPanel(SAVED_PANEL, cur, key)
     change(edit(cur))
   }
   const extract = () => {
     if (!canEdit) return
     const cur = latest()
-    if (cur) history.current.push(cur, 'extract')
-    blockMark.current = blockSteps()
-    editedAt.current = Date.now()
+    if (cur) recordPanel(SAVED_PANEL, cur, 'extract')
     change(extractSavedStyles(looks, palette))
     toast.success(
       cur

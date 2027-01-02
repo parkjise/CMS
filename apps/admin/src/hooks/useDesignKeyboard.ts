@@ -16,6 +16,7 @@ import { SAVED_STYLES_KEY, type SavedStylesView } from '@/hooks/useSavedStyles'
 import { detachPreset } from '@/lib/savedStyles'
 import { type ClipKind, copyDesign, pasteDesign } from '@/lib/designClip'
 import { isImageField } from '@/lib/textStyle'
+import { redoPanel, undoPanel } from '@/lib/panelHistory'
 
 /** 고른 칸이 글(버튼 포함)인지 사진인지 — 디자인 복사 · 붙이기 (T-407) */
 export function clipKindOf(section: DraftSection | undefined, field: string | null): ClipKind | null {
@@ -94,6 +95,9 @@ export function useDesignKeyboard(pageId: string, pageKey: string, sections: Dra
       if (chrome && (command === 'undo' || command === 'redo')) {
         if (command === 'undo' ? chrome.undo() : chrome.redo()) return
       }
+      // 저장한 스타일 · 페이지 전체 움직임 — 칸이 닫혀 있어도, 블록과 고친 차례대로 (T-416 H3)
+      if (command === 'undo' && undoPanel()) return
+      if (command === 'redo' && redoPanel()) return
       if (command === 'escape') select(PAGE_SELECTION)
       if (command === 'shortcuts') useDesignStore.getState().setShortcutsOpen(true)
       if (command === 'copyDesign') {

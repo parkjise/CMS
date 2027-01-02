@@ -147,7 +147,7 @@ export async function CodeTemplateRenderer({
       {placed.map(({ section, editable }) => (
         <Fragment key={section.id}>
           {/* 스튜디오 바로 보기가 같은 태그를 바꾼다 (data-section-style) */}
-          <style data-section-style={section.id}>
+          <style data-section-style={section.id} data-placed-parent={section.parent_section_id ?? undefined}>
             {placeCss(section.id, section.parent_section_id ?? '', readPlace(section.style), '(max-width: 767px)') +
               sectionStyleCss(section.id, section.style, 'code')}
           </style>

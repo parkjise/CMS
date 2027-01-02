@@ -16,8 +16,6 @@ export const startView = (): DesignView =>
   typeof window !== 'undefined' && window.innerWidth >= WIDE_START ? 'both' : 'pc'
 /** 아래 도구 막대 — 고르기 · 화면 이동 */
 export type CanvasTool = 'select' | 'hand'
-/** 가운데 화면 (T-405b) — 디자인 판(멈춘 그림 · 페이지 전체) 또는 예전 실제 화면 캔버스 (Phase 40 QA 뒤 뺀다) */
-export type CanvasSurface = 'board' | 'live'
 /** 오른쪽 [페이지] [디자인] (T-376) */
 export type RightView = 'page' | 'design'
 /** 고른 떠 있는 요소 — 팝업은 `popup:{id}` (T-381) */
@@ -89,7 +87,6 @@ interface DesignState {
   device: DesignDevice
   view: DesignView
   tool: CanvasTool
-  surface: CanvasSurface
   /** 맞춤 요청 — 숫자가 바뀌면 캔버스가 화면에 맞춘다 */
   fitVersion: number
   /** 지금 캔버스 확대 비율 (T-405c) — 위 막대 [57% ▾] 가 보여 준다. 캔버스가 정한다 */
@@ -203,7 +200,6 @@ interface DesignState {
   setDevice: (device: DesignDevice) => void
   setView: (view: DesignView) => void
   setTool: (tool: CanvasTool) => void
-  setSurface: (surface: CanvasSurface) => void
   requestFit: () => void
   setPreviewing: (device: DesignDevice | null) => void
   setRightView: (view: RightView) => void
@@ -286,7 +282,6 @@ export const useDesignStore = create<DesignState>()((set, get) => ({
   device: 'pc',
   view: startView(),
   tool: 'select',
-  surface: 'board',
   canvasZoom: 1,
   setCanvasZoom: (canvasZoom) => set({ canvasZoom }),
   zoomRequest: null,
@@ -416,7 +411,6 @@ export const useDesignStore = create<DesignState>()((set, get) => ({
       fitVersion: s.fitVersion + 1,
     })),
   setTool: (tool) => set({ tool }),
-  setSurface: (surface) => set((s) => ({ surface, fitVersion: s.fitVersion + 1 })),
   requestFit: () => set((s) => ({ fitVersion: s.fitVersion + 1 })),
   setPreviewing: (previewing) => set({ previewing }),
   // 탭을 바꾸면 그쪽 입력칸(섹션 폼 · 페이지 설정)이 닫힌다 — 저장 안 한 글이 있으면 먼저 묻는다
