@@ -17,7 +17,10 @@ describe('카드 묶음 (T-411)', () => {
       'code'
     )
     expect(css).toContain(
-      'grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:20px !important;row-gap:40px !important'
+      'gap:20px !important;row-gap:40px !important'
+    )
+    expect(css).toMatch(
+      /@media \(min-width: 768px\)\{[^}]*grid-template-columns:repeat\(3,minmax\(0,1fr\)\) !important/
     )
     expect(css).toContain('padding:16px !important;background-color:#ffffff80 !important')
     // 세로 목록은 한 줄에 하나
