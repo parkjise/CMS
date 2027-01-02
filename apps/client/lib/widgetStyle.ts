@@ -151,6 +151,9 @@ export const DEVICE_MEDIA: Record<StyleDevice, string | null> = {
   mobile: '(max-width: 767px)',
 }
 
+/** PC 칸 수가 쓰이는 폭 — 태블릿까지, 휴대폰(767px 이하)은 템플릿 기본 (T-416 M3) */
+const PC_COLUMNS_MEDIA = '(min-width: 768px)'
+
 const SECTION_ID = /^[0-9a-fA-F-]{8,64}$/
 const HEX = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/
 // 요소 색 (T-406) — 투명도까지 #RRGGBBAA
@@ -423,10 +426,17 @@ export function sectionStyleCss(
   for (const device of ['pc', 'tablet', 'mobile'] as const) {
     const values = (style as SectionStyle)[device]
     if (!values || typeof values !== 'object') continue
-    const css = rules(target, values).join('')
-    if (!css) continue
     const media = DEVICE_MEDIA[device]
-    parts.push(media ? `@media ${media}{${css}}` : css)
+    // PC 칸 수는 휴대폰까지 물려 주지 않는다 — 휴대폰 칸 수를 안 정했으면 템플릿 기본 (T-416 M3).
+    // 세로 목록 · 슬라이드는 그대로 (한 줄에 하나 · 보이는 수)
+    const split = device === 'pc' && values.columns !== undefined && !['list', 'slide'].includes(String(values.listMode))
+    const { columns, ...rest } = values
+    const css = rules(target, split ? rest : values).join('')
+    if (css) parts.push(media ? `@media ${media}{${css}}` : css)
+    if (split) {
+      const wide = rules(target, { columns }).join('')
+      if (wide) parts.push(`@media ${PC_COLUMNS_MEDIA}{${wide}}`)
+    }
   }
   parts.push(textCss(sectionId, (style as SectionStyle).text))
   // 옮긴 글 · 버튼 (T-384a) · 자동 간격 묶음 (T-408b)
