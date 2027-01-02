@@ -29,6 +29,7 @@ import { MultiPanel } from './MultiPanel'
 import { AnimSec } from './AnimSec'
 import { CardsPanel } from './CardsPanel'
 import { SlideshowSec } from './SlideshowSec'
+import { SceneSec } from './SceneSec'
 import { useSlideshowInfo } from '@/hooks/useSlideshowInfo'
 import { parseCardField } from '@/lib/cardGroup'
 
@@ -137,6 +138,8 @@ export function StyleControls({ pageId, section, renderer = 'theme' }: StyleCont
       {placed && <PlaceControls section={section} style={style} onChange={changeStyle} />}
       <LayoutIcons style={style} onChange={changeStyle} />
       {slideshow && <SlideshowSec pageId={pageId} section={section} style={style} onChange={changeStyle} info={slideshow} />}
+      {/* 스크롤 장면 (T-415b) — 하위 블록(얹은 요소)은 섹션 따라 움직여 빼고 */}
+      {!placed && <SceneSec section={section} style={style} onChange={changeStyle} />}
       {/* 섹션 전체 애니메이션 (T-409b) — 저장은 style.anim["*"] */}
       <div className="fg-panel overflow-hidden rounded-md border border-slate-200">
         <AnimSec

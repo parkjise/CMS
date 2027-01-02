@@ -200,3 +200,14 @@ export function countText(p: CountParts, t: number): string {
     : fixed
   return `${p.before}${shown}${p.after}`
 }
+
+/** 스튜디오 스크롤 장면 편집기의 미리 보기 위치 (T-415b) — 관리자 `sceneScrollMessage` 와 같은 모양 */
+export const SCENE_SCROLL_MESSAGE = 'cms-scene-scroll'
+
+export function readSceneScroll(data: unknown): number | null {
+  if (!data || typeof data !== 'object') return null
+  const v = data as { type?: unknown; p?: unknown }
+  if (v.type !== SCENE_SCROLL_MESSAGE || typeof v.p !== 'number' || !Number.isFinite(v.p))
+    return null
+  return Math.min(1, Math.max(0, v.p))
+}

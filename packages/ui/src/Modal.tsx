@@ -6,7 +6,7 @@ interface ModalProps {
   onClose: () => void
   title?: string
   children: ReactNode
-  size?: 'sm' | 'md' | 'lg' | 'xl'
+  size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl'
   closeOnBackdrop?: boolean
 }
 
@@ -15,6 +15,8 @@ const sizeClasses = {
   md: 'max-w-md',
   lg: 'max-w-lg',
   xl: 'max-w-2xl',
+  // 왼쪽 목록 + 오른쪽 작은 미리 보기 (스크롤 장면 편집기 T-415b)
+  '2xl': 'max-w-4xl',
 }
 
 export function Modal({

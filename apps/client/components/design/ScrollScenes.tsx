@@ -11,6 +11,7 @@ import {
   runScenes,
   sceneSignature,
 } from '@/lib/sceneRunner'
+import { readSceneScroll } from '@/lib/scrollScene'
 
 /** 늦게 그려지는 섹션 · 페이지 이동 뒤 다시 살피는 간격 */
 const RESCAN_MS = 300
@@ -43,7 +44,17 @@ export function startScrollScenes(doc: Document): () => void {
   mo.observe(doc.body, { childList: true, subtree: true })
   const media = view.matchMedia?.(MOBILE_QUERY)
   media?.addEventListener?.('change', scan)
+  // 스튜디오 스크롤 장면 편집기(T-415b)의 작은 미리 보기 — 창 바깥(관리자)이 보낸 스크롤 위치(0~1)로
+  const onMessage = (e: MessageEvent) => {
+    if (e.source !== view.parent || view.parent === view) return
+    const p = readSceneScroll(e.data)
+    if (p === null) return
+    const max = doc.documentElement.scrollHeight - view.innerHeight
+    view.scrollTo({ top: Math.round(max * p), behavior: 'instant' as ScrollBehavior })
+  }
+  view.addEventListener('message', onMessage)
   return () => {
+    view.removeEventListener('message', onMessage)
     mo.disconnect()
     view.clearTimeout(timer)
     media?.removeEventListener?.('change', scan)

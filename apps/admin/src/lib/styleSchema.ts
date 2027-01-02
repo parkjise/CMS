@@ -61,6 +61,8 @@ export type SectionStyle = Partial<Record<StyleDevice, DeviceStyle>> & {
   card?: Record<string, import('@/lib/cardGroup').CardStyle>
   /** 섹션 슬라이드 설정 (T-412) — lib/slideshow.ts */
   slideshow?: import('@/lib/slideshow').Slideshow
+  /** 스크롤 장면 (T-415) — lib/scrollScene.ts */
+  scene?: { kind: import('@/lib/scrollScene').SceneKind; len?: number; to?: string; mobile?: boolean }
 }
 export type StyleKey = keyof DeviceStyle
 type StyleValue = DeviceStyle[StyleKey]
