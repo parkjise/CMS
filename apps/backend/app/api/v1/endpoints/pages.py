@@ -40,10 +40,11 @@ from app.schemas.page import (
     PageUsageResponse,
     PageVersionsResponse,
 )
+from app.schemas.page_motion import PageMotionUpdate, PageMotionView
 from app.schemas.section import SectionPreviewResponse
 from app.schemas.site_locale import PageTranslation, PageTranslationCreate
 from app.services import page as page_service
-from app.services import section_draft, site_locale
+from app.services import page_motion, section_draft, site_locale
 from app.services import team as team_service
 
 router = APIRouter(prefix="/pages", tags=["pages"])
@@ -341,6 +342,41 @@ async def page_draft(
     """
     draft = await page_service.get_draft(db, tenant_id, page_id)
     return ApiResponse.ok(PageDraftResponse.model_validate(draft))
+
+
+@router.get("/{page_id}/motion", response_model=ApiResponse[PageMotionView])
+async def page_motion_view(
+    page_id: UUID,
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """페이지 전체 움직임 (T-415) — 초안 우선 값 · 공개본 · 초안 있음."""
+    page = await page_service.get_row(db, tenant_id, page_id)
+    return ApiResponse.ok(page_motion.view(page))
+
+
+@router.put("/{page_id}/motion", response_model=ApiResponse[PageMotionView])
+async def save_page_motion(
+    page_id: UUID,
+    body: PageMotionUpdate,
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+    user: User = Depends(get_current_user),
+):
+    """고친 값을 초안으로 — 그 페이지 [발행] 전까지 홈페이지는 그대로."""
+    page = await page_service.get_row(db, tenant_id, page_id)
+    return ApiResponse.ok(await page_motion.save_draft(db, page, body, user.id))
+
+
+@router.delete("/{page_id}/motion/draft", response_model=ApiResponse[PageMotionView])
+async def discard_page_motion(
+    page_id: UUID,
+    db: AsyncSession = Depends(get_db_with_rls),
+    tenant_id: UUID = Depends(get_tenant_id),
+):
+    """고친 움직임 버리기 — 공개본으로."""
+    page = await page_service.get_row(db, tenant_id, page_id)
+    return ApiResponse.ok(await page_motion.discard_draft(db, page))
 
 
 @router.put(

@@ -44,6 +44,11 @@ AI 디자인 명령으로는 바꾸지 않는다 (2026-12-31 사용자 결정).
 (애니메이션과 같음).
 AI 디자인 명령으로는 바꾸지 않는다 (2026-12-31 사용자 결정).
 
+스크롤 장면 (T-415, 스튜디오 기획 16.5)
+`scene` = {"kind": 6가지, "len": 1~5화면(고정형), "to": 바뀔 색(배경색), "mobile"}.
+블록 전체 값이라 템플릿을 바꿔도 옮긴다(가로로 흘러가기는 새 블록에 목록이 없으면 뺀다).
+AI 디자인 명령으로는 바꾸지 않는다 (2027-01-02 사용자 결정).
+
 저장한 스타일 연결 (T-414, schemas/saved_styles)
 `text.{칸}.pc.color` · `bg` 에 "@c1"~"@c4", `preset` 에 글자 스타일 이름.
 
@@ -608,6 +613,49 @@ class Slideshow(BaseModel):
         return out
 
 
+SCENE_LEN = (1, 5)
+SceneKind = Literal["pin", "horizontal", "zoomout", "bgchange", "reveal", "count"]
+# 머무는 길이(화면 수)를 쓰는 장면 — 화면에 고정한다
+PINNED_SCENES = ("pin", "horizontal", "zoomout")
+
+
+class SectionScene(BaseModel):
+    """섹션 스크롤 장면 (T-415, 스튜디오 기획 16.5).
+
+    - pin 화면에 고정하고 안의 것 차례로 · horizontal 가로로 흘러가기 ·
+      zoomout 커지며 다음 섹션으로 — `len` 머무는 길이(1~5화면)
+    - bgchange 배경색 바뀌기 — `to` 바뀔 색
+    - reveal 글이 한 줄씩 · count 숫자가 올라가기
+    - `mobile` — 휴대폰에서도 그대로 (처음엔 꺼짐:
+      고정형은 서서히 나타나기로 바꿔 보인다)
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: SceneKind
+    len: int | None = Field(None, ge=SCENE_LEN[0], le=SCENE_LEN[1])
+    to: str | None = None
+    mobile: bool | None = None
+
+    @field_validator("to")
+    @classmethod
+    def _to(cls, value: str | None) -> str | None:
+        if value is not None and not _HEX_ALPHA.match(value):
+            raise ValueError("바뀔 색은 #RRGGBB · #RRGGBBAA 여야 합니다.")
+        return value
+
+    def stored(self) -> dict:
+        """종류에 안 쓰는 값은 뺀다 — 고정형은 길이(없으면 2), 배경색은 색."""
+        out: dict = {"kind": self.kind}
+        if self.kind in PINNED_SCENES:
+            out["len"] = self.len or 2
+        if self.kind == "bgchange":
+            out["to"] = self.to or "#0f172a"
+        if self.mobile:
+            out["mobile"] = True
+        return out
+
+
 class SectionStyle(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -624,6 +672,7 @@ class SectionStyle(BaseModel):
     cards: CardsStyle | None = None
     card: dict[str, CardStyle] | None = None
     slideshow: Slideshow | None = None
+    scene: SectionScene | None = None
     look: str | None = None
     # 확인 필요 칸 (T-395 처음 만들기 · 14.3) — "*" 는 블록 전체.
     # 디자인 저장으로는 바뀌지 않는다 (지우기는 T-396 [확인했어요])
@@ -755,6 +804,8 @@ class SectionStyle(BaseModel):
             out["card"] = card
         if self.slideshow and (show := self.slideshow.stored()):
             out["slideshow"] = show
+        if self.scene is not None:
+            out["scene"] = self.scene.stored()
         if self.look:
             out["look"] = self.look
         if self.review:

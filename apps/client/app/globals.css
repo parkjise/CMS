@@ -315,6 +315,8 @@ body.edit-mode .section-controls:focus-within {
 /* 애니메이션 표시는 안쪽 요소로 물려 내려가지 않게 (T-409b — 블록 전체 효과가 안의 글 · 사진에 붙지 않게) */
 @property --cms-anim { syntax: '*'; inherits: false; }
 @property --cms-hover { syntax: '*'; inherits: false; }
+/* 스크롤 장면 표시 (T-415) — 안쪽 섹션으로 물려 내려가지 않게 */
+@property --cms-scene { syntax: '*'; inherits: false; }
 /* 슬라이드 설정 (T-412) — 천천히 다가가기 */
 @keyframes cms-kenburns { from { transform: scale(1); } to { transform: scale(1.12); } }
 /* 스와이퍼가 아닌 슬라이드(올리바) 효과 — 장은 겹쳐 있고 지금 장만 .is-active, 막 떠난 장은 .is-prev */
@@ -437,4 +439,30 @@ body.edit-mode .section-controls:focus-within {
 }
 .cms-header-notice > a:hover {
   text-decoration: underline;
+}
+
+/* 스크롤 장면 · 페이지 전체 움직임 (T-415) — 움직임은 lib/sceneRunner.ts */
+/* 위쪽 스크롤 진행 막대 — 색 · 진행은 스크롤할 때 단다 */
+.cms-scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--cms-progress-color, #2563eb);
+  transform: scaleX(var(--cms-progress, 0));
+  transform-origin: 0 50%;
+  z-index: 2147483000;
+  pointer-events: none;
+}
+/* 부드러운 스크롤 (레니스) — 브라우저 자체 부드러운 스크롤과 겹치지 않게 */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: clip;
 }

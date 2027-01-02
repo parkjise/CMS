@@ -66,6 +66,7 @@ STYLE_LOCKED = frozenset(
         "cards",
         "card",
         "slideshow",
+        "scene",
     }
 )
 # 기기 값 중 AI 가 바꾸지 않는 것 — 슬라이드 높이 (T-412)

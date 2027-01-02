@@ -158,6 +158,8 @@ export interface PublicPage {
   source_page_id?: string | null
   /** 접근 권한 (T-305) — 잠긴 페이지 섹션은 sections 에 없고 lib/pageAccess 로 받는다 */
   access_level?: 'PUBLIC' | 'MEMBERS' | 'PASSWORD'
+  /** 페이지 전체 움직임 (T-415) — 미리보기는 초안, 없으면 {} (lib/scrollScene readMotion) */
+  motion?: Record<string, unknown>
 }
 
 /** 홈페이지 언어 바꾸기 (T-284) — 언어 홈이 공개된 언어만, 기본 언어 먼저 */

@@ -1,7 +1,7 @@
 import uuid
 from typing import Any, Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
 from app.schemas.board import PublicBoardResponse
 from app.schemas.popup import PublicPopupResponse
@@ -125,6 +125,14 @@ class PublicPageResponse(BaseModel):
     id: uuid.UUID | None = None
     locale: str = "ko"
     source_page_id: uuid.UUID | None = None
+    # 페이지 전체 움직임 (T-415) — 미리보기는 초안, 없으면 {}
+    motion: dict = {}
+
+    @field_validator("motion", mode="before")
+    @classmethod
+    def _motion(cls, value: object) -> object:
+        # 페이지 행의 공개본(없으면 None) — 부른 쪽이 초안 · 검사한 값으로 바꾼다
+        return value if isinstance(value, dict) else {}
 
     model_config = {"from_attributes": True}
 

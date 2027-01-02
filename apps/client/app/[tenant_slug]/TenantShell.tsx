@@ -10,6 +10,7 @@ import { RestoreDraftDialog } from '@/components/layout/RestoreDraftDialog'
 import { MoveFit } from '@/components/design/MoveFit'
 import { CardSlides } from '@/components/design/CardSlides'
 import { FieldAnim } from '@/components/design/FieldAnim'
+import { ScrollScenes } from '@/components/design/ScrollScenes'
 import { ANIM_BOOT_JS } from '@/lib/fieldAnim'
 
 function getSiteUrl(): string {
@@ -110,6 +111,8 @@ export default async function TenantShell({ children, params }: Props) {
       {/* 애니메이션 (T-409) */}
       <FieldAnim />
       <CardSlides />
+      {/* 스크롤 장면 · 페이지 전체 움직임 (T-415) — 장면이 있는 페이지에서만 도구를 불러온다 */}
+      <ScrollScenes />
     </>
   )
 }
