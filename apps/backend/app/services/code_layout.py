@@ -232,12 +232,17 @@ async def _live_on_page(
 async def empty_sample_pages(
     db: AsyncSession, tenant_id: UUID, template: Template
 ) -> list[str]:
-    """그 템플릿 샘플 페이지 중 템플릿 섹션이 하나도 없는 페이지"""
+    """그 템플릿 샘플 페이지 중 템플릿 섹션이 하나도 없는 페이지.
+
+    섹션 위에 얹은 요소(T-384b)는 세지 않는다 — 곧 부모 블록을 따라가므로, 세면
+    얹은 버튼 하나 때문에 새 템플릿 블록이 생기지 않는다 (T-416 H1)
+    """
     rows = await db.execute(
         select(Section.page_key).where(
             Section.tenant_id == tenant_id,
             Section.deleted_at.is_(None),
             Section.section_type.not_in(LINKED_TYPES),
+            Section.parent_section_id.is_(None),
         )
     )
     used = set(rows.scalars().all())

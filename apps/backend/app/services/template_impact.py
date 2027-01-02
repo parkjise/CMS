@@ -65,12 +65,19 @@ REASON_RESTORED_CARRIED = "예전에 쓰던 블록을 되살리고 최근에 고
 REASON_CARRIED = "고친 글 · 사진을 새 템플릿의 같은 블록으로 옮겨요."
 REASON_BOARD = "게시판 글은 그대로예요. 새 템플릿의 게시판 화면으로 보여요."
 REASON_SAMPLE = "예시 그대로라 새 템플릿 예시로 바뀌어요."
+# 글은 예시 그대로지만 디자인(장면 · 애니메이션 · 카드 …)을 정한 블록 (T-416 M2)
+REASON_SAMPLE_DESIGN = (
+    "예시 그대로라 새 템플릿 예시로 바뀌어요. 이 블록에 정한 디자인도 없어져요."
+)
 REASON_BOUND = (
     "새 템플릿에 같은 종류 블록이 없어 연결한 콘텐츠를 다시 이을 곳이 없어요. "
     "지금은 보관돼요."
 )
 REASON_RELINKED = "연결한 콘텐츠를 새 템플릿의 같은 종류 블록에 다시 이어요."
 REASON_NO_BLOCK = "새 템플릿에 같은 블록이 없어 지금 내용은 보관돼요."
+REASON_PLACED = (
+    "섹션 위에 얹은 요소라 아래 블록을 따라 보관돼요. 새 템플릿에서 다시 얹어 주세요."
+)
 REASON_NO_PAGE = "새 템플릿에 없는 페이지라 지금 내용은 보관돼요."
 # 공통 블록 · 공통 페이지 (T-359)
 REASON_CONVERTED = "새 템플릿에 같은 블록이 없어 공통 블록으로 바꿔 보여요."
@@ -386,6 +393,7 @@ async def switch_detail(
             db, tenant_id, template, layouts, keep_style=keep_style
         )
         archived = set(switched.archived_ids)
+        placed_archived = set(switched.placed_archived_ids)
         relinked = set(switched.relinked)
         keep_result = switched.kept
         style_moves = switched.style_moves
@@ -404,9 +412,18 @@ async def switch_detail(
     # ── 페이지 · 블록 ──
     by_page: dict[str, list[dict]] = defaultdict(list)
     for row in live_rows:
-        result, reason = _classify(
-            row, row["id"] in archived, carried, after_pages, relinked, keep_result
-        )
+        if row["id"] in placed_archived:
+            result, reason = REVIEW, REASON_PLACED
+        else:
+            result, reason = _classify(
+                row, row["id"] in archived, carried, after_pages, relinked, keep_result
+            )
+            if (
+                reason == REASON_SAMPLE
+                and row["id"] in archived
+                and template_style.value_count(live_styles.get(row["id"]))
+            ):
+                reason = REASON_SAMPLE_DESIGN
         design = keep_result.choices.get(row["id"]) if result == COMMON else None
         if design is not None:
             design = {
