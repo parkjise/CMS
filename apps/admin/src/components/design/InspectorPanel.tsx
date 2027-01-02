@@ -29,6 +29,8 @@ import { StyleControls } from '@/components/design/StyleControls'
 import { useSelectedElement } from '@/hooks/useSelectedElement'
 import { LookPicker } from '@/components/design/LookPicker'
 import { SavedStylesPanel } from './SavedStylesPanel'
+import { PageMotionSec } from './PageMotionSec'
+import { SceneEditor } from './SceneEditor'
 import { ChromeLookPicker } from '@/components/design/ChromeLookPicker'
 import { ChromeArea } from '@/components/design/ChromeArea'
 import { SaveDesignButton } from '@/components/design/SaveDesignButton'
@@ -98,6 +100,8 @@ export function InspectorPanel({ page, sections }: InspectorPanelProps) {
 
   return (
     <aside aria-label="속성" className="flex h-full flex-col bg-white">
+      {/* 스크롤 장면 편집기 창 (T-415b) — 섹션 칸 · 페이지 전체 움직임 칸에서 연다 */}
+      <SceneEditor page={page} sections={sections} />
       {/* 오른쪽은 디자인만 (T-405c, 목업) — 페이지 설정은 왼쪽 [페이지] ⚙ 창으로 옮겼다 */}
       <div className="flex h-11 shrink-0 items-center border-b border-[#e6e6e6] px-3">
         <h2 className="inline-flex h-[30px] items-center gap-1.5 rounded-[7px] bg-[#f0f1f4] px-2.5 text-[13px] font-semibold text-slate-900">
@@ -124,6 +128,8 @@ export function InspectorPanel({ page, sections }: InspectorPanelProps) {
                 목록의 ⚙ 에서 바꿔요.
               </p>
             </div>
+            {/* 페이지 전체 움직임 (T-415b) — 코드형 템플릿만 (홈페이지가 코드형에서 그린다) */}
+            {isCodeTemplate && <PageMotionSec key={`motion-${page.id}`} pageId={page.id} />}
             {/* 저장한 스타일 (T-414b) — 코드형 템플릿만 (홈페이지가 코드형에서 그린다) */}
             {isCodeTemplate && <SavedStylesPanel />}
             {isCodeTemplate && (

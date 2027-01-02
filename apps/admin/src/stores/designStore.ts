@@ -106,6 +106,9 @@ interface DesignState {
   setPageSettingsFor: (pageKey: string | null) => void
   /** 미리보기 중인 기기 — null 이면 편집 중 (T-376) */
   previewing: DesignDevice | null
+  /** 스크롤 장면 편집기 창 (T-415b) */
+  sceneOpen: boolean
+  setSceneOpen: (open: boolean) => void
   rightView: RightView
   /** 아래 도구 막대 [＋ 블록] — 숫자가 바뀌면 레이어 트리가 블록 추가 창을 연다 */
   addRequest: number
@@ -301,6 +304,8 @@ export const useDesignStore = create<DesignState>()((set, get) => ({
     ),
   fitVersion: 0,
   previewing: null,
+  sceneOpen: false,
+  setSceneOpen: (sceneOpen) => set({ sceneOpen }),
   rightView: 'page',
   addRequest: 0,
   addAfter: undefined,
@@ -467,6 +472,7 @@ export const useDesignStore = create<DesignState>()((set, get) => ({
       tool: 'select',
       fitVersion: s.fitVersion + 1,
       previewing: null,
+      sceneOpen: false,
       rightView: 'page',
       tab: 'content',
       canvasVersion: 0,

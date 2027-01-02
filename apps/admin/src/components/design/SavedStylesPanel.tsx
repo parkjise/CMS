@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { registerPanelHistory } from '@/lib/panelHistory'
 import { ChevronDown, ChevronRight, RefreshCw } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from '@cms/ui'
@@ -57,25 +58,33 @@ export function SavedStylesPanel() {
 
   // 마지막으로 이 칸을 고친 뒤 블록을 또 고쳤으면 ⌘Z 는 블록부터 — 고친 차례대로 되돌린다
   const blockMark = useRef(0)
+  const editedAt = useRef(0)
   const blockSteps = () => useDesignSessionStore.getState().past.length
-  useEffect(() => {
-    setChromeHistory({
-      undo: () => {
-        if (blockSteps() > blockMark.current) return false
-        const cur = latestRef.current()
-        const prev = cur ? history.current.undo(cur) : null
-        if (prev) change(prev)
-        return Boolean(prev)
-      },
-      redo: () => {
-        const cur = latestRef.current()
-        const next = cur ? history.current.redo(cur) : null
-        if (next) change(next)
-        return Boolean(next)
-      },
-    })
-    return () => setChromeHistory(null)
-  }, [change, setChromeHistory])
+  useEffect(
+    () =>
+      // 페이지 전체 움직임 칸과 ⌘Z 를 나눠 쓴다 (T-415b)
+      registerPanelHistory(
+        {
+          undo: () => {
+            if (blockSteps() > blockMark.current) return false
+            const cur = latestRef.current()
+            const prev = cur ? history.current.undo(cur) : null
+            if (prev) change(prev)
+            return Boolean(prev)
+          },
+          redo: () => {
+            const cur = latestRef.current()
+            const next = cur ? history.current.redo(cur) : null
+            if (next) change(next)
+            return Boolean(next)
+          },
+          lastAt: () => editedAt.current,
+          blockNewer: () => blockSteps() > blockMark.current,
+        },
+        setChromeHistory
+      ),
+    [change, setChromeHistory]
+  )
 
   if (view.isLoading) return null
   const put = (key: string, edit: (cur: SavedStyles) => SavedStyles) => {
@@ -83,6 +92,7 @@ export function SavedStylesPanel() {
     if (!canEdit || !cur) return
     history.current.push(cur, key)
     blockMark.current = blockSteps()
+    editedAt.current = Date.now()
     change(edit(cur))
   }
   const extract = () => {
@@ -90,6 +100,7 @@ export function SavedStylesPanel() {
     const cur = latest()
     if (cur) history.current.push(cur, 'extract')
     blockMark.current = blockSteps()
+    editedAt.current = Date.now()
     change(extractSavedStyles(looks, palette))
     toast.success(
       cur

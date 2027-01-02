@@ -9,6 +9,7 @@ import {
   pageMotionOf,
   parseSceneMark,
   readMotion,
+  readSceneScroll,
   readScene,
   sceneCss,
   sceneMark,
@@ -141,5 +142,15 @@ describe('움직임 걸기', () => {
     const sig = sceneSignature([], readMotion({ progress: true }), false)
     expect(sig).not.toBe('')
     expect(sceneSignature([], readMotion({ progress: true }), true)).not.toBe(sig)
+  })
+})
+
+describe('스튜디오 편집기 미리 보기 (T-415b)', () => {
+  it('관리자가 보낸 스크롤 위치만 읽는다', () => {
+    expect(readSceneScroll({ type: 'cms-scene-scroll', p: 0.25 })).toBe(0.25)
+    expect(readSceneScroll({ type: 'cms-scene-scroll', p: 3 })).toBe(1)
+    expect(readSceneScroll({ type: 'cms-scene-scroll', p: 'x' })).toBeNull()
+    expect(readSceneScroll({ type: 'other', p: 0.5 })).toBeNull()
+    expect(readSceneScroll(null)).toBeNull()
   })
 })
