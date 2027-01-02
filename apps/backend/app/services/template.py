@@ -418,6 +418,8 @@ class _Switched:
     # 고객이 정한 디자인을 옮길 계획 — 유지를 골랐을 때만 넣는다 (T-373)
     style_moves: list["template_style.StyleMove"] = field(default_factory=list)
     style_kept: bool = False
+    # 부모 블록을 따라 함께 보관한 얹은 요소 (T-384b) — 미리보기 안내용 (T-416 L1)
+    placed_archived_ids: list[uuid.UUID] = field(default_factory=list)
 
 
 async def _switch_changes(
@@ -526,9 +528,13 @@ async def _switch_changes(
             layouts=layouts,
         )
         created_ids = created_ids + kept.created_ids
+        # 한 블록 디자인은 한 블록에만 — 짝지은 새 블록이 있으면 그 블록, 없으면
+        # 첫 공통 블록 사본. 사본마다 넣으면 장면 · 애니메이션이 되풀이된다
+        # (T-416 M1)
+        paired_sources = set(style_pairs.values())
         for source_id, copy_ids in kept.converted.items():
-            for copy_id in copy_ids:
-                style_pairs[copy_id] = source_id
+            if copy_ids and source_id not in paired_sources:
+                style_pairs[copy_ids[0]] = source_id
     else:
         # 테마형: 홈에 보일 섹션이 없는 종류만 시작 문구로 (T-055-A)
         created_ids, filled_count = await ensure_theme_sections(db, tenant_id, template)
@@ -615,6 +621,7 @@ async def _switch_changes(
         kept=kept,
         style_moves=style_moves,
         style_kept=keep_style and not replace,
+        placed_archived_ids=list(placed_archived),
     )
 
 
