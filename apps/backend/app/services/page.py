@@ -37,6 +37,7 @@ from app.services import (
     member_features,
     page_access,
     page_check,
+    page_motion,
     page_version,
     section_manage,
     site_cache,
@@ -410,6 +411,7 @@ async def _publish_states(db: AsyncSession, tenant_id: UUID) -> dict[str, str]:
         if ids
         else {}
     )
+    motion_drafts = await page_motion.draft_keys(db, tenant_id)
     states: dict[str, str] = {}
     for key, pub in current.items():
         if pub.status != page_version.STATUS_PUBLISHED or pub.version_id is None:
@@ -418,6 +420,7 @@ async def _publish_states(db: AsyncSession, tenant_id: UUID) -> dict[str, str]:
             states[key] = (
                 "published"
                 if layouts.get(pub.version_id) == live.get(key, [])
+                and key not in motion_drafts
                 else "changed"
             )
     return states
@@ -687,6 +690,9 @@ async def publish(
     done = await page_version.publish_pages(
         db, tenant_id, page_keys, author_id=user_id, memo=memo
     )
+    # 페이지 전체 움직임 초안도 그 페이지 [발행] 때 함께 (T-415)
+    moved = await page_motion.publish_drafts(db, tenant_id, page_keys)
+    done = [*done, *(k for k in moved if k not in done)]
     await _commit(db)
     if done:
         await site_cache.purge_site(db, tenant_id)
@@ -883,6 +889,11 @@ async def _get(
     if page is None:
         raise _not_found()
     return page
+
+
+async def get_row(db: AsyncSession, tenant_id: UUID, page_id: UUID) -> Page:
+    """휴지통 아닌 페이지 행 — 없으면 404"""
+    return await _get(db, tenant_id, page_id)
 
 
 # ── 상위 페이지 ──────────────────────────────────────────────────────────

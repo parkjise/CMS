@@ -74,6 +74,8 @@ REASON_HOVER = "hover"
 # 카드 묶음 · 카드 하나 (T-411) — 같은 종류 블록이면 옮긴다
 REASON_CARDS = "cards"
 REASON_SLIDESHOW = "slideshow"
+# 스크롤 장면 (T-415) — 블록 전체 값이라 옮긴다. 가로로 흘러가기만 같은 종류 블록끼리
+REASON_SCENE = "scene"
 REASON_MESSAGES = {
     REASON_SHAPE: "블록 모양이 달라 옮기지 않아요",
     REASON_CODE: "새 템플릿이 쓰지 않는 칸이에요",
@@ -90,6 +92,7 @@ REASON_MESSAGES = {
     REASON_HOVER: "마우스 올렸을 때 모양은 블록 모양이 달라 옮기지 않아요",
     REASON_CARDS: "카드 묶음 · 카드 디자인은 블록 모양이 달라 옮기지 않아요",
     REASON_SLIDESHOW: "슬라이드 설정은 블록 모양이 달라 옮기지 않아요",
+    REASON_SCENE: "가로로 흘러가기 장면은 블록 모양이 달라 옮기지 않아요",
 }
 
 
@@ -200,6 +203,13 @@ def compute(
             out[part] = clean[part]
         else:
             dropped.append(_dropped(part, part, reason))
+    scene = clean.get("scene")
+    if isinstance(scene, dict) and scene.get("kind"):
+        # 가로로 흘러가기는 나란히 놓인 목록이 있어야 해 같은 종류 블록끼리만
+        if scene["kind"] != "horizontal" or source_type == target_type:
+            out["scene"] = scene
+        else:
+            dropped.append(_dropped("scene", "scene", REASON_SCENE))
     return out, dropped
 
 
@@ -342,6 +352,7 @@ def value_count(style: dict[str, Any] | None) -> int:
             if isinstance(values := style.get(part), dict)
         )
         + (1 if style.get("look") else 0)
+        + (1 if style.get("scene") else 0)
         + (len(groups) if isinstance(groups := style.get("groups"), list) else 0)
     )
 

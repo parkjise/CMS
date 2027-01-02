@@ -15,6 +15,7 @@ import { type FieldMove, moveCss } from '@/lib/fieldMove'
 import { animCss } from '@/lib/fieldAnim'
 import { hoverCss } from '@/lib/fieldHover'
 import { slideshowCss } from '@/lib/slideshow'
+import { sceneCss } from '@/lib/scrollScene'
 import { cardsCss } from '@/lib/cardGroup'
 import type { Place } from '@/lib/placeBox'
 import type { ElementLink } from '@/lib/elementLinks'
@@ -119,6 +120,8 @@ export type SectionStyle = Partial<Record<StyleDevice, DeviceStyle>> & {
   /** 카드 묶음 효과 · 카드 하나 (T-411) — lib/cardGroup.ts */
   cards?: unknown
   card?: unknown
+  /** 스크롤 장면 (T-415) — lib/scrollScene.ts readScene */
+  scene?: unknown
 }
 
 /** 글꼴 — 새로 내려받지 않고 기기에 있는 글꼴로 (명조는 없으면 기본 명조) */
@@ -443,5 +446,7 @@ export function sectionStyleCss(
   // 카드 묶음 (T-411)
   parts.push(cardsCss((style as SectionStyle).cards, (style as SectionStyle).card, target.root))
   parts.push(slideshowCss(target.root, style))
+  // 스크롤 장면 (T-415) — 표시만, 움직임은 ScrollScenes
+  parts.push(sceneCss(sectionId, (style as SectionStyle).scene, target.root))
   return parts.join('')
 }

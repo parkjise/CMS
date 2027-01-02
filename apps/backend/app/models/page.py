@@ -55,6 +55,13 @@ class Page(Base, TimestampMixin, SoftDeleteMixin):
     source_page_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("pages.id", ondelete="SET NULL"), nullable=True
     )
+    # 페이지 전체 움직임 (T-415, 스튜디오 기획 16.5) — 공개본 · [발행] 전 초안.
+    # 초안이 None 이면 고친 것 없음 (schemas/page_motion)
+    # none_as_null — None 을 JSON null 이 아닌 빈 칸으로 (초안 없음 찾기)
+    motion: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True), nullable=True)
+    motion_draft: Mapped[dict | None] = mapped_column(
+        JSONB(none_as_null=True), nullable=True
+    )
     # 목록의 수정자 (T-267, 원본 PM-01)
     updated_by: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True

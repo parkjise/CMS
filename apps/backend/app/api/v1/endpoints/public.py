@@ -59,6 +59,7 @@ from app.services import (
     data_binding,
     member_features,
     page_access,
+    page_motion,
     page_version,
     section_draft,
     transition_plan,
@@ -83,9 +84,10 @@ def _site_cache_key(tenant_slug: str) -> str:
     return f"site:{tenant_slug}"
 
 
-def _public_page(page: Page) -> PublicPageResponse:
+def _public_page(page: Page, draft: bool = False) -> PublicPageResponse:
     """잠긴 페이지는 검색에서 빼고(noindex) 접근 권한만 알린다 (T-305)."""
     data = PublicPageResponse.model_validate(page)
+    data.motion = page_motion.shown(page, draft)
     if page_access.is_locked(page):
         data.noindex = True
     return data
@@ -275,7 +277,7 @@ async def _build_site_data(
         ],
         notice_board=PublicBoardResponse(**notice) if notice else None,
         pages=[
-            _public_page(p)
+            _public_page(p, draft)
             for p in await page_service.public_pages(db, tid, preview_key=preview_key)
         ],
         page_redirects=await page_service.public_redirects(db, tid),

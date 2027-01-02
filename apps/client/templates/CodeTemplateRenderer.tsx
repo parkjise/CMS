@@ -14,6 +14,7 @@ import { Fragment } from 'react'
 import { isPlaced, placeCss, readPlace } from '@/lib/placeBox'
 import { sectionStyleCss } from '@/lib/widgetStyle'
 import { savedStylesCss } from '@/lib/savedStyles'
+import { pageMotionAttr, pageMotionOf } from '@/lib/scrollScene'
 import { PlacedLayer } from '@/components/design/PlacedLayer'
 import { CommonBlock } from './shared/common/CommonBlock'
 import type { ResolvedSection } from './shared/contracts'
@@ -96,9 +97,15 @@ export async function CodeTemplateRenderer({
     : null
   const overrideBody = preview ? '' : buildCssVarBody(site.template?.css_variables)
   const savedCss = useSample ? '' : savedStylesCss(site.site_settings?.saved_styles)
+  // 페이지 전체 움직임 (T-415) — ScrollScenes 가 읽는다
+  const motion = useSample || locked ? undefined : pageMotionAttr(pageMotionOf(site.pages, pageKey))
 
   return (
-    <div data-template={entry.manifest.key} data-template-version={entry.manifest.version}>
+    <div
+      data-template={entry.manifest.key}
+      data-template-version={entry.manifest.version}
+      data-page-motion={motion}
+    >
       {/* 공통 블록 변수 (T-356) — 템플릿 토큰 뒤에 와서 고객이 바꾼 색도 따른다 */}
       <style
         data-common-style={entry.manifest.key}
