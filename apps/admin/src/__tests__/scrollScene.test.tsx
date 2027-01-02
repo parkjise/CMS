@@ -6,7 +6,7 @@ import { PageMotionSec } from '@/components/design/PageMotionSec'
 import { SceneSec } from '@/components/design/SceneSec'
 import { PAGE_MOTION_DELAY } from '@/hooks/usePageMotion'
 import type { DraftSection } from '@/hooks/usePageDraft'
-import { registerPanelHistory } from '@/lib/panelHistory'
+import { bindPanel, dropPanels, recordPanel, redoPanel, resetPanels, undoPanel } from '@/lib/panelHistory'
 import {
   pickScene,
   readMotion,
@@ -64,45 +64,82 @@ describe('장면 값', () => {
   })
 })
 
-describe('⌘Z 나눠 쓰기', () => {
-  it('가장 최근에 고친 칸부터, 블록을 또 고쳤으면 블록부터', () => {
-    const set = vi.fn()
-    const a = {
-      undo: vi.fn(() => true),
-      redo: vi.fn(() => false),
-      lastAt: () => 10,
-      blockNewer: () => false,
+describe('⌘Z 나눠 쓰기 (T-416 H3)', () => {
+  // 블록 기록은 길이만 본다 — 블록 한 번 고침 · 되돌림을 흉내 낸다
+  const blockEntry = { op: { label: '블록' }, at: 0 } as never
+  const blockEdit = () =>
+    useDesignSessionStore.setState((s) => ({ past: [...s.past, blockEntry], future: [] }))
+  const blockUndo = () =>
+    useDesignSessionStore.setState((s) => ({ past: s.past.slice(0, -1), future: [...s.future, blockEntry] }))
+  const blockRedo = () =>
+    useDesignSessionStore.setState((s) => ({ past: [...s.past, blockEntry], future: s.future.slice(0, -1) }))
+  /** 값 하나를 가진 칸 — 닫힌 뒤에도 기록 · 넣기가 산다 */
+  const panel = (key: string, start: number) => {
+    let value = start
+    bindPanel<number>(key, { latest: () => value, apply: (v) => (value = v) })
+    return {
+      get: () => value,
+      put: (v: number) => {
+        recordPanel(key, value, key)
+        value = v
+      },
     }
-    const b = {
-      undo: vi.fn(() => true),
-      redo: vi.fn(() => false),
-      lastAt: () => 20,
-      blockNewer: () => false,
-    }
-    const offA = registerPanelHistory(a, set)
-    const offB = registerPanelHistory(b, set)
-    const slot = set.mock.calls.at(-1)?.[0]
-    expect(slot.undo()).toBe(true)
-    expect(b.undo).toHaveBeenCalledTimes(1)
-    expect(a.undo).not.toHaveBeenCalled()
-    // 최근 칸이 더 없으면 그다음 칸
-    b.undo.mockReturnValue(false)
-    expect(slot.undo()).toBe(true)
-    expect(a.undo).toHaveBeenCalledTimes(1)
-    // 최근 칸 뒤에 블록을 고쳤으면 멈춘다 — 블록 되돌리기로
-    const c = {
-      undo: vi.fn(() => false),
-      redo: vi.fn(() => false),
-      lastAt: () => 30,
-      blockNewer: () => true,
-    }
-    const offC = registerPanelHistory(c, set)
-    expect(slot.undo()).toBe(false)
-    offC()
-    offB()
-    expect(set).not.toHaveBeenLastCalledWith(null)
-    offA()
-    expect(set).toHaveBeenLastCalledWith(null)
+  }
+  // 단축키 처리와 같은 차례 — 칸이 먼저, 아니면 블록
+  const undo = () => undoPanel() || blockUndo()
+  const redo = () => redoPanel() || blockRedo()
+
+  beforeEach(() => {
+    resetPanels()
+    useDesignSessionStore.getState().clearHistory()
+  })
+
+  it('칸 · 블록을 고친 차례대로 되돌리고, 다시 하기는 되돌린 차례의 반대로', () => {
+    const motion = panel('motion:p1', 0)
+    const saved = panel('savedStyles', 0)
+    motion.put(1) // ① 진행 막대
+    saved.put(1) // ② ③ 저장한 스타일
+    blockEdit() // ④ 섹션 장면
+    motion.put(2) // ⑤ 한 화면씩
+    const block = () => useDesignSessionStore.getState().past.length
+
+    undo()
+    expect([motion.get(), block(), saved.get()]).toEqual([1, 1, 1])
+    undo()
+    expect([motion.get(), block(), saved.get()]).toEqual([1, 0, 1])
+    undo()
+    expect([motion.get(), block(), saved.get()]).toEqual([1, 0, 0])
+    undo()
+    expect([motion.get(), block(), saved.get()]).toEqual([0, 0, 0])
+    expect(undoPanel()).toBe(false)
+
+    redo()
+    expect([motion.get(), block(), saved.get()]).toEqual([1, 0, 0])
+    redo()
+    expect([motion.get(), block(), saved.get()]).toEqual([1, 0, 1])
+    redo()
+    expect([motion.get(), block(), saved.get()]).toEqual([1, 1, 1])
+    redo()
+    expect([motion.get(), block(), saved.get()]).toEqual([2, 1, 1])
+    expect(redoPanel()).toBe(false)
+  })
+
+  it('칸이 닫혀도(다시 붙지 않아도) 기록은 남고, 새로 고치면 다시 하기는 없어진다', () => {
+    const saved = panel('savedStyles', 0)
+    saved.put(5)
+    // 섹션을 골라 칸이 빠진 뒤 — 같은 읽기 · 넣기로 되돌린다
+    expect(undoPanel()).toBe(true)
+    expect(saved.get()).toBe(0)
+    saved.put(7)
+    expect(redoPanel()).toBe(false)
+  })
+
+  it('다른 페이지 움직임 기록은 지운다', () => {
+    const a = panel('motion:a', 0)
+    a.put(1)
+    dropPanels('motion:', 'motion:b')
+    expect(undoPanel()).toBe(false)
+    expect(a.get()).toBe(1)
   })
 })
 
@@ -157,6 +194,7 @@ describe('페이지 전체 움직임 칸', () => {
   const lastSaved = () => put.mock.calls.at(-1)?.[1].motion
   beforeEach(() => {
     vi.clearAllMocks()
+    resetPanels()
     canEdit.on = true
     client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     useDesignStore.getState().reset()
@@ -178,7 +216,7 @@ describe('페이지 전체 움직임 칸', () => {
     expect(
       await screen.findByText(/이 페이지를 \[발행\]하면 홈페이지에 나와요/)
     ).toBeInTheDocument()
-    const history = useDesignStore.getState().chromeHistory
+    const history = { undo: undoPanel, redo: redoPanel }
     act(() => {
       expect(history?.undo()).toBe(true)
     })

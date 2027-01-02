@@ -17,14 +17,12 @@ import { useFreeMove } from '@/hooks/useFreeMove'
 import { knownSelection } from '@/lib/designTree'
 import { basicChangeLabel, basicLayoutOf, handleValue } from '@/lib/basicBlock'
 import {
-  CANVAS_HEIGHT,
   CANVAS_WIDTH,
   type Camera,
   ZOOM_STEP,
   boardHeight,
   cameraToShow,
   fitBoardCamera,
-  fitCamera,
   framesOf,
   layoutFrames,
   zoomAround,
@@ -137,10 +135,7 @@ export function CanvasFrame({ pageId, pageKey, pageTitle, sections }: CanvasFram
   const canvasVersion = useDesignStore((s) => s.canvasVersion)
   const { mutateAsync: requestPreview } = usePreviewPage()
 
-  // 가운데 화면 (T-405b) — 디자인 판(페이지 전체 · 멈춘 그림) 또는 예전 실제 화면
-  const surface = useDesignStore((s) => s.surface)
-  const setSurface = useDesignStore((s) => s.setSurface)
-  const board = surface === 'board'
+  // 가운데 화면은 디자인 판(페이지 전체 · 멈춘 그림) — 실제 화면은 [미리보기]에서 (T-416, 16.8 의 7)
   // 판 모드 홈페이지가 보낸 자리 — 기기마다
   const [boardLayouts, setBoardLayouts] = useState<Partial<Record<DesignDevice, BoardLayout>>>({})
   const selection = useDesignStore((s) => s.selection)
@@ -148,8 +143,8 @@ export function CanvasFrame({ pageId, pageKey, pageTitle, sections }: CanvasFram
   const selectedFrom = useDesignStore((s) => s.selectedFrom)
 
   const devices = framesOf(view)
-  const frameHeight = (d: DesignDevice) => (board ? boardHeight(d, boardLayouts[d]?.height) : CANVAS_HEIGHT[d])
-  const layout = layoutFrames(devices, board ? Object.fromEntries(devices.map((d) => [d, frameHeight(d)])) : undefined)
+  const frameHeight = (d: DesignDevice) => boardHeight(d, boardLayouts[d]?.height)
+  const layout = layoutFrames(devices, Object.fromEntries(devices.map((d) => [d, frameHeight(d)])))
 
   // 캔버스 자리 크기 — 맞춤에 쓴다
   const areaRef = useRef<HTMLDivElement>(null)
@@ -174,8 +169,8 @@ export function CanvasFrame({ pageId, pageKey, pageTitle, sections }: CanvasFram
   useLayoutEffect(() => {
     const frames = layoutFrames(framesOf(view))
     // 판은 길어서 폭에 맞추고 맨 위부터 (페이지 높이가 늦게 와도 시점이 튀지 않게 높이는 안 본다)
-    setCamera(board ? fitBoardCamera(area.width, frames) : fitCamera(area.width, area.height, frames))
-  }, [area.width, area.height, view, fitVersion, board])
+    setCamera(fitBoardCamera(area.width, frames))
+  }, [area.width, area.height, view, fitVersion])
 
   const zoomBy = useCallback(
     (factor: number, cx?: number, cy?: number) => {
@@ -194,8 +189,8 @@ export function CanvasFrame({ pageId, pageKey, pageTitle, sections }: CanvasFram
   const request = useCallback(async () => {
     lastRequest.current = Date.now()
     const { token, page_key } = await requestPreview(pageId)
-    return buildDesignCanvasUrl(tenantSlug, token, page_key, board)
-  }, [requestPreview, pageId, tenantSlug, board])
+    return buildDesignCanvasUrl(tenantSlug, token, page_key, true)
+  }, [requestPreview, pageId, tenantSlug])
 
   const load = useCallback(async () => {
     try {
@@ -308,7 +303,7 @@ export function CanvasFrame({ pageId, pageKey, pageTitle, sections }: CanvasFram
 
   // 레이어에서 고른 섹션이 판 밖이면 그쪽으로 옮긴다 (판 안은 스크롤이 없다)
   useEffect(() => {
-    if (!board || selectedFrom !== 'tree' || !selection.sectionId) return
+    if (selectedFrom !== 'tree' || !selection.sectionId) return
     const box = boardLayouts[device]?.sections.find((s) => s.id === selection.sectionId)?.box
     if (!box) return
     const c = cameraRef.current
@@ -318,7 +313,7 @@ export function CanvasFrame({ pageId, pageKey, pageTitle, sections }: CanvasFram
     setCamera((cam) => cameraToShow(cam, box.top))
     // 자리가 새로 와도 다시 옮기지 않는다 — 고른 순간만
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [board, selection.sectionId, selectedFrom, device])
+  }, [selection.sectionId, selectedFrom, device])
 
   // 캔버스 단축키 — V 고르기 · H 이동 · Space 누른 채 끌기 · ⌘+ ⌘− 확대 · ⌘0 · Shift+1 맞춤
   useEffect(() => {
@@ -440,7 +435,7 @@ export function CanvasFrame({ pageId, pageKey, pageTitle, sections }: CanvasFram
                     {DEVICE_NAME[d]} — {pageTitle}
                   </span>
                   <small className="text-slate-400">
-                    {CANVAS_WIDTH[d]} × {board ? (boardLayouts[d]?.height ?? '…') : CANVAS_HEIGHT[d]}
+                    {CANVAS_WIDTH[d]} × {boardLayouts[d]?.height ?? '…'}
                   </small>
                 </button>
                 <DesignFrame
@@ -453,12 +448,12 @@ export function CanvasFrame({ pageId, pageKey, pageTitle, sections }: CanvasFram
                   current={many && device === d}
                   zoom={camera.zoom}
                   onExpired={onExpired}
-                  board={board}
+                  board
                   onLayout={onBoardLayout}
                   onWheel={onBoardWheel}
                   slideRequest={slideRequest}
                 />
-                {board && boardLayouts[d] && (
+                {boardLayouts[d] && (
                   <BoardOverlay
                     layout={boardLayouts[d]}
                     sections={sections}
@@ -513,34 +508,6 @@ export function CanvasFrame({ pageId, pageKey, pageTitle, sections }: CanvasFram
         끌어서 이동 ·{' '}
         <kbd className="rounded border border-b-2 border-slate-300 bg-slate-50 px-1 font-sans text-slate-700">⌘</kbd>+휠 확대
       </p>
-
-      {/* 디자인 판 · 예전 실제 화면 고르기 (T-405b) — Phase 40 QA(T-416) 뒤 뺀다 */}
-      <div
-        role="radiogroup"
-        aria-label="가운데 화면"
-        className="absolute right-4 top-3 z-20 flex rounded-lg bg-white p-0.5 text-[11px] shadow-[0_0_0_1px_rgba(0,0,0,0.06),0_2px_8px_rgba(0,0,0,0.08)]"
-      >
-        {(
-          [
-            ['board', '디자인 판', '페이지 전체를 멈춘 그림으로 펼쳐 꾸며요'],
-            ['live', '실제 화면', '예전처럼 실제 홈페이지 화면에서 고쳐요'],
-          ] as const
-        ).map(([key, label, help]) => (
-          <button
-            key={key}
-            type="button"
-            role="radio"
-            aria-checked={surface === key}
-            title={help}
-            onClick={() => surface !== key && setSurface(key)}
-            className={`rounded-md px-2.5 py-1 font-medium ${
-              surface === key ? 'bg-[#e5f4ff] text-[#007be5]' : 'text-slate-600 hover:bg-slate-100'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
 
       <CanvasToolbar pageKey={pageKey} />
 

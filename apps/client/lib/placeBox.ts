@@ -184,7 +184,11 @@ export function toPlaceBox(box: PlaceDraft, hostWidth: number, device: 'pc' | 'm
 
 /** 스튜디오 바로 보기 — 얹은 요소면 새 자리 CSS 도 (상위는 화면의 상자에서 읽는다) */
 export function livePlaceCss(doc: Document, sectionId: string, style: unknown): string {
-  const box = doc.querySelector(`[data-placed="${sectionId.replace(/["\\]/g, '')}"]`)
-  const parent = box?.getAttribute('data-placed-parent')
+  const id = sectionId.replace(/["\\]/g, '')
+  // 상자는 상위 섹션을 찾은 뒤에야 붙는다 — 판이 막 열렸을 때 온 디자인에도 자리를 잃지 않게
+  // 서버가 그린 스타일 태그의 상위 섹션 표시도 본다 (T-416 H2)
+  const parent =
+    doc.querySelector(`[data-placed="${id}"]`)?.getAttribute('data-placed-parent') ||
+    doc.querySelector(`style[data-section-style="${id}"]`)?.getAttribute('data-placed-parent')
   return parent ? placeCss(sectionId, parent, readPlace(style), '(max-width: 767px)') : ''
 }

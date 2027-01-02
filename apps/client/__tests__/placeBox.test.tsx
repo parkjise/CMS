@@ -1,6 +1,6 @@
 import { render, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { hostSelector, isPlaced, placeCss, placedMinHeight, placeFitX, readPlace } from '@/lib/placeBox'
+import { hostSelector, isPlaced, livePlaceCss, placeCss, placedMinHeight, placeFitX, readPlace } from '@/lib/placeBox'
 import { PlacedLayer, fitPlaced } from '@/components/design/PlacedLayer'
 import { splitPlaced } from '@/templates/CodeTemplateRenderer'
 import type { ResolvedSection } from '@/templates/shared/contracts'
@@ -128,5 +128,29 @@ describe('PlacedLayer', () => {
     expect(box.style.getPropertyValue('--place-fit-x')).toBe('-26px')
     fitPlaced(box, host, 1440)
     expect(box.style.getPropertyValue('--place-fit-x')).toBe('')
+  })
+})
+
+describe('판 바로 보기 자리 (T-416 H2)', () => {
+  afterEach(() => {
+    document.body.innerHTML = ''
+  })
+  const style = { place: { pc: { x: 426, y: 409, w: 240 } } }
+
+  it('상자가 붙기 전에도 서버 스타일 태그의 상위 섹션으로 자리 CSS 를 만든다', () => {
+    // 판이 막 열렸을 때 — 상자(data-placed)는 아직 없고 스타일 태그만 있다
+    const tag = document.createElement('style')
+    tag.setAttribute('data-section-style', CHILD)
+    tag.setAttribute('data-placed-parent', PARENT)
+    document.body.appendChild(tag)
+    expect(livePlaceCss(document, CHILD, style)).toBe(placeCss(CHILD, PARENT, readPlace(style), MEDIA))
+    expect(livePlaceCss(document, CHILD, style)).toContain('top:409px')
+  })
+
+  it('얹은 요소가 아니면 빈 값', () => {
+    const tag = document.createElement('style')
+    tag.setAttribute('data-section-style', OTHER)
+    document.body.appendChild(tag)
+    expect(livePlaceCss(document, OTHER, style)).toBe('')
   })
 })

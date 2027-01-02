@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { redoPanel, resetPanels, undoPanel } from '@/lib/panelHistory'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { SavedStylesPanel } from '@/components/design/SavedStylesPanel'
@@ -295,6 +296,7 @@ describe('저장한 스타일 칸', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
+    resetPanels()
     canEdit.on = true
     client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     useDesignStore.getState().reset()
@@ -350,7 +352,7 @@ describe('저장한 스타일 칸', () => {
     })
 
     // ⌘Z — 이 칸 기록부터 (크기 → 색)
-    const history = useDesignStore.getState().chromeHistory
+    const history = { undo: undoPanel, redo: redoPanel }
     act(() => {
       expect(history?.undo()).toBe(true)
     })
@@ -379,7 +381,7 @@ describe('저장한 스타일 칸', () => {
     act(() => {
       useDesignSessionStore.setState({ past: [{ op: {} } as never] })
     })
-    const history = useDesignStore.getState().chromeHistory
+    const history = { undo: undoPanel, redo: redoPanel }
     expect(history?.undo()).toBe(false)
     // 블록을 되돌리고 나면 이 칸 차례
     act(() => {
@@ -419,6 +421,7 @@ describe('발행 (T-414b)', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
+    resetPanels()
     client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   })
   afterEach(() => cleanup())

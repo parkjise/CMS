@@ -54,6 +54,19 @@
       max-width: none;
       margin: 0;
     }
+
+    // 얹은 버튼은 휴대폰에서도 PC 처럼 글 폭 — 자리 상자 폭만큼 늘리지 않는다 (T-416 L2).
+    // 꽉 차게(full)를 고른 버튼은 그대로 상자 폭
+    @media (max-width: $bp-md) {
+      .cb-button-row:not([data-width='full']) {
+        flex-direction: row;
+        align-items: center;
+
+        .cb-button {
+          width: auto;
+        }
+      }
+    }
   }
 
   .cb-inner {
