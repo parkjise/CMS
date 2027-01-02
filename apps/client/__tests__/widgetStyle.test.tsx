@@ -43,7 +43,9 @@ describe('sectionStyleCss', () => {
     expect(css).toContain(`${S} > section :is(h1,h2){font-size:40px;font-weight:800}`)
     expect(css).toContain(`${S} > section p{line-height:1.8}`)
     expect(css).toContain('color:#fff')
-    expect(css).toContain(`${S} > section [data-style-grid]{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}`)
+    expect(css).toContain(`${S} > section [data-style-grid]{gap:12px}`)
+    // PC 칸 수는 태블릿까지 — 휴대폰은 템플릿 기본 (T-416 M3)
+    expect(css).toContain(`@media (min-width: 768px){${S} > section [data-style-grid]{grid-template-columns:repeat(2,minmax(0,1fr))}}`)
     expect(css).toContain('border:none;box-shadow:0 6px 16px rgba(0,0,0,.14);border-radius:16px;overflow:hidden')
     expect(css).toContain(':is([data-style-media-row] > [data-editable="image"],[data-style-media]){order:2}')
     expect(css).toContain('aspect-ratio:16/9')
@@ -83,6 +85,18 @@ describe('코드형 템플릿 (T-274, G-2)', () => {
     expect(css).toContain(`${R}{padding-top:10px !important}`)
     expect(css).toContain(`${R} [data-style-grid]{display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important}`)
     expect(css).toContain(`@media (max-width: 767px){${H}{display:none !important}}`)
+  })
+  it('PC 칸 수만 정하면 휴대폰은 템플릿 기본, 휴대폰 칸 수를 정하면 그 값 (T-416 M3)', () => {
+    const pcOnly = sectionStyleCss(ID, { pc: { columns: 4 } }, 'code')
+    expect(pcOnly).toBe(
+      `@media (min-width: 768px){${R} [data-style-grid]{display:grid !important;grid-template-columns:repeat(4,minmax(0,1fr)) !important}}`,
+    )
+    const both = sectionStyleCss(ID, { pc: { columns: 4 }, mobile: { columns: 1 } }, 'code')
+    expect(both).toContain(
+      `@media (max-width: 767px){${R} [data-style-grid]{display:grid !important;grid-template-columns:repeat(1,minmax(0,1fr)) !important}}`,
+    )
+    // 세로 목록 · 슬라이드는 휴대폰에도 (한 줄에 하나 · 보이는 수)
+    expect(sectionStyleCss(ID, { pc: { columns: 3, listMode: 'slide' } }, 'code')).not.toContain('min-width: 768px')
   })
   it('배경 사진의 여러 선언에도 각각 !important', () => {
     const css = sectionStyleCss(ID, { pc: { bgImage: '/a.png' } }, 'code')
